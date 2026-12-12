@@ -58,7 +58,7 @@ def _source(row):
         clean["raster"] = raster
     transfer = row.get("vector_observation")
     if clean.get("service") == KIND_WFS and isinstance(transfer, dict):
-        observation = _vector_observation(transfer)
+        observation = vector_observation(transfer)
         if observation:
             clean["vector_observation"] = observation
     if clean.get("platform") == "gmrt_bathymetry" and row.get("grid_product") in GMRT_PRODUCTS:
@@ -73,7 +73,7 @@ def _source(row):
     return clean
 
 
-def _vector_observation(value):
+def vector_observation(value):
     mode = value.get("mode")
     if mode not in ("copy", "stream", "unknown"):
         return {}
@@ -85,7 +85,14 @@ def _vector_observation(value):
         count = value.get(key)
         if type(count) is int and 0 <= count <= 2**63 - 1:
             result[key] = count
+    if mode == "copy" and copy_count_differs(result):
+        result["copy_complete"] = False
     return result
+
+
+def copy_count_differs(observation):
+    server, copied = observation.get("server_count"), observation.get("copied_count")
+    return server is not None and copied is not None and server != copied
 
 
 def _grid_observation(value, requested=None):
@@ -245,7 +252,9 @@ def coverage_notes(source):
     if grid.get("resolution_differs"):
         notes.append(RASTER_RESOLUTION_NOTE)
     transfer = source.get("vector_observation", {})
-    if transfer.get("copy_complete") is False:
+    if transfer.get("mode") == "copy" and copy_count_differs(transfer):
+        notes.append("The copy count differs from the service count for that request.")
+    elif transfer.get("copy_complete") is False:
         notes.append("Incomplete copy at acquisition")
     if transfer.get("area_filter_applied") is False:
         notes.append("Requested area filter unconfirmed")

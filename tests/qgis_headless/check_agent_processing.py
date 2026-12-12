@@ -155,7 +155,7 @@ def library_check():
     terms = dialog.details.toPlainText()
     check('the product card shows declared metadata, its reference, unknown fields and actual acquisition evidence',
           dialog.rows.count() == 1 and 'Licence Ouverte' in terms and 'Resolution or scale · Unknown' in terms
-          and 'Metadata references' in terms and 'Incomplete copy at acquisition' in terms
+          and 'Metadata references' in terms and 'The copy count differs from the service count for that request.' in terms
           and 'Coverage of the requested area is unverified.' in terms)
     dialog.draft.click()
     check('using a product card prepares a draft with its exact catalogue and identifier',
@@ -738,6 +738,7 @@ def imagery_check():
 
 
 def service_area_check():
+    from qgis.PyQt.QtCore import QTranslator
     from qgis.PyQt.QtWidgets import QToolBox
     from filter_mate.adapters.agent import processing_trace, source_metadata
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
@@ -811,6 +812,27 @@ def service_area_check():
     check('proposal editor verifies inputs before passing the run onward',
           editor.revised is not None and editor.revised['signature'] == plan['signature'])
     editor.close()
+    original = source_metadata.sources_of(network)
+    source_metadata.keep(network, [dict(original[0], service='wfs', vector_observation={
+        'mode': 'copy', 'copy_complete': True, 'server_count': 4, 'copied_count': 3,
+    })])
+    wfs_plan = service_area(network.id(), origin, 10, 4.5, 25)
+    layer_options = [{'id': network.id(), 'name': network.name()}]
+    english = ProcessingProposalDialog(wfs_plan, layer_options, revise)
+    check('the English Processing review shows the WFS copy count mismatch',
+          'The copy count differs from the service count for that request.' in english.forms[0]._source_coverage.text())
+    english.close()
+    translator = QTranslator()
+    assert translator.load(str(Path(package.__path__[0]) / 'i18n' / 'FilterMate_fr.qm'))
+    app.installTranslator(translator)
+    try:
+        french = ProcessingProposalDialog(wfs_plan, layer_options, revise)
+        check('the French Processing review shows the same WFS copy count mismatch',
+              'Le nombre d’entités copiées diffère du nombre annoncé' in french.forms[0]._source_coverage.text())
+        french.close()
+    finally:
+        app.removeTranslator(translator)
+        source_metadata.keep(network, original)
     output = run_algorithm(plan['algorithm_id'], plan['parameters'], record_trace=True)['layers'][0]
     reach = project.mapLayer(output['layer_id'])
     check('ten minutes at 4.5 km/h reaches 500 m, stops before 1 km and excludes the disconnected line',

@@ -393,6 +393,8 @@ def _grid_details(source):
 
 
 def _vector_details(source):
+    from ...adapters.agent.source_metadata import copy_count_differs
+
     record = source.get("vector_observation")
     if not isinstance(record, dict):
         return []
@@ -403,12 +405,12 @@ def _vector_details(source):
     if record.get("mode") == "copy":
         if copied is not None:
             lines.append(_tr("Features in the acquired copy · {}").format(copied))
-        if record.get("copy_complete") is False:
+        if copy_count_differs(record):
+            lines.append(_tr("The copy count differs from the service count for that request."))
+        elif record.get("copy_complete") is False:
             lines.append(_tr("Incomplete copy at acquisition"))
         elif reported is not None and copied is not None:
-            message = (_tr("The copy count matches the service count for that request.") if copied == reported
-                       else _tr("The copy count differs from the service count for that request."))
-            lines.append(message)
+            lines.append(_tr("The copy count matches the service count for that request."))
     elif record.get("area_filter_applied") is False:
         lines.append(_tr("Requested area filter unconfirmed"))
     return lines

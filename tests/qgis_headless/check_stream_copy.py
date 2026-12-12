@@ -262,13 +262,15 @@ def check_agent_tool(port):
 
 def check_wfs_acquisition(project, port):
     from unittest.mock import patch
-    from filter_mate.adapters.agent.source_metadata import sources_of
+    from filter_mate.adapters.agent.source_metadata import keep, layer_coverage_notes, sources_of
+    from filter_mate.adapters.qgis.service_area import AreaCount
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
     base = f"http://127.0.0.1:{port}/wfs"
+    area = [-0.00004, -0.00004, 0.00364, 0.00184]
+    accessor = QGISFilterMateAccessor(None, None)
     with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)):
-        result = QGISFilterMateAccessor(None, None).add_service_layer(
-            'sample', 'fm:keyed', area=[-0.00004, -0.00004, 0.00364, 0.00184], filter='"num" < 100', extra_domains='')
+        result = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100')
     layer = project.mapLayer(result.layer_id)
     truth = sorted(number for number in fixture.inside(-5, -5, 405, 205) if number < 100)
     observed = result.vector_observation
@@ -281,7 +283,6 @@ def check_wfs_acquisition(project, port):
     inner = [0.0001, 0.0001, 0.0003, 0.0003]
     overlap = [0.003, 0.0001, 0.004, 0.0003]
     distant = [0.005, 0.0001, 0.006, 0.0003]
-    accessor = QGISFilterMateAccessor(None, None)
     current_source = layer.source()
     before = set(project.mapLayers())
     with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
@@ -302,6 +303,23 @@ def check_wfs_acquisition(project, port):
     check('a reused WFS stream compares the request with its active spatial filter',
           restored.existing and restored.existing_extent_relation == 'outside' and layer.providerType() == 'WFS',
           (restored.note, layer.providerType(), layer.subsetString()))
+    project.removeMapLayer(layer.id())
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
+            patch('filter_mate.adapters.qgis.service_area.count', return_value=AreaCount(len(truth) + 1)):
+        different = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100')
+    layer = project.mapLayer(different.layer_id)
+    observation = different.vector_observation
+    warning = 'The copy count differs from the service count for that request.'
+    check('WFS acquisition exposes a count mismatch without discarding the readable copy',
+          different.mode == 'copy' and different.complete is False and observation['copy_complete'] is False
+          and observation['server_count'] == len(truth) + 1 and observation['copied_count'] == len(truth)
+          and layer.featureCount() == len(truth) and warning in different.note and warning in layer_coverage_notes(layer),
+          (different.note, observation))
+    legacy = dict(sources_of(layer)[0], vector_observation=dict(observation, copy_complete=True))
+    keep(layer, [legacy])
+    check('a saved WFS copy from an earlier version exposes the same count mismatch',
+          sources_of(layer)[0]['vector_observation']['copy_complete'] is False and warning in layer_coverage_notes(layer),
+          sources_of(layer))
     project.removeMapLayer(layer.id())
 
 

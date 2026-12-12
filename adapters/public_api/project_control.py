@@ -1280,12 +1280,14 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
         else:
             observation.update(mode=rules.COPY, copied_count=copied.get('feature_count'),
                                copy_complete=copied.get('complete'))
-            found.update(mode=rules.COPY, feature_count=copied.get('feature_count', counted.count))
-            if copied.get('complete') is False:
+            observation = source_metadata.vector_observation(observation)
+            found.update(mode=rules.COPY, feature_count=copied.get('feature_count', counted.count),
+                         vector_observation=observation)
+            if observation.get('copy_complete') is False:
                 found['complete'] = False
             found['zone_note'] = rules.zone_words(layer.name(), rules.COPY, found['feature_count'], zone.words,
                                                   limits.auto_features)
-            if observation['copied_count'] is not None and observation['copied_count'] != counted.count:
+            if source_metadata.copy_count_differs(observation):
                 found['zone_note'] += ' The copy count differs from the service count for that request.'
             return found
     found['mode'] = observation['mode'] = mode
