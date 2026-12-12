@@ -290,7 +290,7 @@ def point_clouds():
                      'clear_filters restores the point cloud'):
             report('SKIP', name, reason)
         return
-    from qgis.core import QgsPointCloudLayer
+    from qgis.core import QgsPointCloudLayer, QgsProcessingException
     from filter_mate.adapters.qgis.coverage_layers import pdal_cli
     zones = info['zones']
     qgis_pdal = 'pdal' in QgsProviderRegistry.instance().providerList()
@@ -330,26 +330,56 @@ def point_clouds():
     pdal_exe = pdal_cli.find_pdal()
     pdal_copc = bool(pdal_exe) and 'writers.copc' in subprocess.run(
         [pdal_exe, '--drivers'], capture_output=True, text=True, timeout=120).stdout
-    known = '' if pdal_copc or qgis_pdal else (
-        f"{'pdal without writers.copc (PDAL < 2.4)' if pdal_exe else 'no pdal executable'} and QGIS built "
-        "without PDAL (QgsPointCloudLayerExporter cannot write LAS): no way to clip a point cloud here")
     xmin, ymin, xmax, ymax = m['dem_extent']
-    result = processing_run('filtermate:cross_filter_from_geometry', {
-        'EXTENT': f"{m['east_x']},{xmax},{ymin},{ymax} [{m['crs']}]", 'TARGETS': [cloud], 'PREDICATES': [0]})
+    parameters = {'EXTENT': f"{m['east_x']},{xmax},{ymin},{ymax} [{m['crs']}]", 'TARGETS': [cloud], 'PREDICATES': [0]}
+    if not pdal_copc and not qgis_pdal:
+        try:
+            processing_run('filtermate:cross_filter_from_geometry', parameters)
+        except QgsProcessingException as exc:
+            refusal = str(exc)
+        else:
+            refusal = ''
+        check('exact cloud clipping requires PDAL and preserves the original cloud when unavailable',
+              'PDAL' in refusal and (cloud.source(), cloud.providerType()) == original and not cloud.subsetString(), refusal)
+        point_cloud_bbox(cloud, parameters)
+        return
+
+    result = processing_run('filtermate:cross_filter_from_geometry', parameters)
     clipped = (cloud.source(), cloud.providerType()) != original
     info['clip_path'] = ('PDAL CLI (writers.copc)' if clipped and cloud.providerType() == 'copc' else
                          'QgsPointCloudLayerExporter (LAS)' if clipped else 'none (not clipped)')
     check('geometry -> point cloud target (Processing, east half)',
           clipped and cloud.isValid() and cloud.pointCount() == m['points_east'] and not result['LAYERS_FAILED'],
           f"path={info['clip_path']} points={cloud.pointCount()} expected={m['points_east']} "
-          f"failed={result['LAYERS_FAILED']} errors={info['errors']}", expected_failure=known)
+          f"failed={result['LAYERS_FAILED']} errors={info['errors']}")
     processing_run('filtermate:clear_filters', {'LAYERS': [cloud]})
-    points_kept_measure(cloud, known)
+    points_kept_measure(cloud)
     check('clear_filters restores the point cloud', (cloud.source(), cloud.providerType()) == original
           and cloud.subsetString() == '' and cloud.pointCount() == m['points'], f"source={cloud.source()}")
 
 
-def points_kept_measure(cloud, known):
+def point_cloud_bbox(cloud, parameters):
+    from copy import deepcopy
+    from unittest.mock import patch
+    from filter_mate.config.config import ENV_VARS
+
+    config = deepcopy(ENV_VARS.get('CONFIG_DATA', {}))
+    options = config.setdefault('APP', {}).setdefault('OPTIONS', {}).setdefault('CROSS_FILTER', {})
+    options['point_cloud_clip'] = {'value': 'bbox'}
+    with patch.dict(ENV_VARS, CONFIG_DATA=config):
+        result = processing_run('filtermate:cross_filter_from_geometry', parameters)
+    info['clip_path'] = 'bounding box subset'
+    check('bounding box cloud clipping applies a subset without a PDAL backend',
+          not result['LAYERS_FAILED'] and 'X >=' in cloud.subsetString(), cloud.subsetString())
+    expected = info['m']['points_east']
+    actual = len(read_points(cloud))
+    check('bounding box cloud subset returns the points in the box', actual == expected,
+          f'points={actual} expected={expected}', expected_failure=subset_issue(344))
+    processing_run('filtermate:clear_filters', {'LAYERS': [cloud]})
+    check('clear_filters restores the original cloud subset', not cloud.subsetString(), cloud.subsetString())
+
+
+def points_kept_measure(cloud):
     """2026-11-30 (audit P11): the points a point cloud target keeps reach the model, in points, apart from features."""
     from filter_mate.adapters.public_api import operations
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
@@ -364,7 +394,7 @@ def points_kept_measure(cloud, known):
           (measure.get('unit'), measure.get('kept'), measure.get('of')) == ('points', m['points_east'], m['points'])
           and cloud.pointCount() == m['points_east'] and 'cloud' not in answer.kept,
           f"measure={measure} points={cloud.pointCount()} expected={m['points_east']} of {m['points']} "
-          f"error={result.error!r} failed={result.failed}", expected_failure=known)
+          f"error={result.error!r} failed={result.failed}")
     operations.clear_filters([cloud])
 
 

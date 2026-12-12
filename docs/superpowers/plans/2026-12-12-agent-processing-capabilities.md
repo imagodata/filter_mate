@@ -99,6 +99,8 @@ docker run --rm --init -v "$PWD:/src:ro" -e QT_QPA_PLATFORM=offscreen -e FM_DURA
 | 3.28.15 Firenze | 1 034 | 60 réussies lors du premier passage |
 | 3.44.15 Solothurn | 732 | 108 réussies |
 | 4.2.3 Belém do Pará | 774 | 108 réussies |
+| 4.4.0 Auckland, image stable | 787 | 108 réussies |
+| 4.4.0 Auckland, Debian Trixie | 467 | 108 réussies |
 | 4.3.0 Master | 787 | 60 réussies lors du premier passage |
 
 - Sur le réseau projeté, dix minutes à 4,5 km/h atteignent le tronçon à 500 m et excluent la branche déconnectée. Les tests couvrent le point hors tolérance, le changement de sélection et de filtre, le retrait d’un fournisseur, les quatre modes de l’Agent et la lecture d’une couche protégée.

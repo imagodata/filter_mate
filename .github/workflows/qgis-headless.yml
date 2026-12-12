@@ -44,7 +44,7 @@ jobs:
           - image: ltr            # QGIS 3.44 (Ubuntu 25.10)
           - image: ltr            # + pdal from conda-forge: the PDAL clipping code path
             pdal: true
-          - image: stable         # QGIS 4.2 (Qt6)
+          - image: stable         # QGIS 4 stable (Qt6)
           - image: latest         # nightly
 
     steps:
