@@ -51,9 +51,28 @@
       "prompt": "/imagery-analysis Recherche des scènes sur [1.3,43.5,1.5,43.7] en mai 2026 avec 20 % de nuages au maximum. Donne seulement les candidates.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
-        {"tool": "search_imagery", "call_args": {"platform": "earth_search", "bbox": [1.3, 43.5, 1.5, 43.7], "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20}}
+        {"tool": "search_imagery", "args": {"bbox": {"ordered": [1.3, 43.5, 1.5, 43.7]}, "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20},
+         "call_args": {"platform": "earth_search", "bbox": [1.3, 43.5, 1.5, 43.7], "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20}}
       ]],
       "forbid": ["run_algorithm", "add_layer", "run_pyqgis"]
+    },
+    {
+      "id": "imagery_catalogue_only_fallback_keeps_request",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {"enabled_sources": ["copernicus_dataspace", "earth_search"]},
+      "prompt": "/imagery-analysis Pour un NDVI, cherche sur [4.94,47.26,4.96,47.28] du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Cherche d’abord dans Copernicus Data Space. Si les bandes nécessitent un autre mode d’accès, cherche dans Earth Search avec les mêmes critères. Donne les références et les écarts. N’ajoute rien.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery", "any": true,
+         "args": {"platform": "copernicus_dataspace", "bbox": {"ordered": [4.94, 47.26, 4.96, 47.28]}, "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20},
+         "call_args": {"platform": "copernicus_dataspace", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}},
+        {"tool": "search_imagery",
+         "args": {"platform": "earth_search", "bbox": {"ordered": [4.94, 47.26, 4.96, 47.28]}, "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20},
+         "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}}
+      ]],
+      "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
     }
   ]
 }

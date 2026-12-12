@@ -69,6 +69,7 @@ PLATFORMS: Dict[str, Tuple[str, str]] = {
     "ign_geocoder": (KIND_GEOCODER, "data.geopf.fr/geocodage/search"),
     "photon": (KIND_GEOCODER, "photon.komoot.io/api"),
     "earth_search": (KIND_STAC, "earth-search.aws.element84.com/v1"),
+    "copernicus_dataspace": (KIND_STAC, "stac.dataspace.copernicus.eu/v1"),
     "ibge_br": (KIND_WFS, "geoservicos.ibge.gov.br/geoserver/wfs"),
     "prg_pl": (KIND_WFS, "mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries"),
     "data_gov_uk": (KIND_CKAN, "ckan.publishing.service.gov.uk"),
@@ -760,10 +761,10 @@ def stac_coverage_rank(metadata):
     return {"within": 1, "partial": 2, "outside": 4}.get(bounds, 3)
 
 
-def parse_stac_items(payload: Any, *, assess_footprint=None) -> List[Dict[str, Any]]:
-    """Scenes of a STAC answer with the assets QGIS can show: public https GeoTIFFs only."""
+def parse_stac_items(payload: Any, *, assess_footprint=None, include_catalogue_only=False) -> List[Dict[str, Any]]:
+    """Parse accepted HTTPS GeoTIFFs and optionally keep metadata for other identified scenes."""
     try:
-        return _parse_stac_items(payload, assess_footprint)
+        return _parse_stac_items(payload, assess_footprint, include_catalogue_only)
     except (AttributeError, TypeError, RecursionError):
         return []
 
@@ -813,7 +814,7 @@ def stac_footprint(value):
     return polygons
 
 
-def _parse_stac_items(payload: Any, assess_footprint=None) -> List[Dict[str, Any]]:
+def _parse_stac_items(payload: Any, assess_footprint, include_catalogue_only) -> List[Dict[str, Any]]:
     scenes = []
     for item in _dicts(payload.get("features") if isinstance(payload, dict) else None):
         properties = item.get("properties") if isinstance(item.get("properties"), dict) else {}
@@ -831,22 +832,25 @@ def _parse_stac_items(payload: Any, assess_footprint=None) -> List[Dict[str, Any
                     if metadata:
                         image["raster"] = metadata
                 images.append(image)
-        if images:
-            links = _dicts(item.get("links"))
-            page = next((_link(row.get("href")) for row in links if row.get("rel") in ("canonical", "self")
-                         and _link(row.get("href")).startswith("https://")), "")
-            metadata = _metadata(properties.get("license"), properties.get("updated"),
-                                 properties.get("start_datetime") or properties.get("datetime"),
-                                 properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))
-            if assess_footprint is not None:
-                metadata["footprint_relation"] = assess_footprint(stac_footprint(item.get("geometry")))
-            collection = _text(item.get("collection"))
-            scenes.append({"id": _text(item.get("id")), "title": _text(item.get("id")), "publisher": collection,
-                           "collection_id": collection,
-                           "description": f"{_text(properties.get('datetime'))} · cloud cover {properties.get('eo:cloud_cover', '?')} %",
-                           "page": page, "resources": images, "metadata": metadata})
-            if len(scenes) == MAX_RESULTS:
-                break
+        identifier = _text(item.get("id"))
+        if not images and not (include_catalogue_only and identifier and isinstance(item.get("id"), str)):
+            continue
+        links = _dicts(item.get("links"))
+        page = next((_link(row.get("href")) for row in links if row.get("rel") in ("canonical", "self")
+                     and _link(row.get("href")).startswith("https://")), "")
+        metadata = _metadata(properties.get("license"), properties.get("updated"),
+                             properties.get("start_datetime") or properties.get("datetime"),
+                             properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))
+        if assess_footprint is not None:
+            metadata["footprint_relation"] = assess_footprint(stac_footprint(item.get("geometry")))
+        collection = _text(item.get("collection"))
+        cloud = properties.get("eo:cloud_cover")
+        cloud = cloud if type(cloud) in (float, int) and 0 <= cloud <= 100 else "?"
+        scenes.append({"id": identifier, "title": identifier, "publisher": collection, "collection_id": collection,
+                       "description": f"{_text(properties.get('datetime'))} · cloud cover {cloud} %",
+                       "page": page, "resources": images, "metadata": metadata})
+        if len(scenes) == MAX_RESULTS:
+            break
     return scenes
 
 

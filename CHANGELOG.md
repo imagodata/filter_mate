@@ -23,6 +23,8 @@ All notable changes to FilterMate will be documented in this file.
   NDVI checks the band roles and scene identifiers of recognised STAC inputs. Reports include the source identifier,
   request bounds and access date.
 - STAC search puts scenes with a published footprint covering the requested area first.
+- The Agent can search the Copernicus Data Space catalogue. It identifies matches whose bands require a separate
+  access method and offers their item pages as references.
 - The Agent library finds QGIS models, skills, project references and named data products. Product records link to
   declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
 - When reusing a WFS layer for a new area, the Agent checks the current copy or spatial filter against the requested bounds.

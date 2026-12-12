@@ -623,6 +623,27 @@ class SimulatedProject:
                                "url": "https://static.data.gouv.fr/admin-express/communes.geojson"},
                               {"title": "Notice", "format": "pdf", "url": "https://static.data.gouv.fr/notice.pdf"}]}]}
 
+        def search_imagery(args):
+            platform = args["platform"]
+            answer = {"platform": platform, "query": "imagery", "count": 1, "catalogue_only": []}
+            if platform == "copernicus_dataspace":
+                scene = "S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011"
+                page = "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/" + scene
+                return dict(answer, count=0, datasets=[], catalogue_only=[{
+                    "id": scene, "publisher": "sentinel-2-l2a", "page": page, "resources": [],
+                    "metadata": {"start": "2026-05-08T10:36:51Z", "footprint_relation": "within"}}])
+            visual = {"title": "visual", "format": "visual", "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/TCI.tif"}
+            if args.get("start") == "2026-05-01" and args.get("end") == "2026-05-10":
+                bands = [{"title": band, "format": band.lower(), "raster": {"spatial_resolution": 10},
+                          "url": f"https://sentinel-cogs.s3.us-west-2.amazonaws.com/{asset}.tif"}
+                         for band, asset in (("red", "B04"), ("nir", "B08"))]
+                return dict(answer, datasets=[{"id": "S2A_31TFN_20260508_1_L2A", "publisher": "sentinel-2-l2a",
+                                               "resources": [visual, *bands],
+                                               "metadata": {"start": "2026-05-08T10:48:05Z", "footprint_relation": "within"}}])
+            return dict(answer, datasets=[{
+                "id": "S2B_31TCJ_20261031_0_L2A", "title": "S2B_31TCJ_20261031_0_L2A", "publisher": "sentinel-2-l2a",
+                "description": "2026-10-31 · cloud cover 2.1 %", "page": "", "resources": [visual]}])
+
         def map_context(_):
             active = "communes" if "communes" in self.layers else next(iter(self.layers), "")
             return {"available": True, "project_crs": "EPSG:2154", "canvas_crs": "EPSG:2154", "extent_wkt": EXTENT_WKT,
@@ -842,10 +863,7 @@ class SimulatedProject:
             "add_basemap": lambda args: {"layer_id": "xyz_1", "name": args.get("name") or args["platform"], "layer_kind": "raster"},
             "add_elevation": add_elevation, "duplicate_layer": duplicate_layer, "contour_lines": contour_lines,
             "add_osm_features": add_osm_features, "add_population": add_population,
-            "search_imagery": lambda args: {"platform": args["platform"], "query": "imagery", "count": 1, "datasets": [{
-                "id": "S2B_31TCJ_20261031_0_L2A", "title": "S2B_31TCJ_20261031_0_L2A", "publisher": "sentinel-2-l2a",
-                "description": "2026-10-31 · cloud cover 2.1 %", "page": "", "resources": [
-                    {"title": "visual", "format": "visual", "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/TCI.tif"}]}]},
+            "search_imagery": search_imagery,
             "filter_state": filter_state, "list_favorites": lambda _: {"favorites": FAVORITES},
             "apply_favorite": apply_favorite, "save_favorite": save_favorite,
             "update_features": lambda args: {"layer_name": self._layer(args["layer"])[0], "changed": 3, "deleted": 0,

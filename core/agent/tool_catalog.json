@@ -4158,7 +4158,7 @@
   {
    "name": "search_imagery",
    "title": "Search satellite imagery",
-   "description": "Find satellite scenes over an area, newest first, with the GeoTIFF of each one. Returns datasets [{id, publisher (collection), description (date and cloud cover), resources: [{format, url}]}]; format visual is the natural colour image. Then add_layer with its url and kind raster.",
+   "description": "Find satellite scenes for an area and date range. Results with covering footprints come first. Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour). catalogue_only lists matching scene references without a compatible raster URL. For a replacement, compare the acquisition date, coverage and resolution. Load a compatible resource with add_layer and kind raster.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,

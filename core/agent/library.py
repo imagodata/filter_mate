@@ -214,11 +214,13 @@ BUILT_IN = (
      "description": "Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.",
      "prompt": "/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and "
                "near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.",
-     "skills": ["imagery-analysis", "datasets"], "sources": ["earth_search"],
+     "skills": ["imagery-analysis", "datasets"], "sources": ["earth_search", "copernicus_dataspace"],
      "recipe": {"algorithm": "filtermate:ndvi", "roles": [
          {"parameter": "RED", "label": "Red reflectance", "geometry": "raster"},
          {"parameter": "NIR", "label": "Near-infrared reflectance", "geometry": "raster"}]},
      "products": [{"source": "earth_search", "id": "sentinel-2-l2a", "title": "Sentinel-2 L2A scenes",
                    "use": "Choose a scene with both readable reflectance assets over the work area."}],
-     "references": [{"title": "Earth Search STAC", "url": "https://github.com/Element84/earth-search"}]},
+     "references": [{"title": "Earth Search STAC", "url": "https://github.com/Element84/earth-search"},
+                    {"title": "Copernicus Data Space STAC",
+                     "url": "https://documentation.dataspace.copernicus.eu/APIs/STAC.html"}]},
 )

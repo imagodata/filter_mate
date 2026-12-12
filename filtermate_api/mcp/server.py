@@ -1449,10 +1449,11 @@ def build_server(client: FilterMateClient) -> Any:
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
             "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"))] = None,
     ) -> Dict[str, Any]:
-        """Find satellite scenes over an area, newest first, with the GeoTIFF of each one.
+        """Find satellite scenes over an area and date range, with covering footprints first.
 
-        Returns datasets [{id, publisher (collection), description (date and cloud cover), resources: [{format, url}]}];
-        format visual is the natural colour image. Then add_layer with its url and kind raster.
+        datasets lists scenes with compatible HTTPS GeoTIFF candidates. format visual is the natural colour image.
+        Use add_layer with a returned resource URL and kind raster. catalogue_only lists identified scenes that
+        have no compatible raster URL. Compare acquisition date, coverage and resolution when replacing a scene.
         """
         return await call("POST", "/open-data/imagery", _body(
             bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform,

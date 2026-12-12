@@ -510,6 +510,7 @@ def imagery_check():
     from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed, revise
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.adapters.public_api.project_control import search_imagery
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.processing.provider import FilterMateProcessingProvider
     from filter_mate.ui.controllers.agent_library import LibraryDialog
     from filter_mate.ui.controllers.agent_processing import _markdown_report
@@ -574,6 +575,20 @@ def imagery_check():
         ranked = search_imagery([4, 4, 8, 7], limit=6)['datasets']
     check('STAC ranks the evidence of coverage and retains catalogue order for equivalent candidates',
           [scene['id'] for scene in ranked] == ['full-first', 'full-second', 'bbox-only', 'partial', 'global', 'outside'])
+    catalogue_item = dict(ordered[3], id='original-product', assets={
+        'B04_10m': {'href': 's3://eodata/product/B04.jp2', 'type': 'image/jp2'},
+        'B08_10m': {'href': 's3://eodata/product/B08.jp2', 'type': 'image/jp2'},
+    }, links=[{'rel': 'self', 'href': f'{base}/items/original-product?token=private'}])
+    with patch('filter_mate.adapters.public_api.project_control._json_answer',
+               return_value={'features': [catalogue_item]}) as request:
+        found = QGISFilterMateAccessor(None, None).search_imagery(
+            bbox=[4, 4, 8, 7], platform='copernicus_dataspace', extra_domains='')
+    candidate, = found.catalogue_only
+    check('STAC shows identified scenes with unsupported formats as catalogue references',
+          found.count == 0 and found.datasets == [] and candidate['id'] == 'original-product'
+          and candidate['resources'] == [] and candidate['page'] == f'{base}/items/original-product'
+          and candidate['metadata']['footprint_relation'] == 'within'
+          and request.call_args.args[1] == 'https://stac.dataspace.copernicus.eu/v1/search')
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',
@@ -685,7 +700,6 @@ def imagery_check():
     grid = raster('Masked bathymetry', (-24, -12, -9999))
     source_metadata.observe_gmrt_grid(grid, {'id': 'gmrt-topo-mask', 'grid_product': 'topo-mask',
                                             'platform': 'gmrt_bathymetry', 'format': 'geotiff'})
-    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     observed = QGISFilterMateAccessor(None, None).describe_layer(grid.id()).source_records[0]
     check('a loaded numerical grid exposes signed values and pixel dimensions before it is used in Processing',
           observed['vertical_datum'] == 'unknown' and observed['value_unit'] == 'm'

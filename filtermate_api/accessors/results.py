@@ -558,11 +558,12 @@ class SimilarResult:
 
 @dataclass(frozen=True)
 class OpenDataResult:
-    """Datasets an open data platform answered with; each has id, title, publisher, description, page, resources."""
+    """Open data matches. catalogue_only lists STAC scenes without a compatible raster URL."""
     platform: str
     query: str
     datasets: List[Dict[str, Any]] = field(default_factory=list)
     count: int = 0
+    catalogue_only: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

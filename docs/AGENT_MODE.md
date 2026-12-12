@@ -1602,6 +1602,10 @@ recorded bounds or the service's active spatial filter. It reports full coverage
 disjoint areas or unknown coverage and preserves the existing layer.
 STAC search results with a published footprint covering the requested area come first. The catalogue order is kept
 among results with equivalent coverage evidence.
+Enable **Copernicus Data Space (STAC)** under **Sources** to look up Sentinel-2 scenes in the official catalogue.
+Matches without compatible HTTPS GeoTIFFs include the item ID, date, and published footprint evidence. The returned
+item page can be used as a reference. Use **Earth Search** when you need directly readable bands, and check the
+acquisition date, footprint and resolution before substituting a scene.
 
 The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
 Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal
