@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from qgis.core import QgsDataSourceUri, QgsVectorLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
+from ...core.agent.open_data import geographic_bounds
 from ..agent.bounded_http import HttpFailure, fetch
 
 MAX_TEXT = 300
@@ -84,7 +85,7 @@ def _plain(text: str) -> str:
     return "".join(char for char in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(char)).lower()
 
 
-def parse_capabilities(data: bytes) -> Tuple[List[Dict[str, str]], List[str]]:
+def parse_capabilities(data: bytes) -> Tuple[List[Dict[str, Any]], List[str]]:
     """The feature types of a capabilities document, and the addresses it says its operations are at.
 
     Qt's reader does not expand external entities.
@@ -93,10 +94,11 @@ def parse_capabilities(data: bytes) -> Tuple[List[Dict[str, str]], List[str]]:
         ValueError: A document that is broken or cut: a partial catalog must not be kept.
     """
     reader = QXmlStreamReader(QByteArray(data))
-    types: List[Dict[str, str]] = []
+    types: List[Dict[str, Any]] = []
     endpoints: List[str] = []
-    current: Optional[Dict[str, str]] = None
+    current: Optional[Dict[str, Any]] = None
     depth = feature_depth = 0
+    corners = None
 
     local = _local
 
@@ -116,18 +118,36 @@ def parse_capabilities(data: bytes) -> Tuple[List[Dict[str, str]], List[str]]:
                 depth -= 1  # the end of this element was read with it
                 key = {"Name": "name", "Title": "title", "Abstract": "abstract"}.get(name, "crs")
                 current[key] = " ".join(text.split())
+            elif current is not None and depth == feature_depth + 1 and name == "WGS84BoundingBox":
+                corners = {}
+            elif corners is not None and depth == feature_depth + 2 and name in ("LowerCorner", "UpperCorner"):
+                text = reader.readElementText(QXmlStreamReader.ReadElementTextBehaviour.SkipChildElements)
+                depth -= 1
+                try:
+                    values = text.split()
+                    if len(values) == 2:
+                        corners[name] = [float(value) for value in values]
+                except ValueError:
+                    pass
         elif reader.isEndElement():
-            if local(reader.name()) == "FeatureType" and current is not None:
+            name = local(reader.name())
+            if name == "WGS84BoundingBox" and current is not None and corners is not None:
+                bbox = geographic_bounds(corners.get("LowerCorner", []) + corners.get("UpperCorner", []))
+                if bbox:
+                    current.setdefault("bbox", bbox)
+                corners = None
+            if name == "FeatureType" and current is not None:
                 if current["name"]:
                     types.append(current)
                 current = None
+                corners = None
             depth -= 1
     if reader.hasError() and len(types) < MAX_LAYERS:
         raise ValueError("the service answered with a broken document")
     return types, endpoints
 
 
-def catalog(base: str) -> List[Dict[str, str]]:
+def catalog(base: str) -> List[Dict[str, Any]]:
     """The layers of the service at ``base``, from memory when it was read recently.
 
     Raises:
@@ -157,6 +177,10 @@ def catalog(base: str) -> List[Dict[str, str]]:
     return types
 
 
+def declared_bounds(base: str, typename: str):
+    return next((row.get("bbox") for row in catalog(base) if row["name"] == typename), None)
+
+
 def search(base: str, query: str, limit: int) -> List[Dict[str, Any]]:
     """Layers matching every word of ``query``, those with the words in their name or title first."""
     words = [word for word in _plain(query).split() if word]
@@ -169,7 +193,8 @@ def search(base: str, query: str, limit: int) -> List[Dict[str, Any]]:
     scored.sort(key=lambda entry: entry[:2])
     return [{"id": item["name"], "title": item["title"][:MAX_TEXT], "publisher": "",
              "description": item["abstract"][:MAX_TEXT], "page": "",
-             "resources": [{"title": item["title"][:MAX_TEXT], "format": "wfs", "typename": item["name"]}]}
+             "resources": [{"title": item["title"][:MAX_TEXT], "format": "wfs", "typename": item["name"]}],
+             **({"metadata": {"bbox": item["bbox"]}} if item.get("bbox") else {})}
             for _score, _name, item in scored[:limit]]
 
 

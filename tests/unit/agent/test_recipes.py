@@ -319,6 +319,15 @@ class TestMadeLayers:
                                              {"id": "Diss_3c", "name": "Dissolved"}]
         assert made_layers(["a", "Tampon_2b", "Diss_3c"], after) == []
 
+    def test_processing_destinations_match_even_when_labels_are_identical(self):
+        made = [{"id": "first", "name": "Reach", "output": "OUTPUT_LINES"},
+                {"id": "second", "name": "Reach", "output": "OUTPUT"}]
+        result = json.dumps({"layers": [{"layer_id": "points", "output": "OUTPUT"},
+                                       {"layer_id": "lines", "output": "OUTPUT_LINES"}]})
+        new = made_layers([], {"points": "Reach", "lines": "Reach"}, result)
+        assert pair_made(made, new) == {"first": "lines", "second": "points"}
+        assert pair_made(made, new[:1]) == {"second": "points"}
+
     def test_pairs_by_name_then_the_one_left(self):
         made = [{"id": "old_a", "name": "Tampon"}, {"id": "old_b", "name": "Buffer"}]
         new = [{"id": "new_x", "name": "Tampon (fr)"}, {"id": "new_a", "name": "Tampon"}]

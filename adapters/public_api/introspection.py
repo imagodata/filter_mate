@@ -218,6 +218,9 @@ def describe_layer(reference: str) -> Optional[Dict[str, Any]]:
         details.update(_raster_details(layer))
     elif kind is LayerKind.POINT_CLOUD:
         details.update(_point_cloud_details(layer))
+    from ..agent.source_metadata import sources_of
+    if sources := sources_of(layer):
+        details['source_records'] = sources[:4]
     return details
 
 

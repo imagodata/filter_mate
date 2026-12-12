@@ -145,7 +145,11 @@ def _clean_made(made: Any) -> List[Dict[str, str]]:
                 or len(name) > MAX_LAYER_REF or layer_id in seen:
             continue
         seen.add(layer_id)
-        cleaned.append({"id": layer_id, "name": name})
+        row = {"id": layer_id, "name": name}
+        output = entry.get("output")
+        if isinstance(output, str) and 0 < len(output) <= MAX_LAYER_REF:
+            row["output"] = output
+        cleaned.append(row)
         if len(cleaned) >= MAX_MADE:
             break
     return cleaned
@@ -188,19 +192,29 @@ def _clean_step(step: Any) -> Optional[Dict[str, Any]]:
 
 # --- layers made by a step ------------------------------------------------------
 
-def made_layers(before: Iterable[str], after: Mapping[str, str]) -> List[Dict[str, str]]:
+def made_layers(before: Iterable[str], after: Mapping[str, str], processing_result: str = "") -> List[Dict[str, str]]:
     """The layers of ``after`` (id -> name) whose id was not in ``before``, as a step keeps them.
 
     The order is the one of ``after``: the project lists its layers by id, so by name, not in the order they came.
     """
     known = set(before)
-    return _clean_made([{"id": layer_id, "name": name} for layer_id, name in after.items() if layer_id not in known])
+    outputs = {}
+    if processing_result:
+        try:
+            rows = json.loads(processing_result).get("layers", [])
+            outputs = {row["layer_id"]: row["output"] for row in rows if isinstance(row, dict)
+                       and isinstance(row.get("layer_id"), str) and isinstance(row.get("output"), str)}
+        except (ValueError, AttributeError, TypeError):
+            pass
+    return _clean_made([{"id": layer_id, "name": name, "output": outputs.get(layer_id)}
+                        for layer_id, name in after.items() if layer_id not in known])
 
 
 def pair_made(made: Sequence[Dict[str, str]], new: Sequence[Dict[str, str]]) -> Dict[str, str]:
     """``{id the first time: id now}``: the layers a step made the first time, paired with those it made in this run.
 
-    By name (a Processing output keeps its name from run to run). Then, when exactly one layer is left on each side, those
+    Processing outputs with a recorded destination match by that destination alone. For older steps, match by name.
+    Then, when exactly one layer is left on each side, those
     two: the one output of an algorithm whose name changed (the language of QGIS, a name given by the user). With more
     left, nothing tells which is which (the project lists its layers by name), and a wrong pair would send a later step,
     a deletion maybe, to another layer: they stay without a pair, and a step that needs one stops the recipe.
@@ -208,11 +222,20 @@ def pair_made(made: Sequence[Dict[str, str]], new: Sequence[Dict[str, str]]) -> 
     left = list(new)
     pairs: Dict[str, str] = {}
     for old in made:
+        if not old.get("output"):
+            continue
+        matches = [layer for layer in left if layer.get("output") == old["output"]]
+        if len(matches) == 1:
+            pairs[old["id"]] = matches[0]["id"]
+            left.remove(matches[0])
+    for old in made:
+        if old.get("output"):
+            continue
         match = next((layer for layer in left if layer["name"] == old["name"]), None)
         if match is not None:
             pairs[old["id"]] = match["id"]
             left.remove(match)
-    alone = [old for old in made if old["id"] not in pairs]
+    alone = [old for old in made if old["id"] not in pairs and not old.get("output")]
     if len(alone) == 1 and len(left) == 1:
         pairs[alone[0]["id"]] = left[0]["id"]
     return pairs

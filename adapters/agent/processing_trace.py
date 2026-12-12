@@ -16,13 +16,14 @@ from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATION
 from ..public_api import processing_tools as tools
 from ..public_api.processing_catalogue import _outputs, _source_shapes
 from ..public_api.processing_proposals import _portable_value, bindings
-from . import source_metadata
+from . import processing_checks, source_metadata
 from .recipes_store import SCOPE
 
 KEY = "processing_journal"
 LAYER_PROPERTY = "filtermate/processing_run"
 SCHEMA = 1
 KEEP_ORPHANED = 200
+SERVICE_AREAS = frozenset({"native:serviceareafrompoint", "native:serviceareafromlayer"})
 _TRACE_ID = re.compile(r"[0-9a-f]{32}\Z")
 _SECRET = re.compile(r"password|passwd|secret|credential|(?:api|access)[_-]?key|token|authcfg", re.I)
 _LOCATION = re.compile(r"://|(?:^|[\s\"'=])(?:/|[A-Za-z]:[\\/]|\.\.[\\/])|\|layername=", re.I)
@@ -53,6 +54,10 @@ def _check(output, rule, observed=None, expected=None, status="unverified"):
     return {"output": output, "rule": rule, "status": status, "observed": observed, "expected": expected}
 
 
+def _extent_bounds(extent):
+    return [extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum()]
+
+
 def output_checks(row, layer, expected_geometry):
     """Facts read from an opened result, independent of the model's report."""
     output = row["output"]
@@ -69,8 +74,7 @@ def output_checks(row, layer, expected_geometry):
         crs = layer.crs()
         observed_crs = (crs.authid() or "custom") if crs.isValid() else None
         checks.append(_check(output, "crs", observed_crs, "valid", "passed" if observed_crs else "mismatch"))
-        extent = layer.extent()
-        bounds = [extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum()]
+        bounds = _extent_bounds(layer.extent())
         if (row.get("feature_count") == 0 or not all(math.isfinite(value) for value in bounds)
                 or bounds[0] > bounds[2] or bounds[1] > bounds[3]):
             bounds = None
@@ -121,6 +125,44 @@ def intersection_checks(row, layer):
     return [_check(output, "duplicate_geometries", duplicates, 0, "mismatch" if duplicates else "passed"),
             _check(output, "planar_area_m2", area, status="passed")
             if metric and math.isfinite(area) else skipped[1]]
+
+
+def service_area_check(row, layer):
+    output = row["output"]
+    if output == "OUTPUT_LINES":
+        observed = processing_checks.service_area_connectivity(layer)
+        status = "unverified"
+        if observed["disconnected_areas"]:
+            status = "mismatch"
+        elif observed["complete"] and observed["areas_checked"] and not observed["empty_areas"]:
+            status = "passed"
+        return _check(output, "service_area_connectivity", observed, "Connected lines for each start point", status)
+    if output == "OUTPUT_NON_ROUTABLE":
+        count = row.get("feature_count", -1)
+        return _check(output, "service_area_non_routable", count if count >= 0 else None, 0,
+                      "passed" if count == 0 else "mismatch" if count > 0 else "unverified")
+    count = processing_checks.service_area_reached_points(layer)
+    return _check(output, "service_area_reached_points", count, status="passed" if count is not None else "unverified")
+
+
+def ndvi_checks(row, layer, requested_extent):
+    output = row["output"]
+    observed = processing_checks.raster_pixel_coverage(layer)
+    status = "unverified"
+    if observed and observed["method"] == "exact":
+        status = "passed" if observed["valid_pixels"] else "mismatch"
+    checks = [_check(output, "ndvi_valid_pixels", observed, "At least one valid pixel", status)]
+    if requested_extent is not None and not requested_extent.isEmpty():
+        extent = layer.extent()
+        # Rounding at an exact pixel edge can vary with the provider's extent precision.
+        tolerance = min(layer.rasterUnitsPerPixelX(), layer.rasterUnitsPerPixelY()) * 1e-8
+        covered = (extent.xMinimum() <= requested_extent.xMinimum() + tolerance
+                   and extent.yMinimum() <= requested_extent.yMinimum() + tolerance
+                   and extent.xMaximum() >= requested_extent.xMaximum() - tolerance
+                   and extent.yMaximum() >= requested_extent.yMaximum() - tolerance)
+        checks.append(_check(output, "ndvi_requested_extent", _extent_bounds(extent), _extent_bounds(requested_extent),
+                             "passed" if covered else "mismatch"))
+    return checks
 
 
 def _report_value(value):
@@ -227,7 +269,7 @@ def attach_reference(run_id, value, project):
     run = next((row for row in rows if row["run_id"] == run_id), None)
     if run is None:
         raise ValueError("The Processing run is unavailable in this project")
-    item = reference(value)
+    item = reference(value, include_review=True)
     references = [row for row in run.get("references", ()) if row["url"] != item["url"]]
     if len(references) >= MAX_ENTRIES:
         raise ValueError("This Processing run has reached its reference limit")
@@ -250,6 +292,7 @@ class ProcessingAttempt:
         self.started = time.monotonic()
         self.project_changed = False
         self.output_types = {}
+        self.requested_ndvi_extent = None
         self.record = {
             "run_id": uuid4().hex, "algorithm_id": tools._plain(algorithm_id, 200),
             "started": datetime.now(timezone.utc).isoformat(), "qgis_version": Qgis.QGIS_VERSION,
@@ -289,13 +332,14 @@ class ProcessingAttempt:
                 for key, child in list(tools._children(algorithm).items())[:100]
             ]
 
-    def resolved(self, algorithm, values, names, given):
+    def resolved(self, algorithm, values, names, given, context):
         definitions = {parameter.name(): parameter for parameter in algorithm.parameterDefinitions()}
         self.record["inputs"] = bindings(definitions, values)
         sources = {}
         for layer_id in dict.fromkeys(row["layer"] for row in self.record["inputs"]):
             for source in source_metadata.sources_of(self.project.mapLayer(layer_id)):
-                key = (source.get("platform"), source["id"], source.get("format"))
+                requested = source.get("metadata", {}).get("requested_bbox", ())
+                key = (source.get("platform"), source["id"], source.get("format"), source.get("accessed"), tuple(requested))
                 if key not in sources and len(sources) < source_metadata.MAX_SOURCES:
                     sources[key] = source
         if sources:
@@ -321,11 +365,21 @@ class ProcessingAttempt:
         self.record.update(parameters=parameters, defaults=defaults, omitted=masked,
                            names={key: tools._plain(str(value), 200) for key, value in (names or {}).items()
                                   if key in definitions and definitions[key].type() in LAYER_DESTINATIONS})
-        if algorithm.id() in ("native:serviceareafrompoint", "native:serviceareafromlayer"):
+        if algorithm.id() in SERVICE_AREAS:
             units = {"DEFAULT_SPEED": "km/h", "POINT_TOLERANCE": "m", "TOLERANCE": "m"}
             if parameters.get("STRATEGY", defaults.get("STRATEGY")) == 1:
                 units.update(TRAVEL_COST2="h", TRAVEL_COST="h")
             self.record["units"] = {key: unit for key, unit in units.items() if key in parameters or key in defaults}
+        elif algorithm.id() == "filtermate:ndvi" and values.get("EXTENT"):
+            from qgis.core import QgsProcessingParameters
+
+            red = self.project.mapLayer(values.get("RED", ""))
+            if red is not None:
+                try:
+                    self.requested_ndvi_extent = QgsProcessingParameters.parameterAsExtent(
+                        definitions["EXTENT"], values, context, red.crs())
+                except (ValueError, RuntimeError, TypeError):
+                    logger.debug("Could not record requested NDVI extent", exc_info=True)
 
     def layer(self, row, layer):
         self.record["layers"].append({key: row[key] for key in ("output", "layer_id", "name", "layer_kind")})
@@ -333,12 +387,22 @@ class ProcessingAttempt:
         output = row["output"]
         try:
             checks = output_checks(row, layer, self.output_types.get(output))
-            if (self.record["algorithm_id"] == "native:intersection" and row["layer_kind"] == "vector"
-                    and QgsWkbTypes.geometryDisplayString(layer.geometryType()).lower() == "polygon"):
-                checks.extend(intersection_checks(row, layer))
         except (ValueError, RuntimeError, TypeError):
             logger.debug("Could not inspect Processing output %s", output, exc_info=True)
             checks = [_check(output, "output", True, True, "passed"), _check(output, "inspection")]
+        algorithm = self.record["algorithm_id"]
+        try:
+            if (algorithm == "native:intersection" and row["layer_kind"] == "vector"
+                    and QgsWkbTypes.geometryDisplayString(layer.geometryType()).lower() == "polygon"):
+                checks.extend(intersection_checks(row, layer))
+            elif algorithm in SERVICE_AREAS and row["layer_kind"] == "vector":
+                checks.append(service_area_check(row, layer))
+            elif algorithm == "filtermate:ndvi" and row["layer_kind"] == "raster":
+                checks.extend(ndvi_checks(row, layer, self.requested_ndvi_extent))
+        except (ValueError, RuntimeError, TypeError):
+            logger.debug("Could not inspect Processing result %s for %s", output, algorithm, exc_info=True)
+            if not any(item["rule"] == "inspection" for item in checks):
+                checks.append(_check(output, "inspection"))
         self.record["checks"].extend(checks)
 
     def finish(self, result, feedback):

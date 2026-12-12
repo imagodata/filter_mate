@@ -37,7 +37,7 @@ class RunRequest(BaseModel):
     names: Optional[Dict[str, str]] = Field(None, description="Name of the layer made by each output")
 
 
-@router.post("/run", response_model=AlgorithmRun)
+@router.post("/run", response_model=AlgorithmRun, response_model_exclude={"trace_id", "output_discrepancies"})
 def run_algorithm(payload: RunRequest, request: Request) -> AlgorithmRun:
     """Run an algorithm on layers of the project; the layers it makes are added to the project."""
     return request.app.state.accessor.run_algorithm(payload.algorithm_id, parameters=payload.parameters,

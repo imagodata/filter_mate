@@ -3,7 +3,7 @@ name: bathymetry
 title: Find and compare bathymetry
 description: Seabed grids, surveys, maps and references
 metadata:
-  version: 1
+  version: 2
   plugin_min: 5.1.5
   audience: chat
   tools: bathymetry_sources, search_open_data, list_layers, describe_layer, add_layer, add_service_layer, agent_options, show_settings_link, turn_on_agent_options, search_data_sources, search_geospatial_references, search_processing_extensions, ask_user
@@ -26,6 +26,10 @@ metadata:
    with confirmed EPSG:4326 bounds. Tell the user which bounds the download sends to GMRT. With gmrt_bathymetry
    enabled and the usual permissions, use the returned URL with add_layer and kind raster. Only add a WMS with
    add_service_layer when requested. A recommendation alone makes no layers.
+   Use `high_resolution_only` to request `topo-mask` when the user needs only the areas with a GMRT high-resolution
+   contribution. The default `topo` can include background data. After loading, use describe_layer to read the
+   product, actual pixel dimensions, valid pixels and signed value range. Report zero valid pixels as no suitable
+   data on the requested grid when the census was exact. Follow the product documentation for the value unit and datum.
 4. If the authorised sources have no suitable data, use search_data_sources when offered with a public place and
    bathymetry terms. Prefer hydrographic offices, research institutions and official marine portals. Use
    search_geospatial_references for publications or existing software libraries, or search_processing_extensions for

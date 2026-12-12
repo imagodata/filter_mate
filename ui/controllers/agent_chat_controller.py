@@ -1605,8 +1605,9 @@ class AgentChatController(QObject):
         grid = answer.get("grid_request")
         if grid:
             source_metadata.remember(grid["source"], "", "grid_download", [{
-                "id": "gmrt-topo", "title": "GMRT global elevation grid", "publisher": "GMRT Synthesis",
+                "id": "gmrt-" + grid["product"], "title": "GMRT global elevation grid", "publisher": "GMRT Synthesis",
                 "page": "https://www.gmrt.org/services/gridserverinfo.php",
+                "grid_product": grid["product"], "metadata": {"requested_bbox": grid["bbox"]},
                 "resources": [{"url": grid["url"], "format": grid["format"]}],
             }])
         return answer
@@ -3260,7 +3261,8 @@ class AgentChatController(QObject):
             level = STANDARD
         if not strict_mode and level == AUTONOMOUS:
             level = STANDARD
-        policy = PermissionPolicy(level, protector=self._protection, rules=values.rules)
+        reviewed_rules = dict(values.rules)
+        policy = PermissionPolicy(level, protector=self._protection, rules=reviewed_rules)
         policy.agent_script = _agent_script  # a step that runs a script the agent wrote is asked at each run
         if not title:
             title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
@@ -3270,6 +3272,7 @@ class AgentChatController(QObject):
         done, stop, number, executed, asking = 0, "", 1, 0, True
         together = {}
         proposal_calls = []
+        proposal_outputs = []
         # The layers earlier steps made the first time (id -> (step, name); name -> step), and those they made in this
         # run instead (id of the first time -> id now; name -> id now, the last layer made under that name).
         made_before, made_names, new_ids, new_names = {}, {}, {}, {}
@@ -3319,9 +3322,10 @@ class AgentChatController(QObject):
             asking = False
             for number, step in enumerate(() if stop else steps, 1):
                 present = set(QgsProject.instance().mapLayers())
+                ids_now = {old: new for old, new in new_ids.items() if new in present}
                 names_now = {name: layer_id for name, layer_id in new_names.items() if layer_id in present}
                 layer_params = self._layer_params(step)
-                arguments = recipe_remap(step["tool"], step["arguments"], new_ids, names_now, layer_params)
+                arguments = recipe_remap(step["tool"], step["arguments"], ids_now, names_now, layer_params)
                 call = ToolCallPart(f"recipe-{recipe_id}-{number}", step["tool"], arguments)
                 if self._replay_stop:
                     stop = _tr("Stopped before step {}.").format(number)
@@ -3351,7 +3355,7 @@ class AgentChatController(QObject):
                     stop = _tr("Step {} was not run: you turned its tool off for the agent ({}).").format(
                         number, step["label"])
                     break
-                missing = stale_reference(call.name, arguments, set(made_before) - set(new_ids),
+                missing = stale_reference(call.name, arguments, set(made_before) - set(ids_now),
                                           set(made_names) - set(names_now), layer_params)
                 if missing:
                     made_by, made_name = made_before[missing] if missing in made_before else (
@@ -3370,9 +3374,15 @@ class AgentChatController(QObject):
                         answered if answered is not None else self._confirm_as_it_runs(call, title, policy))):
                     stop = _tr("Step {} was not run: {}.").format(number, step["label"])
                     break
+                if self._replay_stop or self._abandoned:
+                    stop = _tr("Stopped before step {}.").format(number)
+                    break
                 if validate is not None:
                     try:
-                        validate()
+                        current_rule = load_settings().rules.get(call.name)
+                        if current_rule != reviewed_rules.get(call.name) or executor.verdict(call, policy) == PROTECTED:
+                            raise ValueError(_tr("The Agent permissions changed. Review the Processing proposal again."))
+                        validate(call)
                     except ValueError as exc:
                         stop = str(exc)
                         break
@@ -3393,17 +3403,22 @@ class AgentChatController(QObject):
                     end_call(call, result)
                 if not result.is_error:
                     executed = number
+                    if strict_mode or step.get("made"):
+                        made = made_layers(before, self._project_layers(),
+                                           result.content if call.name == "run_algorithm" else "")
                     if strict_mode:
-                        made = made_layers(before, self._project_layers())
                         proposal_calls.append((call.name, dict(call.arguments), False, self._describe(call), made))
+                        proposal_outputs.extend((number, layer.get("output"), layer["name"]) for layer in made)
                 if not result.is_error and step.get("made"):
-                    pairs = pair_made(step["made"], made_layers(before, self._project_layers()))
+                    pairs = pair_made(step["made"], made)
                     for old in step["made"]:
                         made_before[old["id"]] = (number, old["name"])
-                        made_names[old["name"]] = number
                         if old["id"] in pairs:
                             new_ids[old["id"]] = pairs[old["id"]]
-                            new_names[old["name"]] = pairs[old["id"]]  # the last made under a name, as it read then
+                        if not old.get("output"):
+                            made_names[old["name"]] = number
+                            if old["id"] in pairs:
+                                new_names[old["name"]] = pairs[old["id"]]
                 renamed = None if result.is_error else self._renamed_to(call.name, call.arguments)
                 if renamed and call.arguments.get("layer") in new_ids.values():
                     # A layer made here, renamed: the later steps name it by its new name.
@@ -3456,6 +3471,10 @@ class AgentChatController(QObject):
                     note = _tr("Processing completed. Undo removes the outputs.")
                 if stop and done:
                     note += " " + _tr("The {} steps before stay, and can be undone.").format(done)
+                if proposal_outputs:
+                    items = "\n".join(" · ".join(str(value) for value in (number, output, recipe_plain(name, RECIPE_MAX_LABEL))
+                                                if value) for number, output, name in proposal_outputs)
+                    note += "\n" + _tr("Layers produced") + "\n" + items
                 self.panel.add_note(note)
                 self._record("note", note)
                 self._say("")

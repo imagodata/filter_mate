@@ -11,13 +11,21 @@ from qgis.core import QgsProject
 
 from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import (SERVICE_AREA, console_command, layer_fingerprint, prepare,
-                                                         recipe_steps, reviewed, revise, service_area)
+                                                         prepare_chain, recipe_steps, reviewed, revise, revise_chain,
+                                                         service_area)
+from ...core.agent.open_data import extent_note
 from ...core.agent.postures import RESPOND
 from ...core.agent.tool_executor import ToolFailure
 
 
 def _tr(text):
     return QCoreApplication.translate("AgentPanel", text)
+
+
+def reference_status(row):
+    review = row.get("review")
+    day = review.get("date") if isinstance(review, dict) else None
+    return _tr("Reviewed by hand on {}").format(day) if day else _tr("Candidate reference")
 
 
 def catalogue_tool(arguments):
@@ -162,15 +170,19 @@ def open_catalogue(chat):
 
 
 def _show_proposal(chat, plan):
-    lines = [plan["algorithm_id"]]
-    lines.extend(_tr("{} · {}").format(row["parameter"], row["name"]) for row in plan["inputs"])
-    for key, unit in plan["units"].items():
-        if key in plan["parameters"]:
-            lines.append(f"{key} · {plan['parameters'][key]} {unit}")
-    lines.extend(f"{row['name']} · {row['geometry'] or row['type']}" for row in plan["outputs"])
+    steps = plan.get("steps")
+    lines = []
+    for step in steps or [plan]:
+        lines.append(f"{step['id']} · {step['algorithm_id']}" if steps else step["algorithm_id"])
+        lines.extend(_tr("{} · {}").format(row["parameter"], row["name"]) for row in step["inputs"])
+        for key, unit in step["units"].items():
+            if key in step["parameters"]:
+                lines.append(f"{key} · {step['parameters'][key]} {unit}")
+        lines.extend(f"{row['name']} · {row['geometry'] or row['type']}" for row in step["outputs"])
     if plan.get("layout_name"):
         lines.append(_tr("Then create a print layout of the output: {}").format(plan["layout_name"]))
-    texts = {"heading": _tr("Processing proposal"), "apply": _tr("Review and edit"),
+    texts = {"heading": _tr("Processing chain") if steps else _tr("Processing proposal"),
+             "apply": _tr("Review") if chat._posture == RESPOND else _tr("Review and edit"),
              "cancel": _tr("Dismiss"), "accepted": _tr("Processing completed"),
              "declined": _tr("Processing proposal dismissed"),
              "note": _tr("QGIS validates the run and its temporary inputs before calculation.")}
@@ -182,7 +194,11 @@ def _show_proposal(chat, plan):
 
 def propose(chat, arguments):
     try:
-        if arguments.get("service_area"):
+        if "steps" in arguments:
+            if any(arguments.get(key) for key in ("algorithm_id", "parameters", "names", "service_area")):
+                raise ValueError("Choose a Processing chain, a single algorithm or a service area.")
+            plan = prepare_chain(arguments["steps"], arguments.get("objective", ""))
+        elif arguments.get("service_area"):
             if arguments.get("algorithm_id") or arguments.get("parameters"):
                 raise ValueError("Choose either a service area or a generic Processing algorithm.")
             plan = service_area(**arguments["service_area"])
@@ -194,6 +210,9 @@ def propose(chat, arguments):
     except ValueError as exc:
         raise ToolFailure(str(exc)) from None
     _show_proposal(chat, plan)
+    if "steps" in plan:
+        return {"proposed": True, "objective": plan["objective"], "steps": [
+            {key: step[key] for key in ("id", "algorithm_id", "outputs", "verification")} for step in plan["steps"]]}
     result = {key: plan[key] for key in ("algorithm_id", "name", "objective", "units", "assumptions", "outputs",
                                        "verification", "deferred")}
     result["proposed"] = True
@@ -207,9 +226,8 @@ def _review(chat, card, plan, generation):
         chat._say(_tr("The Processing proposal is unavailable while the project or Agent is busy."), error=True)
         return
     mode = chat._posture
-    if mode == RESPOND:
-        chat._say(_tr("Choose Propose, Act or Auto to run this Processing proposal."), error=True)
-        return
+    chain = "steps" in plan
+    rebuild = revise_chain if chain else revise
     try:
         if plan["signature"]:
             latest = reviewed(plan)
@@ -217,23 +235,36 @@ def _review(chat, card, plan, generation):
             latest = plan  # Journal entries may have a missing input which the editor lets the user remap.
     except ValueError as exc:
         latest = dict(plan, review_note=str(exc))
+        if chain:
+            try:
+                latest = dict(rebuild(plan), review_note=str(exc))
+            except ValueError:
+                pass  # The editor can remap a missing input.
     project = QgsProject.instance()
     layers = [{"id": layer.id(), "name": layer.name()} for layer in project.mapLayers().values() if layer.isValid()]
-    dialog = ProcessingProposalDialog(latest, layers, revise, chat.panel)
+    dialog = ProcessingProposalDialog(latest, layers, rebuild, chat.panel, read_only=mode == RESPOND)
     try:
         with chat.panel.hold_queued():
             dialog.exec()
             if dialog.revised is None:
                 return
             current = dialog.revised
+            if chain and any(old["provider_revision"] != new["provider_revision"] or old["fields"] != new["fields"]
+                             for old, new in zip(latest["steps"], current["steps"])):
+                chat._say(_tr("The Processing provider changed. Review the updated proposal."))
+                _show_proposal(chat, current)
+                return
 
-            def validate():
+            def validate(call):
                 if chat._memory_generation != generation or chat._posture != mode:
                     raise ValueError(_tr("The project or Agent mode changed. Review the Processing proposal again."))
                 reviewed(current)
+                if chain:
+                    prepare(call.arguments["algorithm_id"], call.arguments["parameters"], call.arguments.get("names"))
 
-            recipe = {"id": uuid4().hex, "name": current["name"], "steps": recipe_steps(current)}
-            if chat._run_steps(recipe, title=_tr("Processing · {}").format(current["name"]), validate=validate):
+            name = _tr("Processing chain") if chain else current["name"]
+            recipe = {"id": uuid4().hex, "name": name, "steps": recipe_steps(current)}
+            if chat._run_steps(recipe, title=_tr("Processing · {}").format(name), validate=validate):
                 if card is not None:
                     card.finish(True)
     finally:
@@ -279,21 +310,60 @@ def link_trace(chat, result):
             chat.panel.add_note(_tr("Processing reported a discrepancy. Open Processing details to see what was observed."))
 
 
+def _pixel_coverage_text(observed):
+    if observed.get("method") == "sampled":
+        return _tr("{} of {} sampled pixels are valid, out of {} pixels in the raster").format(
+            observed.get("valid_pixels"), observed.get("checked_pixels"), observed.get("total_pixels"))
+    return _tr("{} of {} pixels are valid").format(observed.get("valid_pixels"), observed.get("checked_pixels"))
+
+
+def _grid_details(source):
+    product = source.get("grid_product")
+    if not product:
+        return []
+    lines = [_tr("GMRT grid · {} · elevations in metres · vertical datum unknown").format(product)]
+    grid = source.get("grid_observation")
+    if not isinstance(grid, dict):
+        return lines
+    sizes = grid.get("pixel_size")
+    if isinstance(sizes, list) and len(sizes) == 2:
+        lines.append(_tr("Native pixel dimensions · {} × {} {}").format(*sizes, grid.get("map_unit", "")))
+    coverage = grid.get("coverage")
+    if isinstance(coverage, dict):
+        lines.append(_pixel_coverage_text(coverage))
+        limits = coverage.get("value_range")
+        if isinstance(limits, list) and len(limits) == 2:
+            lines.append(_tr("Observed value range · {} to {}").format(*limits))
+    return lines
+
+
 def _check_lines(checks):
     labels = {"output": _tr("Readable output"), "geometry": _tr("Geometry"), "crs": _tr("Coordinate system"),
               "extent": _tr("Extent"), "feature_count": _tr("Features"), "inspection": _tr("Output inspection"),
               "duplicate_geometries": _tr("Identical geometries"), "planar_area_m2": _tr("Sum of planar areas (m²)"),
-              "pixel_size": _tr("Pixel size in CRS units"), "nodata": _tr("NoData value")}
+              "pixel_size": _tr("Pixel size in CRS units"), "nodata": _tr("NoData value"),
+              "ndvi_valid_pixels": _tr("Valid vegetation index pixels"),
+              "ndvi_requested_extent": _tr("Requested raster extent"),
+              "service_area_connectivity": _tr("Connectivity of reached lines"),
+              "service_area_reached_points": _tr("Reached network points"),
+              "service_area_non_routable": _tr("Start points that could not be routed")}
     states = {"passed": _tr("Verified"), "mismatch": _tr("Discrepancy"), "unverified": _tr("Not verified")}
     for row in checks:
         observed = row["observed"]
         if isinstance(observed, list):
             observed = ", ".join(str(value) for value in observed)
+        elif isinstance(observed, dict) and row["rule"] == "ndvi_valid_pixels":
+            observed = _pixel_coverage_text(observed)
+        elif isinstance(observed, dict) and row["rule"] == "service_area_connectivity":
+            details = _tr("{} areas checked, {} disconnected, {} empty").format(
+                observed.get("areas_checked"), observed.get("disconnected_areas"), observed.get("empty_areas"))
+            observed = details if observed.get("complete") else details + " · " + _tr("Inspection limit reached")
         line = f"{row['output']} · {labels.get(row['rule'], row['rule'])} · {states.get(row['status'], row['status'])}"
         if observed is not None:
             line += " · " + str(observed)
         if row["expected"] is not None and row["status"] == "mismatch":
-            line += " · " + _tr("Expected {}").format(row["expected"])
+            expected = row["expected"]
+            line += " · " + _tr("Expected {}").format(_tr(expected) if isinstance(expected, str) else expected)
         yield line
 
 
@@ -337,8 +407,14 @@ def _trace_text(record):
                          if value))
             if source.get("raster"):
                 lines.append(_tr("Declared raster metadata · {}").format(json.dumps(source["raster"], ensure_ascii=False)))
+            lines.extend(_grid_details(source))
+            coverage = extent_note(metadata)
+            if coverage:
+                lines.append(_tr(coverage))
     if record.get("references"):
-        lines += [_tr("References"), *[f"{row['title']} · {row['url']}" for row in record["references"]]]
+        lines.append(_tr("References"))
+        for row in record["references"]:
+            lines.append(f"{row['title']} · {row['url']} · {reference_status(row)}")
     lines += record.get("warnings", []) + record.get("messages", [])
     if record.get("error"):
         lines.append(record["error"])
@@ -384,6 +460,13 @@ def _markdown_report(payload, data):
                  row.get("year"), row.get("version")]
         metadata = row.get("metadata", {})
         words.extend((metadata.get("licence"), metadata.get("start") or metadata.get("updated")))
+        coverage = extent_note(metadata)
+        if coverage:
+            words.append(_tr(coverage))
+        words.extend(_grid_details(row))
+        if link == "url":
+            kinds = {"publication": _tr("Publication"), "software": _tr("Software"), "documentation": _tr("Documentation")}
+            words.extend((kinds.get(row.get("kind")), reference_status(row)))
         text = " · ".join(plain(word) for word in words if word)
         url = row.get(link)
         if url:

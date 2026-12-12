@@ -609,6 +609,10 @@
     "minItems": 4,
     "type": "array"
    },
+   "high_resolution_only": {
+    "default": false,
+    "type": "boolean"
+   },
    "region": {
     "default": "world",
     "enum": [
@@ -3102,6 +3106,38 @@
      "speed_kmh"
     ],
     "type": "object"
+   },
+   "steps": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "algorithm_id": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "id": {
+       "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$",
+       "type": "string"
+      },
+      "names": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "parameters": {
+       "additionalProperties": true,
+       "type": "object"
+      }
+     },
+     "required": [
+      "id",
+      "algorithm_id"
+     ],
+     "type": "object"
+    },
+    "maxItems": 6,
+    "minItems": 2,
+    "type": "array"
    }
   },
   "type": "object"

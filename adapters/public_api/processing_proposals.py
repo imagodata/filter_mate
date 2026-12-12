@@ -4,15 +4,19 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from copy import deepcopy
 from uuid import uuid4
 
-from ...core.agent.processing_policy import INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS, MULTI_LAYER_INPUTS
+from ...core.agent.processing_policy import (INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
+                                              MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS)
 from . import processing_tools as tools
 from .processing_catalogue import catalogue
 
 SERVICE_AREA = "native:serviceareafrompoint"
 NDVI_ASSUMPTION = "Use bands from the same acquisition with a common reflectance scale and zero effective offset."
+_STEP_ID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}\Z")
+_VECTOR_SHAPES = {"vector", "point", "line", "polygon", "table"}
 
 
 def _fingerprint(value):
@@ -67,12 +71,13 @@ def bindings(definitions, values):
 
 
 def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumptions=(), units=None, network=None,
-            layout_name=""):
-    from qgis.core import QgsProcessingContext, QgsProject
+            layout_name="", linked=None):
+    from qgis.core import QgsProcessing, QgsProcessingContext, QgsProject
 
     algorithm = tools._algorithm(algorithm_id)
     given = dict(parameters or {})
-    values, destinations = tools._resolve_parameters(algorithm, given)
+    linked = linked or {}
+    values, destinations = tools._resolve_parameters(algorithm, given, deferred=linked)
     definitions = {parameter.name(): parameter for parameter in algorithm.parameterDefinitions()}
     schema = tools.describe_algorithm(algorithm.id())
     context = QgsProcessingContext()
@@ -81,6 +86,10 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
     for field in schema["parameters"]:
         name, kind = field["name"], field["type"]
         definition = definitions[name]
+        if name in linked:
+            portable[name] = linked[name]
+            fields.append(field)
+            continue
         if kind in LAYER_DESTINATIONS:
             if name in given:
                 portable[name] = given[name]
@@ -97,7 +106,8 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         fields.append(field)
     chosen = {definition.name() for definition in destinations}
     names = {key: str(value).strip()[:200] for key, value in (names or {}).items() if key in chosen and str(value).strip()}
-    outputs = [row for row in catalogue().detail(algorithm.id())["outputs"]
+    index = catalogue()
+    outputs = [row for row in index.detail(algorithm.id())["outputs"]
                if row["name"] in chosen or row["name"] not in definitions]
     layout_name = tools._plain(layout_name, 100)
     if layout_name:
@@ -105,21 +115,113 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
             raise ValueError("A map needs exactly one Processing output layer")
         if QgsProject.instance().layoutManager().layoutByName(layout_name) is not None:
             raise ValueError("This project already has a layout with that name")
-    links = bindings(definitions, values)
+    bound = dict(values)
+    for name, value in linked.items():
+        if isinstance(value, list):
+            bound[name] = [layer for layer in value if isinstance(layer, str)]
+    links = bindings(definitions, bound)
     if network and "POINT_TOLERANCE" not in definitions:
         _check_legacy_origin(values["INPUT"], values["START_POINT"], network["snap_metres"])
-    if algorithm.id() == "filtermate:ndvi" and NDVI_ASSUMPTION not in assumptions:
-        assumptions = (*assumptions, NDVI_ASSUMPTION)
-    signature = _fingerprint([algorithm.id(), fields, outputs, portable, links, layout_name])
+    if algorithm.id() == "filtermate:ndvi":
+        if not linked:
+            valid, reason = algorithm.checkParameterValues(dict(values, OUTPUT=QgsProcessing.TEMPORARY_OUTPUT), context)
+            if not valid:
+                raise ValueError(reason)
+        if NDVI_ASSUMPTION not in assumptions:
+            assumptions = (*assumptions, NDVI_ASSUMPTION)
+    provider_revision = index.provider_revision(schema["provider"])
+    signature = _fingerprint([algorithm.id(), provider_revision, fields, outputs, portable, links, layout_name])
     return {
         "algorithm_id": algorithm.id(), "name": schema["name"], "provider": schema["provider"],
+        "provider_revision": provider_revision,
         "objective": tools._plain(objective, 250), "parameters": portable, "names": names, "fields": fields,
         "inputs": links, "outputs": outputs, "signature": signature,
         "assumptions": list(assumptions), "units": dict(units or {}),
         "network": deepcopy(network), "layout_name": layout_name, "layout_output": next(iter(chosen), "") if layout_name else "",
-        "verification": "inputs_checked",
+        "verification": "linked_inputs_pending" if linked else "inputs_checked",
         "deferred": "QGIS will validate the algorithm and any staged inputs at execution.",
     }
+
+
+def _output_ref(value):
+    return isinstance(value, dict) and set(value) == {"step", "output"}
+
+
+def _layer_outputs(step):
+    destinations = {row["name"] for row in step["fields"] if row["type"] in LAYER_DESTINATIONS}
+    return [row for row in step["outputs"] if row["name"] in destinations]
+
+
+def _chain_parameters(algorithm, parameters, outputs):
+    fields = {row["name"]: row for row in catalogue().detail(algorithm.id())["inputs"]}
+    plain, linked = {}, {}
+    for name, value in parameters.items():
+        members = value if isinstance(value, list) else [value]
+        if not any(_output_ref(member) for member in members):
+            plain[name] = value
+            continue
+        field = fields.get(name, {})
+        kind = field.get("type", "")
+        permitted = MULTI_LAYER_INPUTS if isinstance(value, list) else LAYER_INPUTS | {"extent", "crs"}
+        if kind not in permitted:
+            raise ValueError(f"{name}: this parameter cannot take a Processing layer reference in that form")
+        resolved = []
+        for member in members:
+            if not _output_ref(member):
+                resolved.append(tools._project_layer(member, name).id())
+                continue
+            step, output = member["step"], member["output"]
+            source = outputs.get((step, output)) if isinstance(step, str) and isinstance(output, str) else None
+            if source is None:
+                raise ValueError(f"{name}: refer to an enabled layer output of an earlier Processing step")
+            shape = source["geometry"]
+            expected = set(field["geometries"])
+            if shape and expected and shape not in expected and not _compatible_vector_shape(shape, expected):
+                raise ValueError(f"{name}: {step}.{output} produces {shape}; expected {', '.join(sorted(expected))}")
+            resolved.append(member)
+        linked[name] = resolved if isinstance(value, list) else resolved[0]
+    return plain, linked
+
+
+def _compatible_vector_shape(shape, expected):
+    # A provider may only declare a generic vector result. QGIS checks the real geometry when it exists.
+    return (shape == "vector" and bool(expected & _VECTOR_SHAPES)
+            or shape in _VECTOR_SHAPES and "vector" in expected)
+
+
+def prepare_chain(steps, objective=""):
+    """Verify a short sequence without creating any of its outputs."""
+    if not isinstance(steps, list) or not 2 <= len(steps) <= MAX_PROPOSAL_STEPS:
+        raise ValueError(f"A Processing chain needs 2 to {MAX_PROPOSAL_STEPS} steps")
+    plans, outputs, ids = [], {}, set()
+    for step in steps:
+        if not isinstance(step, dict) or set(step) - {"id", "algorithm_id", "parameters", "names"}:
+            raise ValueError("A Processing step takes id, algorithm_id, parameters and names")
+        key = step.get("id")
+        if not isinstance(key, str) or not _STEP_ID.fullmatch(key) or key in ids:
+            raise ValueError("Each Processing step needs a distinct id starting with a letter")
+        ids.add(key)
+        parameters, names = step.get("parameters", {}), step.get("names", {})
+        if not isinstance(parameters, dict) or not isinstance(names, dict):
+            raise ValueError(f"{key}: parameters and names must be objects")
+        try:
+            algorithm = tools._algorithm(step.get("algorithm_id"))
+            plain, linked = _chain_parameters(algorithm, parameters, outputs)
+            plan = prepare(algorithm.id(), plain, names, linked=linked)
+            if set(parameters) - {field["name"] for field in plan["fields"]}:
+                raise ValueError("Every supplied parameter must be available in the Processing review")
+        except ValueError as exc:
+            raise ValueError(f"{key}: {exc}") from None
+        plans.append(dict(plan, id=key))
+        outputs.update({(key, row["name"]): row for row in _layer_outputs(plan)})
+    return {"steps": plans, "objective": tools._plain(objective, 250),
+            "signature": _fingerprint([(step["id"], step["signature"]) for step in plans])}
+
+
+def revise_chain(plan, steps=None):
+    if steps is None:
+        steps = [{key: step[key] for key in ("id", "algorithm_id", "parameters", "names")} for step in plan["steps"]]
+    return prepare_chain(steps, objective=plan["objective"])
 
 
 def revise(plan, parameters=None, names=None, layout_name=None):
@@ -130,6 +232,8 @@ def revise(plan, parameters=None, names=None, layout_name=None):
 
 
 def recipe_steps(plan):
+    if "steps" in plan:
+        return _chain_recipe_steps(plan["steps"])
     step = {"tool": "run_algorithm", "label": plan["name"],
             "arguments": {key: plan[key] for key in ("algorithm_id", "parameters", "names")}}
     name = plan.get("layout_name")
@@ -140,6 +244,27 @@ def recipe_steps(plan):
     step["made"] = [{"id": key, "name": output_name}]
     return [step, {"tool": "create_layout", "label": name,
                    "arguments": {"name": name, "title": name, "layers": [key], "extent_layer": key}}]
+
+
+def _chain_recipe_steps(steps):
+    layers, recipe = {}, []
+
+    def reference(value):
+        return layers[value["step"], value["output"]] if _output_ref(value) else value
+
+    for step in steps:
+        arguments = {key: step[key] for key in ("algorithm_id", "names")}
+        arguments["parameters"] = {key: [reference(item) for item in value] if isinstance(value, list)
+                                   else reference(value) for key, value in step["parameters"].items()}
+        made = []
+        for row in _layer_outputs(step):
+            output = row["name"]
+            layer_id = uuid4().hex
+            layers[step["id"], output] = layer_id
+            made.append({"id": layer_id, "output": output, "name": step["names"].get(output) or output})
+        recipe.append({"tool": "run_algorithm", "label": f"{step['id']} · {step['name']}", "arguments": arguments,
+                       "made": made})
+    return recipe
 
 
 def console_command(plan):
@@ -165,7 +290,7 @@ def console_command(plan):
 
 
 def reviewed(plan):
-    current = revise(plan)
+    current = revise_chain(plan) if "steps" in plan else revise(plan)
     if current["signature"] != plan["signature"]:
         raise ValueError("The Processing algorithm, project layers or selection changed. Review the proposal again.")
     return current

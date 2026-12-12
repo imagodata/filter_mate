@@ -95,10 +95,10 @@ docker run --rm --init -v "$PWD:/src:ro" -e QT_QPA_PLATFORM=offscreen -e FM_DURA
 
 | Image QGIS | Entrées du registre de test | Vérifications Processing |
 | --- | ---: | ---: |
-| 3.22.16 Białowieża | 1 026 | 71 réussies |
+| 3.22.16 Białowieża | 1 026 | 94 réussies |
 | 3.28.15 Firenze | 1 034 | 60 réussies lors du premier passage |
-| 3.44.15 Solothurn | 732 | 71 réussies |
-| 4.2.3 Belém do Pará | 774 | 71 réussies |
+| 3.44.15 Solothurn | 732 | 95 réussies |
+| 4.2.3 Belém do Pará | 774 | 95 réussies |
 | 4.3.0 Master | 787 | 60 réussies lors du premier passage |
 
 - Sur le réseau projeté, dix minutes à 4,5 km/h atteignent le tronçon à 500 m et excluent la branche déconnectée. Les tests couvrent le point hors tolérance, le changement de sélection et de filtre, le retrait d’un fournisseur, les quatre modes de l’Agent et la lecture d’une couche protégée.
@@ -107,5 +107,6 @@ docker run --rm --init -v "$PWD:/src:ro" -e QT_QPA_PLATFORM=offscreen -e FM_DURA
 - Dans un profil QGIS 3.44 isolé, SAGA NextGen 1.3.0 avec SAGA 9.9.3 produit un centroïde après rétablissement de `saga_cmd`. La version 1.3.1 appelle `QgsProcessingUtils.userFolder`, absent des images QGIS 3.44 et 4.2 du banc. Le diagnostic signale ce blocage avant exécution. La revue d’un skill couvre son manifeste. Sa modification exige une nouvelle approbation.
 - Les inventaires CLI de QGIS 3.22 et 3.44 montrent 84 ajouts, 16 retraits et quatre changements de signature, dont les deux algorithmes d’aire de desserte.
 - Les WMS EMODnet, GEBCO et Shom Litto3D ont été interrogés dans QGIS. Une grille GMRT en EPSG:4326 au large de Brest a été chargée, avec des échantillons de −75,46 à −8,56 m. Les recherches réelles ont couvert Crossref, GitHub, le dépôt d’extensions QGIS et QGIS Hub.
-- Le banc Agent passe ses 352 scénarios scriptés en configuration standard et par familles d’outils. Les libellés de la bibliothèque, du NDVI et de la trace ont été compilés et chargés dans Qt en français. Les 72 schémas du catalogue MCP publié correspondent à la génération actuelle.
-- La suite unitaire élargie donne 6 313 réussites et 3 tests ignorés. Les deux tests HTTP exécutés séparément sur la boucle locale passent aussi. Les 71 vérifications des trois images QGIS rejouées incluent la bibliothèque, l’intersection et ses crédits de source, ainsi que le NDVI.
+- Sur une emprise atlantique de 0,03° de côté, GMRT donne 3 465 pixels valides sur 3 520 avec `topo`, et zéro avec `topo-mask`. La trace donne la taille des pixels dans le SCR et les valeurs en mètres. La référence verticale reste inconnue. [GMRT GridServer](https://www.gmrt.org/services/gridserverinfo.php)
+- Le banc Agent passe ses 354 scénarios scriptés en configuration standard et par familles d’outils. Les libellés de la bibliothèque, du NDVI, des chaînes et de la trace sont disponibles en français. Les 72 schémas du catalogue MCP publié correspondent à la génération actuelle.
+- Les 68 tests HTTP et de transport vérifiés séparément sur la boucle locale passent. Les trois images QGIS rejouées couvrent la revue sans exécution en Répondre, la relance d’une chaîne, sa suspension au changement de mode, la couverture observée des sorties NDVI et la connexité par départ des aires de desserte.

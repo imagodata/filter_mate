@@ -4,11 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
+  output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
 - The Agent library opens bundled and imported collections locally. A territorial study binds the buildings and zoning
   layers to a reviewed intersection and print layout. Processing details show output checks, source editions and pinned
   references, and offer Markdown and JSON reports, a QGIS console command, and a recipe or model for compatible runs.
 - The imagery skill searches Sentinel-2 scenes and prepares `filtermate:ndvi`. The Processing algorithm uses two aligned
   reflectance bands, preserves the pixel grid when clipping, and keeps missing values and zero denominators as NoData.
+- Source details show published Sentinel-2 footprints and measured GMRT grid coverage. Processing traces record valid
+  NDVI pixels and check connectivity and reached points for service areas.
 - The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
   `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
   that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.

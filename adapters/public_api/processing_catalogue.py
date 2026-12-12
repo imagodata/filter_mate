@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 from copy import deepcopy
+from functools import partial
 from uuid import uuid4
 
 from ...core.agent.processing_catalogue import MAX_PAGE, matching
@@ -40,6 +41,11 @@ def _parameters(algorithm, source_shapes):
         data_types = getattr(item, "dataTypes", None)
         shapes = sorted({source_shapes[int(code)] for code in data_types() if int(code) in source_shapes}) \
             if callable(data_types) else []
+        layer_type = getattr(item, "layerType", None)
+        if not shapes and callable(layer_type):
+            shape = source_shapes.get(int(layer_type()))
+            if shape:
+                shapes.append(shape)
         rows.append({"name": item.name(), "type": kind, "optional": tools._optional(item),
                      "geometries": shapes or ([_KINDS[kind]] if kind in _KINDS else [])})
     return rows
@@ -62,6 +68,7 @@ class ProcessingCatalogue:
         self.registry = registry
         self._signals = []
         self._providers = {}
+        self._provider_revisions = {}
         self._rows = None
         self._overview = []
         self._version = uuid4().hex
@@ -90,9 +97,18 @@ class ProcessingCatalogue:
         connections.clear()
 
     def _watch(self, provider):
+        provider_id = provider.id()
         connections = []
-        self._listen(provider, "algorithmsLoaded", self.invalidate, connections)
-        self._providers[provider.id()] = connections
+        self._provider_revisions[provider_id] = uuid4().hex
+        self._listen(provider, "algorithmsLoaded", partial(self._provider_reloaded, provider_id), connections)
+        self._providers[provider_id] = connections
+
+    def _provider_reloaded(self, provider_id, *_):
+        self._provider_revisions[provider_id] = uuid4().hex
+        self.invalidate()
+
+    def provider_revision(self, provider_id):
+        return self._provider_revisions.get(provider_id, "")
 
     def _provider_added(self, provider_id):
         self.invalidate()
@@ -103,6 +119,7 @@ class ProcessingCatalogue:
     def _provider_removed(self, provider_id):
         # Removing the provider destroys its QObject and its signal connections.
         self._providers.pop(provider_id, None)
+        self._provider_revisions.pop(provider_id, None)
         self.invalidate()
 
     def invalidate(self, *_):
@@ -114,6 +131,7 @@ class ProcessingCatalogue:
         for connections in self._providers.values():
             self._disconnect(connections)
         self._providers.clear()
+        self._provider_revisions.clear()
         self._disconnect(self._signals)
 
     def _snapshot(self):

@@ -49,10 +49,11 @@ def searched(monkeypatch):
     """The box the catalog was asked, and the area resolver of the work area: ``area`` is read as a box in degrees."""
     asked = []
     monkeypatch.setattr(project_control, "resolve_platform", lambda platform, extra: (project_control.KIND_STAC, "https://stac"))
-    monkeypatch.setattr(project_control, "_json_answer", lambda platform, url, body=None, accept="": asked.append(body) or {})
-    monkeypatch.setattr(project_control, "parse_stac_items", lambda payload: [])
+    monkeypatch.setattr(project_control, "_json_answer",
+                        lambda platform, url, body=None, accept="": asked.append(body) or {"features": []})
     module = types.ModuleType(f"{_PKG}.adapters.public_api.work_area")
     module.resolve = lambda area=None, **kwargs: SimpleNamespace(degrees=lambda: [5.89, 44.03, 5.99, 44.13], words=WORDS)
+    module.footprint_relation = MagicMock(return_value="unknown")
     monkeypatch.setitem(sys.modules, module.__name__, module)
     monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.public_api"], "work_area", module, raising=False)
     return asked

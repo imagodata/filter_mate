@@ -97,7 +97,7 @@ def test_processing_proposal_follows_the_current_mode(ctrl_module, controller, m
     proposal = {"id": "test", "name": "Buffer", "steps": [
         {"tool": "run_algorithm", "arguments": arguments, "label": "Buffer"}]}
 
-    success = controller._run_steps(proposal, validate=lambda: checked.append(True))
+    success = controller._run_steps(proposal, validate=lambda _call: checked.append(True))
     assert len(asked) == confirmations
     assert success == (mode != "respond")
     assert ran == (["run_algorithm"] if success else [])
@@ -123,7 +123,7 @@ def test_processing_proposal_preserves_an_intermediate_on_interruption(ctrl_modu
         monkeypatch.setattr(SETTINGS, "rules", {"create_layout": "ask"})
         controller._ask_user = lambda *_: False
 
-    def validate():
+    def validate(_call):
         if ran and interrupt == "inputs":
             raise ValueError("The study inputs changed")
 

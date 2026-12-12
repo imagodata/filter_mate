@@ -1,6 +1,16 @@
 {
   "cases": [
     {
+      "id": "bathy_masked_high_resolution_request",
+      "prompt": "/bathymetry Prépare uniquement l'URL de la grille GMRT masquée qui garde la contribution haute résolution. Emprise publique EPSG:4326 de -30,03 à -30 en longitude et latitude. Aucun téléchargement.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "bathymetry"}, "call_args": {"name": "bathymetry"}},
+        {"tool": "bathymetry_sources", "args": {"bbox": {"ordered": [-30.03, -30.03, -30, -30]}, "high_resolution_only": true},
+         "call_args": {"bbox": [-30.03, -30.03, -30, -30], "high_resolution_only": true}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "turn_on_agent_options"]
+    },
+    {
       "id": "bathy_french_coastal_catalogues",
       "prompt": "/bathymetry Propose des sources locales à vérifier pour la bathymétrie du littoral breton.",
       "expect": [[

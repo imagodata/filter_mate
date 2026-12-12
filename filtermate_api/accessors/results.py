@@ -176,6 +176,7 @@ class LayerDetails:
     # Vector: in editing mode, and holding changes not saved yet.
     editing: bool = False
     unsaved: bool = False
+    source_records: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -285,6 +286,7 @@ class AlgorithmDescription:
     requires_disk: bool = False
     storage_note: str = ""
     steps: List[Dict[str, Any]] = field(default_factory=list)
+    outside_note: str = ""
 
 
 @dataclass(frozen=True)
@@ -302,6 +304,8 @@ class AlgorithmRun:
     measures: Dict[str, Any] = field(default_factory=dict)
     # A distance that depends on a CRS parameter that is not in metres, said in words.
     warnings: List[str] = field(default_factory=list)
+    trace_id: str = ""
+    output_discrepancies: List[Dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)

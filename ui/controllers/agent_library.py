@@ -16,7 +16,7 @@ from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import prepare
 from ...core.agent import library, skills
 from ...core.agent.sources import BUILT_IN as SOURCES
-from .agent_processing import _show_proposal
+from .agent_processing import _show_proposal, reference_status
 
 KEY = "agent_collections"
 PROFILE_KEY = "FilterMate/agent/collections"
@@ -78,7 +78,9 @@ def _detail(row, origin):
 
 
 def choose_reference(parent, references, title):
-    indexed = {f"{item['title']} · {item['url']}": item for item in references}
+    indexed = {" · ".join(str(value) for value in (item["title"], item.get("author"), item.get("year"),
+                                                    item.get("version"), item["url"]) if value): item
+               for item in references}
     if not indexed:
         return None
     label, accepted = QInputDialog.getItem(parent, title, _tr("Reference"), list(indexed), editable=False)
@@ -303,8 +305,29 @@ class LibraryDialog(QDialog):
             QMessageBox.information(self, self.windowTitle(), _tr("Pin a reference from an Agent search to see it here."))
             return
         item = choose_reference(self, references, _tr("Project references"))
-        if item is not None:
+        if item is None or self.generation != self.chat._memory_generation:
+            return
+        box = QMessageBox(self)
+        box.setWindowTitle(_tr("Project references"))
+        box.setTextFormat(Qt.TextFormat.PlainText)
+        box.setText("\n".join((item["title"], item["url"], reference_status(item))))
+        open_link = box.addButton(_tr("Open reference…"), QMessageBox.ButtonRole.ActionRole)
+        reviewed = box.addButton(_tr("Mark as reviewed"), QMessageBox.ButtonRole.ActionRole)
+        box.addButton(QMessageBox.StandardButton.Close)
+        try:
+            box.exec()
+            chosen = box.clickedButton()
+        finally:
+            box.deleteLater()
+        if self.generation != self.chat._memory_generation:
+            return
+        if chosen == open_link:
             QDesktopServices.openUrl(QUrl(item["url"]))
+        if chosen == reviewed:
+            try:
+                reference_store.mark_reviewed(self.project, item["url"])
+            except ValueError as exc:
+                QMessageBox.warning(self, self.windowTitle(), str(exc))
 
     def _import(self):
         path, _ = QFileDialog.getOpenFileName(self, _tr("Import collection"), "", _tr("JSON (*.json)"))

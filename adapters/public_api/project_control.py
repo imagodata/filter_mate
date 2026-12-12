@@ -20,7 +20,8 @@ from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
 )
 from ...core.agent.open_data import (
-    KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ, RemoteFile, archive_member, follow_redirects, gdal_source, is_point_cloud, is_web_page,
+    EXTENT_NOTES, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ, RemoteFile, archive_member,
+    extent_relation, follow_redirects, gdal_source, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
     parse_results, parse_stac_items, reads_in_place, remote_file, resolve_platform, resolved_problem, search_url,
     source_problem, stac_search_body, valid_day,
@@ -899,7 +900,13 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
             raise ValueError(f"its server answers, but the file could not be opened as a {kind} layer where it is")
         raise ValueError(f"the source could not be opened as a {kind} layer")
     if remote:
-        source_metadata.attach(layer, source)
+        evidence = source_metadata.attach(layer, source)
+        if kind == 'raster' and evidence.get('grid_product'):
+            try:
+                with _gdal_time_limits(not copy):
+                    source_metadata.observe_gmrt_grid(layer, evidence)
+            except (ValueError, RuntimeError, TypeError, AttributeError):
+                logger.debug("Could not inspect the acquired GMRT grid", exc_info=True)
     answer = _summary(layer)
     # Placed by its kind and started in a colour of its own; a style the file brought of its own is the user's.
     return _arranged(answer, map_coherence.settle(layer, user_file=not remote))
@@ -997,7 +1004,12 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     default = ['sentinel-2-l2a'] if platform == 'earth_search' else []
     body = stac_search_body(collections or default, list(bbox), start, end, max_cloud, limit)
     payload = _json_answer(platform, f"{base}/search", json.dumps(body).encode('utf-8'), 'application/geo+json')
-    scenes = parse_stac_items(payload)
+    from .work_area import footprint_relation
+    scenes = parse_stac_items(payload, assess_footprint=lambda polygons: footprint_relation(polygons, bbox))
+    for scene in scenes:
+        metadata = scene["metadata"]
+        metadata["requested_bbox"] = list(bbox)
+        metadata["extent_relation"] = extent_relation(metadata.get("bbox"), bbox)
     source_metadata.remember(platform, base, kind, scenes)
     return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}", 'datasets': scenes, 'count': len(scenes)}
 
@@ -1054,10 +1066,19 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
         # Before the layer is in the project: a filter refused adds nothing. Asked over the work area, not over the whole
         # service (2026-11-30: validated over the whole country, the Géoplateforme took the 60 s it is given).
         _filter_service_layer(layer, filter, _zone_cut(layer, zone))
-    source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()))
+    bbox = wfs_catalog.declared_bounds(base, typename)
+    try:
+        requested = zone.degrees() if zone is not None else None
+    except ValueError:
+        requested = None
+    source = source_metadata.attach(layer, (base, typename), requested_bbox=requested,
+                                    fallback=dict(evidence, title=layer.name(), metadata={"bbox": bbox}))
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
     notes = []
+    relation = source.get("metadata", {}).get("extent_relation")
+    if relation in ("partial", "outside"):
+        notes.append(EXTENT_NOTES[relation])
     scale = wfs_catalog.drawn_from(base, typename)
     if scale:
         notes.append(f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "

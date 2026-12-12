@@ -82,6 +82,27 @@ class ResolvedArea:
         return box
 
 
+def footprint_relation(polygons, bbox):
+    """Compare a validated catalogue footprint with the rectangle sent in a STAC search."""
+    from qgis.core import QgsGeometry, QgsPointXY, QgsRectangle
+
+    if not polygons or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]:
+        return "unknown"
+    footprint = QgsGeometry.fromMultiPolygonXY([[[QgsPointXY(x, y) for x, y in ring] for ring in polygon]
+                                                for polygon in polygons])
+    if not footprint.isGeosValid():
+        return "unknown"
+    wanted = QgsGeometry.fromRect(QgsRectangle(*bbox))
+    if not footprint.intersects(wanted):
+        return "outside"
+    if footprint.contains(wanted):
+        return "within"
+    overlap = footprint.intersection(wanted)
+    if overlap.lastError():
+        return "unknown"
+    return "partial" if overlap.area() > 0 else "outside"
+
+
 def _finite(rect) -> bool:
     return (not rect.isNull() and not rect.isEmpty()
             and all(math.isfinite(value) for value in (rect.xMinimum(), rect.yMinimum(), rect.xMaximum(),

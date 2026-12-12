@@ -47,7 +47,7 @@ class NdviAlgorithm(QgsProcessingAlgorithm):
         self.addParameter(QgsProcessingParameterExtent("EXTENT", self.tr("Analysis extent"), optional=True))
         self.addParameter(QgsProcessingParameterRasterDestination("OUTPUT", self.tr("NDVI")))
 
-    def processAlgorithm(self, parameters, context, feedback):
+    def _analysis_inputs(self, parameters, context):
         red = self.parameterAsRasterLayer(parameters, "RED", context)
         nir = self.parameterAsRasterLayer(parameters, "NIR", context)
         if red is None or nir is None or not red.isValid() or not nir.isValid():
@@ -80,6 +80,20 @@ class NdviAlgorithm(QgsProcessingAlgorithm):
             entries.append(entry)
         if red.source() == nir.source() and entries[0].bandNumber == entries[1].bandNumber:
             raise QgsProcessingException(self.tr("Choose distinct red and near-infrared bands."))
+        return entries, extent, crs, width, height
+
+    def checkParameterValues(self, parameters, context):
+        valid, reason = super().checkParameterValues(parameters, context)
+        if not valid:
+            return valid, reason
+        try:
+            self._analysis_inputs(parameters, context)
+        except QgsProcessingException as exc:
+            return False, str(exc)
+        return True, ""
+
+    def processAlgorithm(self, parameters, context, feedback):
+        entries, extent, crs, width, height = self._analysis_inputs(parameters, context)
         destination = self.parameterAsOutputLayer(parameters, "OUTPUT", context)
         driver = QgsRasterFileWriter.driverForExtension(Path(destination).suffix.lstrip("."))
         if not driver:

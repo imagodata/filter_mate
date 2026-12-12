@@ -5,7 +5,7 @@ import json
 
 from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                                QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTreeWidget, QTreeWidgetItem,
+                                QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QTreeWidget, QTreeWidgetItem,
                                 QVBoxLayout, QWidget)
 
 from ...core.agent.processing_catalogue import GEOMETRIES
@@ -178,26 +178,22 @@ class ProcessingCatalogueDialog(QDialog):
 
 
 class ProcessingProposalDialog(QDialog):
-    def __init__(self, plan, layers, revise, parent=None):
+    def __init__(self, plan, layers, revise, parent=None, *, read_only=False):
         super().__init__(parent)
         self.plan = plan
         self._revise = revise
         self.revised = None
-        self.setWindowTitle(_tr("Processing proposal"))
+        steps = plan.get("steps")
+        self.setWindowTitle(_tr("Processing chain") if steps else _tr("Processing proposal"))
         self.resize(550, 525)
         layout = QVBoxLayout(self)
-        title = QLabel(f"{plan['name']} · {plan['algorithm_id']}", self)
-        title.setTextFormat(Qt.TextFormat.PlainText)
-        title.setWordWrap(True)
-        layout.addWidget(title)
         scope = QLabel(_tr("QGIS validates the run and its temporary inputs before calculation."), self)
         scope.setWordWrap(True)
         layout.addWidget(scope)
-        if plan.get("assumptions"):
-            assumptions = QLabel("\n".join(_tr(line) for line in plan["assumptions"]), self)
-            assumptions.setTextFormat(Qt.TextFormat.PlainText)
-            assumptions.setWordWrap(True)
-            layout.addWidget(assumptions)
+        if read_only:
+            mode = QLabel(_tr("Choose Propose, Act or Auto to run this Processing proposal."), self)
+            mode.setWordWrap(True)
+            layout.addWidget(mode)
         self.error = QLabel(self)
         self.error.setTextFormat(Qt.TextFormat.PlainText)
         self.error.setWordWrap(True)
@@ -206,12 +202,71 @@ class ProcessingProposalDialog(QDialog):
         if plan.get("review_note"):
             self.error.setText(plan["review_note"])
             self.error.show()
-        scroll = QScrollArea(self)
-        scroll.setWidgetResizable(True)
-        fields = QWidget(scroll)
-        scroll.setWidget(fields)
-        layout.addWidget(scroll, 1)
-        form = QFormLayout(fields)
+        self.forms = []
+        if steps:
+            tabs = QTabWidget(self)
+            earlier = []
+            for step in steps:
+                form = _ProcessingStepForm(step, layers, earlier, tabs)
+                self.forms.append(form)
+                tabs.addTab(form, step["id"])
+                destinations = {field["name"] for field in step["fields"] if field["type"] in LAYER_DESTINATIONS}
+                earlier.extend((f"{step['id']} · {row['name']}", {"step": step["id"], "output": row["name"]})
+                               for row in step["outputs"] if row["name"] in destinations)
+            layout.addWidget(tabs, 1)
+        else:
+            self.forms.append(_ProcessingStepForm(plan, layers, [], self))
+            layout.addWidget(self.forms[0], 1)
+        standard = QDialogButtonBox.StandardButton.Close if read_only else QDialogButtonBox.StandardButton.Cancel
+        actions = QDialogButtonBox(standard, parent=self)
+        if read_only:
+            for form in self.forms:
+                form.set_read_only()
+        else:
+            run = actions.addButton(_tr("Continue to run"), QDialogButtonBox.ButtonRole.AcceptRole)
+            run.setDefault(False)
+            actions.accepted.connect(self._validate)
+        actions.rejected.connect(self.reject)
+        layout.addWidget(actions)
+
+    def _validate(self):
+        try:
+            if self.plan.get("steps"):
+                steps = []
+                for step, form in zip(self.plan["steps"], self.forms):
+                    parameters, names = form.arguments()
+                    steps.append({"id": step["id"], "algorithm_id": step["algorithm_id"],
+                                  "parameters": parameters, "names": names})
+                self.revised = self._revise(self.plan, steps)
+            else:
+                form = self.forms[0]
+                self.revised = self._revise(self.plan, *form.arguments(), layout_name=form.layout_name())
+        except ValueError as exc:
+            self.error.setText(str(exc))
+            self.error.show()
+            return
+        self.accept()
+
+
+class _ProcessingStepForm(QScrollArea):
+    def __init__(self, plan, layers, earlier, parent):
+        super().__init__(parent)
+        self.setWidgetResizable(True)
+        fields = QWidget(self)
+        self.setWidget(fields)
+        layout = QVBoxLayout(fields)
+        title = QLabel(f"{plan['name']} · {plan['algorithm_id']}", fields)
+        title.setTextFormat(Qt.TextFormat.PlainText)
+        title.setWordWrap(True)
+        layout.addWidget(title)
+        if plan.get("assumptions"):
+            assumptions = QLabel("\n".join(_tr(line) for line in plan["assumptions"]), fields)
+            assumptions.setTextFormat(Qt.TextFormat.PlainText)
+            assumptions.setWordWrap(True)
+            layout.addWidget(assumptions)
+        form = QFormLayout()
+        layout.addLayout(form)
+        layout.addStretch()
         self._editors = {}
         self._names = {}
         self._layout_name = None
@@ -221,7 +276,7 @@ class ProcessingProposalDialog(QDialog):
             label = field["description"] or name
             if name in plan["units"]:
                 label += f" ({plan['units'][name]})"
-            widget, read = self._editor(fields, field, value, layers)
+            widget, read = self._editor(fields, field, value, layers, earlier)
             if kind in LAYER_DESTINATIONS:
                 box = QWidget(fields)
                 row = QHBoxLayout(box)
@@ -240,22 +295,17 @@ class ProcessingProposalDialog(QDialog):
             self._layout_name.setMaxLength(100)
             self._layout_name.setPlaceholderText(_tr("Name for the map of the Processing output"))
             form.addRow(_tr("Then create a print layout"), self._layout_name)
-        actions = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
-        run = actions.addButton(_tr("Continue to run"), QDialogButtonBox.ButtonRole.AcceptRole)
-        run.setDefault(False)
-        actions.rejected.connect(self.reject)
-        actions.accepted.connect(self._validate)
-        layout.addWidget(actions)
-
-    def _editor(self, parent, field, value, layers):
+    def _editor(self, parent, field, value, layers, earlier):
         kind = field["type"]
         if kind in LAYER_INPUTS:
             combo = QComboBox(parent)
             combo.addItem(_tr("Choose a project layer"), "")
             for layer in layers:
                 combo.addItem(layer["name"], layer["id"])
-            reference = value.get("layer", "") if isinstance(value, dict) else value
-            combo.setCurrentIndex(max(0, combo.findData(reference)))
+            for label, reference in earlier:
+                combo.addItem(label, reference)
+            reference = value.get("layer", value) if isinstance(value, dict) else value
+            combo.setCurrentIndex(next((i for i in range(combo.count()) if combo.itemData(i) == reference), 0))
             if kind != "source":
                 return combo, combo.currentData
             box = QWidget(parent)
@@ -265,8 +315,17 @@ class ProcessingProposalDialog(QDialog):
             selected = QCheckBox(_tr("Selected features only"), box)
             selected.setChecked(isinstance(value, dict) and value.get("selected_only", False))
             row.addWidget(selected)
+            def update_selection():
+                if isinstance(combo.currentData(), dict):
+                    selected.setChecked(False)
+                    selected.setEnabled(False)
+                else:
+                    selected.setEnabled(bool(combo.currentData()))
+
+            combo.currentIndexChanged.connect(update_selection)
+            update_selection()
             return box, lambda: {"layer": combo.currentData(), "selected_only": True} \
-                if selected.isChecked() and combo.currentData() else combo.currentData()
+                if selected.isEnabled() and selected.isChecked() else combo.currentData()
         if kind in LAYER_DESTINATIONS or kind == "boolean":
             combo = QComboBox(parent)
             combo.addItem(_tr("Algorithm default"), None)
@@ -291,20 +350,20 @@ class ProcessingProposalDialog(QDialog):
             entry.setPlaceholderText(str(field["default"]))
         return entry, lambda: (json.loads(entry.text()) if as_json else entry.text()) if entry.text() else None
 
-    def _validate(self):
-        try:
-            parameters = {}
-            for name, read in self._editors.items():
-                value = read()
-                if value is not None and value != "":
-                    parameters[name] = value
-            names = {name: edit.text() for name, edit in self._names.items()}
-            if self._layout_name is not None:
-                self.revised = self._revise(self.plan, parameters, names, self._layout_name.text())
-            else:
-                self.revised = self._revise(self.plan, parameters, names)
-        except ValueError as exc:
-            self.error.setText(str(exc))
-            self.error.show()
-            return
-        self.accept()
+    def arguments(self):
+        parameters = {}
+        for name, read in self._editors.items():
+            value = read()
+            if value is not None and value != "":
+                parameters[name] = value
+        return parameters, {name: edit.text() for name, edit in self._names.items()}
+
+    def layout_name(self):
+        return self._layout_name.text() if self._layout_name is not None else None
+
+    def set_read_only(self):
+        for field in self.findChildren(QLineEdit):
+            field.setReadOnly(True)
+        for kind in (QComboBox, QCheckBox):
+            for field in self.findChildren(kind):
+                field.setEnabled(False)

@@ -1,6 +1,23 @@
 {
   "cases": [
     {
+      "id": "workflow_review_processing_chain",
+      "prompt": "/workflows Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon de 25 m sur batiments puis les centroïdes des tampons en utilisant la sortie du premier traitement.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing",
+         "args": {"steps": {"ordered": [
+           {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
+           {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
+         ]}},
+         "call_args": {"steps": [
+           {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
+           {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
+         ]}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "open_model"]
+    },
+    {
       "id": "workflow_within_distance",
       "trap": true,
       "prompt": "Garde les bâtiments situés à moins de 200 m d'un cours d'eau.",

@@ -3,11 +3,23 @@
 import pytest
 
 from core.agent.open_data import (
-    base_url, display_source, parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url,
+    base_url, display_source, extent_relation, parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url,
     source_problem, sweep_empty_data_dirs,
 )
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.mark.parametrize("declared, requested, relation", [
+    (None, [-2, 45, 1, 47], "unknown"),
+    ([-2, 45, 1, 47], [0, 46, 2, 47], "partial"),
+    ([-2, 45, 1, 47], [0, 49, 2, 50], "outside"),
+    ([170, -10, -170, 10], [175, -5, -175, 5], "within"),
+    ([170, -10, -170, 10], [165, -5, 175, 5], "partial"),
+    ([170, -10, -170, 10], [-10, -5, 10, 5], "outside"),
+])
+def test_catalogue_extent_comparison_accepts_wrapped_longitudes(declared, requested, relation):
+    assert extent_relation(declared, requested) == relation
 
 
 class TestAllowList:

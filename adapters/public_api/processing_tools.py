@@ -667,7 +667,7 @@ def _destination_path(definition, disk=False) -> str:
     return new_path(f"{name}.{extension}")
 
 
-def _resolve_parameters(algorithm, given: Dict[str, Any]) -> Tuple[Dict[str, Any], List[Any]]:
+def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tuple[Dict[str, Any], List[Any]]:
     """Resolve and validate values without allocating output destinations.
 
     Raises:
@@ -701,6 +701,8 @@ def _resolve_parameters(algorithm, given: Dict[str, Any]) -> Tuple[Dict[str, Any
                 raise ValueError(f"{name}: extra command-line options or SQL cannot be supplied")
             values[name] = None
             continue
+        if name in deferred:
+            continue  # a reviewed chain supplies this input from a previous step at execution
         if name in given and given[name] is not None:
             values[name] = _value(definition, given[name], outside)
         elif kind in LAYER_INPUTS | MULTI_LAYER_INPUTS | INTERPOLATION_TYPES:
@@ -1145,7 +1147,7 @@ def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
             context.setTemporaryFolder(folder)
     values, made = _parameters(algorithm, given, disk=disk)
     if attempt is not None:
-        attempt.resolved(algorithm, values, names, given)
+        attempt.resolved(algorithm, values, names, given, context)
     output_paths = [path for _definition, path in made]
     if _is_model(algorithm):
         output_paths.extend(_prepare_model_outputs(algorithm, disk))

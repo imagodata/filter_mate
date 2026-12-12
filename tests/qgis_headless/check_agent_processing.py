@@ -131,22 +131,150 @@ def library_check():
     check('the print layout records both source editions on the map',
           'building-edition' in credits.text() and 'zoning-edition' in credits.text())
     citation = reference_store.pin(project, collection['references'][0])
+    assert 'review' not in citation
+    citation = reference_store.mark_reviewed(project, citation['url'])
     attach_reference(for_layer(layer)['run_id'], citation, project)
-    check('a project reference can be attached to a run and included in the exported evidence',
-          reference_store.read(project) == [citation] and report_payload(for_layer(layer))['references'] == [citation])
+    check('a dated manual review of a project reference is preserved in the exported evidence',
+          citation['review']['method'] == 'manual' and reference_store.read(project) == [citation]
+          and report_payload(for_layer(layer))['references'] == [citation])
     project.layoutManager().removeLayout(project.layoutManager().layoutByName(layout['name']))
     for item in (buildings, zoning, homonym, layer):
         project.removeMapLayer(item.id())
+
+
+def chain_check():
+    from qgis.PyQt.QtCore import QTimer
+    from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QToolBox
+    from filter_mate.adapters.agent.processing_trace import for_layer
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.adapters.public_api.processing_proposals import prepare_chain, reviewed
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
+    from filter_mate.ui.controllers.agent_processing import _review, propose
+
+    project = QgsProject.instance()
+    point = QgsVectorLayer('Point?crs=EPSG:2154', 'Chain anchor', 'memory')
+    feature = QgsFeature()
+    feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(700000, 6600000)))
+    point.dataProvider().addFeatures([feature])
+    point.updateExtents()
+    project.addMapLayer(point)
+    homonym = QgsVectorLayer('Polygon?crs=EPSG:2154', 'Reviewed buffer', 'memory')
+    project.addMapLayer(homonym)
+    before = set(project.mapLayers())
+    steps = [
+        {'id': 'buffer', 'algorithm_id': 'native:buffer', 'parameters': {'INPUT': point.id(), 'DISTANCE': 12}},
+        {'id': 'center', 'algorithm_id': 'native:centroids', 'parameters': {'INPUT': {'step': 'buffer', 'output': 'OUTPUT'}}},
+    ]
+    plan = prepare_chain(steps, objective='Find the centre of a reviewed buffer')
+    check('a Processing chain inspects real inputs and its earlier-output dependency without making layers',
+          set(project.mapLayers()) == before and plan['steps'][0]['inputs'][0]['layer'] == point.id()
+          and plan['steps'][1]['verification'] == 'linked_inputs_pending')
+    check('a Processing chain refuses future outputs and non-layer connections',
+          'earlier' in refuses(prepare_chain, list(reversed(steps)))
+          and 'cannot take' in refuses(prepare_chain, [steps[0], dict(steps[1], parameters={
+              'INPUT': point.id(), 'ALL_PARTS': {'step': 'buffer', 'output': 'OUTPUT'}})]))
+    native = QgsApplication.processingRegistry().providerById('native')
+    native.refreshAlgorithms()
+    check('reloading a provider requires a reviewed Processing chain to be checked again',
+          'changed' in refuses(reviewed, plan))
+    plan = prepare_chain(steps, objective=plan['objective'])
+
+    host = QToolBox()
+    api = FilterMatePublicAPI(None)
+    chat = AgentChatController(lambda page: host.addItem(page, 'AGENT'), SimpleNamespace(get_public_api=lambda: api), host)
+    chat._posture = 'act'
+    answer = propose(chat, {'steps': steps, 'objective': plan['objective']})
+    check('the chat tool shows the entire chain without running it', answer['proposed'] and len(answer['steps']) == 2
+          and set(project.mapLayers()) == before)
+
+    def review():
+        dialog = QApplication.activeModalWidget()
+        dialog.forms[0]._names['OUTPUT'].setText('Reviewed buffer')
+        dialog._validate()
+        if dialog.revised is None:
+            dialog.reject()
+
+    try:
+        inspected = []
+
+        def inspect_read_only():
+            dialog = QApplication.activeModalWidget()
+            box = dialog.findChild(QDialogButtonBox)
+            inspected.append(dialog.forms[0]._names['OUTPUT'].isReadOnly()
+                             and not any(box.buttonRole(button) == QDialogButtonBox.ButtonRole.AcceptRole
+                                         for button in box.buttons()))
+            dialog.reject()
+
+        chat._posture = 'respond'
+        QTimer.singleShot(0, inspect_read_only)
+        _review(chat, None, plan, chat._memory_generation)
+        check('Answer shows the proposed chain in read-only review without running it',
+              inspected == [True] and set(project.mapLayers()) == before)
+        chat._posture = 'act'
+        QTimer.singleShot(0, review)
+        _review(chat, None, plan, chat._memory_generation)
+        runs = [for_layer(project.mapLayer(layer_id)) for layer_id in set(project.mapLayers()) - before]
+        assert len(runs) == 2, runs
+        buffered = next(row for row in runs if row['algorithm_id'] == 'native:buffer')
+        center = next(row for row in runs if row['algorithm_id'] == 'native:centroids')
+        actual = buffered['layers'][0]['layer_id']
+        output = project.mapLayer(center['layers'][0]['layer_id'])
+        check('the Agent runs reviewed steps in order and binds the actual output despite a project homonym',
+              center['inputs'][0]['layer'] == actual and actual != homonym.id()
+              and buffered['layers'][0]['name'] == 'Reviewed buffer' and output.featureCount() == 1)
+        check('the saved steps retain Processing destination keys for an exact recipe replay',
+              chat._last_steps[0]['made'][0]['output'] == 'OUTPUT'
+              and chat._last_steps[1]['arguments']['parameters']['INPUT'] == actual)
+        first_run_layers = set(project.mapLayers())
+        assert chat._run_steps({'id': 'chain-replay', 'name': 'Replay', 'steps': chat._last_steps})
+        replayed = [for_layer(project.mapLayer(layer_id)) for layer_id in set(project.mapLayers()) - first_run_layers]
+        new_buffer = next(row['layers'][0]['layer_id'] for row in replayed if row['algorithm_id'] == 'native:buffer')
+        new_center = next(row for row in replayed if row['algorithm_id'] == 'native:centroids')
+        check('replaying the recipe binds the newly produced layer while the earlier results are still open',
+              actual != new_buffer and new_center['inputs'][0]['layer'] == new_buffer)
+        for layer_id in set(project.mapLayers()) - before:
+            project.removeMapLayer(layer_id)
+        answers = iter([True, False])
+        chat._posture = 'propose'
+        chat._card_questions = False
+        chat._ask_user = lambda *_: next(answers)
+        QTimer.singleShot(0, review)
+        _review(chat, None, plan, chat._memory_generation)
+        remaining = set(project.mapLayers()) - before
+        check('declining a dependent step preserves and records exactly the first Processing layer',
+              len(remaining) == 1 and len(chat._last_steps) == 1
+              and chat._last_steps[0]['made'][0]['id'] in remaining)
+        for layer_id in remaining:
+            project.removeMapLayer(layer_id)
+        answers = iter([True, False])
+
+        def change_mode(*_):
+            if not next(answers):
+                chat._on_posture_changed('respond')
+            return True
+
+        chat._ask_user = change_mode
+        QTimer.singleShot(0, review)
+        _review(chat, None, plan, chat._memory_generation)
+        check('a change to Answer while confirming a dependent step stops before that step',
+              chat._posture == 'respond' and len(set(project.mapLayers()) - before) == 1
+              and len(chat._last_steps) == 1)
+    finally:
+        chat.shutdown()
+        host.close()
+        for layer_id in (set(project.mapLayers()) - before) | {point.id(), homonym.id()}:
+            project.removeMapLayer(layer_id)
 
 
 def imagery_check():
     import struct
     from osgeo import osr
     from filter_mate.adapters.agent import source_metadata
+    from filter_mate.adapters.agent.processing_checks import raster_pixel_coverage
     from filter_mate.adapters.agent.processing_trace import for_layer
     from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
-    from filter_mate.core.agent.open_data import parse_stac_items
+    from filter_mate.adapters.public_api.project_control import search_imagery
     from filter_mate.processing.provider import FilterMateProcessingProvider
 
     project = QgsProject.instance()
@@ -156,10 +284,10 @@ def imagery_check():
     crs = osr.SpatialReference()
     crs.ImportFromEPSG(2154)
 
-    def raster(name, values):
+    def raster(name, values, origin=700000):
         path = str(work / (name + '.tif'))
         dataset = gdal.GetDriverByName('GTiff').Create(path, 3, 1, 1, gdal.GDT_Float32)
-        dataset.SetGeoTransform((700000, 10, 0, 6600000, 0, -10))
+        dataset.SetGeoTransform((origin, 10, 0, 6600000, 0, -10))
         dataset.SetProjection(crs.ExportToWkt())
         band = dataset.GetRasterBand(1)
         band.SetNoDataValue(-9999)
@@ -176,9 +304,15 @@ def imagery_check():
     assets = {key: {'href': f'{base}/{key}.tif', 'type': 'image/tiff',
                     'raster:bands': [{'scale': 1, 'offset': 0, 'spatial_resolution': 10}]}
               for key in ('red', 'nir')}
-    scenes = parse_stac_items({'features': [{'id': 'example-scene', 'assets': assets,
-                               'properties': {'earthsearch:boa_offset_applied': False}}]})
-    source_metadata.remember('example', base, 'stac', scenes)
+    payload = {'features': [{'id': 'example-scene', 'assets': assets, 'bbox': [0, 0, 10, 10],
+                            'geometry': {'type': 'Polygon', 'coordinates': [[[0, 0], [10, 0], [0, 10], [0, 0]]]},
+                            'properties': {'earthsearch:boa_offset_applied': False}}]}
+    with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value=payload):
+        missed = search_imagery([6, 6, 9, 9])['datasets'][0]['metadata']
+        scenes = search_imagery([4, 4, 8, 7])['datasets']
+    check('STAC search distinguishes a partial or absent footprint even inside the bounding box',
+          missed['extent_relation'] == scenes[0]['metadata']['extent_relation'] == 'within'
+          and missed['footprint_relation'] == 'outside' and scenes[0]['metadata']['footprint_relation'] == 'partial')
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     plan = reviewed(prepare('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id()}))
@@ -192,17 +326,54 @@ def imagery_check():
     check('the NDVI record contains both input rasters, its extent, pixel size and NoData value',
           len(trace['inputs']) == 2 and checks['extent']['status'] == 'passed'
           and checks['pixel_size']['observed'] == [10, 10] and checks['nodata']['status'] == 'passed')
+    check('the NDVI records native pixel coverage from the output mask rather than the scene bounds',
+          checks['ndvi_valid_pixels']['observed'] == {'method': 'exact', 'valid_pixels': 1,
+                                                     'checked_pixels': 3, 'total_pixels': 3})
     check('the NDVI trace keeps a separate declaration for each acquired band',
           {row['format'] for row in trace['sources']} == {'red', 'nir'}
-          and all(row['id'] == 'example-scene' and row['raster']['offset_applied'] is False for row in trace['sources']))
+          and all(row['id'] == 'example-scene' and row['raster']['offset_applied'] is False
+                  and row['metadata']['footprint_relation'] == 'partial' for row in trace['sources']))
     crop = run_algorithm('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id(),
-                                            'EXTENT': '700000,700019,6599990,6600000 [EPSG:2154]'}, record_trace=True)
+                                            'EXTENT': '699990,700019,6599990,6600000 [EPSG:2154]'}, record_trace=True)
     cropped = project.mapLayer(crop['layers'][0]['layer_id'])
     check('the NDVI crop preserves the input pixel grid', cropped.width() == 2 and cropped.height() == 1
           and cropped.extent().xMaximum() == 700020)
-    check('the NDVI tool refuses the same input band twice', 'distinct' in refuses(
-        run_algorithm, 'filtermate:ndvi', {'RED': red.id(), 'NIR': red.id()}))
-    for layer in (red, nir, output, cropped):
+    check('a snapped raster still reports the uncovered portion of the requested extent',
+          any(item['rule'] == 'ndvi_requested_extent' and item['status'] == 'mismatch'
+              and item['expected'][0] == 699990 and item['observed'][0] == 700000 for item in crop['output_discrepancies']))
+    empty = run_algorithm('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id(),
+                                            'EXTENT': '700020,700030,6599990,6600000 [EPSG:2154]'}, record_trace=True)
+    check('a computed raster with no finite pixels reports a result discrepancy',
+          any(item['rule'] == 'ndvi_valid_pixels' and item['observed']['valid_pixels'] == 0
+              for item in empty['output_discrepancies']))
+    shifted = raster('Shifted', (8, 8, 8), 700005)
+    check('the NDVI proposal checks alignment and distinct bands before it runs',
+          'align' in refuses(prepare, 'filtermate:ndvi', {'RED': red.id(), 'NIR': shifted.id()}).lower()
+          and 'distinct' in refuses(prepare, 'filtermate:ndvi', {'RED': red.id(), 'NIR': red.id()}).lower())
+    path = str(work / 'large-ndvi.tif')
+    dataset = gdal.GetDriverByName('GTiff').Create(path, 300, 300, 1, gdal.GDT_Float32)
+    dataset.SetGeoTransform((700000, 10, 0, 6600000, 0, -10))
+    dataset.SetProjection(crs.ExportToWkt())
+    band = dataset.GetRasterBand(1)
+    band.SetNoDataValue(-9999)
+    band.Fill(0.7)
+    band.WriteRaster(150, 150, 1, 1, struct.pack('f', -9999))
+    band = dataset = None
+    large = QgsRasterLayer(path, 'Large NDVI', 'gdal')
+    check('a large raster is checked in bounded native-pixel windows with a reported denominator',
+          raster_pixel_coverage(large) == {'method': 'sampled', 'valid_pixels': 2303,
+                                          'checked_pixels': 2304, 'total_pixels': 90000})
+    grid = raster('Masked bathymetry', (-24, -12, -9999))
+    source_metadata.observe_gmrt_grid(grid, {'id': 'gmrt-topo-mask', 'grid_product': 'topo-mask',
+                                            'platform': 'gmrt_bathymetry', 'format': 'geotiff'})
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    observed = QGISFilterMateAccessor(None, None).describe_layer(grid.id()).source_records[0]
+    check('a loaded numerical grid exposes signed values and pixel dimensions before it is used in Processing',
+          observed['vertical_datum'] == 'unknown' and observed['value_unit'] == 'm'
+          and observed['grid_observation']['pixel_size'] == [10, 10]
+          and observed['grid_observation']['coverage']['value_range'] == [-24, -12]
+          and observed['grid_observation']['coverage']['valid_pixels'] == 2)
+    for layer in (red, nir, output, cropped, shifted, grid, project.mapLayer(empty['layers'][0]['layer_id'])):
         project.removeMapLayer(layer.id())
 
 
@@ -213,6 +384,7 @@ def service_area_check():
     from filter_mate.ui.widgets.agent_processing import ProcessingCatalogueDialog, ProcessingProposalDialog
     from filter_mate.adapters.public_api.processing_catalogue import catalogue
     from filter_mate.adapters.public_api.processing_proposals import revise
+    from filter_mate.adapters.public_api.wfs_catalog import parse_capabilities
 
     project = QgsProject.instance()
     network = QgsVectorLayer('LineString?crs=EPSG:2154&field=connected:integer', 'Pedestrian routes', 'memory')
@@ -230,12 +402,17 @@ def service_area_check():
     network.updateExtents()
     project.addMapLayer(network)
     network_url = 'https://data.example.org/routes.gpkg'
+    capabilities = b'''<WFS_Capabilities><FeatureTypeList><FeatureType><Name>roads</Name>
+      <WGS84BoundingBox><LowerCorner>-1 45</LowerCorner><UpperCorner>3 48</UpperCorner></WGS84BoundingBox>
+      </FeatureType></FeatureTypeList></WFS_Capabilities>'''
+    records, _ = parse_capabilities(capabilities)
+    check('WFS capabilities give the named product bounds in longitude and latitude', records[0]['bbox'] == [-1, 45, 3, 48])
     edition = {'id': 'routes-2025', 'title': 'Pedestrian routes', 'publisher': 'Example city',
                'page': 'https://data.example.org/datasets/routes?session=hidden',
-               'metadata': {'licence': 'CC-BY-4.0', 'start': '2025-01-01'},
+               'metadata': {'licence': 'CC-BY-4.0', 'start': '2025-01-01', 'bbox': records[0]['bbox']},
                'resources': [{'url': network_url, 'format': 'gpkg'}]}
     source_metadata.remember('example', 'https://data.example.org', 'ckan', [edition])
-    source_metadata.attach(network, network_url)
+    source_metadata.attach(network, network_url, requested_bbox=[2, 46, 4, 47])
     origin = {'x': 700000, 'y': 6600000, 'crs': 'EPSG:2154'}
     plan = service_area(network.id(), origin, 10, 4.5, 25)
     check('service area proposal records the real network, cost in hours and line output',
@@ -286,7 +463,55 @@ def service_area_check():
           checks['geometry']['status'] == 'passed' and checks['geometry']['observed'] == 'line'
           and checks['crs']['observed'] == 'EPSG:2154' and checks['extent']['observed'][2] == reach.extent().xMaximum()
           and checks['feature_count']['observed'] == reach.featureCount())
+    connectivity = checks['service_area_connectivity']
+    check('the reached network is checked for a single connected component',
+          connectivity['status'] == 'passed' and connectivity['observed']['max_components'] == 1)
+    invalid = QgsVectorLayer('MultiLineString?crs=EPSG:2154', 'Disconnected result', 'memory')
+    disconnected = QgsFeature()
+    disconnected.setGeometry(QgsGeometry.fromWkt('MULTILINESTRING ((0 0,1 0),(5 0,6 0))'))
+    invalid.dataProvider().addFeatures([disconnected])
+    observation = processing_trace.service_area_check({'output': 'OUTPUT_LINES'}, invalid)
+    check('the connectivity check identifies a disconnected component inside one area',
+          observation['status'] == 'mismatch' and observation['observed']['max_components'] == 2)
+    incomplete = QgsVectorLayer('MultiLineString?crs=EPSG:2154', 'Some empty areas', 'memory')
+    connected = QgsFeature()
+    connected.setGeometry(QgsGeometry.fromWkt('MULTILINESTRING ((0 0,1 0),(1 0,2 0))'))
+    incomplete.dataProvider().addFeatures([connected, QgsFeature()])
+    observation = processing_trace.service_area_check({'output': 'OUTPUT_LINES'}, incomplete)
+    check('an empty area keeps the connectivity check unverified even if another area has connected lines',
+          observation['status'] == 'unverified' and observation['observed']['areas_checked'] == 1
+          and observation['observed']['empty_areas'] == 1)
+    starts = QgsVectorLayer('Point?crs=EPSG:2154&field=type:string', 'Starts on two separate networks', 'memory')
+    parameters = {key: value for key, value in plan['parameters'].items() if key != 'START_POINT'}
+    points = [(700000, 6600000), (700050, 6600010)]
+    if 'POINT_TOLERANCE' in parameters:
+        points.append((700000, 6600500))
+        parameters['OUTPUT_NON_ROUTABLE'] = True
+    for x, y in points:
+        feature = QgsFeature(starts.fields())
+        feature['type'] = 'source field, not QGIS output classification'
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+        starts.dataProvider().addFeatures([feature])
+    starts.updateExtents()
+    project.addMapLayer(starts)
+    result = run_algorithm('native:serviceareafromlayer', dict(parameters, START_POINTS=starts.id(), OUTPUT=True,
+                                                               INCLUDE_BOUNDS=True), record_trace=True)
+    multiple = processing_trace.find(result['trace_id'])
+    network_checks = {item['rule']: item for item in multiple['checks']}
+    check('separate starts are checked individually and boundary points are identified despite a field homonym',
+          network_checks['service_area_connectivity']['observed']['areas_checked'] == 2
+          and network_checks['service_area_connectivity']['status'] == 'passed'
+          and network_checks['service_area_reached_points']['observed'] > 0)
+    if parameters.get('OUTPUT_NON_ROUTABLE'):
+        check('an unreachable start reported by QGIS is recorded as a discrepancy',
+              network_checks['service_area_non_routable']['observed'] == 1
+              and network_checks['service_area_non_routable']['status'] == 'mismatch')
+    for layer_id in [starts.id(), *(row['layer_id'] for row in result['layers'])]:
+        project.removeMapLayer(layer_id)
     share = processing_trace.report_payload(dict(trace, messages=['details at /private/network.gpkg']))
+    check('partial declared source coverage remains attached to the resulting Processing run',
+          share['sources'][0]['metadata']['extent_relation'] == 'partial'
+          and share['sources'][0]['metadata']['requested_bbox'] == [2, 46, 4, 47])
     check('a report contains the reviewed output facts and omits project IDs and private paths',
           share['checks'] == trace['checks'] and share['parameters']['INPUT'] == [network.name()]
           and network.id() not in str(share) and '/private/' not in str(share))
@@ -445,6 +670,7 @@ def main():
           and len(set(all_ids)) == len(all_ids))
     service_area_check()
     library_check()
+    chain_check()
     imagery_check()
     extension_check()
     found = tools.find_algorithms('model')
@@ -573,6 +799,10 @@ def main():
     gdal_row = tools.find_algorithms('gdal translate')['algorithms']
     check('GDAL algorithms are discoverable and declare file-only storage',
           any(row['id'] == 'gdal:translate' and row['requires_disk'] for row in gdal_row))
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    description = QGISFilterMateAccessor(None, None).describe_algorithm('gdal:translate')
+    check('the Agent accessor returns a GDAL description with its external-provider constraints',
+          description.id == 'gdal:translate' and description.requires_disk and bool(description.outside_note))
     raster_path = data_store.new_path('input.tif')
     dataset = gdal.GetDriverByName('GTiff').Create(raster_path, 5, 5, 1, gdal.GDT_Float32)
     dataset.SetGeoTransform([0, 1, 0, 5, 0, -1])

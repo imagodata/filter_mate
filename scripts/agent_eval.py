@@ -769,13 +769,19 @@ class SimulatedProject:
                 return {'action': action, 'panel': args['panel'], 'visible': action == 'show_panel'}
             return {'action': action, 'requested': True}
 
+        def propose_processing(args):
+            if 'steps' in args:
+                return {'proposed': True, 'steps': [{key: step[key] for key in ('id', 'algorithm_id')}
+                                                     for step in args['steps']]}
+            return {'proposed': True, 'algorithm_id': args.get('algorithm_id') or 'native:serviceareafrompoint',
+                    'verification': 'inputs_checked'}
+
         return {
             'qgis_capabilities': qgis_capabilities, 'control_qgis': control_qgis,
             'bathymetry_sources': lambda args: bathymetry_sources(**args),
             'processing_history': lambda args: {'runs': []},
             'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
-            'propose_processing': lambda args: {'proposed': True, 'algorithm_id': args.get('algorithm_id') or
-                                                 'native:serviceareafrompoint', 'verification': 'inputs_checked'},
+            'propose_processing': propose_processing,
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
             'processing_catalogue': lambda args: (
                 {'id': args['algorithm_id'], 'status': 'eligible', 'outputs': []} if args.get('algorithm_id') else
@@ -955,6 +961,10 @@ def _normalize(value: Any, by_ref: Dict[str, str]) -> Any:
 def matches(expected: Any, actual: Any, by_ref: Dict[str, str]) -> bool:
     """Does ``actual`` satisfy ``expected``? Layer ids count as names; lists are unordered; text ignores case."""
     if isinstance(expected, dict):
+        if "ordered" in expected:
+            rows = expected["ordered"]
+            return (isinstance(actual, list) and len(actual) == len(rows)
+                    and all(matches(wanted, item, by_ref) for wanted, item in zip(rows, actual)))
         if "contains" in expected:
             text = (actual if isinstance(actual, str) else json.dumps(actual, ensure_ascii=False)).casefold()
             return all(fragment.casefold() in text for fragment in expected["contains"])

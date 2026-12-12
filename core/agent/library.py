@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import date
 
 from .open_data import source_problem
 from .skills import hidden_character
@@ -48,8 +49,10 @@ def _recipe(value):
     return cleaned
 
 
-def reference(value):
+def reference(value, *, include_review=False):
     fields = {"title", "url", "kind", "author", "year", "version"}
+    if include_review:
+        fields.add("review")
     if not isinstance(value, dict) or set(value) - fields:
         raise ValueError("Invalid reference metadata")
     url = _text(value.get("url"), "reference link", 350)
@@ -62,6 +65,14 @@ def reference(value):
     for key in ("author", "year", "version"):
         if value.get(key):
             row[key] = _text(value[key], key, 120)
+    if "review" in value:
+        review = value["review"]
+        if not isinstance(review, dict) or set(review) != {"method", "date"} or review["method"] != "manual":
+            raise ValueError("Invalid method for reviewing a project reference")
+        day = _text(review["date"], "review date", 10)
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError("Invalid date for reviewing a project reference")
+        row["review"] = {"method": "manual", "date": day}
     return row
 
 

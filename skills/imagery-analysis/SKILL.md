@@ -3,7 +3,7 @@ name: imagery-analysis
 title: Prepare satellite imagery and NDVI
 description: Satellite scenes, bands and NDVI
 metadata:
-  version: 1
+  version: 2
   plugin_min: 5.1.5
   audience: chat
   tools: search_imagery, add_layer, describe_layer, describe_algorithm, processing_catalogue, propose_processing, run_algorithm, processing_history, ask_user
@@ -16,7 +16,9 @@ metadata:
 
 1. Establish the work area, dates and intended product. If suitable bands are not already in the project, search_imagery
    over that area on an enabled STAC catalogue. Read the scene identifier, acquisition time, declared cloud cover and
-   available assets. A scene-wide cloud percentage does not measure clear pixels over the requested area.
+   available assets. Prefer the metadata's `footprint_relation` when known, then `extent_relation` for the catalogue
+   rectangle. For partial or outside coverage, look for a scene covering the area or propose a mosaic. A footprint and
+   scene-wide cloud cover describe the scene; valid output pixels must be checked separately.
 2. For NDVI, use the red and near-infrared reflectance bands of the same acquisition. Inspect the assets before add_layer.
    A rendered RGB image is for display. If a band is absent, choose another suitable scene or ask for the correct band.
    Preserve the source record. Compare the scale, offset and offset-applied flag in each asset with its product
@@ -31,5 +33,6 @@ metadata:
    rules visible, and use the registered tool and the active mode for execution.
 5. After a successful run, use processing_history for the result evidence. Name the scene or supplied layers, their
    dates and band numbers, the output resolution and area, and how NoData, zero denominators and any mask were handled.
+   Report a clipped requested extent and the valid-pixel count. Distinguish an exact census from sampled windows.
    Say which observations were checked. If alignment, reflectance calibration or masking could not be established,
    identify that uncertainty before comparing areas or dates.

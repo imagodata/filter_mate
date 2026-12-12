@@ -23,6 +23,7 @@ else:
     from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
+from .processing_policy import MAX_PROPOSAL_STEPS
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
@@ -181,11 +182,13 @@ CHAT_ONLY = (
     ToolSpec(
         'bathymetry_sources',
         'Read local recommendations for bathymetric grids, surveys and WMS sources. Optional bounds describe '
-        'a numeric GMRT GeoTIFF request for the public area. The tool performs no network request.',
+        'a numeric GMRT GeoTIFF request for the public area. Set high_resolution_only for the masked contribution grid. '
+        'The tool performs no network request.',
         {'type': 'object', 'properties': {
             'region': {'type': 'string', 'enum': ['world', 'europe', 'france', 'usa'], 'default': 'world'},
             'bbox': {'type': 'array', 'minItems': 4, 'maxItems': 4, 'items': {'type': 'number'},
-                     'description': 'West, south, east, north in EPSG:4326'}},
+                     'description': 'West, south, east, north in EPSG:4326'},
+            'high_resolution_only': {'type': 'boolean', 'default': False}},
          'additionalProperties': False},
         title='Find bathymetry sources', read_only=True, chat_only=True),
     ToolSpec(
@@ -228,7 +231,8 @@ CHAT_ONLY = (
         title='Read Processing history', read_only=True, chat_only=True),
     ToolSpec(
         'propose_processing',
-        'Verify the inputs of a registered QGIS algorithm and show an editable Processing proposal. '
+        'Show an editable proposal for a registered QGIS algorithm or a short chain. Use steps for a chain. '
+        'A layer parameter can use {"step":"earlier_id","output":"OUTPUT"} to bind an earlier step result. '
         'To prepare a timed service area from a map point use service_area with its project network layer, '
         'origin coordinates and CRS, duration and explicitly chosen speed. This proposal produces reachable lines '
         'and optional boundary points. Use a confirmed polygon-producing algorithm for polygon isochrones. '
@@ -238,6 +242,13 @@ CHAT_ONLY = (
             'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
+                'type': 'object', 'properties': {
+                    'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
+                    'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+                    'parameters': {'type': 'object', 'additionalProperties': True},
+                    'names': {'type': 'object', 'additionalProperties': True}},
+                'required': ['id', 'algorithm_id'], 'additionalProperties': False}},
             'service_area': {'type': 'object', 'properties': {
                 'network': {'type': 'string', 'maxLength': 300, 'minLength': 1},
                 'origin': {'type': 'object', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'},

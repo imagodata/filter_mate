@@ -272,15 +272,68 @@ def _geo_resources(items: Any) -> List[Dict[str, str]]:
     return resources[:10]
 
 
-def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None):
+def geographic_bounds(bbox):
+    if not isinstance(bbox, (list, tuple)) or len(bbox) not in (4, 6):
+        return None
+    horizontal = list(bbox[:2]) + list(bbox[len(bbox) // 2:len(bbox) // 2 + 2])
+    if (all(type(value) in (int, float) for value in horizontal)
+            and -180 <= horizontal[0] <= 180 and -180 <= horizontal[2] <= 180
+            and -90 <= horizontal[1] <= horizontal[3] <= 90):
+        return horizontal
+    return None
+
+
+def extent_relation(declared, requested):
+    """Compare approximate catalogue bounds in WGS84, including wrapped longitudes."""
+    from .projections import covers_bounds
+
+    declared, requested = geographic_bounds(declared), geographic_bounds(requested)
+    if declared is None or requested is None:
+        return "unknown"
+    if covers_bounds(declared, requested):
+        return "within"
+
+    def intervals(bbox):
+        west, _, east, _ = bbox
+        return [(west, east)] if west <= east else [(west, 180), (-180, east)]
+
+    if (max(declared[1], requested[1]) <= min(declared[3], requested[3])
+            and any(max(a, c) <= min(b, d) for a, b in intervals(declared) for c, d in intervals(requested))):
+        return "partial"
+    return "outside"
+
+
+EXTENT_NOTES = {
+    "within": "The requested area fits within the declared catalogue bounds.",
+    "partial": "Part of the requested area lies outside the declared catalogue bounds.",
+    "outside": "The requested area lies outside the declared catalogue bounds.",
+    "unknown": "The catalogue bounds could not be established for the requested area.",
+}
+FOOTPRINT_NOTES = {
+    "within": "The scene footprint covers the search area.",
+    "partial": "The scene footprint covers only part of the search area.",
+    "outside": "The scene footprint lies outside the search area.",
+}
+
+
+def extent_note(metadata):
+    footprint = metadata.get("footprint_relation")
+    if isinstance(footprint, str) and footprint in FOOTPRINT_NOTES:
+        return FOOTPRINT_NOTES[footprint]
+    relation = metadata.get("extent_relation")
+    return EXTENT_NOTES.get(relation, "") if isinstance(relation, str) else ""
+
+
+def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None, requested_bbox=None):
     fields = {key: _text(value) for key, value in (("licence", licence), ("updated", updated),
                                                   ("start", start), ("end", end)) if isinstance(value, str)}
-    if isinstance(bbox, list) and len(bbox) in (4, 6):
-        horizontal = bbox[:2] + bbox[len(bbox) // 2:len(bbox) // 2 + 2]
-        if (all(type(value) in (int, float) for value in horizontal)
-                and -180 <= horizontal[0] <= 180 and -180 <= horizontal[2] <= 180
-                and -90 <= horizontal[1] <= horizontal[3] <= 90):
-            fields["bbox"] = horizontal
+    horizontal = geographic_bounds(bbox)
+    if horizontal:
+        fields["bbox"] = horizontal
+    requested = geographic_bounds(requested_bbox)
+    if requested:
+        fields["requested_bbox"] = requested
+        fields["extent_relation"] = extent_relation(horizontal, requested)
     if type(resolution) in (int, float) and 0 < resolution < 100_000:
         fields["resolution_metres"] = resolution
     return {key: value for key, value in fields.items() if value}
@@ -682,10 +735,10 @@ def stac_search_body(collections: List[str], bbox: List[float], start: str, end:
     return body
 
 
-def parse_stac_items(payload: Any) -> List[Dict[str, Any]]:
+def parse_stac_items(payload: Any, *, assess_footprint=None) -> List[Dict[str, Any]]:
     """Scenes of a STAC answer with the assets QGIS can show: public https GeoTIFFs only."""
     try:
-        return _parse_stac_items(payload)
+        return _parse_stac_items(payload, assess_footprint)
     except (AttributeError, TypeError, RecursionError):
         return []
 
@@ -701,7 +754,41 @@ def raster_metadata(value):
     return fields
 
 
-def _parse_stac_items(payload: Any) -> List[Dict[str, Any]]:
+def stac_footprint(value):
+    """Read a bounded Polygon or MultiPolygon in WGS84, with rings split at the antimeridian."""
+    if not isinstance(value, dict):
+        return None
+    kind, coordinates = value.get("type"), value.get("coordinates")
+    if kind not in ("Polygon", "MultiPolygon") or not isinstance(coordinates, list) or not coordinates:
+        return None
+    source = [coordinates] if kind == "Polygon" else coordinates
+    polygons, remaining = [], 4096
+    for polygon in source:
+        if not isinstance(polygon, list) or not polygon:
+            return None
+        rings = []
+        for ring in polygon:
+            if not isinstance(ring, list) or not 4 <= len(ring) <= remaining:
+                return None
+            remaining -= len(ring)
+            positions = []
+            for position in ring:
+                if not isinstance(position, list) or len(position) not in (2, 3):
+                    return None
+                x, y = position[:2]
+                if type(x) not in (int, float) or type(y) not in (int, float) or not (-180 <= x <= 180 and -90 <= y <= 90):
+                    return None
+                if positions and abs(x - positions[-1][0]) > 180:
+                    return None
+                positions.append((x, y))
+            if positions[0] != positions[-1]:
+                return None
+            rings.append(positions)
+        polygons.append(rings)
+    return polygons
+
+
+def _parse_stac_items(payload: Any, assess_footprint=None) -> List[Dict[str, Any]]:
     scenes = []
     for item in _dicts(payload.get("features") if isinstance(payload, dict) else None):
         properties = item.get("properties") if isinstance(item.get("properties"), dict) else {}
@@ -723,13 +810,17 @@ def _parse_stac_items(payload: Any) -> List[Dict[str, Any]]:
             links = _dicts(item.get("links"))
             page = next((_link(row.get("href")) for row in links if row.get("rel") in ("canonical", "self")
                          and _link(row.get("href")).startswith("https://")), "")
+            metadata = _metadata(properties.get("license"), properties.get("updated"),
+                                 properties.get("start_datetime") or properties.get("datetime"),
+                                 properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))
+            if assess_footprint is not None:
+                metadata["footprint_relation"] = assess_footprint(stac_footprint(item.get("geometry")))
             scenes.append({"id": _text(item.get("id")), "title": _text(item.get("id")), "publisher": _text(item.get("collection")),
                            "description": f"{_text(properties.get('datetime'))} · cloud cover {properties.get('eo:cloud_cover', '?')} %",
-                           "page": page, "resources": images,
-                           "metadata": _metadata(properties.get("license"), properties.get("updated"),
-                                                 properties.get("start_datetime") or properties.get("datetime"),
-                                                 properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))})
-    return scenes[:MAX_RESULTS]
+                           "page": page, "resources": images, "metadata": metadata})
+            if len(scenes) == MAX_RESULTS:
+                break
+    return scenes
 
 
 SHOWN_URL = 600

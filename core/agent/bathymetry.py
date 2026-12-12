@@ -12,6 +12,7 @@ BATHYMETRY_WMS = (
     ("shom_bathymetry", "Shom coastal maps (WMS)", "https://services.data.shom.fr/INSPIRE/wms/r",
      "French marine and coastal coverage. Rendered reference layers including coastal bathymetry."),
 )
+GMRT_PRODUCTS = ("topo", "topo-mask")
 
 _CATALOGUES = (
     {"name": "Shom Litto3D", "regions": ("france",), "kind": "numeric_grid",
@@ -37,7 +38,7 @@ _CATALOGUES = (
 )
 
 
-def sources(region="world", bbox=None):
+def sources(region="world", bbox=None, high_resolution_only=False):
     rows = [dict(row) for row in _CATALOGUES
             if region == "world" or region in row["regions"] or "world" in row["regions"]]
     if region == "world":
@@ -50,9 +51,12 @@ def sources(region="world", bbox=None):
     west, south, east, north = bbox
     if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
         raise ValueError("Bounds must be ordered in EPSG:4326. Split areas that cross the antimeridian.")
+    product = "topo-mask" if high_resolution_only else "topo"
     query = urlencode({"west": west, "south": south, "east": east, "north": north,
-                       "layer": "topo", "format": "geotiff"})
+                       "layer": product, "format": "geotiff"})
     answer["grid_request"] = {"source": "gmrt_bathymetry", "format": "geotiff", "bbox": list(bbox),
                               "url": "https://www.gmrt.org/services/GridServer?" + query,
-                              "coordinates_sent_on_download": True}
+                              "coordinates_sent_on_download": True, "product": product,
+                              "gap_policy": "NoData outside the GMRT high-resolution contribution" if high_resolution_only
+                              else "Includes a background elevation grid where high-resolution data are absent"}
     return answer

@@ -26,7 +26,7 @@ def _accessor():
 
 def _keys_of_the_answer():
     source = (ROOT / "adapters" / "public_api" / "processing_tools.py").read_text(encoding="utf-8")
-    body = source[source.index("def run_algorithm("):]
+    body = source[source.index("def _run_algorithm("):]
     following = body.find("\ndef ", 1)
     body = body if following < 0 else body[:following]
     keys = set(re.findall(r"answer\[['\"](\w+)['\"]\]", body))
@@ -39,7 +39,7 @@ def _keys_of_the_answer():
 def test_every_key_of_the_answer_is_a_field_of_the_type():
     fields = {item.name for item in dataclasses.fields(_accessor().AlgorithmRun)}
     keys = _keys_of_the_answer()
-    assert {"algorithm", "layers", "measures", "warnings"} <= keys, keys
+    assert {"algorithm", "layers", "measures", "warnings", "trace_id", "output_discrepancies"} <= keys, keys
     assert keys <= fields, sorted(keys - fields)
 
 
