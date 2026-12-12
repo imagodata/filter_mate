@@ -9,6 +9,7 @@ be imported outside QGIS):
   startup even when the plugin had been unloaded, and imported the removed package again.
 """
 import ast
+import sys
 import types
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -16,6 +17,13 @@ from unittest.mock import MagicMock
 import pytest
 
 _PLUGIN = Path(__file__).resolve().parents[2] / "filter_mate.py"
+
+
+@pytest.fixture(autouse=True)
+def processing_catalogue(monkeypatch):
+    catalogue = types.SimpleNamespace(close_catalogue=MagicMock())
+    monkeypatch.setitem(sys.modules, "filter_mate.adapters.public_api.processing_catalogue", catalogue)
+    return catalogue
 
 
 def _methods(names):
@@ -65,7 +73,7 @@ class TestUnload:
         assert names == {"&FilterMate"}
         assert plugin.iface.removePluginVectorMenu.call_count == 2
 
-    def test_the_stale_cache_timer_is_stopped(self):
+    def test_the_stale_cache_timer_is_stopped(self, processing_catalogue):
         plugin = _plugin(["unload"])
         timer = MagicMock()
         plugin._stale_cache_timer = timer
@@ -73,6 +81,7 @@ class TestUnload:
         plugin.unload()
 
         timer.stop.assert_called_once_with()
+        processing_catalogue.close_catalogue.assert_called_once_with()
         assert plugin._stale_cache_timer is None
 
     def test_init_gui_keeps_the_timer(self):

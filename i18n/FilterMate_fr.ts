@@ -174,6 +174,26 @@ C'est là que l'agent ajoute ou copie des données quand la demande ne nomme auc
         <translation>Connectez-vous à FilterMate dans les réglages de l’agent.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Couches produites</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Traitement terminé. L’annulation retire les résultats.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Les permissions de l’Agent ont changé. Vérifiez à nouveau la proposition.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Épingler une référence au projet</translation>
+    </message>
+    <message>
         <source>Check your FilterMate session, subscription and selected model in the agent settings.</source>
         <translation>Vérifiez votre session FilterMate, votre abonnement et le modèle choisi dans les réglages de l’agent.</translation>
     </message>
@@ -7344,6 +7364,11 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/agent_library.py" line="112"/>
         <source>Choose input layers</source>
         <translation>Choisir les couches en entrée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_library.py" line="102"/>

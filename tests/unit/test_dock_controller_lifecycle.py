@@ -17,6 +17,8 @@ ast (those modules cannot be imported outside QGIS).
 """
 import ast
 from pathlib import Path
+import sys
+from types import SimpleNamespace
 from unittest.mock import MagicMock, call
 
 import pytest
@@ -86,7 +88,9 @@ def test_vector_current_layer_gets_the_backend_badge():
     integration.delegate_coverage_kind_badge.assert_not_called()
 
 
-def test_unload_tears_the_controllers_down_before_removing_the_dock():
+def test_unload_tears_the_controllers_down_before_removing_the_dock(monkeypatch):
+    catalogue = SimpleNamespace(close_catalogue=MagicMock())
+    monkeypatch.setitem(sys.modules, "filter_mate.adapters.public_api.processing_catalogue", catalogue)
     unload = _extract(_ROOT / "filter_mate.py", "FilterMate", "unload",
                       {"__name__": "filter_mate.filter_mate", "logger": MagicMock(), "QCoreApplication": MagicMock()})
     plugin, steps = MagicMock(), MagicMock()
