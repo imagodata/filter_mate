@@ -6866,6 +6866,41 @@ Activer le serveur MCP ?</translation>
         <translation>Dimensions natives des pixels · {} × {} {}</translation>
     </message>
     <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>L’emprise du raster chargé contient la zone demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>L’emprise du raster chargé couvre une partie de la zone demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>L’emprise du raster chargé se situe hors de la zone demandée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>La comparaison entre l’emprise du raster chargé et la zone demandée est indisponible.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>La taille des pixels du raster chargé diffère de la résolution annoncée dans le catalogue.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Consulté le {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>L’algorithme de traitement, les couches du projet, la sélection ou les informations sur les sources ont changé. Vérifiez à nouveau la proposition.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="336"/>
         <source>Observed value range · {} to {}</source>
         <translation>Plage de valeurs observée · {} à {}</translation>
@@ -15051,6 +15086,21 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
         <source>Choose distinct red and near-infrared bands.</source>
         <translation>Choisir deux bandes distinctes pour le rouge et le proche infrarouge.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Sélectionnez la bande de réflectance rouge déclarée pour cette scène STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Sélectionnez la bande de réflectance du proche infrarouge déclarée pour cette scène STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Sélectionnez les bandes rouge et proche infrarouge de la même scène STAC.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>

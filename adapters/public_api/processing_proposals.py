@@ -113,6 +113,7 @@ def available_layout_name(name, project):
 def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumptions=(), units=None, network=None,
             layout_name="", linked=None, roles=()):
     from qgis.core import QgsProcessing, QgsProcessingContext, QgsProject
+    from ..agent.source_metadata import combined_coverage_notes, sources_of
 
     algorithm = tools._algorithm(algorithm_id)
     given = dict(parameters or {})
@@ -160,6 +161,10 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         if isinstance(value, list):
             bound[name] = [layer for layer in value if isinstance(layer, str)]
     links = bindings(definitions, bound)
+    project = context.project()
+    sources = {layer_id: rows for layer_id in dict.fromkeys(row["layer"] for row in links)
+               if (rows := sources_of(project.mapLayer(layer_id)))}
+    source_notes = {layer_id: notes for layer_id, rows in sources.items() if (notes := combined_coverage_notes(rows))}
     if roles:
         validate_roles(roles, links)
     if network and "POINT_TOLERANCE" not in definitions:
@@ -172,12 +177,13 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         if NDVI_ASSUMPTION not in assumptions:
             assumptions = (*assumptions, NDVI_ASSUMPTION)
     provider_revision = index.provider_revision(schema["provider"])
-    signature = _fingerprint([algorithm.id(), provider_revision, fields, outputs, portable, links, layout_name])
+    signature = _fingerprint([algorithm.id(), provider_revision, fields, outputs, portable, links, sources, layout_name])
     return {
         "algorithm_id": algorithm.id(), "name": schema["name"], "provider": schema["provider"],
         "provider_revision": provider_revision,
         "objective": tools._plain(objective, 250), "parameters": portable, "names": names, "fields": fields,
         "inputs": links, "outputs": outputs, "signature": signature,
+        "source_notes": source_notes,
         "assumptions": list(assumptions), "units": dict(units or {}),
         "roles": list(roles),
         "network": deepcopy(network), "layout_name": layout_name, "layout_output": next(iter(chosen), "") if layout_name else "",
@@ -334,9 +340,12 @@ def console_command(plan):
 
 
 def reviewed(plan):
+    from qgis.PyQt.QtCore import QCoreApplication
+
     current = revise_chain(plan) if "steps" in plan else revise(plan)
     if current["signature"] != plan["signature"]:
-        raise ValueError("The Processing algorithm, project layers or selection changed. Review the proposal again.")
+        raise ValueError(QCoreApplication.translate(
+            "AgentPanel", "The Processing algorithm, project layers, selection or source information changed. Review the proposal again."))
     return current
 
 

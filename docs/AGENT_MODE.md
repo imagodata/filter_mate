@@ -1591,9 +1591,11 @@ reviewed** in **Project references** after checking a reference. Reports include
 Product records show declared metadata with its references, the last public QGIS check, and any matching asset records
 in the project. **Check this product in chat** prepares an editable request with the product ID. For WFS layers and
 STAC imagery, source records compare the request with the catalogue bounds and use the published STAC footprint when
-available. Global WFS bounds leave local coverage unverified. For a WFS acquisition, the record includes the service
-count when available, the count in a local copy, and whether the copy completed. These counts apply to the requested area
-and filter. NDVI checks the recorded mask across the output grid, exhaustively for
+available. For a loaded STAC raster, QGIS also compares the raster bounds with the request and shows the native pixel
+size. The Processing review updates its warnings as you choose inputs, including any difference between the observed
+pixel size and the declared resolution in metres. Global WFS bounds leave local coverage unverified. For a WFS
+acquisition, the record includes the service count when available, the count in a local copy, and whether the copy
+completed. These counts apply to the requested area and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
 
 The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
@@ -1606,8 +1608,11 @@ band, compare the catalogue and product documentation with the pixel values read
 enter a scale and offset in the proposal. Each band is converted as `pixel × scale + offset`. The defaults are 1 and
 0. Some Earth Search COGs already have the offset applied even when their STAC metadata declares a nonzero offset.
 
-The NDVI report includes the scales and offsets used, band provenance when acquired from search results, the extent,
-pixel size and declared output NoData value.
+NDVI checks the roles of the identified STAC bands and requires the same scene when both are from the same
+collection and catalogue. For other inputs, verify their acquisition before running. The NDVI report includes the
+scales and offsets used, the output extent, pixel size and declared NoData value. For bands acquired from search
+results, it includes the scene identifier, licence when declared, access date, requested bounds and observations
+from the loaded raster.
 
 ### Bathymetry
 

@@ -503,14 +503,17 @@ def chain_check():
 def imagery_check():
     import struct
     from osgeo import osr
+    from qgis.PyQt.QtWidgets import QComboBox
     from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.agent.processing_checks import raster_pixel_coverage
-    from filter_mate.adapters.agent.processing_trace import for_layer
-    from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed
+    from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
+    from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed, revise
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.adapters.public_api.project_control import search_imagery
     from filter_mate.processing.provider import FilterMateProcessingProvider
     from filter_mate.ui.controllers.agent_library import LibraryDialog
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
+    from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
     project = QgsProject.instance()
     registry = QgsApplication.processingRegistry()
@@ -546,8 +549,8 @@ def imagery_check():
     nir = raster('NIR', (8, 0, 8))
     base = 'https://catalogue.example.org'
     assets = {key: {'href': f'{base}/{key}.tif', 'type': 'image/tiff',
-                    'raster:bands': [{'scale': 1, 'offset': 0, 'spatial_resolution': 10}]}
-              for key in ('red', 'nir')}
+                    'raster:bands': [{'scale': 1, 'offset': 0, 'spatial_resolution': resolution}]}
+              for key, resolution in (('red', 10), ('nir', 20))}
     payload = {'features': [{'id': 'example-scene', 'collection': 'sentinel-2-l2a', 'assets': assets, 'bbox': [0, 0, 10, 10],
                             'geometry': {'type': 'Polygon', 'coordinates': [[[0, 0], [10, 0], [0, 10], [0, 0]]]},
                             'properties': {'earthsearch:boa_offset_applied': False}}]}
@@ -561,7 +564,42 @@ def imagery_check():
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',
           all(source_metadata.sources_of(layer)[0]['collection_id'] == 'sentinel-2-l2a' for layer in (red, nir)))
+    check('the loaded grid is independently compared with the catalogue request',
+          all(source_metadata.stac_asset(layer)['grid_observation']['extent_relation'] == 'outside'
+              and source_metadata.stac_asset(layer)['grid_observation']['pixel_size'] == [10, 10] for layer in (red, nir)))
+    other_nir = raster('NIR of another scene', (8, 0, 8))
+    other_url = f'{base}/other-nir.tif'
+    other_asset = dict(assets['nir'], href=other_url)
+    with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value={
+            'features': [dict(payload['features'][0], id='another-scene', assets={'nir': other_asset})]}):
+        search_imagery([4, 4, 8, 7])
+    source_metadata.attach(other_nir, other_url)
+    other_pair = {'RED': red.id(), 'NIR': other_nir.id()}
+    before_invalid = set(project.mapLayers())
+    check('NDVI refuses different known scenes at review and execution even with identical grids',
+          'same STAC scene' in refuses(prepare, 'filtermate:ndvi', other_pair)
+          and 'same STAC scene' in refuses(run_algorithm, 'filtermate:ndvi', other_pair)
+          and set(project.mapLayers()) == before_invalid)
+    check('a known near-infrared asset cannot fill the red input',
+          'red reflectance band' in refuses(prepare, 'filtermate:ndvi', {'RED': nir.id(), 'NIR': red.id()}))
     plan = reviewed(prepare('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id()}))
+    raster_note = 'The loaded raster bounds lie outside the requested area.'
+    resolution_note = 'The loaded pixel size differs from the catalogue resolution.'
+    check('the review identifies a catalogue resolution discrepancy for the affected band',
+          resolution_note in plan['source_notes'][nir.id()] and resolution_note not in plan['source_notes'][red.id()])
+    source_metadata.attach(red, assets['red']['href'])
+    check('refreshing source evidence requires a new review even when the warnings are identical',
+          'Review the proposal again' in refuses(reviewed, plan))
+    plan = reviewed(prepare('filtermate:ndvi', plan['parameters']))
+    editor = ProcessingProposalDialog(plan, [{'id': layer.id(), 'name': layer.name()} for layer in (red, nir)],
+                                      revise)
+    form = editor.forms[0]
+    check('the review displays the acquired coverage caution for the selected rasters',
+          raster_note in form._source_coverage.text())
+    for combo in form.findChildren(QComboBox)[:2]:
+        combo.setCurrentIndex(0)
+    check('changing the selected inputs clears their old source notes', form._source_coverage.text() == '')
+    editor.close()
     result = run_algorithm(plan['algorithm_id'], plan['parameters'], record_trace=True)
     output = project.mapLayer(result['layers'][0]['layer_id'])
     block = output.dataProvider().block(1, output.extent(), 3, 1)
@@ -578,7 +616,13 @@ def imagery_check():
     check('the NDVI trace keeps a separate declaration for each acquired band',
           {row['format'] for row in trace['sources']} == {'red', 'nir'}
           and all(row['id'] == 'example-scene' and row['raster']['offset_applied'] is False
-                  and row['metadata']['footprint_relation'] == 'partial' for row in trace['sources']))
+                  and row['metadata']['footprint_relation'] == 'partial'
+                  and row['grid_observation']['extent_relation'] == 'outside' for row in trace['sources'])
+          and not source_metadata.stac_asset(output))
+    markdown = _markdown_report(report_payload(trace), '{}')
+    check('the human-readable report carries observed bounds, the catalogue request and the access time',
+          raster_note in markdown and resolution_note in markdown and 'Requested bounds (EPSG:4326) · 4, 4, 8, 7' in markdown
+          and trace['sources'][0]['accessed'] in markdown)
     crop = run_algorithm('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id(),
                                             'EXTENT': '699990,700019,6599990,6600000 [EPSG:2154]'}, record_trace=True)
     cropped = project.mapLayer(crop['layers'][0]['layer_id'])
@@ -634,7 +678,11 @@ def imagery_check():
           and observed['grid_observation']['pixel_size'] == [10, 10]
           and observed['grid_observation']['coverage']['value_range'] == [-24, -12]
           and observed['grid_observation']['coverage']['valid_pixels'] == 2)
-    for layer in (red, nir, output, cropped, shifted, red_raw, nir_raw, calibrated_layer, grid,
+    stale = source_metadata.stac_asset(other_nir)
+    other_nir.setDataSource(nir.source(), other_nir.name(), 'gdal')
+    check('changing a layer data source invalidates the previously identified STAC band',
+          stale['id'] == 'another-scene' and other_nir.isValid() and not source_metadata.sources_of(other_nir))
+    for layer in (red, nir, other_nir, output, cropped, shifted, red_raw, nir_raw, calibrated_layer, grid,
                   project.mapLayer(empty['layers'][0]['layer_id'])):
         project.removeMapLayer(layer.id())
 

@@ -315,6 +315,13 @@ FOOTPRINT_NOTES = {
     "outside": "The scene footprint lies outside the search area.",
 }
 GLOBAL_BOUNDS_NOTE = "The catalogue declares global bounds. Coverage of the requested area is unverified."
+RASTER_GRID_NOTES = {
+    "within": "The loaded raster bounds contain the requested area.",
+    "partial": "The loaded raster bounds cover only part of the requested area.",
+    "outside": "The loaded raster bounds lie outside the requested area.",
+    "unknown": "The loaded raster bounds could not be compared with the requested area.",
+}
+RASTER_RESOLUTION_NOTE = "The loaded pixel size differs from the catalogue resolution."
 
 
 def global_bounds(bbox):

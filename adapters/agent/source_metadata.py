@@ -1,6 +1,7 @@
 """Keep the catalogue evidence for resources that QGIS actually opens."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from collections import OrderedDict
@@ -9,10 +10,13 @@ from urllib.parse import urlsplit, urlunsplit
 
 from ...core.agent.bathymetry import GMRT_PRODUCTS
 from ...core.agent.library_products import DECLARATIONS
-from ...core.agent.open_data import FOOTPRINT_NOTES, KIND_WFS, _metadata, _text, raster_metadata, source_problem
+from ...core.agent.open_data import (EXTENT_NOTES, FOOTPRINT_NOTES, KIND_STAC, KIND_WFS, RASTER_GRID_NOTES,
+                                     RASTER_RESOLUTION_NOTE, _metadata, _text, extent_note, extent_relation,
+                                     geographic_bounds, raster_metadata, source_problem)
 from .processing_checks import raster_pixel_coverage
 
 LAYER_PROPERTY = "filtermate/source_metadata"
+STAC_ASSET_PROPERTY = "filtermate/stac_asset_source"
 MAX_CANDIDATES = 256
 MAX_SOURCES = 24
 _candidates = OrderedDict()
@@ -62,7 +66,8 @@ def _source(row):
         clean["vertical_datum"] = "unknown"
         # GridServer's COARDS NetCDF declares the same altitude grid in metres. The GeoTIFF lacks this tag.
         clean["value_unit"] = "m"
-        observed = _grid_observation(row.get("grid_observation"))
+    if clean.get("service") == KIND_STAC or "grid_product" in clean:
+        observed = _grid_observation(row.get("grid_observation"), extras.get("requested_bbox"))
         if observed:
             clean["grid_observation"] = observed
     return clean
@@ -83,7 +88,7 @@ def _vector_observation(value):
     return result
 
 
-def _grid_observation(value):
+def _grid_observation(value, requested=None):
     if not isinstance(value, dict):
         return {}
     pixels = value.get("pixel_size")
@@ -91,6 +96,12 @@ def _grid_observation(value):
             or not all(type(size) in (float, int) and 0 < size < 1e15 for size in pixels)):
         return {}
     result = {"pixel_size": pixels, "crs": _text(value.get("crs")), "map_unit": _text(value.get("map_unit"))}
+    if bounds := geographic_bounds(value.get("bbox")):
+        result["bbox"] = bounds
+    if requested:
+        result["extent_relation"] = extent_relation(result.get("bbox"), requested)
+    if value.get("resolution_differs") is True:
+        result["resolution_differs"] = True
     coverage = value.get("coverage")
     if not isinstance(coverage, dict) or coverage.get("method") not in ("exact", "sampled"):
         return result
@@ -138,6 +149,12 @@ def remember(platform, base, kind, datasets):
             key = (base, typename) if typename else url
             row = _source(dict(dataset, platform=platform, service=kind, format=resource.get("format"),
                                raster=resource.get("raster"), page=dataset.get("page") or (base if typename else "")))
+            if kind == KIND_STAC and key in cache:
+                previous = cache[key]
+                identity = ("platform", "collection_id", "id", "format")
+                if previous is None or any(previous.get(field) != row.get(field) for field in identity):
+                    # The URL alone cannot identify a band when several catalogue entries use it.
+                    row = None
             cache[key] = row
             cache.move_to_end(key)
             if len(cache) > MAX_CANDIDATES:
@@ -152,31 +169,102 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     metadata = {**(fallback or {}).get("metadata", {}), **evidence.get("metadata", {})}
     if requested_bbox is not None:
         metadata["requested_bbox"] = requested_bbox
-    source = _source(dict(evidence, metadata=metadata, accessed=datetime.now(timezone.utc).isoformat()))
+    source = dict(evidence, metadata=metadata, accessed=datetime.now(timezone.utc).isoformat())
+    from qgis.core import QgsRasterLayer
+
+    stac_raster = source.get("service") == KIND_STAC and isinstance(layer, QgsRasterLayer) and layer.isValid()
+    if stac_raster:
+        declared = raster_metadata(source.get("raster")).get("spatial_resolution")
+        source["grid_observation"] = _raster_grid(layer, include_bounds=True, declared_metres=declared)
+    source = _source(source)
     keep(layer, [source])
+    if stac_raster and source.get("collection_id") and source.get("id"):
+        layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer))
     return source
 
 
 def keep(layer, sources):
     if sources:
+        if layer.customProperty(STAC_ASSET_PROPERTY, ""):
+            layer.removeCustomProperty(STAC_ASSET_PROPERTY)
         layer.setCustomProperty(LAYER_PROPERTY, json.dumps(sources[:MAX_SOURCES], ensure_ascii=False))
+
+
+def _source_digest(layer):
+    return hashlib.sha256(layer.source().encode("utf-8")).hexdigest()
+
+
+def stac_asset(layer):
+    """Return a single identified asset when the loaded source still matches the recorded acquisition."""
+    if not layer.customProperty(STAC_ASSET_PROPERTY, ""):
+        return {}
+    rows = sources_of(layer)
+    return rows[0] if len(rows) == 1 and rows[0].get("service") == KIND_STAC else {}
+
+
+def _raster_grid(layer, *, include_bounds=False, declared_metres=None):
+    """Read the QGIS grid geometry without sampling any pixels."""
+    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsProject, QgsUnitTypes
+
+    sizes = [layer.rasterUnitsPerPixelX(), layer.rasterUnitsPerPixelY()]
+    if not all(math.isfinite(value) and value > 0 for value in sizes):
+        return {}
+    crs = layer.crs()
+    grid = {"pixel_size": sizes, "crs": crs.authid(), "map_unit": QgsUnitTypes.toString(crs.mapUnits())}
+    if declared_metres and declared_metres > 0 and crs.mapUnits() == QgsUnitTypes.DistanceMeters:
+        if any(not math.isclose(size, declared_metres, rel_tol=1e-6) for size in sizes):
+            grid["resolution_differs"] = True
+    if include_bounds and crs.isValid() and not layer.extent().isEmpty():
+        transform = QgsCoordinateTransform(crs, QgsCoordinateReferenceSystem("EPSG:4326"), QgsProject.instance())
+        try:
+            extent = transform.transformBoundingBox(layer.extent(), handle180Crossover=True)
+            grid["bbox"] = [extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum()]
+        except QgsCsException:
+            pass
+    return grid
 
 
 def observe_gmrt_grid(layer, source):
     """Record the loaded asset's pixel size and coverage. Finite pixels in topo may be background data."""
-    from qgis.core import QgsUnitTypes
+    if grid := _raster_grid(layer):
+        grid["coverage"] = raster_pixel_coverage(layer, include_value_range=True)
+        keep(layer, [_source(dict(source, grid_observation=grid))])
 
-    sizes = [layer.rasterUnitsPerPixelX(), layer.rasterUnitsPerPixelY()]
-    if not all(math.isfinite(value) and value > 0 for value in sizes):
-        return
-    crs = layer.crs()
-    observed = {"pixel_size": sizes, "crs": crs.authid(), "map_unit": QgsUnitTypes.toString(crs.mapUnits()),
-                "coverage": raster_pixel_coverage(layer, include_value_range=True)}
-    keep(layer, [_source(dict(source, grid_observation=observed))])
+
+def coverage_notes(source):
+    """Coverage and resolution concerns to show when choosing an acquired input."""
+    metadata = source.get("metadata", {})
+    notes = []
+    declared = extent_note(metadata)
+    if declared and declared not in (EXTENT_NOTES["within"], FOOTPRINT_NOTES["within"]):
+        notes.append(declared)
+    grid = source.get("grid_observation", {})
+    observed = grid.get("extent_relation")
+    if observed and observed != "within":
+        notes.append(RASTER_GRID_NOTES[observed])
+    if grid.get("resolution_differs"):
+        notes.append(RASTER_RESOLUTION_NOTE)
+    transfer = source.get("vector_observation", {})
+    if transfer.get("copy_complete") is False:
+        notes.append("Incomplete copy at acquisition")
+    if transfer.get("area_filter_applied") is False:
+        notes.append("Requested area filter unconfirmed")
+    return notes
+
+
+def layer_coverage_notes(layer):
+    return combined_coverage_notes(sources_of(layer))
+
+
+def combined_coverage_notes(sources):
+    return list(dict.fromkeys(note for source in sources for note in coverage_notes(source)))
 
 
 def sources_of(layer):
     if layer is None or not hasattr(layer, "customProperty"):
+        return []
+    digest = layer.customProperty(STAC_ASSET_PROPERTY, "")
+    if digest and digest != _source_digest(layer):
         return []
     raw = layer.customProperty(LAYER_PROPERTY, "")
     if not isinstance(raw, str) or not raw or len(raw) > 48_000:

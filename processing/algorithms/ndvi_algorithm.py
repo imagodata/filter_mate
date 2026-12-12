@@ -86,7 +86,21 @@ class NdviAlgorithm(QgsProcessingAlgorithm):
             entries.append(entry)
         if red.source() == nir.source() and entries[0].bandNumber == entries[1].bandNumber:
             raise QgsProcessingException(self.tr("Choose distinct red and near-infrared bands."))
+        self._check_scene(red, nir)
         return entries, extent, crs, width, height
+
+    def _check_scene(self, red, nir):
+        from ...adapters.agent.source_metadata import stac_asset
+
+        red_asset, nir_asset = stac_asset(red), stac_asset(nir)
+        if red_asset and red_asset.get("format") != "red":
+            raise QgsProcessingException(self.tr("Select the red reflectance band declared for this STAC scene."))
+        if nir_asset and nir_asset.get("format") != "nir":
+            raise QgsProcessingException(self.tr("Select the near-infrared reflectance band declared for this STAC scene."))
+        catalogue = ("platform", "collection_id")
+        if (red_asset and nir_asset and all(red_asset.get(key) == nir_asset.get(key) for key in catalogue)
+                and red_asset["id"] != nir_asset["id"]):
+            raise QgsProcessingException(self.tr("Choose red and near-infrared bands from the same STAC scene."))
 
     def _reflectance(self, parameters, context, key):
         scale = self.parameterAsDouble(parameters, key + "_SCALE", context)

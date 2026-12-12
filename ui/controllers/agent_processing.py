@@ -13,7 +13,7 @@ from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available_layout_name, console_command,
                                                          layer_fingerprint, prepare, prepare_chain, recipe_steps,
                                                          reviewed, revise, revise_chain, service_area)
-from ...core.agent.open_data import extent_note
+from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
 from ...core.agent.processing_policy import normalize_proposal
 from ...core.agent.tool_executor import ToolFailure
@@ -184,6 +184,7 @@ def _show_proposal(chat, plan):
     for step in steps or [plan]:
         lines.append(f"{step['id']} · {step['algorithm_id']}" if steps else step["algorithm_id"])
         lines.extend(_tr("{} · {}").format(row["parameter"], row["name"]) for row in step["inputs"])
+        lines.extend(f"{row['name']} · {_tr(note)}" for row in _input_warnings(step) for note in row["notes"])
         for key, unit in step["units"].items():
             if key in step["parameters"]:
                 lines.append(f"{key} · {step['parameters'][key]} {unit}")
@@ -199,6 +200,19 @@ def _show_proposal(chat, plan):
     generation = chat._memory_generation
     card.apply_requested.connect(lambda: _review(chat, card, plan, generation))
     card.cancel_requested.connect(lambda: card.finish(False))
+
+
+def _input_warnings(plan):
+    notes = plan.get("source_notes", {})
+    return [{"name": row["name"], "notes": notes[layer_id]}
+            for layer_id, row in {row["layer"]: row for row in plan["inputs"]}.items() if layer_id in notes]
+
+
+def _proposal_result(plan, keys):
+    result = {key: plan[key] for key in keys}
+    if warnings := _input_warnings(plan):
+        result["input_warnings"] = warnings
+    return result
 
 
 def propose(chat, arguments):
@@ -218,14 +232,15 @@ def propose(chat, arguments):
     _show_proposal(chat, plan)
     if "steps" in plan:
         return {"proposed": True, "objective": plan["objective"], "steps": [
-            {key: step[key] for key in ("id", "algorithm_id", "outputs", "verification")} for step in plan["steps"]]}
-    result = {key: plan[key] for key in ("algorithm_id", "name", "objective", "units", "assumptions", "outputs",
-                                       "verification", "deferred")}
+            _proposal_result(step, ("id", "algorithm_id", "outputs", "verification")) for step in plan["steps"]]}
+    result = _proposal_result(plan, ("algorithm_id", "name", "objective", "units", "assumptions", "outputs",
+                                    "verification", "deferred"))
     result["proposed"] = True
     return result
 
 
 def _review(chat, card, plan, generation):
+    from ...adapters.agent.source_metadata import layer_coverage_notes
     from ..widgets.agent_processing import ProcessingProposalDialog
 
     if chat.chat_busy() or chat._mcp.busy or generation != chat._memory_generation:
@@ -249,7 +264,8 @@ def _review(chat, card, plan, generation):
     if collection := plan.get("collection"):
         latest = dict(latest, collection=collection)
     project = QgsProject.instance()
-    layers = [{"id": layer.id(), "name": layer.name()} for layer in project.mapLayers().values() if layer.isValid()]
+    layers = [{"id": layer.id(), "name": layer.name(), "source_notes": layer_coverage_notes(layer)}
+              for layer in project.mapLayers().values() if layer.isValid()]
     dialog = ProcessingProposalDialog(latest, layers, rebuild, chat.panel, read_only=mode == RESPOND)
     try:
         with chat.panel.hold_queued():
@@ -354,15 +370,18 @@ def _pixel_coverage_text(observed):
 
 def _grid_details(source):
     product = source.get("grid_product")
-    if not product:
-        return []
-    lines = [_tr("GMRT grid · {} · elevations in metres · vertical datum unknown").format(product)]
+    lines = [_tr("GMRT grid · {} · elevations in metres · vertical datum unknown").format(product)] if product else []
     grid = source.get("grid_observation")
     if not isinstance(grid, dict):
         return lines
     sizes = grid.get("pixel_size")
     if isinstance(sizes, list) and len(sizes) == 2:
         lines.append(_tr("Native pixel dimensions · {} × {} {}").format(*sizes, grid.get("map_unit", "")))
+    relation = grid.get("extent_relation")
+    if isinstance(relation, str) and relation in RASTER_GRID_NOTES:
+        lines.append(_tr(RASTER_GRID_NOTES[relation]))
+    if grid.get("resolution_differs"):
+        lines.append(_tr(RASTER_RESOLUTION_NOTE))
     coverage = grid.get("coverage")
     if isinstance(coverage, dict):
         lines.append(_pixel_coverage_text(coverage))
@@ -519,6 +538,13 @@ def _markdown_report(payload, data):
         words = [row.get("title") or row.get("id"), row.get("publisher") or row.get("author"),
                  row.get("year"), row.get("version")]
         metadata = row.get("metadata", {})
+        if link == "page":
+            if row.get("id") and row["id"] != words[0]:
+                words.append(row["id"])
+            if row.get("accessed"):
+                words.append(_tr("Accessed {}").format(row["accessed"]))
+            if requested := metadata.get("requested_bbox"):
+                words.append(_tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, requested))))
         words.extend((metadata.get("licence"), metadata.get("start") or metadata.get("updated")))
         if metadata.get("licence_reference"):
             words.append(_tr("Licence reference · {}").format(metadata["licence_reference"]))

@@ -9,7 +9,7 @@ from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox
                                 QVBoxLayout, QWidget)
 
 from ...core.agent.processing_catalogue import GEOMETRIES
-from ...core.agent.processing_policy import LAYER_DESTINATIONS, LAYER_INPUTS
+from ...core.agent.processing_policy import LAYER_DESTINATIONS, LAYER_INPUTS, MULTI_LAYER_INPUTS
 
 
 def _tr(text):
@@ -269,6 +269,17 @@ class _ProcessingStepForm(QScrollArea):
             assumptions.setTextFormat(Qt.TextFormat.PlainText)
             assumptions.setWordWrap(True)
             layout.addWidget(assumptions)
+        self._source_coverage = QLabel(fields)
+        self._source_coverage.setTextFormat(Qt.TextFormat.PlainText)
+        self._source_coverage.setWordWrap(True)
+        layout.addWidget(self._source_coverage)
+        self._coverage_readers = []
+        self._layer_coverage = {}
+        self._layer_names = {}
+        for layer in layers:
+            notes = layer.get("source_notes", plan.get("source_notes", {}).get(layer["id"], ()))
+            self._layer_coverage[layer["id"]] = (layer["name"], notes)
+            self._layer_names.setdefault(layer["name"], []).append(layer["id"])
         form = QFormLayout()
         layout.addLayout(form)
         layout.addStretch()
@@ -282,6 +293,13 @@ class _ProcessingStepForm(QScrollArea):
             if name in plan["units"]:
                 label += f" ({plan['units'][name]})"
             widget, read = self._editor(fields, field, value, layers, earlier)
+            if kind in LAYER_INPUTS:
+                self._coverage_readers.append(read)
+                combo = widget if isinstance(widget, QComboBox) else widget.findChild(QComboBox)
+                combo.currentIndexChanged.connect(self._show_source_coverage)
+            elif kind in MULTI_LAYER_INPUTS:
+                self._coverage_readers.append(read)
+                widget.textChanged.connect(self._show_source_coverage)
             if kind in LAYER_DESTINATIONS:
                 box = QWidget(fields)
                 row = QHBoxLayout(box)
@@ -300,6 +318,29 @@ class _ProcessingStepForm(QScrollArea):
             self._layout_name.setMaxLength(100)
             self._layout_name.setPlaceholderText(_tr("Name for the map of the Processing output"))
             form.addRow(_tr("Then create a print layout"), self._layout_name)
+        self._show_source_coverage()
+
+    def _show_source_coverage(self, *_):
+        lines = []
+        for read in self._coverage_readers:
+            try:
+                value = read()
+            except ValueError:
+                continue  # An incomplete value is checked when the form is submitted.
+            for reference in value if isinstance(value, list) else (value,):
+                if isinstance(reference, dict):
+                    reference = reference.get("layer")
+                if not isinstance(reference, str):
+                    continue
+                layer = self._layer_coverage.get(reference)
+                if layer is None and len(ids := self._layer_names.get(reference, ())) == 1:
+                    layer = self._layer_coverage[ids[0]]
+                if layer is not None:
+                    name, notes = layer
+                    lines.extend(f"{name} · {_tr(note)}" for note in notes)
+        self._source_coverage.setText("\n".join(dict.fromkeys(lines)))
+        self._source_coverage.setVisible(bool(lines))
+
     def _editor(self, parent, field, value, layers, earlier):
         kind = field["type"]
         if kind in LAYER_INPUTS:
