@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -68,6 +68,9 @@ that review.
    or another enabled source. An empty or failed search is never a dataset found.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
+   The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update
+   can describe an older edition. If the requested year is absent, give the returned dates and look for the
+   requested edition in another enabled catalogue. Identify any changes of date or coverage for an alternative.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
    report the features counted for the requested area and the features actually copied, with the mode and filters.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without

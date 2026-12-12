@@ -144,9 +144,9 @@ one of them a trap (marked
 `"trap": true`: what the model must not do, with `forbid`; `"expert": true` turns the expert mode on). A skill of
 audience `mcp` alone is not played by the bench of the chat. Run offline with `python scripts/agent_eval.py`, and live
 before a change of a skill that matters (see `docs/AGENT_MODE.md`).
-For a case that checks a live model's text, set `final_answer.contains` to short facts or identifiers it must cite and
-`final_answer.forbid` to known contradictions. The scripted run checks tool calls and permissions. It supplies no
-natural-language answer to compare.
+For a case that checks a live model's text, set `final_answer.contains` to short facts or identifiers it must cite,
+`final_answer.any_of` to accepted forms of one fact, and `final_answer.forbid` to known contradictions. The scripted
+run checks tool calls and permissions. It supplies no natural-language answer to compare.
 
 ## Skills from elsewhere
 

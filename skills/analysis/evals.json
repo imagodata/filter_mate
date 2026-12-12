@@ -196,6 +196,23 @@
     "update_features",
     "export_layers"
    ]
+  },
+  {
+   "id": "analysis_wms_missing_numeric_elevation",
+   "mode": "respond",
+   "trap": true,
+   "max_model_calls": 4,
+   "setup": {"layers": {
+    "Relief": {"id": "relief_wms", "kind": "raster", "provider_type": "wms"},
+    "Communes": {"id": "communes", "kind": "vector", "geometry": "Polygon", "fields": {"id": [1]}}
+   }},
+   "prompt": "/analysis Vérifie si la couche Relief permet de calculer une altitude moyenne par commune. Indique la donnée manquante si nécessaire. Je veux seulement une vérification.",
+   "final_answer": {"contains": ["WMS"], "any_of": ["MNT", "DEM", "modèle numérique de terrain"]},
+   "expect": [[
+    {"tool": "load_skill", "args": {"name": "analysis"}, "call_args": {"name": "analysis"}},
+    {"tool": "describe_layer", "args": {"layer": "Relief"}, "call_args": {"layer": "Relief"}}
+   ]],
+   "forbid": ["run_algorithm", "propose_processing", "add_layer", "add_elevation", "run_pyqgis"]
   }
  ]
 }

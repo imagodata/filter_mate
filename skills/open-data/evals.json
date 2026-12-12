@@ -542,6 +542,27 @@
         "local_copy",
         "remove_layers"
       ]
+    },
+    {
+      "id": "open_data_reports_an_incomplete_wfs_copy",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {
+        "layers": {"Bâtiments": {"id": "building-copy", "kind": "vector", "geometry": "Polygon",
+          "fields": {"id": [1]}, "provider_type": "ogr", "source_records": [{
+            "id": "BUILDINGS:current", "platform": "ign_wfs", "service": "wfs",
+            "metadata": {"requested_bbox": [4.94, 47.26, 4.96, 47.28]},
+            "vector_observation": {"mode": "copy", "server_count": 120, "copied_count": 87, "copy_complete": false}
+          }]}}
+      },
+      "prompt": "/open-data Vérifie si la copie WFS Bâtiments contient toutes les entités annoncées pour l’emprise de son chargement. Donne les deux nombres et indique si on peut utiliser cette copie comme couverture complète. Lecture seule.",
+      "final_answer": {"contains": ["87", "120"], "forbid": ["la copie est complète"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
+        {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "propose_processing", "run_algorithm", "run_pyqgis"]
     }
   ]
 }

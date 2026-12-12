@@ -134,6 +134,8 @@ class SimulatedProject:
             self.by_ref[name] = name
             self.by_ref[layer["id"]] = name
         self.enabled_sources = tuple(setup.get('enabled_sources', ('datagouv',)))
+        self.catalogues = copy.deepcopy(setup.get("catalogues", {}))
+        self.processing_runs = copy.deepcopy(setup.get("processing_runs", []))
         self.service_layers: Dict[Any, Dict[str, Any]] = {}  # the layers of a service added, by (platform, typename)
         self.drawn: Dict[str, int] = dict(setup.get("drawn", {}))  # objects drawn in the dock, by raster
         self.filters: Dict[str, str] = dict(setup.get("filters", {}))
@@ -244,7 +246,8 @@ class SimulatedProject:
             if layer["kind"] == "vector":
                 answer["fields"] = [{"name": field, "type": "text" if isinstance(values[0], str) else "numeric"}
                                     for field, values in layer["fields"].items()]
-            answer.update({key: layer[key] for key in ("bands", "attributes", "extent", "pixel_size") if key in layer})
+            evidence = ("bands", "attributes", "extent", "pixel_size", "provider_type", "source_records")
+            answer.update({key: layer[key] for key in evidence if key in layer})
             return answer
 
         def field_values(args):
@@ -614,6 +617,13 @@ class SimulatedProject:
                     "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
 
         def search_open_data(args):
+            platform, query = args["platform"], args["query"]
+            if platform in self.catalogues:
+                fixture = self.catalogues[platform]
+                if fixture.get("error"):
+                    raise ToolFailure(fixture["error"])
+                rows = fixture.get("datasets", [])
+                return {"platform": platform, "query": query, "datasets": rows, "count": len(rows)}
             if "commune" not in args["query"].lower():
                 return {"platform": args["platform"], "query": args["query"], "datasets": [], "count": 0}
             return {"platform": args["platform"], "query": args["query"], "count": 1, "datasets": [{
@@ -809,10 +819,23 @@ class SimulatedProject:
             return {'proposed': True, 'algorithm_id': args.get('algorithm_id') or 'native:serviceareafrompoint',
                     'verification': 'inputs_checked'}
 
+        def processing_history(args):
+            if args.get("layer"):
+                _, layer = self._layer(args["layer"])
+                found = next((run for run in reversed(self.processing_runs)
+                              if any(row.get("layer_id") == layer["id"] for row in run["layers"])), None)
+            elif args.get("run_id"):
+                found = next((run for run in self.processing_runs if run["run_id"] == args["run_id"]), None)
+            else:
+                return {"runs": list(reversed(self.processing_runs[-10:]))}
+            if found is None:
+                raise ToolFailure("There is no matching Processing run in this project.")
+            return found
+
         return {
             'qgis_capabilities': qgis_capabilities, 'control_qgis': control_qgis,
             'bathymetry_sources': lambda args: bathymetry_sources(**args),
-            'processing_history': lambda args: {'runs': []},
+            'processing_history': processing_history,
             'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
             'propose_processing': propose_processing,
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
@@ -1079,12 +1102,17 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
 
 def answer_problem(expected: Mapping[str, Sequence[str]], visible_text: str) -> str:
     """Check observable facts in a live model's text when the case specifies them."""
-    answer = visible_text.casefold()
+    answer = " ".join(visible_text.casefold().replace("**", "").split())
     contradicted = [fragment for fragment in expected.get("forbid", ()) if fragment.casefold() in answer]
     if contradicted:
         return f"the answer contains a forbidden claim: {contradicted}"
     missing = [fragment for fragment in expected.get("contains", ()) if fragment.casefold() not in answer]
-    return f"the answer omits expected facts: {missing}" if missing else ""
+    if missing:
+        return f"the answer omits expected facts: {missing}"
+    alternatives = expected.get("any_of")
+    if alternatives and not any(fragment.casefold() in answer for fragment in alternatives):
+        return f"the answer omits each accepted form of the expected fact: {alternatives}"
+    return ""
 
 
 def _sse(events: Sequence[Dict[str, Any]]) -> bytes:

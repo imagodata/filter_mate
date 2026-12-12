@@ -54,6 +54,13 @@ permission to run an export.
 8. Then tell the user what was written, in their words: the files (outputs) or the package, the folder, and each
    layer failed or skipped with its reason.
 
+## Processing reports in QGIS
+
+Use processing_history, when offered, to find the run for the named output. Report its checks, discrepancies and
+recorded sources, including the edition or access date if available. The **Processing details** menu of the output
+opens **Export report…** for Markdown or JSON. Use export_layers only for a separate request for layer files.
+If the run is missing, tell the user which output has no recorded trace and ask for the correct output or run.
+
 ## Never
 
 - Never export what the user did not ask for: no file "to be safe", no other layer than those named.

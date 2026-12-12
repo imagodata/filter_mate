@@ -304,6 +304,22 @@
         "add_layer",
         "add_osm_features"
       ]
+    },
+    {
+      "id": "workflow_territorial_review_missing_zoning_input",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {"layers": {
+        "Bâtiments": {"id": "building", "kind": "vector", "geometry": "Polygon", "fields": {"id": [1]}}
+      }},
+      "prompt": "/workflows Avant de relancer mon étude territoriale après réouverture, vérifie si le projet contient les deux entrées Bâtiments et Zonage. Indique celle qui manque et son rôle. Ne lance ni recette ni traitement.",
+      "final_answer": {"contains": ["Bâtiments", "Zonage"], "forbid": ["les deux entrées sont présentes"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "list_layers", "call_args": {}}
+      ]],
+      "forbid": ["run_recipe", "propose_processing", "run_algorithm", "add_layer", "create_layout", "run_pyqgis"]
     }
   ]
 }

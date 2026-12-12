@@ -328,7 +328,7 @@ def test_the_live_transport_plays_a_case_in_a_mode_with_the_ceiling_and_the_poli
         case = case_of(mode="propose", answers={"apply_filter": "yes"},
                        permissions={"asked": [{"tool": "apply_filter", "offers_conversation": False}]},
                        project_after={"filters": {"communes": "\"dept\" = '31'"}},
-                       final_answer={"contains": ["Fait"], "forbid": ["hors période"]})
+                       final_answer={"any_of": ["Fait", "Réalisé"], "forbid": ["hors période"]})
         result = bench.run_case(case, provider, bench.UrllibTransport(5), ceilings={"plain": {"x": 2}}, slack=0)
         assert result["passed"], result["reason"]
         assert result["asked"] == ["apply_filter (yes)"] and result["model_calls"] == 2

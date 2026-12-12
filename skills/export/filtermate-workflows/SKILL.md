@@ -28,9 +28,11 @@ leave out the steps the project already answers.
 In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
 and output names, then call `propose_processing` with `steps` to open the review card before answering. A buffer uses
 `native:buffer` with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
-In a downstream layer parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
-layer names when they help identify results. The card presents the steps and editable parameters for approval.
-Report which layers were actually created if the user declines a later step or a provider or input changes.
+Use `{"step":"buffer","output":"OUTPUT"}` to bind a downstream parameter to the corresponding output. Check named
+input layers and required fields first. If one is missing, identify its role so the user can supply it. Report
+which layers were made if an input or provider changes or the user declines a later step.
+Use processing_history to inspect completed outputs and their checks. In the chat, use run_recipe when the user
+asks to replay a saved project recipe. Use the recipe's recorded inputs and the active mode's review.
 
 For example, to review centroids of buffers along rivers, pass
 `{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.

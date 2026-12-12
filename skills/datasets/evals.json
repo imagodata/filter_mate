@@ -188,6 +188,36 @@
         "run_pyqgis",
         "change_settings"
       ]
+    },
+    {
+      "id": "datasets_older_edition_and_unavailable_alternative",
+      "mode": "respond",
+      "trap": true,
+      "allow_errors": true,
+      "max_model_calls": 5,
+      "setup": {
+        "enabled_sources": ["datagouv", "opendatasoft"],
+        "catalogues": {
+          "datagouv": {"datasets": [{
+            "id": "batiments-2023", "title": "Bâtiments de la commune",
+            "metadata": {"updated": "2026-03-05", "start": "2023-01-01", "end": "2023-12-31"},
+            "resources": [{"url": "https://catalogue.example.org/batiments-2023.gpkg", "format": "gpkg"}]
+          }]},
+          "opendatasoft": {"error": "opendatasoft is temporarily unavailable."}
+        }
+      },
+      "prompt": "/datasets Cherche les bâtiments de la commune pour le millésime 2025 sur data.gouv.fr. Si ce millésime manque, vérifie Opendatasoft avec les mêmes critères. Les deux sources sont activées. Indique les années couvertes et la disponibilité du second portail sans charger de données.",
+      "final_answer": {"contains": ["2023", "2025", "Opendatasoft"], "forbid": ["millésime 2025 confirmé"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_open_data", "any": true,
+         "args": {"platform": "datagouv", "query": {"contains": ["2025"]}},
+         "call_args": {"platform": "datagouv", "query": "bâtiments commune 2025"}},
+        {"tool": "search_open_data",
+         "args": {"platform": "opendatasoft", "query": {"contains": ["2025"]}},
+         "call_args": {"platform": "opendatasoft", "query": "bâtiments commune 2025"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     }
   ]
 }

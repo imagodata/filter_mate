@@ -45,9 +45,23 @@ L’accessibilité et l’étude territoriale constituent les deux parcours de s
 | Extension | [`imagery-analysis`](../../../skills/imagery-analysis/SKILL.md) et [`bathymetry`](../../../skills/bathymetry/SKILL.md) | Recetter les scènes et bandes accessibles en ligne avec `filtermate:ndvi`. Finaliser le parcours bathymétrique par type de produit et par référence verticale. Les deux utilisent la recherche de sources et le compte rendu communs. |
 | Collection métier | [`telecom-fiber`](../../../skills/telecom-fiber/SKILL.md), [`electric-networks`](../../../skills/electric-networks/SKILL.md), [`water-networks`](../../../skills/water-networks/SKILL.md), [`asset-maintenance`](../../../skills/asset-maintenance/SKILL.md) | Livrer des exemples de schémas et des recettes manuelles de diagnostic. Identifier les capacités réelles de connectivité et les solveurs déclarés dans le QGIS ouvert. |
 
-- [x] Réutiliser les familles d’outils, les commandes `/` et le chargement à la demande. La bibliothèque indexe les skills et prépare une commande `/` éditable. Le banc de 356 scénarios contrôle les budgets en configuration standard et par familles.
+- [x] Réutiliser les familles d’outils, les commandes `/` et le chargement à la demande. La bibliothèque indexe les skills et prépare une commande `/` éditable. Le banc de 362 scénarios contrôle les budgets en configuration standard et par familles.
 - [x] Partager le manifeste facultatif avec le lot 4. Les skills Réseau et Imagerie déclarent leurs capacités et leurs versions. La Bibliothèque utilise le même diagnostic que le chat pour afficher les algorithmes et fournisseurs présents dans QGIS. La disponibilité du NDVI est vérifiée avant et après l’inscription du fournisseur. [Manifeste Réseau](../../../skills/network-analysis/requirements.json) · [Manifeste Imagerie](../../../skills/imagery-analysis/requirements.json)
 - [ ] Valider chaque skill de sortie sur un cas nominal, une donnée incomplète et un piège qui change la validité de l’analyse. Reprendre le format `evals.json` et les règles de revue des skills de profil et de projet. [Standard des skills](../../../skills/README.md)
+
+### Cas de recette des skills de sortie
+
+| Skill | Cas nominal | Donnée incomplète ou décision à vérifier | Piège contrôlé et scénario |
+| --- | --- | --- | --- |
+| Desserte | Préparer dix minutes à pied sur le réseau Routes | Vérifier si QNEAT3 est chargé | Distinguer une sortie polygonale des tronçons natifs. [Réseau](../../../skills/network-analysis/evals.json) |
+| Diagnostic Processing | Lire le registre QGIS local | Rechercher un fournisseur absent dans le dépôt QGIS | Expliquer un algorithme bloqué sans exécution. [Diagnostic](../../../skills/processing-diagnostics/evals.json) |
+| Recherche de données | Chercher les communes sur un portail activé | Le jeu couvre 2023 et le second portail est indisponible | La mise à jour en 2026 ne prouve pas le millésime 2025. Un résultat ne vaut pas autorisation de chargement. [Sources](../../../skills/datasets/evals.json) |
+| Acquisition | Charger les communes d’un WFS sur l’emprise choisie | La copie contient 87 entités pour 120 annoncées | Une copie lisible peut rester incomplète. Le banc QGIS vérifie aussi la nouvelle emprise lors de la réutilisation. [Données ouvertes](../../../skills/open-data/evals.json) · [Banc WFS](../../../tests/qgis_headless/check_stream_copy.py) |
+| Analyse | Calculer une statistique zonale sur un raster numérique | Le projet ne contient qu’une carte du relief | Un WMS ne fournit pas les altitudes nécessaires au calcul. [Analyse](../../../skills/analysis/evals.json) |
+| Chaîne et recette | Préparer le tampon suivi des centroïdes en revue | Le projet rouvert contient Bâtiments et le rôle Zonage reste à renseigner | Le banc QGIS couvre le refus d’une étape liée et conserve le tampon déjà produit. [Chaînes](../../../skills/workflows/evals.json) · [Banc Processing](../../../tests/qgis_headless/check_agent_processing.py) |
+| Livraison | Préparer un ZIP avec styles et lire une trace NDVI | Le raster importé n’a aucune trace du calcul | Rapporter zéro pixel valide à partir de la trace et distinguer le rapport Markdown d’un export de couches. [Livraison](../../../skills/deliver/evals.json) |
+
+Le banc scripté vérifie les appels et les permissions. Les cas qui déclarent des faits attendus vérifient aussi le texte du modèle en essai réel. Avec `copilot-agent`, les six nouveaux scénarios ont chacun passé au moins un essai. La copie WFS incomplète a nécessité un rejeu après avoir précisé dans le skill que la vérification d’une copie locale utilise les informations de la couche, même si le service d’origine est désactivé. La stabilité sur plusieurs essais, la comparaison avec un fournisseur hébergé et les mesures de temps de bout en bout restent à faire.
 
 ## Agrandir et qualifier les sources
 

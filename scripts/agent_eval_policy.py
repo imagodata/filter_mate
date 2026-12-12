@@ -188,7 +188,7 @@ def context_parts(posture: str, protected: Sequence[str]) -> Dict[str, str]:
 
 
 SETUP_KEYS = frozenset({"enabled_sources", "custom_sources", "databases", "protected", "web_layers", "layers", "filters",
-                        "selected", "drawn", "empty", "recipes"})
+                        "selected", "drawn", "empty", "recipes", "catalogues", "processing_runs"})
 CASE_KEYS = frozenset({"id", "base_id", "prompt", "mode", "setup", "rules", "answers", "expect", "forbid", "touches", "trap",
                        "expert", "memory", "permissions", "project_after", "sent_contains", "max_model_calls", "skill",
                        "allow_errors", "note", "final_answer"})

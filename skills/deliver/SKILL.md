@@ -3,10 +3,10 @@ name: deliver
 title: Deliver data as files
 description: Export formats, CRS, styles, ZIP
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.1.2
   audience: chat, mcp
-  tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter
+  tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter, processing_history
   risk: change
   trust: builtin
 ---
@@ -57,6 +57,13 @@ permission to run an export.
    the same name in it is overwritten (a zip never): use a new subfolder to keep an older export.
 8. Then tell the user what was written, in their words: the files (outputs) or the package, the folder, and each
    layer failed or skipped with its reason.
+
+## Processing reports in QGIS
+
+Use processing_history, when offered, to find the run for the named output. Report its checks, discrepancies and
+recorded sources, including the edition or access date if available. The **Processing details** menu of the output
+opens **Export report…** for Markdown or JSON. Use export_layers only for a separate request for layer files.
+If the run is missing, tell the user which output has no recorded trace and ask for the correct output or run.
 
 ## Never
 

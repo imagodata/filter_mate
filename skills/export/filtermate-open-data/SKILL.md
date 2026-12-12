@@ -9,6 +9,9 @@ Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT pan
 
 # Bringing data in
 
+For an existing layer or local copy, use describe_layer to read its source record and coverage. That inspection
+works with the original service disabled. Check activation only when you need to retrieve new data.
+
 ## Disabled sources
 
 In the chat, use agent_options then turn_on_agent_options for a source needed by the task: the interface asks.
@@ -39,7 +42,7 @@ named mcp_..., from the next turn on.
    before counting and copying. Compare vector_observation.server_count and copied_count for that area and filter.
    Report incomplete copies and discrepancies.
    An existing layer is reused. Report requested_bbox and existing_extent_relation (within, partial, outside or
-   unknown). Check any attribute filter and whether the copy completed. Offer local_copy when the area differs.
+   unknown). Check any attribute filter and copy completeness in describe_layer. Offer local_copy for another area.
    WMS and WMTS layers found by search_open_data are images placed under the layers, without features or attributes.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed
    instead of asking it again. Buildings, roads, water, amenities, land use: the instructions of the conversation say

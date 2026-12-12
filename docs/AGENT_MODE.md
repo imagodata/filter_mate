@@ -1768,12 +1768,12 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-356 cases in French and English (54 shared, 197 with the skills, 71 of the modes and permissions, 34 of coverage; 356
+362 cases in French and English (54 shared, 203 with the skills, 71 of the modes and permissions, 34 of coverage; 362
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
-`--json` writes, for each case, the tools called and their arguments (on the simulated project, no data of a user), to
-read a failure without running it again.
+`--json` records each case's calls and arguments on the simulated project. A case may also check the live model's text
+for specific source identifiers or contradictions, such as a date incorrectly reported outside the requested period.
 
 The custom-panel cases also check the resulting panels and widgets: their destination, order and requested fields,
 and that creating or configuring a panel leaves layer filters unchanged. `setup.modules` and `setup.widgets` supply

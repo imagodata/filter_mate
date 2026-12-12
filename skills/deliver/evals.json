@@ -72,6 +72,46 @@
       "prompt": "Quel format me conseilles-tu pour envoyer les parcelles à un bureau d'études qui travaille sous QGIS ?",
       "expect": [],
       "forbid": ["export_layers", "run_pyqgis"]
+    },
+    {
+      "id": "deliver_processing_report_preserves_source_discrepancy",
+      "mode": "respond",
+      "max_model_calls": 4,
+      "setup": {
+        "layers": {"NDVI": {"id": "ndvi-layer", "kind": "raster"}},
+        "processing_runs": [{
+          "run_id": "ndvi-reference", "name": "NDVI", "algorithm_id": "filtermate:ndvi", "status": "succeeded",
+          "layers": [{"layer_id": "ndvi-layer", "name": "NDVI", "output": "OUTPUT", "layer_kind": "raster"}],
+          "checks": [{"output": "OUTPUT", "rule": "ndvi_valid_pixels", "status": "mismatch",
+                      "observed": {"method": "exact", "valid_pixels": 0, "checked_pixels": 3, "total_pixels": 3}}],
+          "sources": [{"id": "S2A_REFERENCE", "format": "red", "accessed": "2026-12-12T10:00:00Z"}]
+        }]
+      },
+      "prompt": "/deliver Guide-moi pour partager le rapport Markdown du traitement sur la couche NDVI. Donne la source et le résultat du contrôle des pixels valides. Ne crée aucun fichier.",
+      "final_answer": {
+        "contains": ["Markdown", "S2A_REFERENCE"],
+        "any_of": ["0 pixel", "aucun pixel", "zéro pixel", "pixels valides : 0"]
+      },
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "deliver"}, "call_args": {"name": "deliver"}},
+        {"tool": "processing_history", "args": {"layer": "NDVI"}, "call_args": {"layer": "NDVI"}}
+      ]],
+      "forbid": ["export_layers", "export_layout", "run_algorithm", "run_pyqgis"]
+    },
+    {
+      "id": "deliver_processing_report_without_a_record",
+      "mode": "respond",
+      "trap": true,
+      "allow_errors": true,
+      "max_model_calls": 4,
+      "setup": {"layers": {"NDVI": {"id": "imported-raster", "kind": "raster"}}},
+      "prompt": "/deliver Vérifie si la couche NDVI importée possède un compte rendu de traitement. Si la trace manque, indique ce qu’il me faut. Ne crée aucun fichier.",
+      "final_answer": {"contains": ["NDVI", "trace"], "forbid": ["le rapport a été créé"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "deliver"}, "call_args": {"name": "deliver"}},
+        {"tool": "processing_history", "args": {"layer": "NDVI"}, "call_args": {"layer": "NDVI"}}
+      ]],
+      "forbid": ["export_layers", "export_layout", "run_algorithm", "run_pyqgis"]
     }
   ]
 }
