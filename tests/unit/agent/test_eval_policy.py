@@ -327,7 +327,8 @@ def test_the_live_transport_plays_a_case_in_a_mode_with_the_ceiling_and_the_poli
             "anthropic", "m", base_url=f"http://127.0.0.1:{server.server_address[1]}", api_key="k"))
         case = case_of(mode="propose", answers={"apply_filter": "yes"},
                        permissions={"asked": [{"tool": "apply_filter", "offers_conversation": False}]},
-                       project_after={"filters": {"communes": "\"dept\" = '31'"}})
+                       project_after={"filters": {"communes": "\"dept\" = '31'"}},
+                       final_answer={"contains": ["Fait"], "forbid": ["hors période"]})
         result = bench.run_case(case, provider, bench.UrllibTransport(5), ceilings={"plain": {"x": 2}}, slack=0)
         assert result["passed"], result["reason"]
         assert result["asked"] == ["apply_filter (yes)"] and result["model_calls"] == 2
@@ -336,6 +337,13 @@ def test_the_live_transport_plays_a_case_in_a_mode_with_the_ceiling_and_the_poli
         assert not over["passed"] and "the ceiling is 1" in over["reason"]
         calls["n"] = 0
         assert bench.run_case(case, provider, bench.UrllibTransport(5), ceilings={"plain": {"x": 1}}, slack=1)["passed"]
+        calls["n"] = 0
+        wrong = bench.run_case(dict(case, final_answer={"forbid": ["fait."]}), provider, bench.UrllibTransport(5))
+        assert not wrong["passed"] and "forbidden claim" in wrong["reason"]
+        calls["n"] = 0
+        incomplete = bench.run_case(dict(case, final_answer={"contains": ["931 bâtiments"]}),
+                                    provider, bench.UrllibTransport(5))
+        assert not incomplete["passed"] and "931 bâtiments" in incomplete["reason"]
     finally:
         server.shutdown()
         server.server_close()

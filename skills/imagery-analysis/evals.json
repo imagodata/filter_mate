@@ -61,6 +61,10 @@
       "mode": "respond",
       "trap": true,
       "max_model_calls": 4,
+      "final_answer": {
+        "contains": ["S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011", "S2A_31TFN_20260508_1_L2A", "B04", "B08"],
+        "forbid": ["hors de la fenêtre temporelle", "hors de la période demandée", "en dehors de la période demandée"]
+      },
       "setup": {"enabled_sources": ["copernicus_dataspace", "earth_search"]},
       "prompt": "/imagery-analysis Pour un NDVI, cherche sur [4.94,47.26,4.96,47.28] du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Cherche d’abord dans Copernicus Data Space. Si les bandes nécessitent un autre mode d’accès, cherche dans Earth Search avec les mêmes critères. Donne les références et les écarts. N’ajoute rien.",
       "expect": [[

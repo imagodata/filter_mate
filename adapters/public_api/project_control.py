@@ -989,6 +989,8 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
         fallback_kind, fallback_base = resolve_platform(fallback_platform, extra_domains)
         if fallback_kind != KIND_STAC:
             raise ValueError(f"{fallback_platform} is not a satellite imagery catalog")
+        if fallback_base == base:
+            raise ValueError("Choose different primary and fallback imagery catalogues.")
     from ...core.agent import work_area as rules
     taken, bbox_given = '', bool(bbox)
     if rules.parse_area(area)[0] != 'empty':
@@ -1015,7 +1017,7 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     datasets, catalogue_only = _imagery_catalogue(platform, base, query, bbox)
     answer = {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
               'datasets': datasets, 'count': len(datasets), 'catalogue_only': catalogue_only}
-    if not datasets and fallback_base and fallback_base != base:
+    if not datasets and fallback_base:
         datasets, alternate_references = _imagery_catalogue(fallback_platform, fallback_base, query, bbox)
         answer.update(datasets=datasets, count=len(datasets), fallback={
             'platform': fallback_platform, 'reason': 'no_compatible_assets' if catalogue_only else 'no_matches',

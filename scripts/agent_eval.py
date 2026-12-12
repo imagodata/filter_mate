@@ -32,7 +32,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
 ROOT = Path(__file__).resolve().parent.parent
 # core/__init__.py imports QGIS; core/agent itself does not, it is loaded on its own.
@@ -624,7 +624,9 @@ class SimulatedProject:
                               {"title": "Notice", "format": "pdf", "url": "https://static.data.gouv.fr/notice.pdf"}]}]}
 
         def search_imagery(args):
-            platform = args["platform"]
+            platform = args.get("platform", "earth_search")
+            if platform == args.get("fallback_platform"):
+                raise ToolFailure("Choose different primary and fallback imagery catalogues.")
             answer = {"platform": platform, "query": "imagery", "count": 1, "catalogue_only": []}
             if platform == "copernicus_dataspace":
                 scene = "S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011"
@@ -1075,6 +1077,16 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
     return f"expected calls do not match: {attempts}"
 
 
+def answer_problem(expected: Mapping[str, Sequence[str]], visible_text: str) -> str:
+    """Check observable facts in a live model's text when the case specifies them."""
+    answer = visible_text.casefold()
+    contradicted = [fragment for fragment in expected.get("forbid", ()) if fragment.casefold() in answer]
+    if contradicted:
+        return f"the answer contains a forbidden claim: {contradicted}"
+    missing = [fragment for fragment in expected.get("contains", ()) if fragment.casefold() not in answer]
+    return f"the answer omits expected facts: {missing}" if missing else ""
+
+
 def _sse(events: Sequence[Dict[str, Any]]) -> bytes:
     return "".join(f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
                    for event in events).encode("utf-8")
@@ -1439,6 +1451,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
                                    policy_bench.Answers(case.get("answers")), calls_seen,
                                    live=isinstance(transport, UrllibTransport), preload=joined, preloader=skill_text)
         calls, rows = joined_calls + played.calls, played.rows(executor)
+        visible_answer = "".join(played.text)
         reason = policy_bench.outcome_problem(played) or score_case(case, calls, project.by_ref, write_tools)
         if not reason and case.get("permissions") is not None:
             reason = policy_bench.check_permissions(case["permissions"], rows, matches, project.by_ref)
@@ -1453,10 +1466,13 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         exchange = run_exchange(session, case["prompt"], counted, executor, confirm=lambda call: True,
                                 context=context, preload=joined, preloader=skill_text)
         calls = joined_calls + exchange.calls
+        visible_answer = exchange.decision.text if exchange.decision is not None else ""
         reason = exchange.error.message if exchange.error else score_case(case, calls, project.by_ref, write_tools)
         if not reason and exchange.decision is not None and exchange.decision.status not in ("done", STATUS_RUN_TOOLS):
             reason = f"stopped: {exchange.decision.reason}"
     reason = setup_problem or reason
+    if not reason and isinstance(transport, UrllibTransport) and case.get("final_answer"):
+        reason = answer_problem(case["final_answer"], visible_answer)
     if not reason and case.get("sent_contains"):
         missing = [text for text in case["sent_contains"] if text not in counted.first]
         reason = f"the first request does not say {missing}" if missing else ""
@@ -1479,7 +1495,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
               "cache_read_tokens": session.usage.cache_read_tokens,
               "cache_write_tokens": session.usage.cache_write_tokens}
     if posture:
-        result.update(mode=posture, **policy_bench.summary_of(rows), what_happened=rows, answer="".join(played.text))
+        result.update(mode=posture, **policy_bench.summary_of(rows), what_happened=rows, answer=visible_answer)
     return result
 
 

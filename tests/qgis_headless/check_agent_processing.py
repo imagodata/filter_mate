@@ -607,6 +607,10 @@ def imagery_check():
         first = QGISFilterMateAccessor(None, None).search_imagery(**search_options)
     check('imagery keeps the primary source when compatible assets are available',
           first.count == 1 and first.fallback is None and request.call_count == 1)
+    with patch('filter_mate.adapters.public_api.project_control._json_answer') as request:
+        duplicate = refuses(lambda: search_imagery([4, 4, 8, 7], fallback_platform='earth_search'))
+    check('imagery rejects a fallback to the same catalogue before querying it',
+          'different primary and fallback' in duplicate and not request.called)
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',

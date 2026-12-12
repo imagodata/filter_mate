@@ -191,7 +191,7 @@ SETUP_KEYS = frozenset({"enabled_sources", "custom_sources", "databases", "prote
                         "selected", "drawn", "empty", "recipes"})
 CASE_KEYS = frozenset({"id", "base_id", "prompt", "mode", "setup", "rules", "answers", "expect", "forbid", "touches", "trap",
                        "expert", "memory", "permissions", "project_after", "sent_contains", "max_model_calls", "skill",
-                       "allow_errors", "note"})
+                       "allow_errors", "note", "final_answer"})
 ENTRY_KEYS = frozenset({"tool", "args", "text", "answer", "offers_conversation", "offers", "grouped"})
 
 
