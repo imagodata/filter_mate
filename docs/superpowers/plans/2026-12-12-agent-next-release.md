@@ -144,10 +144,12 @@ Sur l’emprise publique `[4.9985, 47.238, 5.033, 47.269]`, le banc QGIS 4.4 a m
 | --- | ---: | --- |
 | Tronçons BD TOPO IGN | 19,3 s | 409 sur 409 dans une lecture QGIS bornée en mémoire après l’échec de la copie automatique |
 | Bâtiments BD TOPO IGN, fournisseur WFS QGIS | 71,5 s | 930 sur 931 annoncés, essai interrompu sur l’écart de comptage |
-| Bâtiments BD TOPO IGN, réponse WFS GeoJSON | 0,64 s | 931 identifiants uniques reçus sur 931 annoncés. Le banc retient les 930 bâtiments dont les bornes recoupent l’emprise |
-| Zonage de la DDT | 5,0 à 5,8 s | 2 entités dans la copie locale |
+| Bâtiments BD TOPO IGN, réponse WFS GeoJSON | 0,64 à 0,73 s | 931 identifiants uniques reçus sur 931 annoncés. Le banc retient les 930 bâtiments dont les bornes recoupent l’emprise |
+| Zonage de la DDT | 4,5 à 5,8 s | 2 entités dans la copie locale |
 
-La desserte sur le réseau public déjà chargé a pris 111 ms en médiane. L’étude a produit 211 entités d’intersection et une carte créditant les deux sources en 270 ms en médiane, avec un premier essai à 1,38 s. Dans la réponse GeoJSON, le bâtiment `batiment.17034724` dépasse entièrement la limite nord de l’emprise, avec une latitude minimale de 47,26900294° pour une limite de 47,269°. Le banc conserve le comptage de la réponse brute et consigne séparément l’exclusion de ce bâtiment. Cette acquisition de vérification est propre au banc. La copie WFS automatique reste à stabiliser sur ces produits. [BD TOPO](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO) · [Zonage de la DDT](https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1)
+La desserte sur le réseau public déjà chargé a pris 111 ms en médiane. L’étude a produit 211 entités d’intersection et une carte créditant les deux sources. La médiane était de 270 à 462 ms selon la série, avec 1,38 à 1,52 s au premier essai. Après la mesure, le banc intersecte chaque bâtiment et chaque zone avec OGR, séparément de Processing. Sur les trois essais, les 201 identifiants de bâtiments et leurs surfaces en Lambert-93 concordent avec ce calcul au centième de mètre carré. La somme des surfaces d’intersection atteint 17 585,39 m². Sur le jeu local, le même contrôle retrouve 50 m².
+
+Dans la réponse GeoJSON, le bâtiment `batiment.17034724` dépasse entièrement la limite nord de l’emprise, avec une latitude minimale de 47,26900294° pour une limite de 47,269°. Le banc conserve le comptage de la réponse brute et consigne séparément l’exclusion de ce bâtiment. Cette acquisition de vérification est propre au banc. La copie WFS automatique reste à stabiliser sur ces produits. [BD TOPO](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO) · [Zonage de la DDT](https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1)
 
 ### Vérifications de version
 

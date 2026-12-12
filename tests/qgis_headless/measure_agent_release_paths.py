@@ -14,10 +14,12 @@ import argparse
 import json
 import os
 import sys
+from collections import defaultdict
 from time import perf_counter
 from urllib.parse import urlencode
 
 from check_agent_processing import work  # initialise the test QGIS application and Processing registry
+from osgeo import ogr
 from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsFeature, QgsFeatureRequest,
                        QgsGeometry, QgsProject, QgsRectangle, QgsVectorLayer)
 
@@ -34,6 +36,7 @@ from filter_mate.ui.controllers.stream_copy_actions import StreamCopyActions
 AREA = [4.9985, 47.238, 5.033, 47.269]
 ROADS = "BDTOPO_V3:troncon_de_route"
 BUILDINGS = "BDTOPO_V3:batiment"
+BUILDING_ID = "cleabs"
 ZONING = "ms:N_ZONE_REG_PPRN_20080007_S_021"
 ZONING_ID = "67377699831ee9d824c40cbc"
 ZONING_WFS = (
@@ -147,8 +150,32 @@ def measure_service_area(project, roads):
         project.removeMapLayer(output.id())
 
 
+def reference_areas(buildings, zoning, project):
+    """Intersect each building and zoning pair via OGR, independently of Processing."""
+    to_input = QgsCoordinateTransform(zoning.crs(), buildings.crs(), project)
+    to_metres = QgsCoordinateTransform(buildings.crs(), QgsCoordinateReferenceSystem("EPSG:2154"), project)
+    zones = []
+    for feature in zoning.getFeatures():
+        geometry = feature.geometry()
+        geometry.transform(to_input)
+        zones.append(ogr.CreateGeometryFromWkb(bytes(geometry.asWkb())))
+    areas = defaultdict(float)
+    for feature in buildings.getFeatures():
+        geometry = ogr.CreateGeometryFromWkb(bytes(feature.geometry().asWkb()))
+        for zone in zones:
+            intersection = geometry.Intersection(zone)
+            assert intersection is not None, f"OGR could not intersect building {feature[BUILDING_ID]}"
+            if intersection.GetArea() > 0:
+                projected = QgsGeometry()
+                projected.fromWkb(intersection.ExportToWkb())
+                projected.transform(to_metres)
+                areas[feature[BUILDING_ID]] += projected.area()
+    return areas
+
+
 def measure_territory(project, buildings, zoning):
     layout_name = "Perrigny-lès-Dijon"
+    attempts = []
     for attempt in range(1, 4):
         start = perf_counter()
         plan = prepare("native:intersection", {"INPUT": buildings.id(), "OVERLAY": zoning.id()}, layout_name=layout_name)
@@ -157,18 +184,35 @@ def measure_territory(project, buildings, zoning):
         elapsed = perf_counter() - start
         assert output.featureCount() > 0 and "source_credits" in layout["items"]
         assert {BUILDINGS, ZONING_ID} <= {row["id"] for row in report["sources"]}
+        assert output.crs() == buildings.crs()
         print(json.dumps({"phase": "analysis", "path": "territorial_study", "attempt": attempt, "seconds": elapsed,
                           "features": output.featureCount()}), flush=True)
         layouts = project.layoutManager()
         layouts.removeLayout(layouts.layoutByName(layout_name))
-        project.removeMapLayer(output.id())
+        attempts.append(project.takeMapLayer(output))
+
+    expected = reference_areas(buildings, zoning, project)
+    to_metres = QgsCoordinateTransform(buildings.crs(), QgsCoordinateReferenceSystem("EPSG:2154"), project)
+    for attempt, output in enumerate(attempts, 1):
+        observed = defaultdict(float)
+        for feature in output.getFeatures():
+            geometry = feature.geometry()
+            geometry.transform(to_metres)
+            observed[feature[BUILDING_ID]] += geometry.area()
+        assert observed.keys() == expected.keys(), "Building identifiers differ from the pairwise OGR reference"
+        error = max(abs(observed[key] - expected[key]) for key in expected)
+        assert error <= 0.01, f"Maximum error per building: {error} m²"
+        print(json.dumps({"phase": "reference", "path": "territorial_study", "attempt": attempt,
+                          "building_ids": len(observed), "area_m2": sum(observed.values()),
+                          "max_error_m2": error}), flush=True)
 
 
 def local_inputs(project):
     def layer(kind, name, source, wkts):
-        created = QgsVectorLayer(f"{kind}?crs=EPSG:2154", name, "memory")
-        for wkt in wkts:
-            feature = QgsFeature()
+        created = QgsVectorLayer(f"{kind}?crs=EPSG:2154&field={BUILDING_ID}:string", name, "memory")
+        for index, wkt in enumerate(wkts):
+            feature = QgsFeature(created.fields())
+            feature[BUILDING_ID] = str(index)
             feature.setGeometry(QgsGeometry.fromWkt(wkt))
             created.dataProvider().addFeatures([feature])
         created.updateExtents()
