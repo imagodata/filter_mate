@@ -877,7 +877,7 @@ def extension_check():
         def showPluginManager(self):
             calls.append('opened')
 
-    _open_plugin_manager(SimpleNamespace(pluginManagerInterface=OldPluginManager), 'QNEAT3')
+    _open_plugin_manager(OldPluginManager, 'QNEAT3')
     check('older QGIS can open the plugin manager without the search argument', calls == ['opened'])
     skill_dir = work / 'skill-profile'
     shutil.copytree(Path(package.__path__[0]) / 'docs/examples/skills/local-network-access',

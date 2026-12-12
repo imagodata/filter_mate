@@ -133,7 +133,8 @@ def propose_extension(chat, arguments):
         else:
             chat.panel.add_note(_tr("Processing catalogue refreshed."))
 
-    use_manager = can_manage and hasattr(chat._plugin.iface, "pluginManagerInterface")
+    plugin_manager = getattr(chat._plugin.iface, "pluginManagerInterface", None)
+    use_manager = can_manage and callable(plugin_manager)
     if use_manager or address:
         texts = {"heading": _tr("Processing extension"), "apply": _tr("Open QGIS Plugin Manager") if use_manager else
                  _tr("Open documentation"), "cancel": _tr("Dismiss"), "accepted": _tr("Extension reviewed"),
@@ -144,7 +145,7 @@ def propose_extension(chat, arguments):
 
         def open_resource():
             if use_manager:
-                _open_plugin_manager(chat._plugin.iface, plugin_id or name)
+                _open_plugin_manager(plugin_manager, plugin_id or name)
             else:
                 QDesktopServices.openUrl(QUrl(address))
 
@@ -157,8 +158,8 @@ def propose_extension(chat, arguments):
             "plugin": state.get("plugin"), "algorithm": state.get("algorithm")}
 
 
-def _open_plugin_manager(iface, search):
-    manager = iface.pluginManagerInterface()
+def _open_plugin_manager(plugin_manager, search):
+    manager = plugin_manager()
     try:
         manager.showPluginManager(-1, search)
     except TypeError:  # Older QGIS offers the same dialog without a search term.

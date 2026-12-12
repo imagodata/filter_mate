@@ -31,7 +31,8 @@ class _Plugin:
 def _plugin(names):
     methods = _methods(names)
     assert len(methods) == len(names)
-    namespace = {"logger": MagicMock(), "QCoreApplication": MagicMock(), "QIcon": MagicMock(), "QAction": MagicMock()}
+    namespace = {"__name__": "filter_mate.filter_mate", "logger": MagicMock(), "QCoreApplication": MagicMock(),
+                 "QIcon": MagicMock(), "QAction": MagicMock()}
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(_PLUGIN), "exec"), namespace)
     plugin = _Plugin()
     plugin.iface = MagicMock()
