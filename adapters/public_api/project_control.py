@@ -1042,7 +1042,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if kind == KIND_WFS:
         held = _held_service_layer(base, typename)
         if held is not None:
-            return _already_there(held, bool(area) or bool((extent_wkt or '').strip()), bool(filter))
+            zone = _service_zone(area, extent_wkt, crs) if area or (extent_wkt or '').strip() else None
+            return _already_there(held, zone, bool(filter))
     if kind in (KIND_WMS, KIND_WMTS):
         from . import image_catalog
         project = QgsProject.instance()
@@ -1075,6 +1076,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
                                     fallback=dict(evidence, title=layer.name(), metadata={"bbox": bbox}))
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
+    if requested is not None:
+        answer['requested_bbox'] = requested
     notes = []
     source_extent = source.get("metadata", {})
     if source_extent.get("extent_relation") in ("partial", "outside") or global_bounds(source_extent.get("bbox")):
@@ -1350,10 +1353,38 @@ def _held_image_layer(candidate):
     return None
 
 
-def _already_there(layer, area_asked: bool = False, filter_asked: bool = False) -> Dict[str, Any]:
+def _existing_extent_relation(layer, record, zone):
+    """Compare the new request with the current copy or spatial filter, without reading the server."""
+    from qgis.core import QgsCoordinateReferenceSystem, QgsRectangle
+    from ...filtermate_core.domain.source_capability import split_extent_subset
+
+    crs = layer.crs()
+    if record is not None:
+        bounds = record.extent
+        if record.crs:
+            crs = QgsCoordinateReferenceSystem(record.crs)
+    else:
+        _, bounds, clean = split_extent_subset(layer.subsetString())
+        if not clean or bounds is None:
+            return 'unknown'
+    if not crs.isValid() or not zone.crs.isValid():
+        return 'unknown'
+    try:
+        wanted = zone.rect_in(crs)
+    except ValueError:
+        return 'unknown'
+    actual = QgsRectangle(*bounds)
+    if actual.isEmpty():
+        return 'outside'
+    if actual.contains(wanted):
+        return 'within'
+    return 'partial' if actual.intersects(wanted) else 'outside'
+
+
+def _already_there(layer, zone=None, filter_asked: bool = False) -> Dict[str, Any]:
     """The answer of add_service_layer for a layer the project already holds: that layer, and the way to go on.
 
-    ``area_asked``: the call gave an area; the layer keeps the one it has, and the note says how to change it.
+    ``zone``: the area explicitly requested in this call. The layer keeps the area it already has.
     ``filter_asked``: the call gave a filter; it is not applied to a layer that is there, apply_filter does."""
     answer = _summary(layer, count_features=False)
     answer['existing'] = True
@@ -1366,7 +1397,22 @@ def _already_there(layer, area_asked: bool = False, filter_asked: bool = False) 
                 "bring the rest back, local_copy with action back reads the whole service.")
     else:
         held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
-    other = " The area asked was not applied to it." if area_asked else ''
+    other = ''
+    if zone is not None:
+        try:
+            answer['requested_bbox'] = zone.degrees()
+        except ValueError:
+            pass
+        relation = _existing_extent_relation(layer, record, zone)
+        answer['existing_extent_relation'] = relation
+        other = " The area asked was not applied to it. " + {
+            'within': "The current layer's recorded area contains the requested area.",
+            'partial': "The current layer's recorded area covers only part of the requested area.",
+            'outside': "The current layer's recorded area lies outside the requested area.",
+            'unknown': "The area of the current layer could not be verified against the request.",
+        }[relation]
+        if record is not None and not record.complete:
+            other += " The copy was incomplete."
     if filter_asked:
         other += (" The filter asked was not applied to it: local_copy with action back first, then apply_filter." if kept
                   else " The filter asked was not applied to it: apply_filter does.")

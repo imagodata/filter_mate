@@ -1597,6 +1597,9 @@ pixel size and the declared resolution in metres. Global WFS bounds leave local 
 acquisition, the record includes the service count when available, the count in a local copy, and whether the copy
 completed. These counts apply to the requested area and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
+When the project already holds a WFS layer, the Agent compares an explicitly requested area with the copy's
+recorded bounds or the service's active spatial filter. It reports full coverage of the bounds, partial overlap,
+disjoint areas or unknown coverage and preserves the existing layer.
 
 The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
 Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal

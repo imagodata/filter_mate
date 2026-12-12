@@ -3,7 +3,7 @@ name: open-data
 title: Bring data in, take layers out
 description: Load files, OSM, OGC, imagery, terrain, population
 metadata:
-  version: 12
+  version: 13
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: search_open_data, add_layer, add_service_layer, search_imagery, add_basemap, add_elevation, add_population, add_osm_features, find_place, remove_layers, list_layers, local_copy, agent_options, turn_on_agent_options
@@ -36,15 +36,14 @@ named mcp_..., from the next turn on.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
    from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.
-3. A layer of a WFS platform goes through add_service_layer, over the work area: area (a layer of the project, a box
-   [west, south, east, north] in degrees or a WKT; for a place, find_place first and give its extent), else the data of
-   the project, else the visible map. The answer says which (area) and what the layer became (mode): copy when the
-   server holds few features there (up to APP.OPTIONS.STREAM_COPY.auto_features: a layer of the temporary files, fast to
-   filter and measure), stream above (on its service, cut to the area: filter or cross-filter it, or narrow the
-   area). Tell the user both. filter, a plain filter on the fields of the layer ("code_insee" = '31555'), is asked of the
-   server before the layer is added: the count, the copy and the cut are those of what it keeps. A layer of a service
-   already in the project is returned with existing true. Use one layer per service and name.
-   Compare vector_observation.server_count and copied_count for the request. Report discrepancies and incomplete copies.
+3. Use add_service_layer for WFS. Give area as a layer, a box [west, south, east, north] in degrees, or a WKT.
+   For a place, use the extent from find_place. The default is project data, then the visible map.
+   Report area and mode: copy up to APP.OPTIONS.STREAM_COPY.auto_features, stream over the area above it.
+   Narrow the area or filter a stream as needed. A plain filter ("code_insee" = '31555') applies on the server
+   before counting and copying. Compare vector_observation.server_count and copied_count for that area and filter.
+   Report incomplete copies and discrepancies.
+   An existing layer is reused. Report requested_bbox and existing_extent_relation (within, partial, outside or
+   unknown). Check any attribute filter and whether the copy completed. Offer local_copy when the area differs.
    WMS and WMTS layers found by search_open_data are images placed under the layers, without features or attributes.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed
    instead of asking it again. Buildings, roads, water, amenities, land use: the instructions of the conversation say

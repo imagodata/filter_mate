@@ -278,6 +278,30 @@ def check_wfs_acquisition(project, port):
           and observed['copied_count'] == observed['server_count'] == len(truth)
           and sorted(feature['num'] for feature in layer.getFeatures()) == truth
           and kept['vector_observation'] == observed, (observed, len(truth)))
+    inner = [0.0001, 0.0001, 0.0003, 0.0003]
+    overlap = [0.003, 0.0001, 0.004, 0.0003]
+    distant = [0.005, 0.0001, 0.006, 0.0003]
+    accessor = QGISFilterMateAccessor(None, None)
+    current_source = layer.source()
+    before = set(project.mapLayers())
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
+            patch('filter_mate.adapters.public_api.wfs_catalog.open_layer', side_effect=AssertionError('unexpected WFS open')):
+        reused = [accessor.add_service_layer('sample', 'fm:keyed', area=area, extra_domains='')
+                  for area in (inner, overlap, distant)]
+    check('a reused WFS copy reports whether the new area fits, overlaps or lies outside the recorded area',
+          [row.existing_extent_relation for row in reused] == ['within', 'partial', 'outside']
+          and [row.requested_bbox for row in reused] == [inner, overlap, distant], [row.note for row in reused])
+    check('comparing a new WFS area preserves the active filtered copy and keeps its provenance',
+          all(row.existing and row.layer_id == result.layer_id for row in reused)
+          and set(project.mapLayers()) == before and layer.source() == current_source and sources_of(layer) == [kept],
+          [row.note for row in reused])
+    accessor.local_copy(result.layer_id, action='back')
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
+            patch('filter_mate.adapters.public_api.wfs_catalog.open_layer', side_effect=AssertionError('unexpected WFS open')):
+        restored = accessor.add_service_layer('sample', 'fm:keyed', area=distant, extra_domains='')
+    check('a reused WFS stream compares the request with its active spatial filter',
+          restored.existing and restored.existing_extent_relation == 'outside' and layer.providerType() == 'WFS',
+          (restored.note, layer.providerType(), layer.subsetString()))
     project.removeMapLayer(layer.id())
 
 

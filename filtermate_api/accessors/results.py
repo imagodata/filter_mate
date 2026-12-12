@@ -45,6 +45,8 @@ class AddedServiceLayer(LayerSummary):
     ``mode`` is what a WFS layer became over its ``area``: ``copy`` (few features: a layer of the temporary files),
     ``stream`` (many: on its service, cut to the area) or ``unknown`` (not counted: on its service, cut to the area);
     ``complete`` False for a copy that is not.
+    ``requested_bbox`` is the requested WFS area in longitude and latitude.
+    ``existing_extent_relation`` compares that area with the current copy or spatial filter on a reused layer.
     ``filter`` is the filter the server applies to it, when one was asked at the add."""
     note: str = ""
     existing: bool = False
@@ -53,6 +55,8 @@ class AddedServiceLayer(LayerSummary):
     complete: Optional[bool] = None
     filter: str = ""
     vector_observation: Dict[str, Any] = field(default_factory=dict)
+    requested_bbox: List[float] = field(default_factory=list)
+    existing_extent_relation: str = ""
 
 
 @dataclass(frozen=True)

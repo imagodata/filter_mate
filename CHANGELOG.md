@@ -24,6 +24,7 @@ All notable changes to FilterMate will be documented in this file.
   request bounds and access date.
 - The Agent library finds QGIS models, skills, project references and named data products. Product records link to
   declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
+- When reusing a WFS layer for a new area, the Agent checks the current copy or spatial filter against the requested bounds.
 - Skill details show declared Processing requirements alongside the algorithms and providers registered in QGIS.
   The network skill shows the polygon options for QGIS 3 and 4, and the imagery skill shows the NDVI provider.
 - The coastal collection adds EMODnet DTM 2024, GEBCO_2026 and Litto3D Finistère 2014, with references for their
