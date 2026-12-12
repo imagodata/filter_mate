@@ -560,6 +560,20 @@ def imagery_check():
     check('STAC search distinguishes a partial or absent footprint even inside the bounding box',
           missed['extent_relation'] == scenes[0]['metadata']['extent_relation'] == 'within'
           and missed['footprint_relation'] == 'outside' and scenes[0]['metadata']['footprint_relation'] == 'partial')
+    full = {'type': 'Polygon', 'coordinates': [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]]}
+    outside = {'type': 'Polygon', 'coordinates': [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]}
+    ordered = []
+    for label, geometry, box in (
+            ('partial', payload['features'][0]['geometry'], [0, 0, 10, 10]),
+            ('outside', outside, [0, 0, 1, 1]), ('global', None, [-180, -90, 180, 90]),
+            ('full-first', full, [0, 0, 10, 10]), ('bbox-only', None, [0, 0, 10, 10]),
+            ('full-second', full, [0, 0, 10, 10])):
+        band = dict(assets['red'], href=f'{base}/{label}.tif')
+        ordered.append(dict(payload['features'][0], id=label, assets={'red': band}, geometry=geometry, bbox=box))
+    with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value={'features': ordered}):
+        ranked = search_imagery([4, 4, 8, 7], limit=6)['datasets']
+    check('STAC ranks the evidence of coverage and retains catalogue order for equivalent candidates',
+          [scene['id'] for scene in ranked] == ['full-first', 'full-second', 'bbox-only', 'partial', 'global', 'outside'])
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',

@@ -1600,6 +1600,8 @@ small rasters and by sampling native pixels on larger ones. The report names any
 When the project already holds a WFS layer, the Agent compares an explicitly requested area with the copy's
 recorded bounds or the service's active spatial filter. It reports full coverage of the bounds, partial overlap,
 disjoint areas or unknown coverage and preserves the existing layer.
+STAC search results with a published footprint covering the requested area come first. The catalogue order is kept
+among results with equivalent coverage evidence.
 
 The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
 Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal

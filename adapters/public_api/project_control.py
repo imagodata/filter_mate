@@ -24,7 +24,7 @@ from ...core.agent.open_data import (
     extent_note, extent_relation, follow_redirects, gdal_source, global_bounds, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
     parse_results, parse_stac_items, reads_in_place, remote_file, resolve_platform, resolved_problem, search_url,
-    source_problem, stac_search_body, valid_day,
+    source_problem, stac_coverage_rank, stac_search_body, valid_day,
 )
 from ...core.agent.sql_guard import expression_problem, quoted_identifiers
 from ...core.agent.style_presets import scale_words
@@ -1010,6 +1010,7 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
         metadata = scene["metadata"]
         metadata["requested_bbox"] = list(bbox)
         metadata["extent_relation"] = extent_relation(metadata.get("bbox"), bbox)
+    scenes.sort(key=lambda scene: stac_coverage_rank(scene["metadata"]))
     source_metadata.remember(platform, base, kind, scenes)
     return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}", 'datasets': scenes, 'count': len(scenes)}
 

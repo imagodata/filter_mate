@@ -736,7 +736,7 @@ def valid_day(text: str) -> bool:
 
 def stac_search_body(collections: List[str], bbox: List[float], start: str, end: str, max_cloud: float,
                      limit: int) -> Dict[str, Any]:
-    """The body of a STAC ``/search``: newest and least cloudy first."""
+    """Request the newest scenes first, optionally below a cloud cover limit."""
     body: Dict[str, Any] = {"bbox": bbox, "limit": max(1, min(int(limit), MAX_RESULTS)),
                             "sortby": [{"field": "properties.datetime", "direction": "desc"}]}
     if collections:
@@ -747,6 +747,17 @@ def stac_search_body(collections: List[str], bbox: List[float], start: str, end:
     if max_cloud < 100:
         body["query"] = {"eo:cloud_cover": {"lte": max_cloud}}
     return body
+
+
+def stac_coverage_rank(metadata):
+    """Order candidates by evidence of coverage, preserving catalogue order within each rank."""
+    footprint_rank = {"within": 0, "partial": 2, "outside": 4}.get(metadata.get("footprint_relation"))
+    if footprint_rank is not None:
+        return footprint_rank
+    bounds = metadata.get("extent_relation")
+    if global_bounds(metadata.get("bbox")):
+        return 3
+    return {"within": 1, "partial": 2, "outside": 4}.get(bounds, 3)
 
 
 def parse_stac_items(payload: Any, *, assess_footprint=None) -> List[Dict[str, Any]]:

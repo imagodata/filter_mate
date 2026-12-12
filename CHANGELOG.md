@@ -22,6 +22,7 @@ All notable changes to FilterMate will be documented in this file.
 - Processing reviews show when a loaded STAC raster's bounds or pixel size differ from the request or the catalogue.
   NDVI checks the band roles and scene identifiers of recognised STAC inputs. Reports include the source identifier,
   request bounds and access date.
+- STAC search puts scenes with a published footprint covering the requested area first.
 - The Agent library finds QGIS models, skills, project references and named data products. Product records link to
   declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
 - When reusing a WFS layer for a new area, the Agent checks the current copy or spatial filter against the requested bounds.
