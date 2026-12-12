@@ -19,7 +19,7 @@ from ...adapters.public_api.processing_proposals import available_layout_name, l
 from ...core.agent import library, library_products, skills
 from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
-from .agent_processing import _grid_details, _show_proposal, _vector_details, reference_status
+from .agent_processing import _grid_details, _show_proposal, _vector_details, reference_status, skill_resource_states
 
 KEY = "agent_collections"
 PROFILE_KEY = "FilterMate/agent/collections"
@@ -89,15 +89,46 @@ def _role_label(role):
     return "\n".join(parts)
 
 
+def _processing_status(value):
+    status = {"eligible": _tr("Available to the Agent"), "unavailable": _tr("Unavailable to the Agent"),
+              "obsolete": _tr("Obsolete"), "not_registered": _tr("Not registered")}
+    return status.get(value, value)
+
+
 def _model_detail(model, origin):
     found = catalogue().detail(model)
-    status = {"eligible": _tr("Available to the Agent"), "unavailable": _tr("Unavailable to the Agent"),
-              "obsolete": _tr("Obsolete"), "not_registered": _tr("No longer registered in QGIS")}
-    lines = [found.get("name", model), origin, model, "", status.get(found["status"], found["status"])]
+    lines = [found.get("name", model), origin, model, "", _processing_status(found["status"])]
     if found.get("reason"):
         lines.append(found["reason"])
     if found.get("steps"):
         lines += ["", _tr("Processing steps"), *[item["algorithm_id"] for item in found["steps"]]]
+    return "\n".join(lines)
+
+
+def _skill_detail(skill, origin):
+    lines = [skill.title, origin, "", f"/{skill.name}", skill.summary]
+    resources = skill_resource_states(skill)
+    if resources:
+        lines += ["", _tr("Processing requirements")]
+    for row in resources:
+        lines += ["", _tr(row["capability"])]
+        if row["qgis_min"] or row["qgis_max"]:
+            lines.append(_tr("Declared QGIS compatibility · {} to {}").format(row["qgis_min"] or "?", row["qgis_max"] or "?"))
+        if not row["compatible_qgis"]:
+            lines.append(_tr("Outside the declared QGIS range"))
+        for item in row["algorithm_states"]:
+            lines.append(f"{item['id']} · {_processing_status(item['status'])}")
+        for item in row["provider_states"]:
+            status = _tr("Provider active") if item["active"] else _tr("Provider inactive or missing")
+            lines.append(f"{item['id']} · {status}")
+        for item in row["plugin_states"]:
+            if item["loaded"]:
+                status = _tr("Plugin loaded")
+            else:
+                status = _tr("Plugin installed") if item["listed"] else _tr("Plugin missing")
+            lines.append(f"{item['id']} · {status}")
+        if row["documentation"]:
+            lines.append(row["documentation"])
     return "\n".join(lines)
 
 
@@ -343,12 +374,13 @@ class LibraryDialog(QDialog):
                 description += "\n" + _tr("Source collection · {} · {}").format(collection["id"], collection["revision"])
             append("recipe", recipe["name"], origin, "", ({"saved_recipe": recipe["id"], "title": recipe["name"],
                    "description": description}, origin))
-        for skill in skills.all_skills().values():
+        self.skills = skills.all_skills()
+        for skill in self.skills.values():
             if "chat" in skill.audience:
                 origin = {"project": _tr("Project skill"), "user": _tr("Profile skill")}.get(skill.trust, _tr("FilterMate"))
-                description = f"/{skill.name}\n{skill.summary}"
-                append("skill", skill.title, origin, description,
-                       ({"skill": skill.name, "title": skill.title, "description": description}, origin))
+                keywords = " ".join((f"/{skill.name}", skill.summary, *(_tr(item.capability) for item in skill.resources),
+                                     *(algorithm for item in skill.resources for algorithm in item.algorithms)))
+                append("skill", skill.title, origin, keywords, ({"skill": skill.name}, origin))
         if not kind or kind == "model":
             origins = {"project": _tr("Project model"), "model": _tr("Profile model"),
                        "filtermate_models": _tr("Session model")}
@@ -386,6 +418,8 @@ class LibraryDialog(QDialog):
                 detail = _model_detail(row["model"], origin)
             elif "product" in row:
                 detail = _product_detail(row["product"], self.project)
+            elif "skill" in row:
+                detail = _skill_detail(self.skills[row["skill"]], origin)
             else:
                 detail = "\n".join((row["title"], origin, "", row["description"]))
         self.details.setPlainText(detail)

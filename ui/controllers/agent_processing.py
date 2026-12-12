@@ -38,12 +38,8 @@ def catalogue_tool(arguments):
 
 
 def diagnose(arguments):
-    from dataclasses import asdict
-    from qgis.core import Qgis
-    from qgis.utils import active_plugins, available_plugins
     from ...adapters.agent.skill_sources import approved
     from ...adapters.public_api.processing_tools import diagnose_processing
-    from ...core.agent.skill_resources import compatible
     from ...core.agent.skills import all_skills
 
     answer = diagnose_processing(arguments.get("algorithm_id", ""), arguments.get("plugin_id", ""))
@@ -53,13 +49,25 @@ def diagnose(arguments):
     skill = all_skills().get(name)
     if skill is None or not approved(skill):
         raise ToolFailure("Load and review this skill before inspecting its declared Processing resources.")
+    answer["skill"] = name
+    answer["resources"] = skill_resource_states(skill)
+    return answer
+
+
+def skill_resource_states(skill):
+    from dataclasses import asdict
+    from qgis.core import Qgis
+    from qgis.utils import active_plugins, available_plugins
+    from ...core.agent.skill_resources import compatible
+
+    if not skill.resources:
+        return []
     index = catalogue()
     providers, _ = index.overview()
     by_id = {row["id"]: row for row in providers}
     loaded = set(active_plugins)
     known = loaded | set(available_plugins)
-    answer["skill"] = name
-    answer["resources"] = []
+    resources = []
     for requirement in skill.resources:
         row = asdict(requirement)
         row["compatible_qgis"] = compatible(Qgis.QGIS_VERSION_INT, requirement.qgis_min, requirement.qgis_max)
@@ -67,8 +75,8 @@ def diagnose(arguments):
         row["provider_states"] = [by_id.get(item, {"id": item, "active": False}) for item in requirement.providers]
         row["plugin_states"] = [{"id": item, "loaded": item in loaded, "listed": item in known}
                                 for item in requirement.plugins]
-        answer["resources"].append(row)
-    return answer
+        resources.append(row)
+    return resources
 
 
 def propose_extension(chat, arguments):

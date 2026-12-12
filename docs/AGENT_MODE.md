@@ -1570,6 +1570,11 @@ data products and pinned references. Use the resource selector to narrow the sea
 are identified by their QGIS provider and algorithm ID. The details list their steps and availability. **Open model
 draft** opens the QGIS designer and leaves saving to the designer's actions.
 
+Select a skill to see its declared Processing requirements and what QGIS currently has registered. The network skill
+shows the native algorithm for reachable lines and the QNEAT3 and QNEAT providers for polygon isochrones, with their
+declared QGIS version ranges. The imagery skill reports whether `filtermate:ndvi` is available. You can also search by
+algorithm ID. Profile and project skills can use the same optional `requirements.json` manifest.
+
 A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
 for each role and review the intersection and print layout. The picker identifies layers with the same name and shows
 missing fields when a collection requires them. Use **Save a recipe copy** in the review to keep the steps in the

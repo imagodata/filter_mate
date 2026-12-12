@@ -93,12 +93,14 @@ def library_check():
                                                           'copy_complete': False}}])
     write_recipes([{'id': 'another-analysis', 'name': 'Saved analysis', 'steps': [
         {'tool': 'run_algorithm', 'arguments': {'algorithm_id': 'native:intersection'}, 'label': 'Intersection'}]}], project)
-    template = (Path(package.__path__[0]) / 'docs/examples/skills/local-network-access/SKILL.md').read_text(encoding='utf-8')
+    example = Path(package.__path__[0]) / 'docs/examples/skills/local-network-access'
+    template = (example / 'SKILL.md').read_text(encoding='utf-8')
     for folder in ('profile', 'project'):
         name = f'{folder}-example'
         path = work / folder / name / 'SKILL.md'
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(template.replace('local-network-access', name), encoding='utf-8')
+        shutil.copyfile(example / 'requirements.json', path.with_name('requirements.json'))
     with patch('filter_mate.adapters.agent.skill_sources.user_folder', return_value=work / 'profile'), \
             patch('filter_mate.adapters.agent.skill_sources.project_folder', return_value=work / 'project'):
         dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
@@ -121,6 +123,9 @@ def library_check():
     origins = {dialog.rows.item(index).text().rsplit(' · ', 1)[-1] for index in range(dialog.rows.count())}
     check('opening the library refreshes profile and project skills with separate origins',
           origins == {'Profile skill', 'Project skill'})
+    check('the library previews declared requirements from a project or profile skill',
+          'Reachable lines from one origin' in dialog.details.toPlainText()
+          and 'native:serviceareafrompoint · Available to the Agent' in dialog.details.toPlainText())
     dialog.kind.setCurrentIndex(dialog.kind.findData('recipe'))
     dialog.query.setText('saved analysis')
     check('the library indexes existing project recipes', dialog.rows.count() == 1 and not dialog.export.isEnabled())
@@ -128,6 +133,16 @@ def library_check():
     check('opening a saved recipe from the library goes to its review in the history', dialog.chosen == ('saved_recipe', 'another-analysis'))
     dialog.kind.setCurrentIndex(dialog.kind.findData('skill'))
     dialog.query.setText('/network-analysis')
+    details = dialog.details.toPlainText()
+    incompatible = 'QNEAT3' if Qgis.QGIS_VERSION_INT >= 40000 else 'QNEAT'
+    compatible = 'QNEAT' if incompatible == 'QNEAT3' else 'QNEAT3'
+    blocks = [block for block in details.split('\n\n') if 'Local polygon isochrones' in block]
+    check('the bundled network skill distinguishes available native lines and version-specific plugin candidates',
+          'native:serviceareafrompoint · Available to the Agent' in details
+          and len(blocks) == 2 and any(f'\n{incompatible} · Plugin missing' in block
+                                      and 'Outside the declared QGIS range' in block for block in blocks)
+          and any(f'\n{compatible} · Plugin missing' in block
+                  and 'Outside the declared QGIS range' not in block for block in blocks))
     dialog._choose_draft()
     check('the library opens a built-in skill as an editable slash command',
           dialog.rows.count() == 1 and dialog.chosen == ('draft', '/network-analysis '))
@@ -480,11 +495,21 @@ def imagery_check():
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.adapters.public_api.project_control import search_imagery
     from filter_mate.processing.provider import FilterMateProcessingProvider
+    from filter_mate.ui.controllers.agent_library import LibraryDialog
 
     project = QgsProject.instance()
     registry = QgsApplication.processingRegistry()
+    dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
+    dialog.kind.setCurrentIndex(dialog.kind.findData('skill'))
+    dialog.query.setText('filtermate:ndvi')
+    check('search finds the declared NDVI algorithm and shows that its provider is missing',
+          dialog.rows.count() == 1 and 'filtermate:ndvi · Not registered' in dialog.details.toPlainText())
     if registry.providerById('filtermate') is None:
         registry.addProvider(FilterMateProcessingProvider())
+    dialog._show()
+    check('the skill shows the NDVI algorithm as available after the provider registers',
+          'filtermate:ndvi · Available to the Agent' in dialog.details.toPlainText())
+    dialog.deleteLater()
     crs = osr.SpatialReference()
     crs.ImportFromEPSG(2154)
 
