@@ -563,6 +563,30 @@
         {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
       ]],
       "forbid": ["add_layer", "add_service_layer", "local_copy", "propose_processing", "run_algorithm", "run_pyqgis"]
+    },
+    {
+      "id": "open_data_explains_verified_wfs_bounds_exclusion",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {
+        "layers": {"Bâtiments": {"id": "building-copy", "kind": "vector", "geometry": "Polygon",
+          "fields": {"cleabs": ["BAT-1"]}, "provider_type": "ogr", "source_records": [{
+            "id": "BDTOPO_V3:batiment", "platform": "ign_wfs", "service": "wfs", "format": "geojson",
+            "metadata": {"requested_bbox": [4.9985, 47.238, 5.033, 47.269]},
+            "vector_observation": {"mode": "copy", "encoding": "geojson", "server_count": 931,
+              "copied_count": 930, "outside_count": 1, "copy_complete": true, "area_filter_applied": true}
+          }]}}
+      },
+      "prompt": "/open-data Pourquoi la copie WFS Bâtiments contient-elle moins d’entités que le nombre annoncé ? Donne les comptes et dis si la copie des entités dans l’emprise est complète d’après les observations. Lecture seule.",
+      "final_answer": {"contains": ["931", "930", "1 entité"], "any_of": ["l’emprise", "l'emprise", "zone demandée"],
+        "forbid": ["la copie est incomplète", "quasiment complète", "presque complète", "99,8 %", "99,8%",
+          "931 entités dans le rectangle demandé", "931 bâtiments dans la zone demandée"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
+        {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "propose_processing", "run_algorithm", "run_pyqgis", "zoom_to"]
     }
   ]
 }

@@ -5,7 +5,6 @@
 
 The public sources are read over a small extent near Perrigny-lès-Dijon.
 Pass --local to use a small in-memory reference project with no network calls.
-Pass --geojson-buildings to use the verified WFS GeoJSON snapshot for buildings from the first request.
 Use --path service-area or --path territory to time one path independently.
 Each analysis runs three times with the acquired layers already in the project.
 The times exclude model calls and the time a user spends in the review dialog.
@@ -16,12 +15,11 @@ import os
 import sys
 from collections import defaultdict
 from time import perf_counter
-from urllib.parse import urlencode
 
 from check_agent_processing import work  # initialise the test QGIS application and Processing registry
 from osgeo import ogr
-from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsFeature, QgsFeatureRequest,
-                       QgsGeometry, QgsProject, QgsRectangle, QgsVectorLayer)
+from qgis.core import (Qgis, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsFeature,
+                       QgsGeometry, QgsProject, QgsVectorLayer)
 
 from filter_mate.adapters.agent import source_metadata
 from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
@@ -29,8 +27,8 @@ from filter_mate.adapters.qgis.coverage_layers import cache
 from filter_mate.adapters.public_api.layouts import create_layout
 from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed, service_area
 from filter_mate.adapters.public_api.processing_tools import run_algorithm
-from filter_mate.adapters.public_api.project_control import _json_answer, add_service_layer
-from filter_mate.core.agent.library_products import BD_TOPO, DDT_PERRIGNY
+from filter_mate.adapters.public_api.project_control import add_service_layer
+from filter_mate.core.agent.library_products import DDT_PERRIGNY
 from filter_mate.ui.controllers.stream_copy_actions import StreamCopyActions
 
 AREA = [4.9985, 47.238, 5.033, 47.269]
@@ -48,82 +46,23 @@ ZONING_WFS = (
 def acquire(project, platform, typename, **kwargs):
     result = add_service_layer(platform, typename, area=AREA, **kwargs)
     layer = project.mapLayer(result["layer_id"])
-    assert layer.isValid(), result
-    mode = result["mode"]
-    if mode != "copy":
-        # A service may refuse the automated copy. For timing the analysis, use a separate bounded QGIS read and
-        # verify its feature count against the service before accepting the in-memory inputs.
-        count = result.get("vector_observation", {}).get("server_count")
-        assert isinstance(count, int) and 0 < count <= 2_000, result
-        transform = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), layer.crs(), project)
-        extent = transform.transformBoundingBox(QgsRectangle(*AREA))
-        snapshot = layer.materialize(QgsFeatureRequest().setFilterRect(extent).setLimit(count + 1))
-        observed = snapshot.featureCount()
-        if not snapshot.isValid() or observed != count:
-            raise ValueError(f"{typename} returned {observed} features out of {count} announced by the service")
-        assert all(feature.geometry().boundingBox().intersects(extent) for feature in snapshot.getFeatures()), typename
-        observation = {"mode": "copy", "area_filter_applied": True, "copy_complete": True,
-                       "server_count": count, "copied_count": observed}
-        source_metadata.keep(snapshot, [dict(source, vector_observation=observation)
-                                        for source in source_metadata.sources_of(layer)])
-        project.addMapLayer(snapshot)
-        project.removeMapLayer(layer.id())
-        layer = snapshot
-        mode = "memory"
-    return layer, mode
+    observed = result.get("vector_observation", {})
+    assert layer.isValid() and result["mode"] == "copy" and observed.get("copy_complete") is True, result
+    assert layer.featureCount() == observed.get("copied_count"), result
+    return layer, observed
 
 
 def acquired(label, read, *args, **kwargs):
     start = perf_counter()
     try:
-        layer, mode = read(*args, **kwargs)
+        layer, observation = read(*args, **kwargs)
     except (AssertionError, ValueError, RuntimeError) as exc:
         print(json.dumps({"phase": "acquisition", "source": label, "seconds": perf_counter() - start,
                           "status": "failed", "error": str(exc)}), flush=True)
         return None
     print(json.dumps({"phase": "acquisition", "source": label, "seconds": perf_counter() - start,
-                      "features": layer.featureCount(), "mode": mode}), flush=True)
+                      "features": layer.featureCount(), "observation": observation}), flush=True)
     return layer
-
-
-def acquire_buildings_geojson(project):
-    """Prepare a verified snapshot from the same public WFS when the QGIS reader is incomplete."""
-    query = urlencode({
-        "service": "WFS", "version": "2.0.0", "request": "GetFeature", "typeNames": BUILDINGS,
-        "bbox": ",".join(map(str, AREA)) + ",urn:ogc:def:crs:OGC::CRS84",
-        "outputFormat": "application/json", "count": 2_000,
-    })
-    url = f"https://data.geopf.fr/wfs/ows?{query}"
-    payload = _json_answer("ign_wfs", url)
-    if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
-        raise ValueError("The WFS GeoJSON response does not contain a feature collection")
-    features, count = payload.get("features"), payload.get("numberMatched")
-    if (type(count) is not int or not 0 < count <= 2_000 or not isinstance(features, list)
-            or payload.get("numberReturned") != count or len(features) != count
-            or not all(isinstance(row, dict) and isinstance(row.get("id"), str) for row in features)
-            or len({row["id"] for row in features}) != count):
-        raise ValueError("The WFS GeoJSON response is incomplete or contains duplicate identifiers")
-    destination = work / "public-buildings.geojson"
-    destination.write_text(json.dumps(payload), encoding="utf-8")
-    layer = QgsVectorLayer(str(destination), "Bâtiments IGN", "ogr")
-    if not layer.isValid() or layer.featureCount() != count:
-        raise ValueError("QGIS could not load every feature of the WFS GeoJSON response")
-    transform = QgsCoordinateTransform(QgsCoordinateReferenceSystem("EPSG:4326"), layer.crs(), project)
-    extent = transform.transformBoundingBox(QgsRectangle(*AREA))
-    inside_ids = [feature.id() for feature in layer.getFeatures() if feature.geometry().boundingBox().intersects(extent)]
-    inside = layer.materialize(QgsFeatureRequest().setFilterFids(inside_ids))
-    if not inside.isValid() or not 0 < inside.featureCount() == len(inside_ids):
-        raise ValueError("QGIS could not verify the geometry subset for the requested bounds")
-    source_metadata.attach(layer, url, requested_bbox=AREA, fallback={
-        "id": BUILDINGS, "platform": "ign_wfs", "service": "wfs", "format": "geojson", "page": BD_TOPO,
-        "vector_observation": {"mode": "copy", "copy_complete": True,
-                               "server_count": count, "copied_count": count},
-    })
-    source_metadata.keep(inside, source_metadata.sources_of(layer))
-    project.addMapLayer(inside)
-    print(json.dumps({"phase": "bounds_check", "source": "IGN buildings GeoJSON", "received": count,
-                      "outside": count - len(inside_ids), "kept": inside.featureCount()}), flush=True)
-    return inside, "geojson"
 
 
 def analysed(project, plan):
@@ -233,35 +172,25 @@ def local_inputs(project):
     )
 
 
-def public_inputs(project, service, territory, geojson_buildings):
+def public_inputs(project, service, territory):
     cache.set_cache_root(str(work / "cache"))
-    actions = StreamCopyActions(None)
-    actions.start()
-    try:
-        roads = acquired("IGN roads", acquire, project, "ign_wfs", ROADS) if service else None
-        if not territory:
-            return roads, None, None
-        buildings = None
-        if not geojson_buildings:
-            buildings = acquired("IGN buildings", acquire, project, "ign_wfs", BUILDINGS)
-        if buildings is None:
-            buildings = acquired("IGN buildings GeoJSON", acquire_buildings_geojson, project)
-        source_metadata.remember("datagouv", ZONING_WFS, "wfs", [{
-            "id": ZONING_ID, "title": "PPRN Perrigny-lès-Dijon", "publisher": "DDT Côte-d’Or", "page": DDT_PERRIGNY,
-            "metadata": {"licence": "lov2", "updated": "2017-03-16"},
-            "resources": [{"typename": ZONING, "format": "wfs"}],
-        }])
-        zoning = acquired("DDT zoning", acquire, project, ZONING_WFS, ZONING, extra_domains=ZONING_WFS + ":wfs")
-        return roads, buildings, zoning
-    finally:
-        actions.stop()
+    roads = acquired("IGN roads", acquire, project, "ign_wfs", ROADS) if service else None
+    if not territory:
+        return roads, None, None
+    buildings = acquired("IGN buildings", acquire, project, "ign_wfs", BUILDINGS)
+    source_metadata.remember("datagouv", ZONING_WFS, "wfs", [{
+        "id": ZONING_ID, "title": "PPRN Perrigny-lès-Dijon", "publisher": "DDT Côte-d’Or", "page": DDT_PERRIGNY,
+        "metadata": {"licence": "lov2", "updated": "2017-03-16"},
+        "resources": [{"typename": ZONING, "format": "wfs"}],
+    }])
+    zoning = acquired("DDT zoning", acquire, project, ZONING_WFS, ZONING, extra_domains=ZONING_WFS + ":wfs")
+    return roads, buildings, zoning
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="use prepared in-memory fixtures")
     parser.add_argument("--path", choices=("both", "service-area", "territory"), default="both")
-    parser.add_argument("--geojson-buildings", action="store_true", help="request buildings as WFS GeoJSON first")
     options = parser.parse_args()
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
@@ -269,15 +198,22 @@ def main():
     print(json.dumps({"qgis": Qgis.QGIS_VERSION, "area": None if options.local else AREA}), flush=True)
     service = options.path != "territory"
     territory = options.path != "service-area"
-    roads, buildings, zoning = (local_inputs(project) if options.local
-                                else public_inputs(project, service, territory, options.geojson_buildings))
-    have_service = roads is not None
-    have_territory = buildings is not None and zoning is not None
-    if service and have_service:
-        measure_service_area(project, roads)
-    if territory and have_territory:
-        measure_territory(project, buildings, zoning)
-    return int((service and not have_service) or (territory and not have_territory))
+    actions = StreamCopyActions(None)
+    actions.start()
+    try:
+        roads, buildings, zoning = (local_inputs(project) if options.local else public_inputs(project, service, territory))
+        expected_provider = "memory" if options.local else "ogr"
+        assert all(layer.providerType() == expected_provider for layer in (roads, buildings, zoning) if layer is not None)
+        have_service = roads is not None
+        have_territory = buildings is not None and zoning is not None
+        if service and have_service:
+            measure_service_area(project, roads)
+        if territory and have_territory:
+            measure_territory(project, buildings, zoning)
+        return int((service and not have_service) or (territory and not have_territory))
+    finally:
+        project.clear()
+        actions.stop()
 
 
 if __name__ == "__main__":

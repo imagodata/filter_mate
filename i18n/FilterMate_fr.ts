@@ -6451,6 +6451,10 @@ Activer le serveur MCP ?</translation>
         <translation>Le nombre d’entités copiées diffère du nombre annoncé pour la requête.</translation>
     </message>
     <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Entités écartées après vérification de l’emprise demandée · {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="358"/>
         <source>Requested area filter unconfirmed</source>
         <translation>Filtrage sur l’emprise demandée non confirmé</translation>

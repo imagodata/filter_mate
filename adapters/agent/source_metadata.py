@@ -85,6 +85,11 @@ def vector_observation(value):
         count = value.get(key)
         if type(count) is int and 0 <= count <= 2**63 - 1:
             result[key] = count
+    if mode == "copy" and value.get("encoding") == "geojson":
+        result["encoding"] = "geojson"
+        outside = value.get("outside_count")
+        if type(outside) is int and 0 <= outside <= result.get("server_count", -1):
+            result["outside_count"] = outside
     if mode == "copy" and copy_count_differs(result):
         result["copy_complete"] = False
     return result
@@ -92,7 +97,7 @@ def vector_observation(value):
 
 def copy_count_differs(observation):
     server, copied = observation.get("server_count"), observation.get("copied_count")
-    return server is not None and copied is not None and server != copied
+    return server is not None and copied is not None and server - observation.get("outside_count", 0) != copied
 
 
 def _grid_observation(value, requested=None):

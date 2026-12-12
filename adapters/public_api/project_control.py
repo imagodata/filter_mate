@@ -1112,16 +1112,18 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if source_extent.get("extent_relation") in ("partial", "outside") or global_bounds(source_extent.get("bbox")):
         notes.append(extent_note(source_extent))
     scale = wfs_catalog.drawn_from(base, typename)
-    if scale:
-        notes.append(f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
-                     "each move; the user changes it in the layer properties")
     if zone is not None:
-        found = _cut_to_zone(layer, zone)
+        found = _cut_to_zone(layer, zone, geojson_source=(base, typename, requested) if not filter else None)
         if observation := found.get('vector_observation'):
+            if observation.get('encoding') == 'geojson':
+                source['format'] = 'geojson'
             source_metadata.keep(layer, [dict(source, vector_observation=observation)])
         answer.update(_summary(layer, count_features=False))  # the layer reads its copy now, or is cut to the area
         answer.update(found)
         notes.append(answer.pop('zone_note', ''))
+    if scale and answer.get('mode') != 'copy':
+        notes.append(f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
+                     "each move; the user changes it in the layer properties")
     if filter:
         answer['filter'] = filter
         notes.append("filtered by the server: " + ("the copy holds only what the filter keeps" if answer.get('mode') == 'copy'
@@ -1221,7 +1223,7 @@ def _service_zone(area, extent_wkt: str, crs: str):
         return None
 
 
-def _cut_to_zone(layer, zone) -> Dict[str, Any]:
+def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     """Count what the server holds in ``zone``, cut the layer to it, then copy it when there are few features.
 
     The cut comes first, so that the copy holds exactly that extent and going back to the service puts the cut back (a
@@ -1245,6 +1247,10 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     except ValueError as exc:
         found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {exc}")
         return found
+    if geojson_source and layer.crs().authid() == 'EPSG:4326' and service_area.supported(layer):
+        if acquired := _copy_wfs_geojson(layer, rect, zone, geojson_source, limits.auto_features):
+            found.update(acquired)
+            return found
     counted = service_area.count(layer, rect)  # under the filter of the add, when it has one
     rest_filter = split_extent_subset(layer.subsetString())[0]
     if counted.reason == 'canceled':
@@ -1302,6 +1308,39 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     return found
 
 
+def _copy_wfs_geojson(layer, rect, zone, source, limit) -> Optional[Dict[str, Any]]:
+    """Use a complete, bounded alternate representation of the same unfiltered WFS layer."""
+    from qgis.core import QgsProject
+    from . import stream_copy, wfs_catalog
+
+    project = QgsProject.instance()
+    layer_id = layer.id()
+    try:
+        window = wfs_catalog.geojson_window(*source, limit)
+        if project.mapLayer(layer_id) is None:
+            raise RuntimeError('The WFS layer was removed during its acquisition')
+        if window is None or layer.subsetString():
+            return None
+        extent_wkt, crs = _copy_area(layer, rect, zone)
+        copied = stream_copy.local_copy(layer_id, extent_wkt=extent_wkt, crs=crs, counted=True, geojson=window)
+    except ValueError as exc:
+        if str(exc).endswith('canceled'):
+            project.removeMapLayer(layer_id)
+            raise
+        if project.mapLayer(layer_id) is None:
+            raise
+        logger.debug('The bounded GeoJSON copy was unavailable, using the WFS provider: %s', exc)
+        return None
+    count = copied['feature_count']
+    outside = window.count - count
+    observation = {'mode': 'copy', 'copy_complete': True, 'area_filter_applied': True, 'encoding': 'geojson',
+                   'server_count': window.count, 'copied_count': count, 'outside_count': outside}
+    note = f"A bounded WFS GeoJSON response supplied the local copy of {count} features."
+    if outside:
+        note += f" Of the {window.count} features received, {outside} had bounds outside the requested area."
+    return {'mode': 'copy', 'feature_count': count, 'vector_observation': observation, 'zone_note': note}
+
+
 def _copy_area(layer, rect, zone) -> Tuple[str, str]:
     """``(extent_wkt, crs)`` of the area of a copy for ``local_copy``, which takes a CRS by its authid only.
 
@@ -1341,8 +1380,11 @@ def _cut_layer_to_rect(layer, rect) -> bool:
 def _service_parts(source: str, provider: str):
     """``(url, typename)`` of a WFS source, '' for what it does not say."""
     from qgis.core import QgsDataSourceUri
+    from .wfs_catalog import canonical_service
+
     uri = QgsDataSourceUri(source or '')
-    return uri.param('url') or '', uri.param('typename') or ''
+    typename = uri.param('typename') or ''
+    return canonical_service(uri.param('url') or '', typename), typename
 
 
 def _held_service_layer(base: str, typename: str):

@@ -5,16 +5,21 @@ A catalog can hold thousands of layers (5 MB for the IGN Géoplateforme), so it 
 """
 from __future__ import annotations
 
+import json
+import logging
 import time
 import unicodedata
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from qgis.core import QgsDataSourceUri, QgsVectorLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
 from ...core.agent.open_data import geographic_bounds
-from ..agent.bounded_http import HttpFailure, fetch
+from ..agent.bounded_http import STOPPED, TOO_LONG, HttpFailure, fetch
+
+logger = logging.getLogger(__name__)
 
 MAX_TEXT = 300
 MAX_LAYERS = 50_000
@@ -35,6 +40,59 @@ DRAWN_FROM = {"batiment": 25_000, "troncon_de_route": 100_000}
 # QGIS draws a layer only closer than its minimum scale, and a map set to 1:25,000 is at 25000.000000006: the minimum
 # is set a hair further out, so that the scale named is drawn.
 SCALE_MARGIN = 1.000001
+_IGN_WFS = "https://data.geopf.fr/wfs/ows"
+_GEOJSON_CAP = 2_000
+_GEOJSON_BYTES = 5 * 1024 * 1024
+_CRS84 = "urn:ogc:def:crs:OGC::CRS84"
+_IGN_GEOJSON = {"BDTOPO_V3:batiment", "BDTOPO_V3:troncon_de_route"}
+
+
+@dataclass(frozen=True)
+class GeoJsonWindow:
+    content: bytes
+    count: int
+
+
+def geojson_window(base: str, typename: str, bbox, limit: int) -> Optional[GeoJsonWindow]:
+    """One verified WFS 2.0 response for the public IGN products with supported GeoJSON output."""
+    bbox = geographic_bounds(bbox)
+    if (base != _IGN_WFS or typename not in _IGN_GEOJSON or not bbox
+            or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]):
+        return None
+    ceiling = min(limit, _GEOJSON_CAP)
+    query = urlencode({"service": "WFS", "version": "2.0.0", "request": "GetFeature", "typeNames": typename,
+                       "bbox": ",".join(map(str, bbox)) + "," + _CRS84,
+                       "outputFormat": "application/json", "count": ceiling})
+    for timeout in (5_000, 8_000):
+        try:
+            reply = fetch(f"{base}?{query}", max_bytes=_GEOJSON_BYTES, timeout_ms=timeout)
+        except HttpFailure as exc:
+            if str(exc) == STOPPED:
+                raise ValueError(f"{typename}: WFS acquisition canceled") from None
+            logger.debug("Bounded GeoJSON response unavailable: %s", exc)
+            if str(exc) == TOO_LONG:
+                continue
+            return None
+        if reply.status == 200:
+            break
+        logger.debug("Bounded GeoJSON response returned status %s", reply.status)
+        if reply.status not in (502, 503, 504):
+            return None
+    else:
+        return None
+    try:
+        payload = json.loads(reply.content)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
+        return None
+    count, returned, features = payload.get("numberMatched"), payload.get("numberReturned"), payload.get("features")
+    if (type(count) is not int or not 0 < count <= ceiling or type(returned) is not int or returned != count
+            or not isinstance(features, list) or len(features) != count):
+        return None
+    ids = {row["id"] for row in features if isinstance(row, dict) and row.get("type") == "Feature"
+           and isinstance(row.get("id"), str) and row["id"] and isinstance(row.get("geometry"), dict)}
+    return GeoJsonWindow(reply.content, count) if len(ids) == count else None
 
 
 def _local(value) -> str:
@@ -147,7 +205,7 @@ def parse_capabilities(data: bytes) -> Tuple[List[Dict[str, Any]], List[str]]:
     return types, endpoints
 
 
-def catalog(base: str) -> List[Dict[str, Any]]:
+def catalog(base: str, *, timeout_ms: int = TIMEOUT_MS) -> List[Dict[str, Any]]:
     """The layers of the service at ``base``, from memory when it was read recently.
 
     Raises:
@@ -159,7 +217,7 @@ def catalog(base: str) -> List[Dict[str, Any]]:
     separator = "&" if "?" in base else "?"
     try:
         reply = fetch(f"{base}{separator}SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities",
-                      max_bytes=MAX_CAPABILITIES, timeout_ms=TIMEOUT_MS)
+                      max_bytes=MAX_CAPABILITIES, timeout_ms=timeout_ms)
     except HttpFailure as exc:
         raise ValueError(f"the service did not answer: {exc}") from None
     if reply.status != 200:
@@ -177,8 +235,25 @@ def catalog(base: str) -> List[Dict[str, Any]]:
     return types
 
 
+def scoped_service(base: str, typename: str) -> str:
+    """Use a smaller capabilities document for the tested public IGN products."""
+    if base == _IGN_WFS and typename in _IGN_GEOJSON:
+        return f"{base}?" + urlencode({"namespace": typename.split(":", 1)[0]})
+    return base
+
+
+def canonical_service(base: str, typename: str) -> str:
+    return _IGN_WFS if base == scoped_service(_IGN_WFS, typename) else base
+
+
+def _feature_type(base: str, typename: str):
+    scoped = scoped_service(base, typename)
+    offers = catalog(scoped, timeout_ms=12_000) if scoped != base else catalog(base)
+    return next((row for row in offers if row["name"] == typename), None)
+
+
 def declared_bounds(base: str, typename: str):
-    return next((row.get("bbox") for row in catalog(base) if row["name"] == typename), None)
+    return (_feature_type(base, typename) or {}).get("bbox")
 
 
 def search(base: str, query: str, limit: int) -> List[Dict[str, Any]]:
@@ -241,11 +316,11 @@ def open_layer(base: str, typename: str, title: str) -> QgsVectorLayer:
     Raises:
         ValueError: A layer the service does not offer.
     """
-    item = next((entry for entry in catalog(base) if entry["name"] == typename), None)
+    item = _feature_type(base, typename)
     if item is None:
         raise ValueError(f"the service does not offer {typename!r}: use the id given by search_open_data")
     uri = QgsDataSourceUri()
-    uri.setParam("url", base)
+    uri.setParam("url", scoped_service(base, typename))
     uri.setParam("typename", typename)
     uri.setParam("version", "auto")
     uri.setParam("pagingEnabled", "true")

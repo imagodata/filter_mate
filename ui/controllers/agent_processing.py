@@ -409,6 +409,8 @@ def _vector_details(source):
             lines.append(_tr("The copy count differs from the service count for that request."))
         elif record.get("copy_complete") is False:
             lines.append(_tr("Incomplete copy at acquisition"))
+        elif record.get("outside_count"):
+            lines.append(_tr("Features excluded after checking the requested bounds · {}").format(record["outside_count"]))
         elif reported is not None and copied is not None:
             lines.append(_tr("The copy count matches the service count for that request."))
     elif record.get("area_filter_applied") is False:

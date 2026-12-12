@@ -14,6 +14,7 @@ the ceiling, Stop in the middle of the pieces).
 
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
+import json
 import os
 import sys
 import tempfile
@@ -47,6 +48,33 @@ class SlowWfs(fixture.WfsHandler):
             if SLOW["seconds"]:
                 time.sleep(SLOW["seconds"])
         return super().do_GET()
+
+
+class GeoJsonWfs(fixture.WfsHandler):
+    def do_GET(self):
+        query = {key.lower(): value[0] for key, value in parse_qs(urlsplit(self.path).query).items()}
+        if query.get('request', '').lower() == 'getcapabilities':
+            base = f'http://127.0.0.1:{self.server.server_port}/wfs'
+            body = (fixture.capabilities(base, ('keyed',)).replace('EPSG::3857', 'EPSG::4326')
+                    .replace('-1 -1', '4.9 47.1').replace('1 1</ows:UpperCorner>', '5.1 47.4</ows:UpperCorner>').encode())
+            kind = 'text/xml'
+        elif query.get('outputformat') == 'application/json':
+            self.server.geojson_requests.append(query)
+            features = [{'type': 'Feature', 'id': f'keyed.{index}', 'properties': {'num': index, 'nom': f'p{index}'},
+                         'geometry': {'type': 'Point', 'coordinates': [x, 47.25, 300.0]}}
+                        for index, x in enumerate((5.01, 5.02, 5.04))]
+            collection = {'type': 'FeatureCollection', 'numberMatched': 3, 'numberReturned': 3, 'features': features,
+                          'crs': {'type': 'name', 'properties': {'name': 'urn:ogc:def:crs:EPSG::4326'}}}
+            collection.update(self.server.overrides)
+            body = json.dumps(collection).encode()
+            kind = 'application/json'
+        else:
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header('Content-Type', kind)
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
 
 def wait_for(condition, seconds=120.0):
@@ -321,6 +349,62 @@ def check_wfs_acquisition(project, port):
           sources_of(layer)[0]['vector_observation']['copy_complete'] is False and warning in layer_coverage_notes(layer),
           sources_of(layer))
     project.removeMapLayer(layer.id())
+
+
+def check_wfs_geojson(project, folder):
+    from unittest.mock import patch
+    from qgis.core import QgsWkbTypes
+    from filter_mate.adapters.agent import data_store, source_metadata
+    from filter_mate.adapters.public_api import project_control, wfs_catalog
+    from filter_mate.adapters.qgis import stream_copy
+
+    with ThreadingHTTPServer(('127.0.0.1', 0), GeoJsonWfs) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        server.geojson_requests, server.overrides = [], {}
+        base = f'http://127.0.0.1:{server.server_port}/wfs'
+        typename, bbox = 'fm:keyed', [4.9985, 47.238, 5.033, 47.269]
+        try:
+            with patch.object(project_control, 'resolve_platform', return_value=('wfs', base)), \
+                    patch.object(wfs_catalog, '_IGN_WFS', base), patch.object(wfs_catalog, '_IGN_GEOJSON', {typename}):
+                server.overrides = {'numberMatched': 4}
+                check('WFS GeoJSON declines a response cut below the announced count',
+                      wfs_catalog.geojson_window(base, typename, bbox, 2_000) is None)
+                server.overrides = {}
+                check('WFS GeoJSON declines a response over the copy limit',
+                      wfs_catalog.geojson_window(base, typename, bbox, 2) is None)
+                result = project_control.add_service_layer('sample_geojson', typename, area=bbox)
+            layer = project.mapLayer(result['layer_id'])
+            source = source_metadata.sources_of(layer)[0]
+            counts = source['vector_observation']
+            request = server.geojson_requests[-1]
+            features = {feature['num']: feature.geometry().constGet().z() for feature in layer.getFeatures()}
+            check('WFS acquisition consumes a scoped GeoJSON response, preserving attributes and Z in the GeoPackage',
+                  request['bbox'].endswith(',urn:ogc:def:crs:OGC::CRS84') and request['typenames'] == typename
+                  and result['mode'] == 'copy' and stream_copy.is_local_copy(layer) and layer.providerType() == 'ogr'
+                  and QgsWkbTypes.hasZ(layer.wkbType()) and features == {0: 300.0, 1: 300.0}, (result, features))
+            check('the WFS observations explain the deliberate spatial exclusion without claiming an incomplete copy',
+                  counts == result['vector_observation'] and counts['copied_count'] == 2 and counts['server_count'] == 3
+                  and counts['outside_count'] == 1 and counts['copy_complete'] and source['format'] == 'geojson'
+                  and source['metadata']['requested_bbox'] == bbox, counts)
+            saved = os.path.join(folder, 'geojson-copy.qgz')
+            data_store.persist(project, saved)
+        finally:
+            server.shutdown()
+        project.clear()
+        reopened = project.read(saved)
+        restored = project.mapLayer(result['layer_id'])
+        record = stream_copy.record_of(restored) if restored is not None else None
+        check('an offline reopening keeps the verified layer, original WFS identity and observed feature counts',
+              reopened and record is not None and record.stream_provider == 'WFS' and restored.featureCount() == 2
+              and source_metadata.sources_of(restored)[0]['vector_observation'] == counts, saved)
+        with patch.object(project_control, 'resolve_platform', return_value=('wfs', base)), \
+                patch.object(wfs_catalog, '_IGN_WFS', base), patch.object(wfs_catalog, '_IGN_GEOJSON', {typename}), \
+                patch.object(wfs_catalog, 'open_layer', side_effect=AssertionError('unexpected WFS open')):
+            reused = project_control.add_service_layer('sample_geojson', typename, area=bbox)
+        check('the namespace-scoped copy still matches the canonical service when the same layer is requested again',
+              reused['existing'] and reused['layer_id'] == result['layer_id']
+              and reused['existing_extent_relation'] == 'within', reused)
+        project.clear()
 
 
 def check_wfs(actions, folder):
@@ -681,6 +765,9 @@ def main():
     check_export(server.server_port)
     check_agent_tool(server.server_port)
     check_wfs(actions, folder)
+    if Qgis.QGIS_VERSION_INT >= 32600:
+        project.setFileName(os.path.join(folder, "etude.qgz"))
+        check_wfs_geojson(project, folder)
     check_pieces(actions)
     project.setFileName(os.path.join(folder, "etude.qgz"))
     check_review(actions, folder, server.server_port, server)  # shuts the map server down: last
