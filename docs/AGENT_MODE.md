@@ -1596,6 +1596,11 @@ count when available, the count in a local copy, and whether the copy completed.
 and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
 
+The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
+Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal
+CRS assigned. Confirm that the selected grid or tile uses a compatible vertical reference before comparing heights
+or depths.
+
 Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. For each
 band, compare the catalogue and product documentation with the pixel values read by QGIS. If conversion is needed,
 enter a scale and offset in the proposal. Each band is converted as `pixel × scale + offset`. The defaults are 1 and

@@ -7,6 +7,7 @@ import re
 from datetime import date
 
 from .open_data import source_problem
+from .bathymetry import EMODNET_DTM, GEBCO_GRID, LITTO3D_FINISTERE, LITTO3D_SPEC
 from .skills import hidden_character
 
 MAX_BYTES = 16_384
@@ -193,12 +194,22 @@ BUILT_IN = (
      "description": "Compare rendered charts, numerical grids and surveys for a coastal area.",
      "prompt": "/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign "
                "and units. Include the documentation for the best numerical grid.",
-     "skills": ["bathymetry", "datasets"], "sources": ["shom_bathymetry", "emodnet_bathymetry", "gmrt_bathymetry"],
-     "products": [{"source": "gmrt_bathymetry", "id": "topo", "title": "GMRT elevation grid",
+     "skills": ["bathymetry", "datasets"],
+     "sources": ["shom_bathymetry", "emodnet_bathymetry", "gebco_bathymetry", "gmrt_bathymetry"],
+     "products": [{"source": "emodnet_bathymetry", "id": "emodnet__mean", "title": "EMODnet DTM 2024",
+                   "use": "Check the LAT numerical grid and its resolution over the requested area."},
+                  {"source": "shom_bathymetry", "id": "litto3d-finistere-2014", "title": "Litto3D Finistère 2014",
+                   "use": "Check the tile extent and its vertical reference before using the coastal elevation model."},
+                  {"source": "gebco_bathymetry", "id": "GEBCO_2026", "title": "GEBCO_2026 Grid",
+                   "use": "Use the numerical grid and its source-type companion to assess the local data."},
+                  {"source": "gmrt_bathymetry", "id": "topo", "title": "GMRT elevation grid",
                    "use": "Compare the loaded grid with the required resolution and the sources of the background grid."},
                   {"source": "gmrt_bathymetry", "id": "topo-mask", "title": "GMRT ocean survey contribution",
                    "use": "Request the masked grid when the analysis requires the GMRT high-resolution contribution."}],
-     "references": [{"title": "EMODnet Bathymetry", "url": "https://emodnet.ec.europa.eu/en/bathymetry"}]},
+     "references": [{"title": "EMODnet Bathymetry", "url": EMODNET_DTM},
+                    {"title": "Litto3D Finistère 2014", "url": LITTO3D_FINISTERE},
+                    {"title": "Litto3D product specification", "url": LITTO3D_SPEC},
+                    {"title": "GEBCO_2026 Grid", "url": GEBCO_GRID}]},
     {"version": 1, "id": "sentinel-ndvi", "title": "Sentinel-2 and NDVI",
      "description": "Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.",
      "prompt": "/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and "

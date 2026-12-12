@@ -145,6 +145,8 @@ def _product_detail(product, project):
     fields = (("publisher", _tr("Publisher")), ("kind", _tr("Resource type")), ("coverage", _tr("Declared coverage")),
               ("date", _tr("Edition or acquisition date")), ("resolution", _tr("Resolution or scale")),
               ("licence", _tr("Declared licence")), ("format", _tr("Format")), ("access", _tr("Access method")))
+    if "vertical" in values:
+        fields += (("vertical", _tr("Declared vertical reference")),)
     for field, label in fields:
         value, ordinal = values.get(field, (_tr("Unknown"), None))
         lines.append(f"{label} · {value}" + (f" [{ordinal}]" if ordinal is not None else ""))

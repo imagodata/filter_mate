@@ -160,6 +160,20 @@ def library_check():
     dialog.draft.click()
     check('using a product card prepares a draft with its exact catalogue and identifier',
           dialog.chosen[0] == 'draft' and 'datagouv / 67377699831ee9d824c40cbc' in dialog.chosen[1])
+    dialog.query.setText('emodnet__mean')
+    details = dialog.details.toPlainText()
+    check('the EMODnet card distinguishes the declared vertical datum from the observed raster',
+          dialog.rows.count() == 1 and 'Lowest Astronomical Tide (LAT)' in details
+          and '10 × 9 GeoTIFF' in details and 'GetCapabilities' in details)
+    dialog.query.setText('GEBCO_2026')
+    details = dialog.details.toPlainText()
+    check('the GEBCO card reports the coastal datum caveat with its edition-specific citation',
+          dialog.rows.count() == 1 and 'Some shallow-water inputs use a different reference.' in details
+          and '/gebco2026-grid' in details and 'The subset had no CRS assigned in QGIS.' in details)
+    dialog.query.setText('litto3d-finistere-2014')
+    check('the Litto3D card shows its published mainland vertical reference',
+          dialog.rows.count() == 1 and 'IGN69' in dialog.details.toPlainText()
+          and 'tile 0141_6831 at 1 m' in dialog.details.toPlainText())
     dialog.kind.setCurrentIndex(dialog.kind.findData('collection'))
     dialog.query.setText('zoning')
     dialog.rows.setCurrentRow(1)

@@ -4,6 +4,11 @@ from __future__ import annotations
 import math
 from urllib.parse import urlencode
 
+EMODNET_DTM = "https://emodnet.ec.europa.eu/en/bathymetry"
+GEBCO_GRID = "https://www.gebco.net/data-products-gridded-bathymetry-data/gebco2026-grid"
+LITTO3D_FINISTERE = "https://diffusion.shom.fr/donnees/altimetrie-littorale/bretagne/litto3dr-finistere-2014.html"
+LITTO3D_SPEC = "https://services.data.shom.fr/static/specifications/DC%20LITTO3D%202025.pdf"
+
 BATHYMETRY_WMS = (
     ("emodnet_bathymetry", "EMODnet Bathymetry (WMS)", "https://ows.emodnet-bathymetry.eu/wms",
      "European seas and adjacent waters. Rendered seabed relief."),
@@ -18,23 +23,26 @@ _CATALOGUES = (
     {"name": "Shom Litto3D", "regions": ("france",), "kind": "numeric_grid",
      "url": "https://shom.fr/fr/nos-domaines-dexpertise/altimetrie-littorale", "wms_source": "shom_bathymetry",
      "coverage": "French coastal products for available survey areas. Consult the tile catalogue for exact coverage.",
-     "vertical": "Check the specific tile and product's vertical reference."},
+     "vertical": "Litto3D uses the legal height reference of each area. The specification lists IGN69 for mainland France.",
+     "vertical_reference": LITTO3D_SPEC},
     {"name": "EMODnet Bathymetry", "regions": ("europe", "france"), "kind": "numeric_grid",
-     "url": "https://emodnet.ec.europa.eu/en/bathymetry", "wms_source": "emodnet_bathymetry",
+     "url": EMODNET_DTM, "wms_source": "emodnet_bathymetry",
      "coverage": "European seas and selected regional high-resolution products.",
-     "vertical": "Check the product metadata and datum before combining with other grids."},
+     "vertical": "The standard 2024 DTM is published at Lowest Astronomical Tide (LAT). Check the edition and whether it is the separate Mean Sea Level product.",
+     "vertical_reference": EMODNET_DTM},
     {"name": "NOAA NCEI bathymetry", "regions": ("usa",), "kind": "survey_catalogue",
      "url": "https://www.ncei.noaa.gov/maps/bathymetry/",
      "coverage": "Survey and elevation model catalogue, including CUDEM and multibeam data.",
      "vertical": "Check the survey or coastal model's vertical reference."},
     {"name": "GEBCO gridded bathymetry", "regions": ("world",), "kind": "numeric_grid",
-     "url": "https://www.gebco.net/data-products/gridded-bathymetry-data", "wms_source": "gebco_bathymetry",
+     "url": GEBCO_GRID, "wms_source": "gebco_bathymetry",
      "coverage": "Worldwide. The global grid and source-type grid are available as downloads.",
-     "vertical": "Elevation in metres. Check the release documentation and local source quality."},
+     "vertical": "GEBCO_2026 assumes Mean Sea Level. Some shallow-water inputs use a different reference. Elevations are signed in metres.",
+     "vertical_reference": GEBCO_GRID},
     {"name": "GMRT Global Multi-Resolution Topography", "regions": ("world",), "kind": "numeric_grid",
      "url": "https://www.gmrt.org/services/gridserverinfo.php",
      "coverage": "Worldwide relief with higher-resolution data where available.",
-     "vertical": "Elevation grid. Check the version and survey coverage for the requested area."},
+     "vertical": "GridServer returns elevation in metres. The vertical reference for the requested grid remains unverified."},
 )
 
 

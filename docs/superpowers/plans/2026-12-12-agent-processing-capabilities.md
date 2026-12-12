@@ -95,11 +95,11 @@ docker run --rm --init -v "$PWD:/src:ro" -e QT_QPA_PLATFORM=offscreen -e FM_DURA
 
 | Image QGIS | Entrées du registre de test | Vérifications Processing |
 | --- | ---: | ---: |
-| 3.22.16 Białowieża | 1 026 | 119 réussies |
+| 3.22.16 Białowieża | 1 026 | 122 réussies |
 | 3.28.15 Firenze | 1 034 | 60 réussies lors du premier passage |
-| 3.44.15 Solothurn | 732 | 120 réussies |
+| 3.44.15 Solothurn | 732 | 123 réussies |
 | 4.2.3 Belém do Pará | 774 | 108 réussies |
-| 4.4.0 Auckland, image stable | 787 | 120 réussies |
+| 4.4.0 Auckland, image stable | 787 | 123 réussies |
 | 4.4.0 Auckland, image Trixie | 787 | 114 réussies |
 | 4.3.0 Master | 787 | 114 réussies |
 

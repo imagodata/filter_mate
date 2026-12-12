@@ -21,6 +21,8 @@ All notable changes to FilterMate will be documented in this file.
   declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
 - Skill details show declared Processing requirements alongside the algorithms and providers registered in QGIS.
   The network skill shows the polygon options for QGIS 3 and 4, and the imagery skill shows the NDVI provider.
+- The coastal collection adds EMODnet DTM 2024, GEBCO_2026 and Litto3D Finistère 2014, with references for their
+  published vertical datums and dated QGIS checks of all three numerical products.
 - The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
   `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
   that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.
