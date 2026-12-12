@@ -581,6 +581,21 @@ def imagery_check():
     check('the NDVI proposal checks alignment and distinct bands before it runs',
           'align' in refuses(prepare, 'filtermate:ndvi', {'RED': red.id(), 'NIR': shifted.id()}).lower()
           and 'distinct' in refuses(prepare, 'filtermate:ndvi', {'RED': red.id(), 'NIR': red.id()}).lower())
+    red_raw = raster('Red stored values', (2000, 1000, -9999))
+    nir_raw = raster('NIR stored values', (4000, 2000, 4000))
+    calibration = {'RED_SCALE': 0.0001, 'RED_OFFSET': -0.1, 'NIR_SCALE': 0.0002, 'NIR_OFFSET': -0.4}
+    calibrated = prepare('filtermate:ndvi', {'RED': red_raw.id(), 'NIR': nir_raw.id(), **calibration})
+    check('the NDVI proposal exposes explicit per-band calibration and rejects zero scale',
+          all(calibrated['parameters'][key] == value for key, value in calibration.items())
+          and 'positive' in refuses(prepare, 'filtermate:ndvi', dict(calibrated['parameters'], RED_SCALE=0)).lower())
+    result = run_algorithm('filtermate:ndvi', calibrated['parameters'], record_trace=True)
+    calibrated_layer = project.mapLayer(result['layers'][0]['layer_id'])
+    observed_ndvi, ok = calibrated_layer.dataProvider().sample(QgsPointXY(700005, 6599995), 1)
+    trace = for_layer(calibrated_layer)
+    check('NDVI applies each scale and offset before division and records them while preserving NoData',
+          ok and abs(observed_ndvi - 0.6) < 1e-6
+          and all(trace['parameters'][key] == value for key, value in calibration.items())
+          and raster_pixel_coverage(calibrated_layer)['valid_pixels'] == 1)
     path = str(work / 'large-ndvi.tif')
     dataset = gdal.GetDriverByName('GTiff').Create(path, 300, 300, 1, gdal.GDT_Float32)
     dataset.SetGeoTransform((700000, 10, 0, 6600000, 0, -10))
@@ -604,7 +619,8 @@ def imagery_check():
           and observed['grid_observation']['pixel_size'] == [10, 10]
           and observed['grid_observation']['coverage']['value_range'] == [-24, -12]
           and observed['grid_observation']['coverage']['valid_pixels'] == 2)
-    for layer in (red, nir, output, cropped, shifted, grid, project.mapLayer(empty['layers'][0]['layer_id'])):
+    for layer in (red, nir, output, cropped, shifted, red_raw, nir_raw, calibrated_layer, grid,
+                  project.mapLayer(empty['layers'][0]['layer_id'])):
         project.removeMapLayer(layer.id())
 
 

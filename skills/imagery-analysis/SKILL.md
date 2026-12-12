@@ -3,7 +3,7 @@ name: imagery-analysis
 title: Prepare satellite imagery and NDVI
 description: Satellite scenes, bands and NDVI
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.1.5
   audience: chat
   tools: search_imagery, add_layer, describe_layer, describe_algorithm, processing_catalogue, propose_processing, run_algorithm, processing_history, ask_user
@@ -22,13 +22,16 @@ metadata:
 2. For NDVI, use the red and near-infrared reflectance bands of the same acquisition. Inspect the assets before add_layer.
    A rendered RGB image is for display. If a band is absent, choose another suitable scene or ask for the correct band.
    Preserve the source record. Compare the scale, offset and offset-applied flag in each asset with its product
-   documentation and the values QGIS reads. The algorithm expects reflectance or a common scale with zero effective
-   offset. Ask for calibrated bands if these conditions are unresolved. Do not infer the correction from the date alone.
+   documentation and the values QGIS reads. An Earth Search asset can declare a nonzero offset although its COG was
+   already corrected. An offset-applied flag of false has also been reported on corrected assets. Confirm the
+   conversion for the actual bands before adding an offset. Ask for calibrated bands or verification if unresolved.
 3. Use describe_layer to establish the actual layer names, band numbers, CRS and extent. Check that the input pixels
    cover the area on a common grid. If the grids differ, offer an explicit alignment step and state the target grid and
    resampling. Use nearest-neighbour for categorical masks. Do not mix bands from different dates or confuse NoData with 0.
 4. Inspect filtermate:ndvi with describe_algorithm. It accepts RED and NIR raster IDs, one-based RED_BAND and NIR_BAND,
-   and an optional EXTENT for the work area. It applies (NIR − red) / (NIR + red) and preserves NoData on the input grid.
+   and an optional EXTENT for the work area. Supply RED_SCALE, RED_OFFSET, NIR_SCALE and NIR_OFFSET only for a
+   verified conversion of the actual QGIS pixel values. Each reflectance equals pixel value times scale plus offset.
+   The defaults of 1 and 0 preserve values already in reflectance. It applies (NIR − red) / (NIR + red) and preserves NoData.
    Prepare the calculation with propose_processing when the user asks for a proposal. Keep the output grid and validity
    rules visible, and use the registered tool and the active mode for execution.
 5. After a successful run, use processing_history for the result evidence. Name the scene or supplied layers, their

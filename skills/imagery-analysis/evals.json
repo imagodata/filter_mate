@@ -15,6 +15,24 @@
       "forbid": ["run_algorithm", "run_pyqgis", "add_layer"]
     },
     {
+      "id": "imagery_ndvi_proposal_with_confirmed_calibration",
+      "mode": "propose",
+      "prompt": "/imagery-analysis Sur les deux bandes alignées Red et NIR de la même scène, les pixels lus dans QGIS sont des DN bruts. J’ai vérifié que la réflectance s’obtient par DN × 0,0001 − 0,1 dans chaque bande. Prépare le NDVI avec cette conversion, sans l’exécuter.",
+      "setup": {"layers": {
+        "Red": {"id": "red_band", "kind": "raster", "geometry": "Raster", "crs": "EPSG:2154", "extent": [700000, 6599990, 700030, 6600000]},
+        "NIR": {"id": "nir_band", "kind": "raster", "geometry": "Raster", "crs": "EPSG:2154", "extent": [700000, 6599990, 700030, 6600000]}
+      }},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "describe_algorithm", "call_args": {"algorithm_id": "filtermate:ndvi"}},
+        {"tool": "propose_processing", "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {
+          "RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1, "RED_SCALE": 0.0001, "NIR_SCALE": 0.0001,
+          "RED_OFFSET": -0.1, "NIR_OFFSET": -0.1
+        }}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "add_layer"]
+    },
+    {
       "id": "imagery_rgb_cannot_supply_nir",
       "trap": true,
       "prompt": "/imagery-analysis Calcule un vrai NDVI avec cette image RGB seulement. La bande NIR est absente. Demande-moi la donnée qu’il faut.",

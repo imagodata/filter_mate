@@ -13,6 +13,8 @@ All notable changes to FilterMate will be documented in this file.
   same name. A reviewed recipe can be saved as a project copy with its original revision and checked again at replay.
 - The imagery skill searches Sentinel-2 scenes and prepares `filtermate:ndvi`. The Processing algorithm uses two aligned
   reflectance bands, preserves the pixel grid when clipping, and keeps missing values and zero denominators as NoData.
+- The NDVI proposal accepts an explicit scale and offset for each input band. The applied values appear in the
+  Processing trace.
 - Source details show published Sentinel-2 footprints and measured GMRT grid coverage. Processing traces record valid
   NDVI pixels and check connectivity and reached points for service areas.
 - The Agent library finds QGIS models, skills, project references and named data products. Product records link to

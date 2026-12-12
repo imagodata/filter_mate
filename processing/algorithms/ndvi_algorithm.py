@@ -7,7 +7,7 @@ from pathlib import Path
 from qgis.PyQt.QtCore import QCoreApplication
 from qgis.analysis import QgsRasterCalculator, QgsRasterCalculatorEntry
 from qgis.core import (QgsProcessingAlgorithm, QgsProcessingException, QgsProcessingParameterBand,
-                       QgsProcessingParameterExtent, QgsProcessingParameterRasterDestination,
+                       QgsProcessingParameterExtent, QgsProcessingParameterNumber, QgsProcessingParameterRasterDestination,
                        QgsProcessingParameterRasterLayer, QgsRasterFileWriter, QgsRectangle)
 
 
@@ -34,16 +34,22 @@ class NdviAlgorithm(QgsProcessingAlgorithm):
     def shortHelpString(self):
         return self.tr("Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. "
                        "The optional extent is clipped to the input and snapped to its pixel grid. Missing values "
-                       "and division by zero produce NoData. Apply any required radiometric conversion first.")
+                       "and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads "
+                       "to reflectance before the calculation.")
 
     def createInstance(self):
         return NdviAlgorithm()
 
     def initAlgorithm(self, config=None):
-        for key, title, band in (("RED", self.tr("Red reflectance"), self.tr("Red band")),
-                                 ("NIR", self.tr("Near-infrared reflectance"), self.tr("Near-infrared band"))):
+        number = QgsProcessingParameterNumber.Type.Double
+        for key, title, band, scale, offset in (
+                ("RED", self.tr("Red reflectance"), self.tr("Red band"), self.tr("Red scale"), self.tr("Red offset")),
+                ("NIR", self.tr("Near-infrared reflectance"), self.tr("Near-infrared band"),
+                 self.tr("Near-infrared scale"), self.tr("Near-infrared offset"))):
             self.addParameter(QgsProcessingParameterRasterLayer(key, title))
             self.addParameter(QgsProcessingParameterBand(key + "_BAND", band, 1, key, optional=True))
+            self.addParameter(QgsProcessingParameterNumber(key + "_SCALE", scale, number, 1.0, optional=True, minValue=0.0))
+            self.addParameter(QgsProcessingParameterNumber(key + "_OFFSET", offset, number, 0.0, optional=True))
         self.addParameter(QgsProcessingParameterExtent("EXTENT", self.tr("Analysis extent"), optional=True))
         self.addParameter(QgsProcessingParameterRasterDestination("OUTPUT", self.tr("NDVI")))
 
@@ -82,12 +88,24 @@ class NdviAlgorithm(QgsProcessingAlgorithm):
             raise QgsProcessingException(self.tr("Choose distinct red and near-infrared bands."))
         return entries, extent, crs, width, height
 
+    def _reflectance(self, parameters, context, key):
+        scale = self.parameterAsDouble(parameters, key + "_SCALE", context)
+        offset = self.parameterAsDouble(parameters, key + "_OFFSET", context)
+        if not math.isfinite(scale) or scale <= 0 or not math.isfinite(offset):
+            raise QgsProcessingException(self.tr("Reflectance requires a positive finite scale and a finite offset."))
+        band = f'"{key.lower()}@1"'
+        if scale == 1 and offset == 0:
+            return band
+        return f"({band} * {scale} + ({offset}))"
+
     def checkParameterValues(self, parameters, context):
         valid, reason = super().checkParameterValues(parameters, context)
         if not valid:
             return valid, reason
         try:
             self._analysis_inputs(parameters, context)
+            for key in ("RED", "NIR"):
+                self._reflectance(parameters, context, key)
         except QgsProcessingException as exc:
             return False, str(exc)
         return True, ""
@@ -98,7 +116,8 @@ class NdviAlgorithm(QgsProcessingAlgorithm):
         driver = QgsRasterFileWriter.driverForExtension(Path(destination).suffix.lstrip("."))
         if not driver:
             raise QgsProcessingException(self.tr("Choose an output raster format supported by QGIS."))
-        calculator = QgsRasterCalculator('(\"nir@1\" - \"red@1\") / (\"nir@1\" + \"red@1\")', destination, driver,
+        red, nir = (self._reflectance(parameters, context, key) for key in ("RED", "NIR"))
+        calculator = QgsRasterCalculator(f"({nir} - {red}) / ({nir} + {red})", destination, driver,
                                          extent, crs, width, height, entries, context.transformContext())
         status = calculator.processCalculation(feedback)
         if feedback.isCanceled():

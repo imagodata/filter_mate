@@ -6862,8 +6862,8 @@ Activer le serveur MCP ?</translation>
     </message>
     <message>
         <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
-        <source>Use bands from the same acquisition with a common reflectance scale and zero effective offset.</source>
-        <translation>Utiliser des bandes de la même acquisition, avec une échelle de réflectance commune et un décalage effectif nul.</translation>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Utilisez des bandes de la même acquisition. Indiquez le facteur et le décalage encore nécessaires pour les valeurs lues par QGIS.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="286"/>
@@ -14854,8 +14854,8 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
-        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Apply any required radiometric conversion first.</source>
-        <translation>Calcule (PIR − rouge) / (PIR + rouge) sur des couches de réflectance alignées issues de la même acquisition. L’emprise facultative est limitée à celle des entrées et calée sur leur grille. Les valeurs manquantes et la division par zéro produisent des pixels NoData. Appliquer d’abord les conversions radiométriques nécessaires.</translation>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Calcule (PIR − rouge) / (PIR + rouge) sur des couches de réflectance alignées issues de la même acquisition. L’emprise facultative est limitée à celle des entrées et calée sur leur grille. Les valeurs manquantes et la division par zéro produisent des pixels NoData. Un facteur et un décalage permettent de convertir les valeurs lues par QGIS en réflectance avant le calcul.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
@@ -14866,6 +14866,31 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
         <source>Red band</source>
         <translation>Bande rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Facteur de réflectance du rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Décalage de réflectance du rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Facteur de réflectance du proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Décalage de réflectance du proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>La réflectance requiert un facteur fini strictement positif et un décalage fini.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>

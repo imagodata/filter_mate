@@ -1596,9 +1596,13 @@ count when available, the count in a local copy, and whether the copy completed.
 and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
 
-Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. Verify the
-stored reflectance scale and offset against the product documentation before running. The NDVI report includes band
-provenance when acquired from search results, the extent, pixel size and declared output NoData value.
+Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. For each
+band, compare the catalogue and product documentation with the pixel values read by QGIS. If conversion is needed,
+enter a scale and offset in the proposal. Each band is converted as `pixel × scale + offset`. The defaults are 1 and
+0. Some Earth Search COGs already have the offset applied even when their STAC metadata declares a nonzero offset.
+
+The NDVI report includes the scales and offsets used, band provenance when acquired from search results, the extent,
+pixel size and declared output NoData value.
 
 ### Bathymetry
 
@@ -1738,7 +1742,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-354 cases in French and English (54 shared, 195 with the skills, 71 of the modes and permissions, 34 of coverage; 354
+355 cases in French and English (54 shared, 196 with the skills, 71 of the modes and permissions, 34 of coverage; 355
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

@@ -14,7 +14,7 @@ from . import processing_tools as tools
 from .processing_catalogue import catalogue
 
 SERVICE_AREA = "native:serviceareafrompoint"
-NDVI_ASSUMPTION = "Use bands from the same acquisition with a common reflectance scale and zero effective offset."
+NDVI_ASSUMPTION = "Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads."
 _STEP_ID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}\Z")
 _VECTOR_SHAPES = {"vector", "point", "line", "polygon", "table"}
 
