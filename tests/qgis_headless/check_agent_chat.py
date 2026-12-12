@@ -3311,7 +3311,7 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
                                                               for button in row_buttons),
           [(button.objectName(), button.geometry().getRect()) for button in row_buttons])
     check("row: the mode in words", panel.mode_button.text().startswith("Act"), panel.mode_button.text())
-    texts = [action.text() for action in panel.more_button.menu().actions() if not action.isSeparator()]
+    texts = [action.text() for action in panel.more_button.menu().actions() if action.isVisible() and not action.isSeparator()]
     # The work area is the third entry (5.1.4: it replaces a chip on the row): its title says the area, so it is read as such.
     check("menu: the entries, the work area after the model",
           len(texts) == 6 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [

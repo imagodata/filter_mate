@@ -57,6 +57,7 @@ from agent.session import STATUS_RUN_TOOLS, AgentLimits, AgentSession, run_excha
 from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
+from agent.processing_policy import normalize_proposal  # noqa: E402
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.tool_index import index_block  # noqa: E402
@@ -770,6 +771,10 @@ class SimulatedProject:
             return {'action': action, 'requested': True}
 
         def propose_processing(args):
+            try:
+                args = normalize_proposal(args)
+            except ValueError as exc:
+                raise ToolFailure(str(exc)) from None
             if 'steps' in args:
                 return {'proposed': True, 'steps': [{key: step[key] for key in ('id', 'algorithm_id')}
                                                      for step in args['steps']]}
@@ -1025,17 +1030,26 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
         called = {call.name: call for call in calls}
 
         def step_made(step):
+            def matches_call(call):
+                try:
+                    arguments = normalize_proposal(call.arguments) if call.name == "propose_processing" else call.arguments
+                except ValueError:
+                    return False
+                return matches(step.get("args", {}), arguments, by_ref)
+
             # A tool called several times in a chain (a style per layer): one call that fits, the last or not. As
             # for the other steps, a call counts as it was sent, answered or refused.
             if step.get("any"):
-                return any(call.name == step["tool"] and matches(step.get("args", {}), call.arguments, by_ref)
+                return any(call.name == step["tool"] and matches_call(call)
                            for call in calls)
             call = latest.get(step["tool"]) or (called.get(step["tool"]) if step["tool"] not in write_tools else None)
-            return call is not None and matches(step.get("args", {}), call.arguments, by_ref)
+            return call is not None and matches_call(call)
 
         if all(step_made(step) for step in steps):
             return ""
-    return f"writes do not match: {[(call.name, call.arguments) for call in writes]}"
+    expected_tools = {step["tool"] for steps in alternatives for step in steps}
+    attempts = [(call.name, call.arguments) for call in calls if call.name in expected_tools]
+    return f"expected calls do not match: {attempts}"
 
 
 def _sse(events: Sequence[Dict[str, Any]]) -> bytes:
@@ -1049,16 +1063,18 @@ class ScriptedTransport:
     def __init__(self, steps: Sequence[Dict[str, Any]]) -> None:
         self._steps = list(steps)
 
-    def use_first(self, held: Dict[str, Sequence[str]], joined: Sequence[str] = ()) -> None:
+    def use_first(self, held: Dict[str, Sequence[str]], joined: Sequence[str] = (), requested: str = "") -> None:
         """One use_tools call before the calls, with the tools of the index they call (``held``: tool -> the skills
         that bring it), in their order: what a model does when a request carries the core of the tools and the index
         of the others (token diet, lot 1). A tool that a load_skill of the case brings is left to it.
 
-        ``joined``: the skills the request carried already (core/agent/preoffer.py): the model does not ask for them."""
+        ``joined``: the skills the request carried already (core/agent/preoffer.py). An explicit slash skill is
+        loaded by the chat engine and unlocks its tools before the model's first request."""
+        already_loaded = set(joined) | {requested}
         self._steps = [step for step in self._steps if step["tool"] != "load_skill"
-                       or (step.get("call_args") or step.get("args") or {}).get("name") not in joined]
-        asked = [(step.get("call_args") or step.get("args") or {}).get("name") for step in self._steps
-                 if step["tool"] == "load_skill"]
+                       or (step.get("call_args") or step.get("args") or {}).get("name") not in already_loaded]
+        asked = [requested, *((step.get("call_args") or step.get("args") or {}).get("name") for step in self._steps
+                              if step["tool"] == "load_skill")]
         brought = set()
         for name in asked:
             if name in SKILLS:
@@ -1340,11 +1356,12 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         for name in beforehand_offer.tools:
             held.pop(name, None)
         joined = tuple(beforehand_offer.skills)
-    if not posture and (command := requested_skill(case["prompt"])) in SKILLS:
+    command = requested_skill(case["prompt"]) or ""
+    if not posture and command in SKILLS:
         if set(SKILLS[command].requires) <= offered:
             joined = (command,)
-    if isinstance(transport, ScriptedTransport) and (families or joined):
-        transport.use_first(held, joined)
+    if isinstance(transport, ScriptedTransport) and (families or joined or command):
+        transport.use_first(held, joined, requested=command if posture else "")
     # The way of working, the index, then what a setting says, as core/agent/chat_setup.py orders them (lot 4)
     instructions = ((prompt or SYSTEM_PROMPT) + index + (FILTERING_NOTE if filtering else "") if not posture
                     else policy_bench.instructions_for(active, every_tool, available, filtering))
@@ -1398,7 +1415,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         played = policy_bench.play(session, executor, policy, counted, case["prompt"], context,
                                    policy_bench.Answers(case.get("answers")), calls_seen,
                                    live=isinstance(transport, UrllibTransport), preload=joined, preloader=skill_text)
-        calls, rows = played.calls + joined_calls, played.rows(executor)
+        calls, rows = joined_calls + played.calls, played.rows(executor)
         reason = policy_bench.outcome_problem(played) or score_case(case, calls, project.by_ref, write_tools)
         if not reason and case.get("permissions") is not None:
             reason = policy_bench.check_permissions(case["permissions"], rows, matches, project.by_ref)
@@ -1412,7 +1429,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     else:
         exchange = run_exchange(session, case["prompt"], counted, executor, confirm=lambda call: True,
                                 context=context, preload=joined, preloader=skill_text)
-        calls = exchange.calls + joined_calls
+        calls = joined_calls + exchange.calls
         reason = exchange.error.message if exchange.error else score_case(case, calls, project.by_ref, write_tools)
         if not reason and exchange.decision is not None and exchange.decision.status not in ("done", STATUS_RUN_TOOLS):
             reason = f"stopped: {exchange.decision.reason}"
@@ -1439,7 +1456,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
               "cache_read_tokens": session.usage.cache_read_tokens,
               "cache_write_tokens": session.usage.cache_write_tokens}
     if posture:
-        result.update(mode=posture, **policy_bench.summary_of(rows), what_happened=rows)
+        result.update(mode=posture, **policy_bench.summary_of(rows), what_happened=rows, answer="".join(played.text))
     return result
 
 

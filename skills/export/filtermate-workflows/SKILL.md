@@ -26,10 +26,14 @@ leave out the steps the project already answers.
 ## Review a Processing chain
 
 In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
-and output names, then `propose_processing` with `steps`. Give each step an `id` and `algorithm_id`. In a downstream layer
-parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
+and output names, then call `propose_processing` with `steps` to open the review card before answering. A buffer uses
+`native:buffer` with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
+In a downstream layer parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
 layer names when they help identify results. The card presents the steps and editable parameters for approval.
 Report which layers were actually created if the user declines a later step or a provider or input changes.
+
+For example, to review centroids of buffers along rivers, pass
+`{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.
 
 ## What lies near, inside or along
 

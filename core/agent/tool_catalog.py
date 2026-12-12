@@ -23,7 +23,7 @@ else:
     from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
-from .processing_policy import MAX_PROPOSAL_STEPS
+from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_SCHEMA
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
@@ -249,22 +249,7 @@ CHAT_ONLY = (
                     'parameters': {'type': 'object', 'additionalProperties': True},
                     'names': {'type': 'object', 'additionalProperties': True}},
                 'required': ['id', 'algorithm_id'], 'additionalProperties': False}},
-            'service_area': {'type': 'object', 'properties': {
-                'network': {'type': 'string', 'maxLength': 300, 'minLength': 1},
-                'origin': {'type': 'object', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'},
-                                                          'crs': {'type': 'string', 'maxLength': 64}},
-                           'required': ['x', 'y', 'crs'], 'additionalProperties': False},
-                'minutes': {'type': 'number', 'minimum': 0.001},
-                'speed_kmh': {'type': 'number', 'minimum': 0.001},
-                'snap_metres': {'type': 'number', 'minimum': 0.001, 'default': 100},
-                'boundary': {'type': 'boolean', 'default': False},
-                'speed_field': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'direction_field': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'forward': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'backward': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'both': {'type': 'string', 'maxLength': 200, 'default': ''},
-                'default_direction': {'type': 'string', 'enum': ['forward', 'backward', 'both'], 'default': 'both'}},
-                'required': ['network', 'origin', 'minutes', 'speed_kmh'], 'additionalProperties': False}},
+            'service_area': SERVICE_AREA_SCHEMA},
          'additionalProperties': False},
         title='Prepare a Processing proposal', read_only=True, chat_only=True),
     ToolSpec(

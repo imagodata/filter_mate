@@ -3,7 +3,7 @@ name: workflows
 title: Chain the steps of a request
 description: Multi-step tasks and recipes
 metadata:
-  version: 11
+  version: 12
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing
@@ -30,10 +30,14 @@ leave out the steps the project already answers.
 ## Review a Processing chain
 
 In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
-and output names, then `propose_processing` with `steps`. Give each step an `id` and `algorithm_id`. In a downstream layer
-parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
+and output names, then call `propose_processing` with `steps` to open the review card before answering. A buffer uses
+`native:buffer` with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
+In a downstream layer parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
 layer names when they help identify results. The card presents the steps and editable parameters for approval.
 Report which layers were actually created if the user declines a later step or a provider or input changes.
+
+For example, to review centroids of buffers along rivers, pass
+`{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.
 
 ## What lies near, inside or along
 

@@ -10,7 +10,9 @@
       "expect": [[
         {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
         {"tool": "describe_algorithm", "call_args": {"algorithm_id": "filtermate:ndvi"}},
-        {"tool": "propose_processing", "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1}}}
+        {"tool": "propose_processing",
+         "args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR"}},
+         "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1}}}
       ]],
       "forbid": ["run_algorithm", "run_pyqgis", "add_layer"]
     },
@@ -25,7 +27,9 @@
       "expect": [[
         {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
         {"tool": "describe_algorithm", "call_args": {"algorithm_id": "filtermate:ndvi"}},
-        {"tool": "propose_processing", "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {
+        {"tool": "propose_processing", "args": {"algorithm_id": "filtermate:ndvi", "parameters": {
+          "RED": "Red", "NIR": "NIR", "RED_SCALE": 0.0001, "NIR_SCALE": 0.0001, "RED_OFFSET": -0.1, "NIR_OFFSET": -0.1
+        }}, "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {
           "RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1, "RED_SCALE": 0.0001, "NIR_SCALE": 0.0001,
           "RED_OFFSET": -0.1, "NIR_OFFSET": -0.1
         }}}

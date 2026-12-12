@@ -435,6 +435,48 @@ def test_a_forced_mode_keeps_the_tools_the_cases_always_had(bench):
     assert result["passed"] and result["tool_errors"] == [] and result["asked"] == ["add_basemap (yes)"]
 
 
+@pytest.mark.parametrize("case_id", ["network_service_area_from_map_point", "workflow_review_processing_chain"])
+def test_slash_processing_skill_loads_before_the_first_model_request_in_propose(bench, case_id):
+    case = dict(bench.load_cases([case_id])[0], sent_contains=["propose_processing", "load_skill"])
+    result = play(bench, case, families=True, mode="propose")
+    assert result["passed"], result["reason"]
+    assert result["tools"] == ["load_skill", "propose_processing"] and result["model_calls"] == 2
+    assert result["what_happened"][0]["disposition"] == "ran_alone"
+    assert result["answer"] == "Done."
+
+
+def test_service_area_evaluation_requires_the_review_arguments(bench):
+    case = bench.load_cases(["network_service_area_from_map_point"])[0]
+    script = bench.expected_script(case)
+    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    service_area = script[1]["args"]["service_area"]
+    for parameters, passes in [(service_area, True), ({"service_area": service_area}, True),
+                               (dict(service_area, origin={"x": 700000, "y": 6600000}), False),
+                               (dict(service_area, speed_kmh=5), False)]:
+        script[1] = dict(script[1], call_args={"algorithm_id": "native:serviceareafrompoint", "parameters": parameters})
+        result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
+        assert result["passed"] == passes and "propose_processing" in result["tools"]
+
+    explicit = {key: value for key, value in service_area.items() if key != "snap_metres"}
+    for extra, passes in [({"snap_tolerance_m": 30}, True), ({"snap_tolerance_m": 30, "speed_kmh": 7}, False)]:
+        script[1] = dict(script[1], call_args={"algorithm_id": "native:serviceareafrompoint",
+                                              "service_area": explicit, "parameters": extra})
+        result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
+        assert result["passed"] == passes
+
+
+def test_processing_evaluation_accepts_repeated_first_step_arguments_only_when_identical(bench):
+    case = bench.load_cases(["workflow_review_processing_chain"])[0]
+    script = bench.expected_script(case)
+    mixed = dict(script[1]["args"], algorithm_id="native:buffer")
+    provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+    for arguments, passes in [(mixed, True), (dict(mixed, parameters={"DISTANCE": 80}), False)]:
+        script[1] = dict(script[1], call_args=arguments)
+        result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
+        assert result["passed"] == passes
+        assert passes or any("inside steps" in error for error in result["tool_errors"])
+
+
 def test_the_way_of_working_of_the_skills_ab_reaches_the_cases_of_a_mode(bench):
     seen = []
 

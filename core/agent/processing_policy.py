@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
+from .json_schema import coerced, validate
+
 # The providers whose algorithms run inside QGIS, in code FilterMate knows: QGIS itself, and FilterMate. A model runs
 # through its steps, each checked as its own algorithm. Every other provider (GDAL, GRASS, SAGA, OTB, PDAL, R, the
 # scripts of the user, the provider of another plugin) hands its parameters to a command line, a shell script or code
@@ -40,6 +42,65 @@ MEMORY_PROVIDERS = frozenset({"native", "qgis"})
 # What makes a layer: FilterMate gives each a managed destination, never a path from the model.
 LAYER_DESTINATIONS = frozenset({"sink", "vectorDestination", "rasterDestination", "pointCloudDestination"})
 MAX_PROPOSAL_STEPS = 6
+SERVICE_AREA = "native:serviceareafrompoint"
+SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
+    'network': {'type': 'string', 'maxLength': 300, 'minLength': 1},
+    'origin': {'type': 'object', 'properties': {'x': {'type': 'number'}, 'y': {'type': 'number'},
+                                              'crs': {'type': 'string', 'maxLength': 64}},
+               'required': ['x', 'y', 'crs'], 'additionalProperties': False},
+    'minutes': {'type': 'number', 'minimum': 0.001},
+    'speed_kmh': {'type': 'number', 'minimum': 0.001},
+    'snap_metres': {'type': 'number', 'minimum': 0.001, 'default': 100},
+    'boundary': {'type': 'boolean', 'default': False},
+    'speed_field': {'type': 'string', 'maxLength': 200, 'default': ''},
+    'direction_field': {'type': 'string', 'maxLength': 200, 'default': ''},
+    'forward': {'type': 'string', 'maxLength': 200, 'default': ''},
+    'backward': {'type': 'string', 'maxLength': 200, 'default': ''},
+    'both': {'type': 'string', 'maxLength': 200, 'default': ''},
+    'default_direction': {'type': 'string', 'enum': ['forward', 'backward', 'both'], 'default': 'both'}},
+    'required': ['network', 'origin', 'minutes', 'speed_kmh'], 'additionalProperties': False}
+
+
+def normalize_proposal(arguments):
+    """Validate the proposal envelope and normalize explicit service-area arguments."""
+    if "steps" in arguments:
+        repeated = {key: arguments[key] for key in ("algorithm_id", "parameters", "names") if arguments.get(key)}
+        steps = arguments["steps"]
+        first = steps[0] if isinstance(steps, list) and steps and isinstance(steps[0], dict) else {}
+        if arguments.get("service_area") or any(first.get(key) != value for key, value in repeated.items()):
+            raise ValueError("For a Processing chain, put the algorithm, parameters and names of each step inside steps.")
+        return {key: value for key, value in arguments.items() if key not in repeated}
+    parameters = arguments.get("parameters") or {}
+    algorithm = arguments.get("algorithm_id")
+    service_area = arguments.get("service_area")
+    if not isinstance(parameters, dict) or (service_area and not isinstance(service_area, dict)):
+        raise ValueError("Supply the Processing inputs as an object.")
+    if service_area:
+        if algorithm and algorithm != SERVICE_AREA:
+            raise ValueError("A service area cannot also name a different Processing algorithm.")
+    elif algorithm != SERVICE_AREA or not any(key in parameters for key in (*SERVICE_AREA_SCHEMA["required"], "service_area")):
+        return arguments
+    inputs = parameters["service_area"] if set(parameters) == {"service_area"} else parameters
+    if not isinstance(inputs, dict):
+        raise ValueError("Supply the service-area inputs as an object.")
+    inputs = dict(inputs)
+    if "snap_tolerance_m" in inputs:
+        tolerance = inputs.pop("snap_tolerance_m")
+        if inputs.setdefault("snap_metres", tolerance) != tolerance:
+            raise ValueError("The service-area snap tolerances disagree.")
+    inputs = coerced(inputs, SERVICE_AREA_SCHEMA)
+    explicit = coerced(service_area or {}, SERVICE_AREA_SCHEMA)
+    if any(key in inputs and inputs[key] != value for key, value in explicit.items()):
+        raise ValueError("The service-area inputs disagree between service_area and parameters.")
+    inputs.update(explicit)
+    if errors := validate(inputs, SERVICE_AREA_SCHEMA):
+        raise ValueError(f"Supply a complete service_area, including the origin CRS. {errors[0]}")
+    proposal = dict(arguments)
+    proposal.pop("algorithm_id", None)
+    proposal.pop("parameters", None)
+    proposal["service_area"] = inputs
+    return proposal
+
 # What writes a file or a folder of the model's choosing: refused when required, left unset when optional.
 FILE_DESTINATIONS = frozenset({"fileDestination", "folderDestination", "vectorTileDestination"})
 # Parameters that take layers: only layers of the project, by id or name, never a path or a URL.

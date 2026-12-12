@@ -6,6 +6,8 @@ All notable changes to FilterMate will be documented in this file.
 
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
+- Propose mode offers the editable Processing proposal when a request calls for review. Timed service-area proposals
+  accept equivalent input structures when the duration, speed and origin are supplied.
 - The Agent library opens bundled and imported collections locally. A territorial study binds the buildings and zoning
   layers to a reviewed intersection and print layout. Processing details show output checks, source editions and pinned
   references, and offer Markdown and JSON reports, a QGIS console command, and a recipe or model for compatible runs.

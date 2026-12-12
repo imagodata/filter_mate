@@ -15,6 +15,7 @@ from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available
                                                          reviewed, revise, revise_chain, service_area)
 from ...core.agent.open_data import extent_note
 from ...core.agent.postures import RESPOND
+from ...core.agent.processing_policy import normalize_proposal
 from ...core.agent.tool_executor import ToolFailure
 
 
@@ -202,13 +203,10 @@ def _show_proposal(chat, plan):
 
 def propose(chat, arguments):
     try:
+        arguments = normalize_proposal(arguments)
         if "steps" in arguments:
-            if any(arguments.get(key) for key in ("algorithm_id", "parameters", "names", "service_area")):
-                raise ValueError("Choose a Processing chain, a single algorithm or a service area.")
             plan = prepare_chain(arguments["steps"], arguments.get("objective", ""))
         elif arguments.get("service_area"):
-            if arguments.get("algorithm_id") or arguments.get("parameters"):
-                raise ValueError("Choose either a service area or a generic Processing algorithm.")
             plan = service_area(**arguments["service_area"])
             if arguments.get("names"):
                 plan = revise(plan, names=arguments["names"])

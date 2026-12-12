@@ -53,9 +53,10 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-12-01 (agent code cards): one sentence, "A script or a model ... goes through show_code" (+92 each).
     # 2026-12-04: propose source activation through its confirmation tool instead of sending to manual settings.
     # 2026-12-12: refresh the fingerprints and include the two public-search tools when web search is enabled.
-    "default": (3984, "aa993094a203abdd037d92c051a380f9d0fbed002520a35709c86c41711a31e7"),
-    "no_values_local": (4468, "1e300602480c21a518283565cdea5f98b46c838f70f4e0f50b86fc56a69e44b2"),
-    "every_source": (6871, "bbc099c3550ba80c15335c5221bf9b484732380b829273d1af31afc58523d2cb"),
+    # Distinguish instructions from reviewed skills from project values or other data in a tool result.
+    "default": (3980, "5f6079ad659c008085aa246e134e260d5bd007dbc576d699203a653acabffe43"),
+    "no_values_local": (4464, "2e534b99ad1488d03ed623400ca78302757c8c004b34564289637dca295600b3"),
+    "every_source": (6867, "bfccfce745bb2a6d156ddd358ef48d038d3ce04c347362b83842291cec741898"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

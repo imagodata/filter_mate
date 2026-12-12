@@ -251,12 +251,13 @@ class Answers:
 
 @dataclass
 class Played:
-    """What happened in a request: the calls the model made, and what the chat did with each."""
+    """What the chat showed and did in a request."""
 
     calls: List[ToolCallPart] = field(default_factory=list)
     questions: Dict[int, Dict[str, Any]] = field(default_factory=dict)   # id(call) -> the card
     refused: Dict[int, str] = field(default_factory=dict)                # id(call) -> the text the model got
     started: Set[int] = field(default_factory=set)                       # id(call) of the tools that ran
+    text: List[str] = field(default_factory=list)
     problems: List[str] = field(default_factory=list)                    # the bench's own complaints
     outcome: Optional[ChatOutcome] = None
 
@@ -323,7 +324,7 @@ class _Listener:
         self._played, self._policy, self._executor, self._answers = played, policy, executor, answers
 
     def on_text(self, text: str) -> None:
-        """The bench does not read the words."""
+        self._played.text.append(text)
 
     def on_tool_start(self, call: ToolCallPart) -> None:
         self._played.started.add(id(call))
@@ -401,14 +402,22 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
 
 
 def record_calls(session: Any, calls: List[ToolCallPart]) -> None:
-    """Note, in ``calls``, each call the model makes (whatever becomes of it): the session says them when a turn ends."""
+    """Record both explicit slash loads and the calls made by the model."""
     accept = session.accept_turn
+    request_skill = session.request_skill
 
     def accepting(turn):
         decision = accept(turn)
         calls.extend(decision.calls)
         return decision
+
+    def requesting(name):
+        call = request_skill(name)
+        calls.append(call)
+        return call
+
     session.accept_turn = accepting
+    session.request_skill = requesting
 
 
 def outcome_problem(played: Played) -> str:

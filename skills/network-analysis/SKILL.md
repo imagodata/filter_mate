@@ -3,7 +3,7 @@ name: network-analysis
 title: Prepare travel-time service areas
 description: Isochrones and reachable streets
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.5
   audience: chat
   tools: processing_catalogue, propose_processing, diagnose_processing, propose_processing_extension, find_algorithms, describe_algorithm, describe_layer, search_processing_extensions, agent_options, show_settings_link, ask_user, processing_history
@@ -22,7 +22,10 @@ metadata:
    origin x, y and CRS, minutes, speed in km/h, snap tolerance in metres and the requested boundary point output.
    Explain the assumed speed when proposing one. Include direction or speed fields only after reading the schema.
    The proposal verifies the local QGIS parameter names and converts time to the format used by the algorithm.
-   The review card can run the exact method after the user reviews it under the current mode.
+   When the request is to prepare the analysis and the inputs are known, call the tool and open the review card
+   before answering. The card asks for approval to run. Pass the duration in minutes and the speed in km/h.
+   Example arguments: `{"service_area":{"network":"footpaths","origin":{"x":710000,"y":6610000,"crs":"EPSG:2154"},"minutes":15,"speed_kmh":4}}`.
+   Put the whole request in the top-level `service_area` field. FilterMate supplies the QGIS algorithm and native parameters.
 3. If the user needs polygons, search processing_catalogue for a polygon output. Inspect the exact candidate and
    describe_algorithm before passing the generic algorithm_id and parameters to propose_processing. Validate the
    time units, source network and the role of interpolation. Native service area tools return reachable lines and

@@ -30,15 +30,13 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
+from .postures import PROPOSE, RESPOND
+
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
 MAX_SKILLS = 1  # instructions joined to one request
 MAX_TEXT = 4_000  # characters of the request the words are read in (the start says what is asked)
 MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
-
-# The modes (core/agent/postures.py) in which a request may change the project.
-RESPOND = "respond"
-
 
 def plain(text: str) -> str:
     """``text`` as the table reads it: lower case, no accent, a plain apostrophe."""
@@ -119,7 +117,9 @@ _ASKING = (r"\?\s*$|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
 ADVISING = frozenset({"projections", "brainstorm", "deliver", "processing-diagnostics", "network-analysis", "bathymetry",
-                      "imagery-analysis"})
+                      "imagery-analysis", "workflows"})
+_PROCESSING_REVIEW = re.compile(r"\b(?:prepar\w*|propos\w*|revoi\w*|revoir|review\w*|sans (?:lancer|executer)|"
+                                r"without (?:running|executing)|before (?:running|executing))\b")
 
 # Tools by words. A rule that speaks offers its tools; the order of the words in the request is the order of the tools.
 RULES: Tuple[Rule, ...] = (
@@ -272,6 +272,8 @@ RULES: Tuple[Rule, ...] = (
        r"unsupported|unavailable|missing|installed|inspects?|dependanc\w*|dependenc\w*)\b",
        "diagnose_processing processing_catalogue find_algorithms describe_algorithm", skill="processing-diagnostics",
        also=r"\b(?:processing|algorithmes?|algorithms?|plugins?|extensions?|providers?|fournisseurs?)\b"),
+    _r("processing_chain_review", r"\b(?:chaine de traitements?|chaine processing|processing (?:chain|workflow))\b",
+       "propose_processing describe_algorithm", skill="workflows", needs="layer", also=_PROCESSING_REVIEW.pattern),
     _r("processing", r"\b(?:zone tampon|tampon|buffer\w*|centroi\w*|dissolv\w*|dissolution|fusion de couches|union des|clip\w*|decoupe\w* (?:la |le |les )?couche|"
        r"nouvelle couche|new layer|processing|algorithm\w*|algorithme|statistiques? zonales?|zonal|voronoi|convex hull|enveloppe convexe|"
        r"jointure spatiale|join by location|plus court chemin|shortest path|moyenne de chaque|mean of each|(?:calcule|compute|calculate)\w* .{0,25}(?:pente|slope))",
@@ -407,6 +409,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     clean = plain(text)
     answers_only = facts.posture == RESPOND
     reading = answers_only or _QUESTION.search(clean) is not None
+    processing_review = not reading and (facts.posture == PROPOSE or _PROCESSING_REVIEW.search(clean) is not None)
     spoken: List[Tuple[int, Rule]] = []
     for rule in RULES:
         position = _hit(rule, clean, text, facts.section)
@@ -428,9 +431,10 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     for _position, rule in spoken:
         if rule.needs == "point_cloud" and not _met(rule.needs, facts):
             continue
-        names = [name for name in rule.tools if wanted(name)]
+        candidates = ("propose_processing", "describe_algorithm") if rule.key == "processing" and processing_review else rule.tools
         if rule.key == "data_of_place" and not facts.prefers_osm:
-            names = [name for name in ("add_service_layer", "search_open_data") if wanted(name)]
+            candidates = ("add_service_layer", "search_open_data")
+        names = [name for name in candidates if wanted(name)]
         if not names:
             continue
         cost = sum(weigh(held[name]) for name in names) if weigh is not None else 0

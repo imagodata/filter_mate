@@ -416,7 +416,8 @@ def chain_check():
     api = FilterMatePublicAPI(None)
     chat = AgentChatController(lambda page: host.addItem(page, 'AGENT'), SimpleNamespace(get_public_api=lambda: api), host)
     chat._posture = 'act'
-    answer = propose(chat, {'steps': steps, 'objective': plan['objective']})
+    answer = propose(chat, {'steps': steps, 'objective': plan['objective'], 'algorithm_id': steps[0]['algorithm_id'],
+                            'parameters': steps[0]['parameters']})
     check('the chat tool shows the entire chain without running it', answer['proposed'] and len(answer['steps']) == 2
           and set(project.mapLayers()) == before)
 
@@ -639,13 +640,17 @@ def imagery_check():
 
 
 def service_area_check():
+    from qgis.PyQt.QtWidgets import QToolBox
     from filter_mate.adapters.agent import processing_trace, source_metadata
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed, service_area
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.ui.widgets.agent_processing import ProcessingCatalogueDialog, ProcessingProposalDialog
     from filter_mate.adapters.public_api.processing_catalogue import catalogue
     from filter_mate.adapters.public_api.processing_proposals import revise
     from filter_mate.adapters.public_api.wfs_catalog import parse_capabilities
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
+    from filter_mate.ui.controllers.agent_processing import propose
 
     project = QgsProject.instance()
     network = QgsVectorLayer('LineString?crs=EPSG:2154&field=connected:integer', 'Pedestrian routes', 'memory')
@@ -680,6 +685,20 @@ def service_area_check():
           plan['parameters']['INPUT'] == network.id() and any(
               abs(plan['parameters'][key] - 1 / 6) < 1e-10 for key in plan['units'] if plan['units'][key] == 'h')
           and [output['geometry'] for output in plan['outputs']] == ['line'])
+    host = QToolBox()
+    api = FilterMatePublicAPI(None)
+    chat = AgentChatController(lambda page: host.addItem(page, 'AGENT'), SimpleNamespace(get_public_api=lambda: api), host)
+    chat._posture = 'propose'
+    try:
+        before = set(project.mapLayers())
+        arguments = {'network': network.id(), 'origin': origin, 'minutes': 10, 'speed_kmh': 4.5, 'snap_metres': 25}
+        answer = propose(chat, {'algorithm_id': plan['algorithm_id'], 'parameters': arguments})
+        check('service-area arguments in a generic proposal open the same QGIS review without generating layers',
+              answer['proposed'] and answer['units'] == plan['units'] and answer['outputs'] == plan['outputs']
+              and set(project.mapLayers()) == before)
+    finally:
+        chat.shutdown()
+        host.close()
     check('a required layer is checked before Processing creates any outputs',
           "INPUT" in refuses(prepare, 'native:buffer', {'DISTANCE': 11}))
     dialog = ProcessingCatalogueDialog(catalogue())

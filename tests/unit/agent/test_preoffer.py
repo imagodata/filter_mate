@@ -156,6 +156,17 @@ def test_a_request_that_only_asks_or_advises_joins_no_skill():
     assert decide("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ? Ne modifie rien.").skills == ("projections",)
 
 
+def test_processing_review_offers_the_editable_proposal_in_the_first_request():
+    propose = po.Facts(kinds=frozenset({"vector"}), layers=1, posture=po.PROPOSE)
+    review = decide("Fais un tampon de 25 m sur les bâtiments.", propose)
+    assert "propose_processing" in review.tools and "run_algorithm" not in review.tools
+    chain = decide("Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon puis les centroïdes.")
+    assert {"propose_processing", "describe_algorithm"} <= set(chain.tools)
+    assert "run_algorithm" not in chain.tools and chain.skills == ("workflows",)
+    execute = decide("Calcule un tampon de 25 m sur les bâtiments.")
+    assert "run_algorithm" in execute.tools
+
+
 def test_a_ceiling_on_the_tools_and_their_weight():
     text = ("Colore les communes, étiquette-les, range les couches en groupe, renomme la couche, fais une mise en page, "
             "un graphique, un signet et un thème de carte, et ajoute un champ.")

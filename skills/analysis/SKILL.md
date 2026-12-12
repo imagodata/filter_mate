@@ -3,10 +3,10 @@ name: analysis
 title: Analyse with Processing, fields and joins
 description: Buffers, clips, joins, computed fields
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.0
   audience: chat, mcp
-  tools: find_algorithms, describe_algorithm, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, describe_layer, export_layers
+  tools: find_algorithms, describe_algorithm, propose_processing, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, describe_layer, export_layers
   risk: change
   trust: builtin
 ---
@@ -25,7 +25,8 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
    dissolve, clip, intersection, join attributes by location, heatmap, slope) for anything else. Search a provider
    name (GDAL, GRASS, SAGA, PDAL) or model for registered models; installed providers are included.
 2. describe_algorithm for its parameters: never guess a parameter name or a value.
-3. run_algorithm with the layers by name or id and plain values; give names to the outputs the user will see.
+3. In the chat, call propose_processing for an editable review in Propose mode or on request. The card asks before
+   execution. For direct execution use run_algorithm. Pass layers by name or id and name the outputs.
 
 The layers it makes are added to the project and undone with the turn. Every output, file-only providers included,
 is a file in QGIS' temporary folder, lost when the project closes: Save project and layers in the agent menu, where
