@@ -5920,6 +5920,861 @@ Activer le serveur MCP ?</translation>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>Algorithme</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Valeur par défaut de l’algorithme</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Détails de l’algorithme</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Tous les états</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Toutes les sorties</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Tous les fournisseurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Disponibilité</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Généré à partir des entrées et sorties enregistrées.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Version proposée · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>Vérifiez le fournisseur installé et l’algorithme après avoir modifié votre configuration QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Choisissez Proposer, Agir ou Auto pour lancer ce traitement.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Choisir une couche du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Continuer vers l’exécution</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>Système de coordonnées</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>Sources de données</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>Compatibilité QGIS déclarée inconnue</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>Compatibilité QGIS déclarée · {} à {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>Dépendances déclarées · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Valeurs par défaut</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Écart</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Éligible</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Attendu · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Exporter le rapport de traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Exporter le rapport…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Extension examinée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Extent</source>
+        <translation>Emprise</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>Géométrie</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Inclure les algorithmes masqués et obsolètes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Les couches d’entrée ou leurs sélections ont changé depuis cette exécution.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>La source, le filtre ou la sélection a changé pour {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Entrée indisponible dans ce projet · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>Lignes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>Maillage</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Nom du modèle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Suivant</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="264"/>
+        <source>No</source>
+        <translation>Non</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Non enregistré</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Non vérifié</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>Nombre</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Obsolète</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>Ouvrir le gestionnaire d’extensions QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Ouvrir la documentation</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Vérifications des sorties</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Géométrie de sortie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Inspection de la sortie</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Nom de la couche de sortie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>Paramètres</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Extension à charger · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Extension chargée · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Nuage de points</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>Polygones</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>Prépare une proposition de traitement pour {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Préparer un modèle réutilisable</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Préparer dans l’Agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>Précédent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Catalogue des traitements</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Le catalogue des traitements a été actualisé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Traitement terminé</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Échec</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Annulé</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Traitement terminé. La commande Annuler retire les sorties.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Détails du traitement</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>La couche du réseau représente les voies autorisées pour le mode de déplacement choisi.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition with a common reflectance scale and zero effective offset.</source>
+        <translation>Utiliser des bandes de la même acquisition, avec une échelle de réflectance commune et un décalage effectif nul.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>Valeur NoData</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Taille des pixels dans l’unité du SCR</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Zonage inondation de Perrigny-lès-Dijon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Exemple local de la DDT Côte-d’Or pour Perrigny-lès-Dijon et le plan approuvé le 31 décembre 2009.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 et NDVI</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Trouver une scène satellite et préparer le NDVI à partir des bandes de réflectance rouge et proche infrarouge.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Trouve une scène Sentinel-2 adaptée à mon emprise et à mes dates. Vérifie les bandes rouge et proche infrarouge, leur grille et leur échelle de réflectance, puis propose un calcul NDVI à valider.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Scènes Sentinel-2 L2A</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Choisir une scène dont les deux bandes de réflectance sont lisibles sur la zone de travail.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>{} autres sources</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Géométries identiques</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Somme des surfaces planaires (m²)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>Copier la commande QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="471"/>
+        <source>Save as a recipe</source>
+        <translation>Enregistrer comme recette</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Licence inconnue</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Métadonnées raster déclarées · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Recette du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Ouvrir la recette</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Skill du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Skill du profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Réflectance dans le rouge</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Réflectance dans le proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Localiser les périmètres des plans. Pour étudier le zonage, vérifier une couche de zonage adaptée au territoire et à la date.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Périmètres des plans de prévention des inondations</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Emprises de bâtiments à croiser. Vérifier le millésime et la couverture géographique.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>Bâtiments de la BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Réseau candidat en France. Vérifier l’accès à pied et la connectivité avant le calcul.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>Tronçons de route de la BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Compare les produits bathymétriques pour ma zone de travail. Vérifie le référentiel vertical, la résolution, le signe et les unités. Inclue la documentation de la grille numérique la plus adaptée.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Comparer les cartes, les grilles numériques et les levés pour un secteur côtier.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Bathymétrie littorale</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Aide-moi à préparer une étude des bâtiments et du zonage sur ma zone de travail. Vérifie la couverture, les dates et les licences déclarées avant de choisir les entrées. Contrôle l’intersection et aide-moi à préparer la carte et le compte rendu.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Trouver les bâtiments et le zonage, intersecter les couches et préparer une carte avec les sources et les unités.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Zonage</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Bâtiments</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Étude des bâtiments et du zonage</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Prépare une desserte à pied de dix minutes depuis le point que je fournis. Vérifie le réseau, la tolérance de rattachement et la géométrie de sortie. Montre-moi les paramètres à valider.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Préparer une aire de desserte de dix minutes depuis un point sur un réseau praticable à pied.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Accessibilité à pied</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Vérifie que ces jeux de données conviennent à ma zone et à mon objectif. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>Puis créer une mise en page</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Nom de la carte de la sortie du traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Associer une référence du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Ajouter une référence…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Remplacer cette collection ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>Puis créer une mise en page de la sortie « {} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Fichier importé</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Vérifiez la disponibilité du traitement indiquée dans la collection.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Importer…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Références du projet…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Épinglez une référence trouvée par l’Agent pour la consulter ici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>Profil QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>Exporter la collection</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>Importer une collection</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Références du projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Ouvrir une référence…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Préparer un traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Insérer dans le chat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>Rechercher une collection, un skill ou une source</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Choisir une couche</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>Références</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Traitements</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>Skills</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>La bibliothèque a atteint sa limite de collections.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Choisir les couches en entrée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Épingler une référence au projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>Référence</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>Bibliothèque de l’Agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Extension de traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Historique des traitements</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Les réglages actuels de l’Agent ne permettent pas de revoir le modèle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Proposition de traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Proposition de traitement fermée</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Rapport de traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Un écart a été signalé. Consultez les détails du traitement pour voir le résultat observé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Exécution du traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Traitement · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Éditeur · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS valide le traitement et les entrées temporaires avant le calcul.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>Sortie lisible</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Vérifier à nouveau la disponibilité</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Remplacer le rapport existant ?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Vérifier et modifier</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Relancer avec d’autres entrées</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Chercher des algorithmes par nom, objectif ou identifiant</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="254"/>
+        <source>Selected features only</source>
+        <translation>Entités sélectionnées seulement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Certains paramètres ne figurent pas dans le journal. Vérifiez les entrées avant l’exécution.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Version des données source inconnue pour {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>Table</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>La proposition est indisponible tant que le projet ou l’Agent est occupé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>L’algorithme actuel utilise une signature de paramètres différente.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Le projet ou le mode de l’Agent a changé. Vérifiez à nouveau la proposition.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>La plage de versions QGIS déclarée diffère de la version actuelle.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>À vérifier</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Indisponible</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vecteur</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Vérifié</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="262"/>
+        <source>Yes</source>
+        <translation>Oui</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} algorithmes</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -8709,6 +9564,11 @@ Cliquez sur l'indicateur ★ et sélectionnez « Ajouter le filtre actuel aux fa
         <location filename="../../filter_mate.py" line="421"/>
         <source>Set up FilterMate with the agent</source>
         <translation>Configurer FilterMate avec l'agent</translation>
+    </message>
+    <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Insérer les coordonnées dans l’Agent</translation>
     </message>
     <message>
         <location filename="../../filter_mate.py" line="301"/>
@@ -13381,6 +14241,86 @@ Le raster source peut être une sortie de modèle : il est lu sans être modifi�
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="108"/>
         <source>Favorite name or identifier</source>
         <translation>Nom ou identifiant du favori</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI à partir de la réflectance dans le rouge et le proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>Analyse raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Apply any required radiometric conversion first.</source>
+        <translation>Calcule (PIR − rouge) / (PIR + rouge) sur des couches de réflectance alignées issues de la même acquisition. L’emprise facultative est limitée à celle des entrées et calée sur leur grille. Les valeurs manquantes et la division par zéro produisent des pixels NoData. Appliquer d’abord les conversions radiométriques nécessaires.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Réflectance dans le rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>Bande rouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Réflectance dans le proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Bande proche infrarouge</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Emprise de l’analyse</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Choisir des rasters rouge et proche infrarouge valides.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Aligner les deux entrées sur le même système de coordonnées et la même grille de pixels avant le calcul du NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>L’emprise de l’analyse ne recoupe pas les rasters en entrée.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>La bande sélectionnée manque dans l’une des entrées.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Choisir deux bandes distinctes pour le rouge et le proche infrarouge.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Choisir un format raster de sortie pris en charge par QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>Le calcul raster de QGIS a échoué.</translation>
     </message>
     <message>
         <location filename="../processing/algorithms/layer_operations_algorithms.py" line="115"/>

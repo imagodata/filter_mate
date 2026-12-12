@@ -51,6 +51,8 @@ class TestRequests:
 class TestAnswers:
     def test_datagouv(self):
         payload = {"data": [{"id": "1", "title": "Communes", "description": "x" * 400, "organization": {"name": "IGN"},
+                             "license": "etalab-2.0", "last_modified": "2026-03-01T10:00:00",
+                             "temporal_coverage": {"start": "2025-01-01", "end": "2025-12-31"},
                              "page": "https://www.data.gouv.fr/datasets/1", "resources": [
                                  {"title": "GeoJSON", "format": "geojson", "url": "https://static.data.gouv.fr/c.geojson"},
                                  {"title": "PDF", "format": "pdf", "url": "https://static.data.gouv.fr/n.pdf"},
@@ -58,6 +60,8 @@ class TestAnswers:
                                  "junk"]}, "junk"]}
         found = parse_results("datagouv", payload, "https://www.data.gouv.fr")
         assert len(found) == 1 and found[0]["publisher"] == "IGN" and len(found[0]["description"]) == 300
+        assert found[0]["metadata"] == {"licence": "etalab-2.0", "updated": "2026-03-01T10:00:00",
+                                          "start": "2025-01-01", "end": "2025-12-31"}
         assert found[0]["resources"] == [{"title": "GeoJSON", "format": "geojson", "url": "https://static.data.gouv.fr/c.geojson"}]
 
     def test_datagouv_exports_of_a_harvested_portal(self):

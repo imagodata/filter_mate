@@ -1,7 +1,7 @@
 ---
 name: projections
 title: Choose the projection of the map
-description: the CRS that suits the data, or one made for them
+description: Choose or create a CRS
 metadata:
   version: 2
   plugin_min: 5.1.2

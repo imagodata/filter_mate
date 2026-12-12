@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "resources": [
+    {
+      "capability": "Reachable lines from one origin",
+      "algorithms": ["native:serviceareafrompoint"],
+      "providers": ["native"],
+      "documentation": "https://docs.qgis.org/3.44/en/docs/user_manual/processing_algs/qgis/networkanalysis.html"
+    },
+    {
+      "capability": "Local polygon isochrones on QGIS 3",
+      "providers": ["qneat3"],
+      "plugins": ["QNEAT3"],
+      "qgis_max": "3.99",
+      "documentation": "https://plugins.qgis.org/plugins/QNEAT3/"
+    },
+    {
+      "capability": "Local polygon isochrones on QGIS 4",
+      "providers": ["qneat"],
+      "plugins": ["QNEAT"],
+      "qgis_min": "4.0",
+      "documentation": "https://plugins.qgis.org/plugins/QNEAT/"
+    }
+  ]
+}

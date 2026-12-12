@@ -8910,6 +8910,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>에이전트로 FilterMate 설정</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>에이전트에 좌표 삽입</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>몇 가지만 선택하면 모든 설정의 변경 전과 변경 후가 표시됩니다. AI 모델은 필요하지 않습니다</translation>

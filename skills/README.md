@@ -28,6 +28,10 @@ need review and adaptation to this standard before the existing custom-skill loa
 from authorized sources. The source catalogue is local metadata; actual searches still require an enabled source
 and its tools, and adding a result requires an explicit user request.
 
+`processing-diagnostics` inspects the active QGIS Processing registry and known Python plugins. Try
+`/processing-diagnostics Pourquoi cet algorithme est introuvable ?`. When Web search is enabled, it can also
+look for candidate resources on the QGIS plugin repository, QGIS Hub or GitHub. Results stay unverified until reviewed.
+
 `brainstorm` compares feasible options and refines them with the user before applying a solution. It works with
 only `ask_user` available. `designer` coordinates styles, labels, QGIS map themes and print layouts, including
 handoff to native QGIS editors. Both are chat-only. The optional Advanced Designer workspace inserts editable
@@ -105,6 +109,17 @@ comma separated. Any other key is refused.
   `run_pyqgis` for what a tool refuses. A sentence that names such a thing says never.
 - A skill gives no right: the tools it names stay under the levels of autonomy, the rules of the Tools tab and the
   protected layers.
+
+### Declared Processing resources
+
+An optional `requirements.json` beside `SKILL.md` declares Processing resources. Put one capability per resource.
+Use `algorithms`, `providers` and `plugins` for alternative identifiers in each group, and use `qgis_min`,
+`qgis_max` and `documentation` for the version bounds and the public documentation. Version 1 accepts up to
+twelve resources and eight identifiers of each kind per resource. The skill review includes the manifest.
+
+Copy [local-network-access](../docs/examples/skills/local-network-access) into the profile’s `FilterMate/skills`
+or a project’s `filtermate_skills` folder. Load `/local-network-access` and use the Processing diagnostic to
+compare its declared methods with the current QGIS session.
 
 ## Context and reuse
 

@@ -1,0 +1,310 @@
+"""Dialogs for QGIS Processing in the Agent."""
+from __future__ import annotations
+
+import json
+
+from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer
+from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
+                                QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTreeWidget, QTreeWidgetItem,
+                                QVBoxLayout, QWidget)
+
+from ...core.agent.processing_catalogue import GEOMETRIES
+from ...core.agent.processing_policy import LAYER_DESTINATIONS, LAYER_INPUTS
+
+
+def _tr(text):
+    return QCoreApplication.translate("AgentPanel", text)
+
+
+_STATUSES = {
+    "unchecked": "To check", "eligible": "Eligible", "unavailable": "Unavailable", "obsolete": "Obsolete",
+    "not_registered": "Not registered",
+}
+_GEOMETRIES = {
+    "point": "Points", "line": "Lines", "polygon": "Polygons", "vector": "Vector", "raster": "Raster",
+    "table": "Table", "mesh": "Mesh", "pointcloud": "Point cloud", "file": "File", "number": "Number",
+}
+_PAGE_SIZE = 25
+
+
+class ProcessingCatalogueDialog(QDialog):
+    def __init__(self, index, parent=None, chat_of=None):
+        super().__init__(parent)
+        self._index = index
+        self._chat_of = chat_of
+        self._page = {}
+        self.chosen = ""
+        self.setWindowTitle(_tr("Processing catalogue"))
+        self.resize(800, 555)
+        layout = QVBoxLayout(self)
+        self.query = QLineEdit(self)
+        self.query.setPlaceholderText(_tr("Search algorithms by name, purpose or ID"))
+        self.query.setMaxLength(200)
+        layout.addWidget(self.query)
+
+        filters = QHBoxLayout()
+        self.provider = QComboBox(self)
+        self._fill_providers()
+        self.geometry = QComboBox(self)
+        self.geometry.setAccessibleName(_tr("Output geometry"))
+        self.geometry.addItem(_tr("All outputs"), "")
+        for geometry in GEOMETRIES:
+            self.geometry.addItem(_tr(_GEOMETRIES[geometry]), geometry)
+        self.status = QComboBox(self)
+        self.status.setAccessibleName(_tr("Availability"))
+        self.status.addItem(_tr("All availability states"), "")
+        for status, label in _STATUSES.items():
+            if status != "not_registered":
+                self.status.addItem(_tr(label), status)
+        self.all_entries = QCheckBox(_tr("Include hidden and obsolete algorithms"), self)
+        self.all_entries.setChecked(True)
+        for widget in (self.provider, self.geometry, self.status, self.all_entries):
+            filters.addWidget(widget)
+        layout.addLayout(filters)
+
+        self.results = QTreeWidget(self)
+        self.results.setHeaderLabels([_tr("Algorithm"), _tr("Provider"), _tr("Outputs"), _tr("Availability")])
+        self.results.setRootIsDecorated(False)
+        self.results.setUniformRowHeights(True)
+        self.results.setColumnWidth(0, 330)
+        self.results.setColumnWidth(1, 120)
+        self.results.setColumnWidth(2, 145)
+        layout.addWidget(self.results, 1)
+
+        self.details = QPlainTextEdit(self)
+        self.details.setAccessibleName(_tr("Algorithm details"))
+        self.details.setReadOnly(True)
+        self.details.setMaximumHeight(145)
+        layout.addWidget(self.details)
+
+        nav = QHBoxLayout()
+        self.count = QLabel(self)
+        self.previous = QPushButton(_tr("Previous"), self)
+        self.next = QPushButton(_tr("Next"), self)
+        refresh = QPushButton(_tr("Refresh"), self)
+        history = QPushButton(_tr("Processing history"), self)
+        self.prepare = QPushButton(_tr("Prepare in Agent"), self)
+        close = QPushButton(_tr("Close"), self)
+        nav.addWidget(self.count, 1)
+        for button in (self.previous, self.next, refresh, history, self.prepare, close):
+            nav.addWidget(button)
+        layout.addLayout(nav)
+
+        self._debounce = QTimer(self)
+        self._debounce.setSingleShot(True)
+        self._debounce.setInterval(125)
+        self._debounce.timeout.connect(self._search)
+        self.query.textChanged.connect(lambda: self._debounce.start())
+        self.query.returnPressed.connect(self._search)
+        for combo in (self.provider, self.geometry, self.status):
+            combo.currentIndexChanged.connect(self._search)
+        self.all_entries.toggled.connect(self._search)
+        self.previous.clicked.connect(lambda: self._show_page(max(0, self._page["offset"] - _PAGE_SIZE)))
+        self.next.clicked.connect(lambda: self._show_page(self._page["next_offset"]))
+        refresh.clicked.connect(self._refresh)
+        history.clicked.connect(self._history)
+        close.clicked.connect(self.reject)
+        self.prepare.clicked.connect(self._choose)
+        self.results.currentItemChanged.connect(self._read_detail)
+        self._search()
+
+    def _history(self):
+        from ..controllers.agent_processing import open_history
+        open_history(self, self._chat_of)
+
+    def _fill_providers(self):
+        selected = self.provider.currentData()
+        old_block = self.provider.blockSignals(True)
+        try:
+            providers, _count = self._index.overview()
+            self.provider.clear()
+            self.provider.setAccessibleName(_tr("Provider"))
+            self.provider.addItem(_tr("All providers"), "")
+            for provider in providers:
+                self.provider.addItem(provider["name"], provider["id"])
+            self.provider.setCurrentIndex(max(0, self.provider.findData(selected)))
+        finally:
+            self.provider.blockSignals(old_block)
+
+    def _refresh(self):
+        self._index.invalidate()
+        self._fill_providers()
+        self._search()
+
+    def _search(self):
+        self._debounce.stop()
+        self._show_page()
+
+    def _show_page(self, offset=0):
+        if offset is None:
+            return
+        self._page = self._index.search(
+            self.query.text(), self.provider.currentData(), self.geometry.currentData(), self.status.currentData(),
+            self.all_entries.isChecked(), limit=_PAGE_SIZE, offset=offset, revision=self._page.get("revision", ""),
+            check=bool(self.query.text().strip()))
+        self.results.clear()
+        self.details.clear()
+        self.prepare.setEnabled(False)
+        for row in self._page["algorithms"]:
+            item = QTreeWidgetItem([row["name"], row["provider"],
+                                    ", ".join(_tr(_GEOMETRIES[shape]) for shape in row["geometries"]),
+                                    _tr(_STATUSES[row["status"]])])
+            item.setData(0, Qt.ItemDataRole.UserRole, row["id"])
+            item.setToolTip(0, row["id"])
+            self.results.addTopLevelItem(item)
+        self.count.setText(_tr("{} algorithms").format(self._page["total"]))
+        self.previous.setEnabled(self._page["offset"] > 0)
+        self.next.setEnabled(self._page["next_offset"] is not None)
+
+    def _read_detail(self, item, _previous):
+        if item is None:
+            return
+        row = self._index.detail(item.data(0, Qt.ItemDataRole.UserRole))
+        item.setText(3, _tr(_STATUSES[row["status"]]))
+        lines = [row["id"], _tr(_STATUSES[row["status"]])]
+        if row.get("reason"):
+            lines.append(row["reason"])
+        if row.get("inputs"):
+            lines.append(_tr("Inputs") + " · " + ", ".join(f"{p['name']} ({p['type']})" for p in row["inputs"]))
+        if row.get("outputs"):
+            lines.append(_tr("Outputs") + " · " + ", ".join(f"{p['name']} ({p['type']})" for p in row["outputs"]))
+        self.details.setPlainText("\n".join(lines))
+        self.prepare.setEnabled(row["status"] == "eligible")
+
+    def _choose(self):
+        if self.prepare.isEnabled() and self.results.currentItem() is not None:
+            self.chosen = self.results.currentItem().data(0, Qt.ItemDataRole.UserRole)
+            self.accept()
+
+
+class ProcessingProposalDialog(QDialog):
+    def __init__(self, plan, layers, revise, parent=None):
+        super().__init__(parent)
+        self.plan = plan
+        self._revise = revise
+        self.revised = None
+        self.setWindowTitle(_tr("Processing proposal"))
+        self.resize(550, 525)
+        layout = QVBoxLayout(self)
+        title = QLabel(f"{plan['name']} · {plan['algorithm_id']}", self)
+        title.setTextFormat(Qt.TextFormat.PlainText)
+        title.setWordWrap(True)
+        layout.addWidget(title)
+        scope = QLabel(_tr("QGIS validates the run and its temporary inputs before calculation."), self)
+        scope.setWordWrap(True)
+        layout.addWidget(scope)
+        if plan.get("assumptions"):
+            assumptions = QLabel("\n".join(_tr(line) for line in plan["assumptions"]), self)
+            assumptions.setTextFormat(Qt.TextFormat.PlainText)
+            assumptions.setWordWrap(True)
+            layout.addWidget(assumptions)
+        self.error = QLabel(self)
+        self.error.setTextFormat(Qt.TextFormat.PlainText)
+        self.error.setWordWrap(True)
+        self.error.hide()
+        layout.addWidget(self.error)
+        if plan.get("review_note"):
+            self.error.setText(plan["review_note"])
+            self.error.show()
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        fields = QWidget(scroll)
+        scroll.setWidget(fields)
+        layout.addWidget(scroll, 1)
+        form = QFormLayout(fields)
+        self._editors = {}
+        self._names = {}
+        self._layout_name = None
+        for field in plan["fields"]:
+            name, kind = field["name"], field["type"]
+            value = plan["parameters"].get(name)
+            label = field["description"] or name
+            if name in plan["units"]:
+                label += f" ({plan['units'][name]})"
+            widget, read = self._editor(fields, field, value, layers)
+            if kind in LAYER_DESTINATIONS:
+                box = QWidget(fields)
+                row = QHBoxLayout(box)
+                row.setContentsMargins(0, 0, 0, 0)
+                row.addWidget(widget)
+                output_name = QLineEdit(plan["names"].get(name, ""), box)
+                output_name.setPlaceholderText(_tr("Output layer name"))
+                output_name.setMaxLength(200)
+                row.addWidget(output_name)
+                widget = box
+                self._names[name] = output_name
+            form.addRow(label, widget)
+            self._editors[name] = read
+        if plan.get("layout_name"):
+            self._layout_name = QLineEdit(plan["layout_name"], fields)
+            self._layout_name.setMaxLength(100)
+            self._layout_name.setPlaceholderText(_tr("Name for the map of the Processing output"))
+            form.addRow(_tr("Then create a print layout"), self._layout_name)
+        actions = QDialogButtonBox(QDialogButtonBox.StandardButton.Cancel, parent=self)
+        run = actions.addButton(_tr("Continue to run"), QDialogButtonBox.ButtonRole.AcceptRole)
+        run.setDefault(False)
+        actions.rejected.connect(self.reject)
+        actions.accepted.connect(self._validate)
+        layout.addWidget(actions)
+
+    def _editor(self, parent, field, value, layers):
+        kind = field["type"]
+        if kind in LAYER_INPUTS:
+            combo = QComboBox(parent)
+            combo.addItem(_tr("Choose a project layer"), "")
+            for layer in layers:
+                combo.addItem(layer["name"], layer["id"])
+            reference = value.get("layer", "") if isinstance(value, dict) else value
+            combo.setCurrentIndex(max(0, combo.findData(reference)))
+            if kind != "source":
+                return combo, combo.currentData
+            box = QWidget(parent)
+            row = QHBoxLayout(box)
+            row.setContentsMargins(0, 0, 0, 0)
+            row.addWidget(combo, 1)
+            selected = QCheckBox(_tr("Selected features only"), box)
+            selected.setChecked(isinstance(value, dict) and value.get("selected_only", False))
+            row.addWidget(selected)
+            return box, lambda: {"layer": combo.currentData(), "selected_only": True} \
+                if selected.isChecked() and combo.currentData() else combo.currentData()
+        if kind in LAYER_DESTINATIONS or kind == "boolean":
+            combo = QComboBox(parent)
+            combo.addItem(_tr("Algorithm default"), None)
+            combo.addItem(_tr("Yes"), True)
+            if kind == "boolean" or field["optional"]:
+                combo.addItem(_tr("No"), False)
+            combo.setCurrentIndex(max(0, combo.findData(value)))
+            return combo, combo.currentData
+        if kind == "enum" and not field.get("multiple"):
+            combo = QComboBox(parent)
+            combo.addItem(_tr("Algorithm default"), None)
+            for number, label in enumerate(field.get("options", ())):
+                combo.addItem(str(label), number)
+            combo.setCurrentIndex(max(0, combo.findData(value)))
+            return combo, combo.currentData
+        entry = QLineEdit(parent)
+        as_json = kind in {"number", "distance", "area", "volume", "band", "scale", "duration", "matrix", "multilayer",
+                           "enum", "range", "heatmappixelsize", "interpolationpixelsize"} or isinstance(value, (list, dict))
+        if value is not None:
+            entry.setText(json.dumps(value, ensure_ascii=False) if as_json else str(value))
+        if field.get("default") is not None:
+            entry.setPlaceholderText(str(field["default"]))
+        return entry, lambda: (json.loads(entry.text()) if as_json else entry.text()) if entry.text() else None
+
+    def _validate(self):
+        try:
+            parameters = {}
+            for name, read in self._editors.items():
+                value = read()
+                if value is not None and value != "":
+                    parameters[name] = value
+            names = {name: edit.text() for name, edit in self._names.items()}
+            if self._layout_name is not None:
+                self.revised = self._revise(self.plan, parameters, names, self._layout_name.text())
+            else:
+                self.revised = self._revise(self.plan, parameters, names)
+        except ValueError as exc:
+            self.error.setText(str(exc))
+            self.error.show()
+            return
+        self.accept()

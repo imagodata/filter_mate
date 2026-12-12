@@ -1,7 +1,7 @@
 ---
 name: workflows
 title: Chain the steps of a request
-description: requests of several steps in the fewest calls
+description: Multi-step tasks and recipes
 metadata:
   version: 10
   plugin_min: 5.1.1

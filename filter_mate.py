@@ -33,6 +33,7 @@ import weakref
 
 import os
 import os.path
+from math import isfinite
 from .filter_mate_app import FilterMateApp
 from .config.config import reload_config, get_config_json_path
 from .infrastructure.logging import get_logger
@@ -528,6 +529,17 @@ class FilterMate:
             except Exception as exc:  # a feature: never in the way of the plugin
                 self._stream_copy = None
                 logger.warning(f"FilterMate: local copies of web services not available: {exc}")
+
+            canvas = self.iface.mapCanvas()
+            menu_signal = getattr(canvas, 'contextMenuAboutToShow', None)
+            if menu_signal is not None:
+                menu_signal.connect(self._agent_map_menu)
+            try:
+                from .ui.controllers.agent_processing import ProcessingLayerAction
+                self._processing_layer_action = ProcessingLayerAction(self.iface, self._chat_of_agent)
+                self._processing_layer_action.start()
+            except Exception:
+                logger.debug("Could not register the Processing layer action", exc_info=True)
 
             logger.debug("FilterMate.initGui: Completed successfully")
 
@@ -1541,6 +1553,20 @@ class FilterMate:
         # print "** UNLOAD FilterMate"
 
         try:
+            self.iface.mapCanvas().contextMenuAboutToShow.disconnect(self._agent_map_menu)
+        except (AttributeError, RuntimeError, TypeError):  # canvas gone or never connected
+            pass
+
+        from .adapters.public_api.processing_catalogue import close_catalogue
+        close_catalogue()
+        layer_action = getattr(self, '_processing_layer_action', None)
+        if layer_action is not None:
+            try:
+                layer_action.shutdown()
+            except (RuntimeError, AttributeError):
+                logger.debug("Could not remove the Processing layer action", exc_info=True)
+
+        try:
             from .adapters.qgis import python_dependencies
             python_dependencies.cancel()
         except Exception as exc:  # nothing may stop the unload
@@ -1981,6 +2007,35 @@ class FilterMate:
                                       "configuration, then restart QGIS."))
         return chat
 
+    def _agent_map_menu(self, menu, event):
+        """Offer the clicked point in the format of a Processing point parameter."""
+        from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsProject
+
+        if not self._agent_section_on():
+            return
+        point = event.originalMapPoint()
+        crs = self.iface.mapCanvas().mapSettings().destinationCrs()
+        if not crs.isValid():
+            return
+        if not crs.authid():
+            # A custom canvas CRS without an authority ID cannot be identified in a draft.
+            wgs84 = QgsCoordinateReferenceSystem('EPSG:4326')
+            try:
+                point = QgsCoordinateTransform(crs, wgs84, QgsProject.instance()).transform(point)
+            except QgsCsException:
+                return
+            crs = wgs84
+        if not (isfinite(point.x()) and isfinite(point.y())):
+            return
+        coordinates = f'{point.x():.12g},{point.y():.12g} [{crs.authid()}]'
+        action = menu.addAction(self.tr("Insert coordinates into Agent"))
+        action.triggered.connect(lambda: self._insert_agent_coordinates(coordinates))
+
+    def _insert_agent_coordinates(self, coordinates: str) -> None:
+        chat = self._chat_of_agent()
+        if chat is not None:
+            chat.insert_map_coordinates(coordinates)
+
     def setup_with_agent(self):
         """Vector > FilterMate > Set up FilterMate: the panel opened, then the setup started in the AGENT thread
         (cards of choices, no model; the name dates from the setup a model asked)."""
@@ -2005,8 +2060,10 @@ class FilterMate:
     def _agent_section_on(self) -> bool:
         """``APP.OPTIONS.AGENT.enabled``, as the panel reads it; on when it cannot be read."""
         try:
+            from .config.config import ENV_VARS
             from .ui.controllers.agent_chat_controller import agent_enabled
-            return bool(agent_enabled(self.app.dockwidget.CONFIG_DATA))
+            dock = getattr(self.app, 'dockwidget', None)
+            return bool(agent_enabled(getattr(dock, 'CONFIG_DATA', ENV_VARS.get('CONFIG_DATA', {}))))
         except Exception:
             return True
 

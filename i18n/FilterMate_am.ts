@@ -8910,6 +8910,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>FilterMateን በወኪሉ አዋቅር</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>መጋጠሚያዎችን ወደ ኤጀንት አስገባ</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>ጥቂት ምርጫዎች፣ ከዚያም እያንዳንዱ ቅንብር ከለውጡ በፊትና በኋላ፦ የAI ሞዴል አያስፈልግም</translation>

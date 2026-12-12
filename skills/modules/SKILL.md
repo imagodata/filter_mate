@@ -1,7 +1,7 @@
 ---
 name: modules
 title: Create custom panels
-description: Project panels with lists of zones, ranges, values and charts
+description: Project tabs, zones, ranges, charts
 metadata:
   version: 2
   plugin_min: 5.1.5

@@ -252,8 +252,7 @@ def test_recipes_and_the_mcp_bridge_never_read_the_chat_s_answers():
     bridge = (root / "ui/controllers/agent_mcp_bridge.py").read_text(encoding="utf-8")
     assert "standing" not in bridge and "allow_rest" not in bridge
     controller = (root / "ui/controllers/agent_chat_controller.py").read_text(encoding="utf-8")
-    recipe = controller[controller.index("policy = PermissionPolicy(STANDARD if level == AUTONOMOUS else level"):]
-    recipe = recipe[:recipe.index("title = (")]
+    recipe = controller[controller.index("    def _run_steps("):controller.index("    # --- widgets")]
     assert "standing" not in recipe and "allow_rest" not in recipe
 
 

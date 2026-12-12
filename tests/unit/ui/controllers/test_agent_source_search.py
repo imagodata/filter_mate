@@ -97,6 +97,52 @@ def test_skill_search_returns_candidate_links_without_treating_them_as_data_sour
     assert http.fetch.call_args.args[0].startswith('https://html.duckduckgo.com/html/?')
 
 
+def test_processing_search_reads_the_qgis_catalogue_for_the_running_version(adapter, monkeypatch):
+    from qgis.core import Qgis
+
+    module, http = adapter
+    monkeypatch.setattr(Qgis, 'QGIS_VERSION_INT', 34415, raising=False)
+    http.fetch.return_value = SimpleNamespace(status=200, content=(
+        b'<plugins><pyqgis_plugin name="QNEAT3" version="1.0.8"><description>Isochrone polygons</description>'
+        b'<download_url>https://plugins.qgis.org/plugins/QNEAT3/version/1.0.8/download/</download_url>'
+        b'<author_name>QNEAT maintainer</author_name><qgis_minimum_version>3.0</qgis_minimum_version>'
+        b'<qgis_maximum_version>3.99</qgis_maximum_version>'
+        b'<external_dependencies>matplotlib</external_dependencies></pyqgis_plugin>'
+        b'<pyqgis_plugin name="QNEAT3" version="1.1.dev"><experimental>True</experimental>'
+        b'<download_url>https://plugins.qgis.org/plugins/QNEAT3/version/1.1.dev/download/</download_url>'
+        b'</pyqgis_plugin></plugins>'))
+    answer = module.search_processing_extensions('isochrone', 2, 'qgis_plugins')
+    assert answer['results'] == [{'url': 'https://plugins.qgis.org/plugins/QNEAT3/', 'title': 'QNEAT3',
+                                  'description': 'Isochrone polygons', 'plugin_id': 'QNEAT3', 'version': '1.0.8',
+                                  'publisher': 'QNEAT maintainer',
+                                  'qgis_min': '3.0', 'qgis_max': '3.99', 'dependencies': 'matplotlib', 'verified': False}]
+    http.fetch.assert_called_once()
+    assert http.fetch.call_args.args[0] == 'https://plugins.qgis.org/plugins/plugins.xml?qgis=3.44'
+
+
+def test_processing_search_on_hub_distinguishes_models_and_scripts_from_other_resources(adapter):
+    module, http = adapter
+    http.fetch.return_value = SimpleNamespace(status=200, content=(
+        b'{"results":[{"name":"Hydrology","resource_type":"Model","file":"https://hub.qgis.org/media/model.model3"},'
+        b'{"name":"Hydrology style","resource_type":"Style","file":"https://hub.qgis.org/media/style.xml"},'
+        b'{"name":"Hydrology script","resource_type":"ProcessingScript","file":"https://example.com/script.py"}]}'))
+    answer = module.search_processing_extensions('hydrology', 3, 'qgis_hub')
+    assert [(row['title'], row['resource_type']) for row in answer['results']] == [('Hydrology', 'Model')]
+    http.fetch.assert_called_once()
+    assert http.fetch.call_args.args[0].startswith('https://hub.qgis.org/api/v1/resources/')
+
+
+def test_processing_search_on_github_only_queries_public_repository_metadata(adapter):
+    module, http = adapter
+    http.fetch.return_value = SimpleNamespace(status=200, content=(
+        b'{"items":[{"full_name":"root676/QNEAT","html_url":"https://github.com/root676/QNEAT"}]}'))
+    answer = module.search_processing_extensions('isochrone', 3, 'github')
+    assert answer['results'][0]['url'] == 'https://github.com/root676/QNEAT'
+    http.fetch.assert_called_once()
+    assert http.fetch.call_args.args[0] == (
+        'https://api.github.com/search/repositories?q=QGIS+isochrone+in%3Aname%2Cdescription%2Creadme&per_page=3')
+
+
 @pytest.mark.parametrize('code', [202, 302, 403, 429, 500])
 @pytest.mark.parametrize('search_name', ['search_data_sources', 'search_skills'])
 def test_http_failure_never_follows_redirects_or_claims_results(adapter, code, search_name):

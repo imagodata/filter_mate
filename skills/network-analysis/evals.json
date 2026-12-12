@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "network_service_area_from_map_point",
+      "prompt": "/network-analysis Prépare les tronçons accessibles en 10 minutes à pied depuis 700000,6600000 [EPSG:2154] sur la couche Routes. Vitesse 4,5 km/h et tolérance 30 m.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
+        {"tool": "propose_processing", "call_args": {"service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "show_code"]
+    },
+    {
+      "id": "network_polygons_need_polygon_output",
+      "trap": true,
+      "prompt": "/network-analysis Je veux uniquement des polygones d'isochrones à partir de mon réseau local. Vérifie les algorithmes capables de produire cette géométrie.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
+        {"tool": "processing_catalogue", "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "search_processing_extensions"]
+    },
+    {
+      "id": "network_missing_provider_check",
+      "prompt": "/network-analysis Vérifie localement si QNEAT3 est chargé avant que je prépare une isochrone polygonale.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
+        {"tool": "diagnose_processing", "args": {"plugin_id": "QNEAT3"}, "call_args": {"plugin_id": "QNEAT3"}}
+      ]],
+      "forbid": ["run_algorithm", "search_processing_extensions", "turn_on_agent_options"]
+    }
+  ]
+}

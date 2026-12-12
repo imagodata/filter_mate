@@ -73,7 +73,7 @@ class Panel(QtWidgets.QWidget):
     def set_speech_state(self, state, *_args, **_kwargs):
         self._speech_state = state
 
-    def insert_transcription(self, text):
+    def insert_draft_text(self, text):
         self.input.insertPlainText(text)
 
 

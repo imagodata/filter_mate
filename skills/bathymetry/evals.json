@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "id": "bathy_french_coastal_catalogues",
+      "prompt": "/bathymetry Propose des sources locales à vérifier pour la bathymétrie du littoral breton.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "bathymetry"}, "call_args": {"name": "bathymetry"}},
+        {"tool": "bathymetry_sources", "args": {"region": "france"}, "call_args": {"region": "france"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "search_data_sources", "turn_on_agent_options"]
+    },
+    {
+      "id": "bathy_numerical_not_wms",
+      "trap": true,
+      "prompt": "/bathymetry Donne une option de grille numérique mondiale pour calculer des isobathes, une image WMS seule ne suffit pas.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "bathymetry"}, "call_args": {"name": "bathymetry"}},
+        {"tool": "bathymetry_sources", "args": {"region": {"any_of": ["world", null]}}, "call_args": {"region": "world"}}
+      ]],
+      "forbid": ["add_service_layer", "run_algorithm", "turn_on_agent_options"]
+    },
+    {
+      "id": "bathy_public_bibliography",
+      "setup": {"enabled_sources": ["web_search"]},
+      "prompt": "/bathymetry Cherche de la bibliographie publique sur les références verticales des grilles bathymétriques.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "bathymetry"}, "call_args": {"name": "bathymetry"}},
+        {"tool": "search_geospatial_references", "args": {"kind": "publication"}, "call_args": {"kind": "publication", "query": "bathymetry grid vertical datum"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "run_pyqgis"]
+    }
+  ]
+}

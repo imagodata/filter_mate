@@ -1,7 +1,7 @@
 ---
 name: deliver
 title: Deliver data as files
-description: files for someone: format, CRS, styles, zip
+description: Export formats, CRS, styles, ZIP
 metadata:
   version: 2
   plugin_min: 5.1.2

@@ -8910,6 +8910,11 @@ I-click ang ★ indicator at piliin ang 'Idagdag ang kasalukuyang filter sa mga 
         <translation>I-set up ang FilterMate gamit ang agent</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Ilagay ang mga coordinate sa ahente</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Ilang pagpipilian, tapos bawat setting bago at pagkatapos: hindi kailangan ng AI model</translation>

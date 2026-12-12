@@ -706,6 +706,8 @@ class AgentPanel(QFrame):
     stop_requested = pyqtSignal()
     undo_requested = pyqtSignal()
     settings_requested = pyqtSignal()
+    processing_catalogue_requested = pyqtSignal()
+    library_requested = pyqtSignal()
     setup_requested = pyqtSignal()
     tour_requested = pyqtSignal()  # how FilterMate works, told in the thread (ui/controllers/welcome_tour.py)
     feedback_requested = pyqtSignal(str, str)  # a form of the feedback page of the site, and where it was clicked
@@ -2511,7 +2513,7 @@ class AgentPanel(QFrame):
         self._refresh_activity_interaction()
         self._refresh_look()
 
-    def insert_transcription(self, text: str) -> None:
+    def insert_draft_text(self, text: str) -> None:
         """Insert plain text at the caret, preserving any selection, draft edits and the input undo history."""
         cursor = self.input.textCursor()
         cursor.clearSelection()
@@ -2709,12 +2711,14 @@ class AgentPanel(QFrame):
                                 self._push_queued))
                 entries.append((_tr("Take the waiting requests back to the line"), "", self.cancel_queued))
             return entries
+        processing = (_tr("Processing catalogue"), "", self.processing_catalogue_requested.emit)
+        library = (_tr("Agent library"), "", self.library_requested.emit)
         if not self._ready:
             return [(_tr("Connect a provider"), _tr("It needs an AI provider: your own API key, or a local model with "
                                                     "Ollama. Nothing is sent before you agree."),
                      self.settings_requested.emit),
                     (_tr("Set up FilterMate, no model needed"), "", self.setup_requested.emit),
-                    (_tr("How FilterMate works"), "", self.tour_requested.emit)]
+                    (_tr("How FilterMate works"), "", self.tour_requested.emit), processing, library]
         entries = []
         try:
             proposals = list(self.activity_proposals())[:MAX_ACTIVITY_PROPOSALS]
@@ -2723,7 +2727,7 @@ class AgentPanel(QFrame):
         entries.extend((label, "", callback) for label, callback in proposals)
         facts = self._read_facts()
         empty_project = facts.known and not (facts.vectors or facts.rasters or facts.point_clouds)
-        room = MAX_ACTIVITY_ENTRIES - len(entries) - (1 if empty_project else 0)
+        room = MAX_ACTIVITY_ENTRIES - len(entries) - 2 - (1 if empty_project else 0)
         for button in self.example_buttons:
             if room <= 0:
                 break
@@ -2731,6 +2735,7 @@ class AgentPanel(QFrame):
                 request = button.request()
                 entries.append((request, request, lambda text=request: self._write_proposal(text)))
                 room -= 1
+        entries.extend((processing, library))
         if empty_project:
             entries.append((_tr("Choose sources\u2026"), "", lambda: self.settings_tab_requested.emit("sources")))
         if not entries:  # never an empty popup: the tour is always there

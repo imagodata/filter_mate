@@ -1,0 +1,611 @@
+"""Processing catalogue actions from the Agent panel."""
+from __future__ import annotations
+
+import html
+import json
+import re
+from uuid import uuid4
+
+from qgis.PyQt.QtCore import QCoreApplication
+from qgis.core import QgsProject
+
+from ...adapters.public_api.processing_catalogue import catalogue
+from ...adapters.public_api.processing_proposals import (SERVICE_AREA, console_command, layer_fingerprint, prepare,
+                                                         recipe_steps, reviewed, revise, service_area)
+from ...core.agent.postures import RESPOND
+from ...core.agent.tool_executor import ToolFailure
+
+
+def _tr(text):
+    return QCoreApplication.translate("AgentPanel", text)
+
+
+def catalogue_tool(arguments):
+    index = catalogue()
+    options = dict(arguments)
+    algorithm_id = options.pop("algorithm_id", "")
+    if algorithm_id:
+        return index.detail(algorithm_id)
+    return index.search(check=not options.get("status"), **options)
+
+
+def diagnose(arguments):
+    from dataclasses import asdict
+    from qgis.core import Qgis
+    from qgis.utils import active_plugins, available_plugins
+    from ...adapters.agent.skill_sources import approved
+    from ...adapters.public_api.processing_tools import diagnose_processing
+    from ...core.agent.skill_resources import compatible
+    from ...core.agent.skills import all_skills
+
+    answer = diagnose_processing(arguments.get("algorithm_id", ""), arguments.get("plugin_id", ""))
+    name = arguments.get("skill")
+    if not name:
+        return answer
+    skill = all_skills().get(name)
+    if skill is None or not approved(skill):
+        raise ToolFailure("Load and review this skill before inspecting its declared Processing resources.")
+    index = catalogue()
+    providers, _ = index.overview()
+    by_id = {row["id"]: row for row in providers}
+    loaded = set(active_plugins)
+    known = loaded | set(available_plugins)
+    answer["skill"] = name
+    answer["resources"] = []
+    for requirement in skill.resources:
+        row = asdict(requirement)
+        row["compatible_qgis"] = compatible(Qgis.QGIS_VERSION_INT, requirement.qgis_min, requirement.qgis_max)
+        row["algorithm_states"] = [{"id": item, "status": index.detail(item)["status"]} for item in requirement.algorithms]
+        row["provider_states"] = [by_id.get(item, {"id": item, "active": False}) for item in requirement.providers]
+        row["plugin_states"] = [{"id": item, "loaded": item in loaded, "listed": item in known}
+                                for item in requirement.plugins]
+        answer["resources"].append(row)
+    return answer
+
+
+def propose_extension(chat, arguments):
+    from qgis.core import Qgis
+    from qgis.PyQt.QtCore import QUrl
+    from qgis.PyQt.QtGui import QDesktopServices
+    from ...core.agent.skill_resources import compatible
+    from ...core.agent.source_search import _public_url
+
+    name, kind = arguments["name"], arguments["kind"]
+    address = arguments.get("documentation", "")
+    if address and (not address.startswith("https://") or _public_url(address) != address):
+        raise ToolFailure("Give a public HTTPS documentation link.")
+    minimum, maximum = arguments.get("qgis_min", ""), arguments.get("qgis_max", "")
+    try:
+        matches_version = compatible(Qgis.QGIS_VERSION_INT, minimum, maximum)
+    except ValueError as exc:
+        raise ToolFailure(str(exc)) from None
+    algorithm_id, plugin_id = arguments.get("algorithm_id", ""), arguments.get("plugin_id", "")
+    state = diagnose({"algorithm_id": algorithm_id, "plugin_id": plugin_id})
+    lines = [name, kind.replace("_", " "), f"QGIS {state['qgis_version']}"]
+    if arguments.get("publisher"):
+        lines.append(_tr("Publisher · {}").format(arguments["publisher"]))
+    if arguments.get("version"):
+        lines.append(_tr("Candidate version · {}").format(arguments["version"]))
+    if minimum or maximum:
+        lines.append(_tr("Declared QGIS compatibility · {} to {}").format(minimum or "?", maximum or "?"))
+    else:
+        lines.append(_tr("Declared QGIS compatibility unknown"))
+    if arguments.get("dependencies"):
+        lines.append(_tr("Declared dependencies · {}").format(", ".join(arguments["dependencies"])))
+    if arguments.get("expected_output"):
+        lines.append(arguments["expected_output"])
+    if address:
+        lines.append(address)
+    can_manage = kind == "plugin" and matches_version
+
+    def recheck():
+        index = catalogue()
+        index.invalidate()
+        now = diagnose({"algorithm_id": algorithm_id, "plugin_id": plugin_id})
+        algorithm = now.get("algorithm", {})
+        plugin = now.get("plugin", {})
+        if algorithm:
+            chat.panel.add_note(f"{algorithm['id']} · {algorithm['status']}"
+                                + (f" · {algorithm['reason']}" if algorithm.get("reason") else ""))
+            if algorithm["status"] == "eligible":
+                chat.panel.add_link(_tr("Prepare in Agent"), lambda: chat.panel.insert_draft_text(
+                    _tr("Prepare a Processing proposal for {}").format(algorithm["id"])))
+        elif plugin:
+            chat.panel.add_note(_tr("Plugin loaded · {}").format(plugin_id) if plugin["loaded"]
+                                else _tr("Plugin has yet to load · {}").format(plugin_id))
+        else:
+            chat.panel.add_note(_tr("Processing catalogue refreshed."))
+
+    use_manager = can_manage and hasattr(chat._plugin.iface, "pluginManagerInterface")
+    if use_manager or address:
+        texts = {"heading": _tr("Processing extension"), "apply": _tr("Open QGIS Plugin Manager") if use_manager else
+                 _tr("Open documentation"), "cancel": _tr("Dismiss"), "accepted": _tr("Extension reviewed"),
+                 "declined": _tr("Processing proposal dismissed"),
+                 "note": _tr("Check the installed provider and algorithm after changing your QGIS setup.")}
+        reason = "" if matches_version else _tr("This candidate declares a different QGIS version range.")
+        card = chat.panel.add_settings_card(texts, lines, reason, offer=True)
+
+        def open_resource():
+            if use_manager:
+                _open_plugin_manager(chat._plugin.iface, plugin_id or name)
+            else:
+                QDesktopServices.openUrl(QUrl(address))
+
+        card.apply_requested.connect(open_resource)
+        card.cancel_requested.connect(lambda: card.finish(False))
+    else:
+        chat.panel.add_note("\n".join(lines))
+    chat.panel.add_link(_tr("Recheck Processing availability"), recheck)
+    return {"proposed": True, "compatible_qgis": matches_version if minimum or maximum else None,
+            "plugin": state.get("plugin"), "algorithm": state.get("algorithm")}
+
+
+def _open_plugin_manager(iface, search):
+    manager = iface.pluginManagerInterface()
+    try:
+        manager.showPluginManager(-1, search)
+    except TypeError:  # Older QGIS offers the same dialog without a search term.
+        manager.showPluginManager()
+
+
+def open_catalogue(chat):
+    from ..widgets.agent_processing import ProcessingCatalogueDialog
+
+    dialog = ProcessingCatalogueDialog(catalogue(), chat.panel, chat_of=lambda: chat)
+    try:
+        dialog.exec()
+        if dialog.chosen:
+            chat.panel.insert_draft_text(
+                _tr("Prepare a Processing proposal for {}").format(dialog.chosen))
+    finally:
+        dialog.deleteLater()
+
+
+def _show_proposal(chat, plan):
+    lines = [plan["algorithm_id"]]
+    lines.extend(_tr("{} · {}").format(row["parameter"], row["name"]) for row in plan["inputs"])
+    for key, unit in plan["units"].items():
+        if key in plan["parameters"]:
+            lines.append(f"{key} · {plan['parameters'][key]} {unit}")
+    lines.extend(f"{row['name']} · {row['geometry'] or row['type']}" for row in plan["outputs"])
+    if plan.get("layout_name"):
+        lines.append(_tr("Then create a print layout of the output: {}").format(plan["layout_name"]))
+    texts = {"heading": _tr("Processing proposal"), "apply": _tr("Review and edit"),
+             "cancel": _tr("Dismiss"), "accepted": _tr("Processing completed"),
+             "declined": _tr("Processing proposal dismissed"),
+             "note": _tr("QGIS validates the run and its temporary inputs before calculation.")}
+    card = chat.panel.add_settings_card(texts, lines, plan["objective"], offer=True)
+    generation = chat._memory_generation
+    card.apply_requested.connect(lambda: _review(chat, card, plan, generation))
+    card.cancel_requested.connect(lambda: card.finish(False))
+
+
+def propose(chat, arguments):
+    try:
+        if arguments.get("service_area"):
+            if arguments.get("algorithm_id") or arguments.get("parameters"):
+                raise ValueError("Choose either a service area or a generic Processing algorithm.")
+            plan = service_area(**arguments["service_area"])
+            if arguments.get("names"):
+                plan = revise(plan, names=arguments["names"])
+        else:
+            plan = prepare(arguments.get("algorithm_id", ""), arguments.get("parameters"), arguments.get("names"),
+                           objective=arguments.get("objective", ""))
+    except ValueError as exc:
+        raise ToolFailure(str(exc)) from None
+    _show_proposal(chat, plan)
+    result = {key: plan[key] for key in ("algorithm_id", "name", "objective", "units", "assumptions", "outputs",
+                                       "verification", "deferred")}
+    result["proposed"] = True
+    return result
+
+
+def _review(chat, card, plan, generation):
+    from ..widgets.agent_processing import ProcessingProposalDialog
+
+    if chat.chat_busy() or chat._mcp.busy or generation != chat._memory_generation:
+        chat._say(_tr("The Processing proposal is unavailable while the project or Agent is busy."), error=True)
+        return
+    mode = chat._posture
+    if mode == RESPOND:
+        chat._say(_tr("Choose Propose, Act or Auto to run this Processing proposal."), error=True)
+        return
+    try:
+        if plan["signature"]:
+            latest = reviewed(plan)
+        else:
+            latest = plan  # Journal entries may have a missing input which the editor lets the user remap.
+    except ValueError as exc:
+        latest = dict(plan, review_note=str(exc))
+    project = QgsProject.instance()
+    layers = [{"id": layer.id(), "name": layer.name()} for layer in project.mapLayers().values() if layer.isValid()]
+    dialog = ProcessingProposalDialog(latest, layers, revise, chat.panel)
+    try:
+        with chat.panel.hold_queued():
+            dialog.exec()
+            if dialog.revised is None:
+                return
+            current = dialog.revised
+
+            def validate():
+                if chat._memory_generation != generation or chat._posture != mode:
+                    raise ValueError(_tr("The project or Agent mode changed. Review the Processing proposal again."))
+                reviewed(current)
+
+            recipe = {"id": uuid4().hex, "name": current["name"], "steps": recipe_steps(current)}
+            if chat._run_steps(recipe, title=_tr("Processing · {}").format(current["name"]), validate=validate):
+                if card is not None:
+                    card.finish(True)
+    finally:
+        dialog.deleteLater()
+
+
+def _visible_trace(row):
+    return {key: row[key] for key in ("run_id", "name", "algorithm_id", "provider", "provider_version",
+                                     "qgis_version", "status", "started", "elapsed_ms", "layers",
+                                     "warnings", "measures", "model_steps", "error") if key in row}
+
+
+def history_tool(arguments):
+    from ...adapters.agent import processing_trace
+    from ...adapters.public_api.operations import resolve_layer
+
+    layer, run_id = arguments.get("layer"), arguments.get("run_id")
+    if layer or run_id:
+        record = processing_trace.for_layer(resolve_layer(layer)) if layer else processing_trace.find(run_id)
+        if record is None:
+            raise ToolFailure("There is no matching Processing run in this project.")
+        result = _visible_trace(record)
+        if record.get("checks"):
+            result["checks"] = record["checks"][:30]
+        if record.get("sources") or record.get("references"):
+            report = processing_trace.report_payload(record)
+            for key in ("sources", "references"):
+                if key in report:
+                    result[key] = report[key][:8]
+        return result
+    return {"runs": [_visible_trace(row) for row in reversed(processing_trace.read()[-10:])]}
+
+
+def link_trace(chat, result):
+    try:
+        value = json.loads(result.content)
+        run_id = value.get("trace_id")
+    except (ValueError, AttributeError):
+        return
+    if run_id:
+        chat.panel.add_link(_tr("Processing details"), lambda: open_trace(chat.panel, run_id, lambda: chat))
+        if value.get("output_discrepancies"):
+            chat.panel.add_note(_tr("Processing reported a discrepancy. Open Processing details to see what was observed."))
+
+
+def _check_lines(checks):
+    labels = {"output": _tr("Readable output"), "geometry": _tr("Geometry"), "crs": _tr("Coordinate system"),
+              "extent": _tr("Extent"), "feature_count": _tr("Features"), "inspection": _tr("Output inspection"),
+              "duplicate_geometries": _tr("Identical geometries"), "planar_area_m2": _tr("Sum of planar areas (m²)"),
+              "pixel_size": _tr("Pixel size in CRS units"), "nodata": _tr("NoData value")}
+    states = {"passed": _tr("Verified"), "mismatch": _tr("Discrepancy"), "unverified": _tr("Not verified")}
+    for row in checks:
+        observed = row["observed"]
+        if isinstance(observed, list):
+            observed = ", ".join(str(value) for value in observed)
+        line = f"{row['output']} · {labels.get(row['rule'], row['rule'])} · {states.get(row['status'], row['status'])}"
+        if observed is not None:
+            line += " · " + str(observed)
+        if row["expected"] is not None and row["status"] == "mismatch":
+            line += " · " + _tr("Expected {}").format(row["expected"])
+        yield line
+
+
+def _trace_text(record):
+    states = {"succeeded": _tr("Processing completed"), "cancelled": _tr("Cancelled"), "failed": _tr("Failed")}
+    lines = [record.get("name", record.get("algorithm_id", "")), str(record.get("algorithm_id", "")),
+             f"QGIS {record.get('qgis_version', '')} · {record.get('provider', '')} {record.get('provider_version', '')}",
+             f"{record.get('started', '')} · {record.get('elapsed_ms', 0) / 1000:g} s",
+             states.get(record.get("status", ""), "")]
+    lines += [_tr("Inputs"), *[f"{row['parameter']} · {row['name']} [{row['crs']}]"
+                                + (f" · {row['selected_count']} selected" if row["selected_only"] else "")
+                                for row in record.get("inputs", ())]]
+    for row in record.get("inputs", ()):
+        layer = QgsProject.instance().mapLayer(row["layer"])
+        if layer is None:
+            lines.append(_tr("Input unavailable in this project: {}").format(row["name"]))
+        elif layer_fingerprint(layer, sorted(getattr(layer, "selectedFeatureIds", tuple)())
+                               if row["selected_only"] else ()) != row["fingerprint"]:
+            lines.append(_tr("Input source, filter or selection changed: {}").format(row["name"]))
+        else:
+            lines.append(_tr("Source data revision unknown: {}").format(row["name"]))
+    units = record.get("units", {})
+    for section, label in (("parameters", _tr("Parameters")), ("defaults", _tr("Defaults"))):
+        lines += [label, *[f"{key} = {value} {units.get(key, '')}".rstrip()
+                           for key, value in record.get(section, {}).items()]]
+    for row in record.get("model_steps", ()):
+        lines.append(f"{row['step']} · {row['algorithm_id']}")
+    if record.get("measures"):
+        lines.append(json.dumps(record["measures"], ensure_ascii=False))
+    lines += [_tr("Outputs"), *[f"{row['output']} · {row['name']}" for row in record.get("layers", ())]]
+    if record.get("checks"):
+        lines += [_tr("Output checks"), *_check_lines(record["checks"])]
+    if record.get("sources"):
+        lines.append(_tr("Data sources"))
+        for source in record["sources"]:
+            metadata = source.get("metadata")
+            metadata = metadata if isinstance(metadata, dict) else {}
+            lines.append(" · ".join(str(value) for value in (source.get("title") or source["id"],
+                         source.get("publisher"), source.get("format"), metadata.get("licence") or _tr("Licence unknown"),
+                         metadata.get("start") or metadata.get("updated"), source.get("accessed"), source.get("page"))
+                         if value))
+            if source.get("raster"):
+                lines.append(_tr("Declared raster metadata · {}").format(json.dumps(source["raster"], ensure_ascii=False)))
+    if record.get("references"):
+        lines += [_tr("References"), *[f"{row['title']} · {row['url']}" for row in record["references"]]]
+    lines += record.get("warnings", []) + record.get("messages", [])
+    if record.get("error"):
+        lines.append(record["error"])
+    return "\n".join(lines)
+
+
+def _replay_plan(record):
+    from ...adapters.public_api import processing_tools as tools
+
+    schema = tools.describe_algorithm(record["algorithm_id"])
+    fields = schema["parameters"]
+    known = {row["name"] for row in fields}
+    old = dict(record.get("defaults", {}), **record.get("parameters", {}))
+    parameters = {key: value for key, value in old.items() if key in known}
+    units = {"TRAVEL_COST2": "h", "TRAVEL_COST": "h", "DEFAULT_SPEED": "km/h",
+             "POINT_TOLERANCE": "m", "TOLERANCE": "m"} if schema["id"] == SERVICE_AREA and old.get("STRATEGY") == 1 else {}
+    plan = {"algorithm_id": schema["id"], "name": schema["name"], "parameters": parameters,
+            "fields": fields, "names": record.get("names", {}), "objective": "", "units": units,
+            "network": None, "signature": "", "assumptions": []}
+    issues = []
+    if set(old) - known:
+        issues.append(_tr("The current algorithm has a different parameter signature."))
+    if record.get("omitted"):
+        issues.append(_tr("Some parameters were omitted from the trace. Review the inputs before running."))
+    try:
+        candidate = revise(plan)
+        plan = candidate
+        if candidate["inputs"] != record.get("inputs"):
+            issues.append(_tr("Input layers or their selections changed since this run."))
+    except ValueError as exc:
+        issues.append(str(exc))
+    if issues:
+        plan["review_note"] = "\n".join(issues)
+    return plan
+
+
+def _markdown_report(payload, data):
+    def plain(value):
+        return re.sub(r"([\\`*_\[\]])", r"\\\1", html.escape(" ".join(str(value).split())))
+
+    def citation(row, link):
+        words = [row.get("title") or row.get("id"), row.get("publisher") or row.get("author"),
+                 row.get("year"), row.get("version")]
+        metadata = row.get("metadata", {})
+        words.extend((metadata.get("licence"), metadata.get("start") or metadata.get("updated")))
+        text = " · ".join(plain(word) for word in words if word)
+        url = row.get(link)
+        if url:
+            text += " <" + url.replace("<", "%3C").replace(">", "%3E") + ">"
+        return text
+
+    lines = ["# " + _tr("Processing report"), "", plain(payload.get("name", "")), "",
+             " · ".join(plain(payload[key]) for key in ("algorithm_id", "status", "started") if payload.get(key))]
+    for label, rows in ((_tr("Output checks"), [plain(line) for line in _check_lines(payload.get("checks", ()))]),
+                        (_tr("Data sources"), [citation(row, "page") for row in payload.get("sources", ())]),
+                        (_tr("References"), [citation(row, "url") for row in payload.get("references", ())])):
+        if rows:
+            lines.extend(("", "## " + label, ""))
+            lines.extend("- " + row for row in rows)
+    lines.extend(("", "```json", data, "```"))
+    return "\n".join(lines) + "\n"
+
+
+def _export_trace(parent, record):
+    from qgis.PyQt.QtCore import QFileInfo, QIODevice, QSaveFile
+    from qgis.PyQt.QtWidgets import QFileDialog, QMessageBox
+    from ...adapters.agent.processing_trace import report_payload
+
+    payload = report_payload(record)
+    data = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
+    markdown, json_filter = _tr("Markdown (*.md)"), _tr("JSON (*.json)")
+    path, chosen = QFileDialog.getSaveFileName(parent, _tr("Export Processing report"),
+                                               f"processing-{record['run_id'][:8]}", f"{markdown};;{json_filter}")
+    if not path:
+        return
+    use_json = path.lower().endswith(".json") or (not path.lower().endswith(".md") and chosen == json_filter)
+    suffix = ".json" if use_json else ".md"
+    if not path.lower().endswith(suffix):
+        path += suffix
+        if QFileInfo.exists(path) and QMessageBox.question(
+                parent, _tr("Export Processing report"), _tr("Replace the existing report?"),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+            return
+    if not use_json:
+        data = _markdown_report(payload, data)
+    contents = (data.rstrip() + "\n").encode("utf-8")
+    output = QSaveFile(path)
+    if (not output.open(QIODevice.OpenModeFlag.WriteOnly) or output.write(contents) != len(contents)
+            or not output.commit()):
+        QMessageBox.warning(parent, _tr("Export Processing report"), output.errorString())
+
+
+def open_trace(parent, run_id, chat_of=None):
+    from qgis.PyQt.QtWidgets import QApplication, QDialog, QDialogButtonBox, QMessageBox, QPlainTextEdit, QVBoxLayout
+    from ...adapters.agent import reference_store
+    from ...adapters.agent.processing_trace import attach_reference, find
+
+    record = find(run_id)
+    if record is None:
+        return
+    dialog = QDialog(parent)
+    dialog.setWindowTitle(_tr("Processing details"))
+    dialog.resize(625, 480)
+    layout = QVBoxLayout(dialog)
+    view = QPlainTextEdit(dialog)
+    view.setReadOnly(True)
+    view.setPlainText(_trace_text(record))
+    layout.addWidget(view)
+    buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+    buttons.rejected.connect(dialog.reject)
+    export = buttons.addButton(_tr("Export report…"), QDialogButtonBox.ButtonRole.ActionRole)
+    export.clicked.connect(lambda: _export_trace(dialog, record))
+    if record.get("status") == "succeeded" and record.get("layers") and not record.get("omitted"):
+        def copy_command():
+            try:
+                plan = _replay_plan(record)
+                if plan.get("review_note"):
+                    raise ValueError(plan["review_note"])
+                QApplication.clipboard().setText(console_command(plan))
+            except ValueError as exc:
+                QMessageBox.warning(dialog, _tr("Processing details"), str(exc))
+
+        copy = buttons.addButton(_tr("Copy QGIS command"), QDialogButtonBox.ButtonRole.ActionRole)
+        copy.clicked.connect(copy_command)
+    project = QgsProject.instance()
+    references = reference_store.read(project)
+    if references:
+        def add_reference():
+            from .agent_library import choose_reference
+            item = choose_reference(dialog, references, _tr("Associate a project reference"))
+            if item is None:
+                return
+            try:
+                attach_reference(run_id, item, project)
+            except ValueError as exc:
+                QMessageBox.warning(dialog, _tr("Processing details"), str(exc))
+                return
+            record.update(find(run_id, project))
+            view.setPlainText(_trace_text(record))
+
+        reference_button = buttons.addButton(_tr("Add reference…"), QDialogButtonBox.ButtonRole.ActionRole)
+        reference_button.clicked.connect(add_reference)
+    choice = ""
+    if chat_of is not None:
+        def choose(action):
+            nonlocal choice
+            choice = action
+            dialog.accept()
+
+        run = buttons.addButton(_tr("Run again with other inputs"), QDialogButtonBox.ButtonRole.ActionRole)
+        run.clicked.connect(lambda: choose("run"))
+        if record.get("status") == "succeeded" and record.get("layers"):
+            model = buttons.addButton(_tr("Prepare a reusable model"), QDialogButtonBox.ButtonRole.ActionRole)
+            model.clicked.connect(lambda: choose("model"))
+            if not record.get("omitted"):
+                recipe = buttons.addButton(_tr("Save as a recipe"), QDialogButtonBox.ButtonRole.ActionRole)
+                recipe.clicked.connect(lambda: choose("recipe"))
+    layout.addWidget(buttons)
+    try:
+        accepted = dialog.exec()
+    finally:
+        dialog.deleteLater()
+    if accepted and chat_of is not None and (chat := chat_of()) is not None and find(run_id) is not None:
+        try:
+            if choice == "run":
+                _review(chat, None, _replay_plan(record), chat._memory_generation)
+            elif choice == "model":
+                _show_model_from_trace(chat, run_id)
+            elif choice == "recipe":
+                plan = _replay_plan(record)
+                if plan.get("review_note"):
+                    raise ValueError(plan["review_note"])
+                chat._save_recipe_from_steps([{"tool": "run_algorithm", "label": plan["name"],
+                                              "arguments": {key: plan[key] for key in ("algorithm_id", "parameters", "names")}}],
+                                             plan["name"])
+        except (ValueError, ToolFailure) as exc:
+            QMessageBox.warning(parent, _tr("Processing details"), str(exc))
+
+
+def _show_model_from_trace(chat, run_id):
+    from qgis.PyQt.QtWidgets import QInputDialog
+    from ...adapters.agent.processing_trace import read
+    from ...adapters.agent.settings import load_settings
+    from ...adapters.public_api.processing_model_from_runs import from_runs
+    from ...core.agent.messages import ToolCallPart, ToolResultPart
+    from ...core.agent.tool_catalog import SHOW_CODE
+
+    if chat.chat_busy() or chat._mcp.busy or load_settings().rules.get(SHOW_CODE) == "never":
+        raise ValueError(_tr("Processing model review is unavailable in the current Agent settings."))
+    generation = chat._memory_generation
+    name, okay = QInputDialog.getText(chat.panel, _tr("Prepare a reusable model"), _tr("Model name"),
+                                     text="Processing_result")
+    if not okay or generation != chat._memory_generation or chat.chat_busy():
+        return
+    definition = from_runs(read(), run_id, name.strip())
+    arguments = {"kind": "model", "name": definition["name"], "definition": definition,
+                 "summary": _tr("Built from the recorded Processing inputs and outputs.")}
+    answer = chat._show_code_tool(arguments)
+    call = ToolCallPart(uuid4().hex, SHOW_CODE, arguments)
+    chat._show_code_card(call, ToolResultPart(call.call_id, json.dumps(answer)))
+
+
+def open_history(parent, chat_of=None):
+    from qgis.PyQt.QtWidgets import QInputDialog
+    from ...adapters.agent.processing_trace import read
+
+    runs = list(reversed(read()[-50:]))
+    labels = [f"{i + 1} · {row.get('name', row.get('algorithm_id', ''))} · {row.get('status', '')}"
+              for i, row in enumerate(runs)]
+    if labels:
+        label, accepted = QInputDialog.getItem(parent, _tr("Processing history"), _tr("Processing run"), labels, editable=False)
+        if accepted:
+            open_trace(parent, runs[labels.index(label)]["run_id"], chat_of)
+
+
+class ProcessingLayerAction:
+    """Expose the processing journal on layers which are linked to a run."""
+
+    def __init__(self, iface, chat_of):
+        self.iface = iface
+        self.chat_of = chat_of
+        self.action = None
+
+    def start(self):
+        if not hasattr(self.iface, "addCustomActionForLayerType"):
+            return
+        from qgis.core import Qgis
+        try:
+            from qgis.PyQt.QtGui import QAction
+        except ImportError:
+            from qgis.PyQt.QtWidgets import QAction
+
+        self.action = QAction(_tr("Processing details"), self.iface.mainWindow())
+        self.action.triggered.connect(self._open)
+        scope = getattr(Qgis, "LayerType", None)
+        suffix = ""
+        if scope is None:
+            from qgis.core import QgsMapLayerType
+            scope, suffix = QgsMapLayerType, "Layer"
+        for kind in ("Vector", "Raster", "PointCloud", "Mesh"):
+            layer_type = getattr(scope, kind + suffix, None)
+            if layer_type is not None:
+                self.iface.addCustomActionForLayerType(self.action, "", layer_type, False)
+        project = QgsProject.instance()
+        self._register(project.mapLayers().values())
+        project.layersAdded.connect(self._register)
+
+    def _register(self, layers):
+        from ...adapters.agent.processing_trace import LAYER_PROPERTY
+        for layer in layers:
+            if self.action is not None and layer.customProperty(LAYER_PROPERTY, ""):
+                self.iface.addCustomActionForLayer(self.action, layer)
+
+    def _open(self):
+        from ...adapters.agent.processing_trace import LAYER_PROPERTY
+        layer = self.iface.activeLayer()
+        if layer is not None:
+            open_trace(self.iface.mainWindow(), layer.customProperty(LAYER_PROPERTY, ""), self.chat_of)
+
+    def shutdown(self):
+        if self.action is None:
+            return
+        try:
+            QgsProject.instance().layersAdded.disconnect(self._register)
+        except (RuntimeError, TypeError):
+            pass
+        self.iface.removeCustomActionForLayerType(self.action)
+        self.action.deleteLater()
+        self.action = None

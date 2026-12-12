@@ -8910,6 +8910,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>إعداد FilterMate بمساعدة الوكيل</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>إدراج الإحداثيات في الوكيل</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>بضعة خيارات، ثم كل إعداد قبل التغيير وبعده: لا حاجة إلى نموذج ذكاء اصطناعي</translation>

@@ -66,10 +66,12 @@ class FilterMateProcessingProvider(QgsProcessingProvider):
         leurs sorties (dossier) disparaîtraient. Les modèles sont donc chargés
         par un rafraîchissement, dès que le fournisseur est enregistré.
         """
+        from .algorithms.ndvi_algorithm import NdviAlgorithm
+
         for algorithm in (BatchFilterAlgorithm(), CrossFilterAlgorithm(), CrossFilterFromRasterAlgorithm(),
                           CrossFilterFromPointCloudAlgorithm(), CrossFilterFromGeometryAlgorithm(),
                           FilterPointCloudAlgorithm(), ClearFiltersAlgorithm(), ApplyFavoriteAlgorithm(),
-                          ExportFilteredLayersAlgorithm(), SegmentFromFeaturesAlgorithm()):
+                          ExportFilteredLayersAlgorithm(), SegmentFromFeaturesAlgorithm(), NdviAlgorithm()):
             self.addAlgorithm(algorithm)
         registry = QgsApplication.processingRegistry()
         if registry.providerById(self.id()) is not None:

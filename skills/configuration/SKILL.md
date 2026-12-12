@@ -1,7 +1,7 @@
 ---
 name: configuration
 title: Configure FilterMate
-description: FilterMate settings (look, language), profiles, slow filters
+description: Settings, profiles, slow filters
 metadata:
   version: 7
   plugin_min: 5.1.0

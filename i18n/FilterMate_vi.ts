@@ -8910,6 +8910,11 @@ Nhan vao chi bao ★ va chon 'Them bo loc hien tai vao yeu thich' de luu yeu thi
         <translation>Thiết lập FilterMate với tác tử</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Chèn tọa độ vào tác nhân</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Vài lựa chọn, rồi xem từng cài đặt trước và sau: không cần mô hình AI</translation>

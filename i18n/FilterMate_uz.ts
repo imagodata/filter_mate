@@ -8910,6 +8910,11 @@ Birinchi sevimlingizni saqlash uchun ★ ko'rsatkichini bosing va 'Joriy filtrni
         <translation>FilterMate'ni agent yordamida sozlash</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Koordinatalarni agentga kiritish</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Bir necha tanlov, so'ng har bir sozlama oldin va keyin: AI modeli kerak emas</translation>

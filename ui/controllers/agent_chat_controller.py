@@ -451,6 +451,8 @@ class AgentChatController(QObject):
         self.panel.compare_requested.connect(self._on_compare)
         self.panel.card_compare_requested.connect(self._on_card_compare)
         self.panel.settings_requested.connect(self.open_settings)
+        self.panel.processing_catalogue_requested.connect(self._open_processing_catalogue)
+        self.panel.library_requested.connect(self._open_library)
         # Sources and model from the menu "⋯" (2026-11-16)
         self.panel.options_requested.connect(self._fill_options)
         self.panel.source_toggled.connect(self._on_source_toggled)
@@ -1365,6 +1367,11 @@ class AgentChatController(QObject):
         if not self._agent_shown():
             self._open_agent()
 
+    def insert_map_coordinates(self, coordinates: str) -> None:
+        self._show_agent()
+        self.panel.show_thread()
+        self.panel.insert_draft_text(coordinates)
+
     def _show_agent_soon(self) -> None:
         """The same once Qt has laid the panels out: a section that just moved still reads as where it was."""
         QTimer.singleShot(150, self._show_agent)
@@ -1544,27 +1551,89 @@ class AgentChatController(QObject):
         return {"shown": label}
 
     def _search_data_sources_tool(self, arguments) -> dict:
-        return self._web_search_tool(arguments)
+        return self._web_search_tool(arguments, 'search_data_sources')
 
     def _search_skills_tool(self, arguments) -> dict:
-        return self._web_search_tool(arguments, skill_search=True)
+        return self._web_search_tool(arguments, 'search_skills')
 
-    def _web_search_tool(self, arguments, skill_search=False) -> dict:
-        from ...core.agent.source_search import SourceSearchError, search_url
+    def _search_processing_extensions_tool(self, arguments) -> dict:
+        return self._web_search_tool(arguments, 'search_processing_extensions')
+
+    def _search_geospatial_references_tool(self, arguments) -> dict:
+        return self._web_search_tool(arguments, 'search_geospatial_references')
+
+    @staticmethod
+    def _diagnose_processing_tool(arguments) -> dict:
+        from .agent_processing import diagnose
+        return diagnose(arguments)
+
+    @staticmethod
+    def _processing_catalogue_tool(arguments) -> dict:
+        from .agent_processing import catalogue_tool
+        return catalogue_tool(arguments)
+
+    def _open_processing_catalogue(self) -> None:
+        from .agent_processing import open_catalogue
+        open_catalogue(self)
+
+    def _open_library(self) -> None:
+        from .agent_library import open_library
+        open_library(self)
+
+    def _propose_processing_tool(self, arguments) -> dict:
+        from .agent_processing import propose
+        return propose(self, arguments)
+
+    def _propose_processing_extension_tool(self, arguments) -> dict:
+        from .agent_processing import propose_extension
+        return propose_extension(self, arguments)
+
+    @staticmethod
+    def _processing_history_tool(arguments) -> dict:
+        from .agent_processing import history_tool
+        return history_tool(arguments)
+
+    @staticmethod
+    def _bathymetry_sources_tool(arguments) -> dict:
+        from ...adapters.agent import source_metadata
+        from ...core.agent.bathymetry import sources
+
+        try:
+            answer = sources(**arguments)
+        except ValueError as exc:
+            raise ToolFailure(str(exc)) from None
+        grid = answer.get("grid_request")
+        if grid:
+            source_metadata.remember(grid["source"], "", "grid_download", [{
+                "id": "gmrt-topo", "title": "GMRT global elevation grid", "publisher": "GMRT Synthesis",
+                "page": "https://www.gmrt.org/services/gridserverinfo.php",
+                "resources": [{"url": grid["url"], "format": grid["format"]}],
+            }])
+        return answer
+
+    def _web_search_tool(self, arguments, tool_name) -> dict:
+        from ...core.agent.source_search import SourceSearchError, processing_search_link, search_url
         values = load_settings()
         if not any(source.kind == KIND_WEB_SEARCH for source in enabled(
                 all_sources(custom_from_json(values.custom_sources)), values.enabled_sources)):
             raise ToolFailure('Web source search is disabled. The user enables web_search in Sources first.')
         from ...adapters.agent import source_search
-        search = source_search.search_skills if skill_search else source_search.search_data_sources
+        search = getattr(source_search, tool_name)
+        query = arguments.get('query')
+        limit = arguments.get('limit', 5)
         try:
-            return search(arguments.get('query'), arguments.get('limit', 5))
+            processing = tool_name == 'search_processing_extensions'
+            source = arguments.get('source')
+            url = processing_search_link(query, source) if processing else search_url(query)
         except SourceSearchError as exc:
-            try:
-                url = search_url(arguments.get('query'))
-            except SourceSearchError:
-                raise ToolFailure(str(exc)) from None
-
+            raise ToolFailure(str(exc)) from None
+        try:
+            if processing:
+                return search(query, limit, source)
+            if tool_name == 'search_geospatial_references':
+                return search(query, limit, arguments['kind'])
+            return search(query, limit)
+        except SourceSearchError as exc:
             def open_search():
                 from qgis.PyQt.QtCore import QUrl
                 from qgis.PyQt.QtGui import QDesktopServices
@@ -2019,7 +2088,8 @@ class AgentChatController(QObject):
         if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS} and not searched:
             left_out.add(OPEN_DATA_TOOL)
         if KIND_WEB_SEARCH not in kinds or not for_chat:
-            left_out.update({'search_data_sources', 'search_skills'})
+            left_out.update({'search_data_sources', 'search_skills', 'search_processing_extensions',
+                             'search_geospatial_references'})
         if not kinds & set(SERVICE_KINDS) and not set(configured_kinds.values()) & set(SERVICE_KINDS):
             left_out.add(SERVICE_TOOL)
         if KIND_STAC not in kinds:
@@ -2141,6 +2211,14 @@ class AgentChatController(QObject):
         handlers["show_settings_link"] = self._settings_link_tool
         handlers['search_data_sources'] = self._search_data_sources_tool
         handlers['search_skills'] = self._search_skills_tool
+        handlers['search_processing_extensions'] = self._search_processing_extensions_tool
+        handlers['search_geospatial_references'] = self._search_geospatial_references_tool
+        handlers['diagnose_processing'] = self._diagnose_processing_tool
+        handlers['processing_catalogue'] = self._processing_catalogue_tool
+        handlers['propose_processing'] = self._propose_processing_tool
+        handlers['propose_processing_extension'] = self._propose_processing_extension_tool
+        handlers['processing_history'] = self._processing_history_tool
+        handlers['bathymetry_sources'] = self._bathymetry_sources_tool
         handlers[AGENT_OPTIONS] = self._agent_options_tool
         handlers[TURN_OFF_OPTIONS] = self._turn_off_options_tool
         handlers[TURN_ON_OPTIONS] = self._turn_on_options_tool
@@ -3094,23 +3172,27 @@ class AgentChatController(QObject):
 
     def _on_save_recipe(self) -> None:
         """From the menu: the last request that changed something, kept under the name the user types."""
-        if not self._last_steps or self.chat_busy():
+        self._save_recipe_from_steps(self._last_steps, self._last_steps_request)
+
+    def _save_recipe_from_steps(self, steps, request):
+        if not steps or self.chat_busy():
             return
-        default = one_line(self._last_steps_request, RECIPE_MAX_NAME)
+        generation = self._memory_generation
+        default = one_line(request, RECIPE_MAX_NAME)
         name = self._ask_name(_tr("Save as a recipe"), _tr("Name of the recipe ({} steps, run again without the "
-                                                            "model):").format(len(self._last_steps)), default)
+                                                            "model):").format(len(steps)), default)
         name = recipe_plain(name, RECIPE_MAX_NAME)
-        if not name:
+        if not name or generation != self._memory_generation:
             return
         try:
-            recipes = recipe_saved(read_recipes(), name, self._last_steps_request, self._last_steps)
+            recipes = recipe_saved(read_recipes(), name, request, steps)
         except RecipeError as exc:
             self._say(str(exc), error=True)
             return
         write_recipes(recipes)
         self._refresh_recipes()
         note = _tr("Recipe kept: {} ({} steps). Run it from History > Recipes.").format(
-            one_line(name, RECIPE_MAX_NAME), len(self._last_steps))
+            one_line(name, RECIPE_MAX_NAME), len(steps))
         self.panel.show_thread()
         self.panel.add_note(note)
         self._record("note", note)
@@ -3148,14 +3230,21 @@ class AgentChatController(QObject):
         """
         if self.chat_busy() or self._mcp.busy:
             return False
-        busy = self._checkpoint.busy()
-        if busy:
-            self._say(busy, error=True)
-            return False
         recipe = find_recipe(read_recipes(), recipe_id)
         if recipe is None or (live and not self._armed(recipe)):
             self._refresh_recipes()
             return False
+        return self._run_steps(recipe, live=live)
+
+    def _run_steps(self, recipe, live=False, title="", validate=None) -> bool:
+        if self.chat_busy() or self._mcp.busy:
+            return False
+        busy = self._checkpoint.busy()
+        if busy:
+            self._say(busy, error=True)
+            return False
+        recipe_id = recipe["id"]
+        strict_mode = validate is not None
         values = load_settings()
         # No model runs a recipe: the lighter set of a small local model would stop its steps (2026-11-13)
         tools, handlers, _active = self.tools_and_handlers(values, for_chat=False)
@@ -3169,15 +3258,18 @@ class AgentChatController(QObject):
         # of the Tools tab do.
         if live:
             level = STANDARD
-        policy = PermissionPolicy(STANDARD if level == AUTONOMOUS else level, protector=self._protection,
-                                  rules=values.rules)
+        if not strict_mode and level == AUTONOMOUS:
+            level = STANDARD
+        policy = PermissionPolicy(level, protector=self._protection, rules=values.rules)
         policy.agent_script = _agent_script  # a step that runs a script the agent wrote is asked at each run
-        title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
+        if not title:
+            title = (_tr("Live recipe: {} (its source was saved)") if live else _tr("Recipe: {}")).format(recipe["name"])
         steps = recipe["steps"]
         # number: the step at hand; executed: the last step whose tool returned without an error; asking: before any
         # step runs.
         done, stop, number, executed, asking = 0, "", 1, 0, True
         together = {}
+        proposal_calls = []
         # The layers earlier steps made the first time (id -> (step, name); name -> step), and those they made in this
         # run instead (id of the first time -> id now; name -> id now, the last layer made under that name).
         made_before, made_names, new_ids, new_names = {}, {}, {}, {}
@@ -3208,7 +3300,7 @@ class AgentChatController(QObject):
                 # names the layer it will change, not the one of the first time. So is a step whose question holds
                 # more than one line of a list can (the address of a source, the features deleted).
                 on_made = stale_reference(call.name, call.arguments, ahead_ids, ahead_names)
-                if (verdict == ASK or (level == ADVISOR and verdict == REFUSE)) and not on_made \
+                if (verdict == ASK or (not strict_mode and level == ADVISOR and verdict == REFUSE)) and not on_made \
                         and not asked_alone(call.name, executor.spec(call.name)) and len(asked) < MAX_ASKED_TOGETHER \
                         and not policy.runs_agent_script(call.name, call.arguments):  # its question says so
                     asked.append((number, call))
@@ -3268,7 +3360,7 @@ class AgentChatController(QObject):
                                "first time, and this run did not make it again.").format(
                         step=number, layer=recipe_plain(made_name, RECIPE_MAX_LABEL), maker=made_by)
                     break
-                if level == ADVISOR and verdict == REFUSE:
+                if not strict_mode and level == ADVISOR and verdict == REFUSE:
                     verdict = ASK
                 answered = together.get(call.call_id)
                 if answered and policy.runs_agent_script(call.name, call.arguments):
@@ -3278,6 +3370,12 @@ class AgentChatController(QObject):
                         answered if answered is not None else self._confirm_as_it_runs(call, title, policy))):
                     stop = _tr("Step {} was not run: {}.").format(number, step["label"])
                     break
+                if validate is not None:
+                    try:
+                        validate()
+                    except ValueError as exc:
+                        stop = str(exc)
+                        break
                 try:
                     self._checkpoint.begin(call)
                 except Exception:
@@ -3295,6 +3393,9 @@ class AgentChatController(QObject):
                     end_call(call, result)
                 if not result.is_error:
                     executed = number
+                    if strict_mode:
+                        made = made_layers(before, self._project_layers())
+                        proposal_calls.append((call.name, dict(call.arguments), False, self._describe(call), made))
                 if not result.is_error and step.get("made"):
                     pairs = pair_made(step["made"], made_layers(before, self._project_layers()))
                     for old in step["made"]:
@@ -3345,8 +3446,14 @@ class AgentChatController(QObject):
             self.panel.clear_steps()
             if not abandoned:  # its project closed meanwhile: nothing of it goes in the thread of the next one
                 self._data.offer_edits(self._checkpoint.pending_edit_commits())
+                if proposal_calls:
+                    self._last_steps = recipe_steps(proposal_calls, {tool.name: tool for tool in tools})
+                    self._last_steps_request = title
+                    self._refresh_recipes()
                 note = stop or _tr("Recipe done: {} steps, without the model. Undo takes it back as one turn.").format(
                     done)
+                if strict_mode and not stop:
+                    note = _tr("Processing completed. Undo removes the outputs.")
                 if stop and done:
                     note += " " + _tr("The {} steps before stay, and can be undone.").format(done)
                 self.panel.add_note(note)
@@ -4335,7 +4442,8 @@ class AgentChatController(QObject):
             setter(phase)
 
     def _tool_activity(self, call: ToolCallPart) -> str:
-        if call.name in ('search_open_data', 'search_data_sources', 'search_skills', 'search_imagery', 'find_place', 'find_algorithms', 'list_database_tables'):
+        if call.name in ('search_open_data', 'search_data_sources', 'search_skills', 'search_processing_extensions',
+                         'search_imagery', 'find_place', 'find_algorithms', 'list_database_tables'):
             return 'searching'
         if call.name in ('run_algorithm', 'contour_lines', 'make_cartogram', 'cross_filter', 'geometry_filter',
                          'point_cloud_filter', 'apply_filter', 'segment_objects'):
@@ -5075,6 +5183,17 @@ class AgentChatController(QObject):
             if keep:
                 item = self._record("action", label, ok=not result.is_error, detail=detail, count=count, strong=strong)
                 self._action_cards.append((card, item))
+            if call.name == "run_algorithm" and not result.is_error and '"trace_id"' in result.content:
+                from .agent_processing import link_trace
+                link_trace(self, result)
+            if call.name == "search_geospatial_references" and not result.is_error:
+                generation = self._memory_generation
+
+                def pin_reference():
+                    from .agent_library import pin_search_reference
+                    pin_search_reference(self, result.content, generation)
+
+                self.panel.add_link(_tr("Pin reference to project"), pin_reference)
             self._outputs.from_result(call, result, record=keep)
 
     # --- what another application does (AgentMcpBridge) --------------------------

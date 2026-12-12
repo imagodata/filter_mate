@@ -1,6 +1,6 @@
 ---
 name: filtermate-workflows
-description: "Chain the steps of a request through the MCP server of the FilterMate QGIS plugin: requests of several steps in the fewest calls. Use when the user asks for it in QGIS with FilterMate."
+description: "Chain the steps of a request through the MCP server of the FilterMate QGIS plugin: Multi-step tasks and recipes. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/workflows/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->

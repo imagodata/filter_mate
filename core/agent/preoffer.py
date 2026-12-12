@@ -118,7 +118,8 @@ _ASKING = (r"\?\s*$|"
            r"attends|wait\b|avant de l'appliquer|before (?:you )?appl\w+|don't (?:change|modify|add|apply|touch)|do not (?:change|modify|add|apply|touch)|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
-ADVISING = frozenset({"projections", "brainstorm", "deliver"})
+ADVISING = frozenset({"projections", "brainstorm", "deliver", "processing-diagnostics", "network-analysis", "bathymetry",
+                      "imagery-analysis"})
 
 # Tools by words. A rule that speaks offers its tools; the order of the words in the request is the order of the tools.
 RULES: Tuple[Rule, ...] = (
@@ -260,6 +261,17 @@ RULES: Tuple[Rule, ...] = (
        r"\b(?:base|database)\b .{0,30}\btables?\b|\btables? \w+ (?:de la base|du schema)|\btables? .{0,20}\b(?:base|database)\b", "list_database_tables add_database_table",
        not_words=r"\b(?:filtre\w*|lent|lente|slow)\b"),
     # --- analysis and editing
+    _r("bathymetry", r"\b(?:bathymetr\w*|barimetr\w*|fonds? marins?|seafloor|seabed relief)\b",
+       "bathymetry_sources search_open_data describe_layer", skill="bathymetry"),
+    _r("network_analysis", r"\b(?:isochron\w*|aires? de desserte|service areas?|iso[ -]?areas?|"
+       r"reachable (?:lines|roads|segments)|troncons accessibles)\b",
+       "propose_processing processing_catalogue describe_layer", skill="network-analysis"),
+    _r("imagery_analysis", r"\b(?:ndvi|indice de vegetation normalise|normalized difference vegetation index)\b",
+       "describe_layer describe_algorithm propose_processing", skill="imagery-analysis"),
+    _r("processing_diagnostics", r"\b(?:diagnos\w*|disponib\w*|introuvab\w*|manqu\w*|bloqu\w*|"
+       r"unsupported|unavailable|missing|installed|inspects?|dependanc\w*|dependenc\w*)\b",
+       "diagnose_processing processing_catalogue find_algorithms describe_algorithm", skill="processing-diagnostics",
+       also=r"\b(?:processing|algorithmes?|algorithms?|plugins?|extensions?|providers?|fournisseurs?)\b"),
     _r("processing", r"\b(?:zone tampon|tampon|buffer\w*|centroi\w*|dissolv\w*|dissolution|fusion de couches|union des|clip\w*|decoupe\w* (?:la |le |les )?couche|"
        r"nouvelle couche|new layer|processing|algorithm\w*|algorithme|statistiques? zonales?|zonal|voronoi|convex hull|enveloppe convexe|"
        r"jointure spatiale|join by location|plus court chemin|shortest path|moyenne de chaque|mean of each|(?:calcule|compute|calculate)\w* .{0,25}(?:pente|slope))",

@@ -8910,6 +8910,11 @@ Click the ★ indicator and select 'Add current filter to favorites' to save you
         <translation>Ρύθμιση του FilterMate με τον πράκτορα</translation>
     </message>
     <message>
+        <location filename="../filter_mate.py" line="2016"/>
+        <source>Insert coordinates into Agent</source>
+        <translation>Εισαγωγή συντεταγμένων στον πράκτορα</translation>
+    </message>
+    <message>
         <location filename="../../filter_mate.py" line="301"/>
         <source>A few choices, then every setting before and after: no AI model needed</source>
         <translation>Μερικές επιλογές, και μετά κάθε ρύθμιση πριν και μετά: δεν χρειάζεται μοντέλο ΤΝ</translation>

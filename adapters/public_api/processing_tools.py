@@ -11,7 +11,9 @@ from __future__ import annotations
 import logging
 import math
 import os
+import platform
 import re
+import shutil
 import tempfile
 from contextlib import contextmanager
 from typing import Any, Dict, List, Optional, Tuple
@@ -129,22 +131,35 @@ def _runs_outside(algorithm, ancestors=()) -> bool:
     return provider is None or runs_outside(provider.id())
 
 
-def _why_not(algorithm, ancestors=()) -> str:
-    """Why the agent cannot run the algorithm; empty when it is available."""
-    provider = algorithm.provider()
-    if provider is not None and not provider.isActive():
-        return f"provider '{provider.id()}' is not active in this QGIS"
-    if algorithm.id() in ancestors or len(ancestors) >= 12:
-        return 'its model dependencies contain a cycle or are nested too deeply'
+def _registration_flags(algorithm):
     flags = algorithm.flags()
     deprecated = _has(flags, _flag('ProcessingAlgorithmFlag', 'Deprecated', 'FlagDeprecated'))
     hidden = _has(flags, _flag('ProcessingAlgorithmFlag', 'HideFromToolbox', 'FlagHideFromToolbox'))
+    return deprecated, hidden
+
+
+def _registration_problem(algorithm, deprecated, hidden) -> str:
+    provider = algorithm.provider()
+    if provider is not None and not provider.isActive():
+        return f"provider '{provider.id()}' is not active in this QGIS"
     if hidden:
         return 'it is not offered in the Processing toolbox'
-    reason = refusal(algorithm.id(), provider.id() if provider is not None else '', _described(algorithm), deprecated)
+    return refusal(algorithm.id(), provider.id() if provider is not None else '', _described(algorithm), deprecated)
+
+
+def _why_not(algorithm, ancestors=()) -> str:
+    """Why the agent cannot run the algorithm; empty when it is available."""
+    reason = _registration_problem(algorithm, *_registration_flags(algorithm))
     if reason:
         return reason
+    provider = algorithm.provider()
+    if provider is not None and provider.id() == 'sagang':
+        reason = _saga_problem()
+        if reason:
+            return reason
     if _is_model(algorithm):
+        if algorithm.id() in ancestors or len(ancestors) >= _MAX_MODEL_DEPTH:
+            return 'its model dependencies contain a cycle or are nested too deeply'
         for key, child in _children(algorithm).items():
             resolved = _child_algorithm(child)
             if resolved is None:
@@ -161,6 +176,29 @@ def _why_not(algorithm, ancestors=()) -> str:
             return str(available[1]) or 'its dependencies are not available'
         if available is False:
             return 'its dependencies are not available'
+    return ''
+
+
+def _saga_problem():
+    """Check the SAGA Next Gen runtime without running its executable."""
+    from sys import modules
+
+    from processing.core.ProcessingConfig import ProcessingConfig
+    from qgis.core import QgsProcessingUtils
+
+    utils = modules.get('processing_saga_nextgen.processing.utils')
+    folder = ProcessingConfig.getSetting('SAGA_FOLDER')
+    if not folder or not os.path.isdir(folder):
+        # Use the loaded provider's platform defaults when they are available.
+        folder = utils.SagaUtils.findSagaFolder() if utils is not None else None
+    binary = 'saga_cmd.exe' if os.name == 'nt' else 'saga_cmd'
+    if not shutil.which(os.path.join(folder, binary) if folder else binary):
+        return 'SAGA Next Gen needs the saga_cmd executable in PATH or in the SAGA folder in Processing settings'
+    # SAGA Next Gen 1.3.1 can register and then fail if this API is absent when it builds its batch file.
+    helper = getattr(getattr(utils, 'userFolder', None), '__code__', None)
+    if helper and {'QgsProcessingUtils', 'userFolder'}.issubset(helper.co_names) \
+            and not hasattr(QgsProcessingUtils, 'userFolder'):
+        return 'this SAGA Next Gen build requires QgsProcessingUtils.userFolder, which this QGIS does not provide'
     return ''
 
 
@@ -307,6 +345,43 @@ def find_algorithms(query: str, limit: int = 20) -> Dict[str, Any]:
         answer['note'] = 'Processing is not available in this QGIS (the Processing plugin may be turned off).'
     elif total > limit:
         answer['note'] = 'More algorithms match: add a word to the query.'
+    return answer
+
+
+def diagnose_processing(algorithm_id: str = '', plugin_id: str = '') -> Dict[str, Any]:
+    """Inspect the Processing registry and known Python plugins in this QGIS session."""
+    from qgis.core import Qgis
+    from qgis.utils import active_plugins, available_plugins, pluginMetadata
+
+    from .processing_catalogue import catalogue
+
+    index = catalogue()
+    registered, algorithm_count = index.overview()
+    loaded = set(active_plugins)
+    known = loaded | set(available_plugins)
+    answer: Dict[str, Any] = {
+        'qgis_version': Qgis.QGIS_VERSION, 'python_version': platform.python_version(),
+        'platform': platform.system(),
+        'providers': registered[:MAX_FOUND], 'provider_count': len(registered),
+        'algorithm_count': algorithm_count,
+        'python_plugins': [{'id': key, 'loaded': key in loaded} for key in sorted(known)[:MAX_FOUND]],
+        'python_plugin_count': len(known),
+    }
+    if plugin_id:
+        plugin = {'id': plugin_id, 'listed': plugin_id in known, 'loaded': plugin_id in loaded}
+        if plugin_id in known:
+            for key, field in (('name', 'name'), ('version', 'version'), ('qgisMinimumVersion', 'qgis_min'),
+                               ('qgisMaximumVersion', 'qgis_max'), ('plugin_dependencies', 'plugin_dependencies')):
+                value = pluginMetadata(plugin_id, key)
+                if value and value != '__error__':
+                    plugin[field] = _plain(value, MAX_SUMMARY_CHARS)
+            if str(pluginMetadata(plugin_id, 'hasProcessingProvider')).lower() in {'true', 'yes', '1'}:
+                plugin['declares_processing_provider'] = True
+        answer['plugin'] = plugin
+    if algorithm_id:
+        row = index.detail(algorithm_id)
+        answer['algorithm'] = {key: row[key] for key in ('id', 'status', 'reason', 'provider_registered')
+                               if key in row and (key != 'reason' or row[key])}
     return answer
 
 
@@ -592,8 +667,8 @@ def _destination_path(definition, disk=False) -> str:
     return new_path(f"{name}.{extension}")
 
 
-def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str, Any], List[Any]]:
-    """The values of the run and the layer destinations made: ``[(definition, path)]``.
+def _resolve_parameters(algorithm, given: Dict[str, Any]) -> Tuple[Dict[str, Any], List[Any]]:
+    """Resolve and validate values without allocating output destinations.
 
     Raises:
         ValueError: An unknown parameter, or a value that cannot be given.
@@ -614,11 +689,9 @@ def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str,
             if wanted is False and not _optional(definition):
                 raise ValueError(f"{name} is a required output: it cannot be skipped")
             if wanted is True or (wanted is None and (not _optional(definition) or definition.createByDefault())):
-                path = _destination_path(definition, disk=True) if disk else _destination_path(definition)
-                values[name] = path
                 # Models rebuild destination definitions when children change or run. Keep an owned copy, not
                 # a borrowed C++ pointer (a dangling definition can crash older QGIS after a nested model).
-                made.append((definition.clone(), path))
+                made.append(definition.clone())
             continue
         if kind in FILE_DESTINATIONS:
             values[name] = None  # optional (refusal() leaves out the rest): no file is written
@@ -643,6 +716,16 @@ def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str,
                 raise ValueError(f"{name}: its default cannot be used by a step that runs outside QGIS; give a "
                                  "number, true or false, or a simple name")
     values.update(forced_values(algorithm.id()))  # whatever was given: see processing_policy.FORCED
+    return values, made
+
+
+def _parameters(algorithm, given: Dict[str, Any], disk=False) -> Tuple[Dict[str, Any], List[Any]]:
+    values, definitions = _resolve_parameters(algorithm, given)
+    made = []
+    for definition in definitions:
+        path = _destination_path(definition, disk=True) if disk else _destination_path(definition)
+        values[definition.name()] = path
+        made.append((definition, path))
     return values, made
 
 
@@ -817,7 +900,7 @@ def _run(algorithm, values: Dict[str, Any], context, feedback) -> Tuple[bool, Di
     return done.get('ok', False), done.get('results', {})
 
 
-def _add_output(definition, path: str, name: str) -> Optional[Dict[str, Any]]:
+def _add_output(definition, path: str, name: str, attempt=None) -> Optional[Dict[str, Any]]:
     """The layer at ``path``, added to the project; None when it could not be opened (an empty output)."""
     from qgis.core import QgsRasterLayer, QgsVectorLayer
     kind = definition.type()
@@ -832,10 +915,16 @@ def _add_output(definition, path: str, name: str) -> Optional[Dict[str, Any]]:
         layer, layer_kind = QgsVectorLayer(vector_source(path), name, 'ogr'), 'vector'
     if not layer.isValid():
         return None
+    if attempt is not None:
+        from ..agent.processing_trace import LAYER_PROPERTY
+        layer.setCustomProperty(LAYER_PROPERTY, attempt.id)
     row: Dict[str, Any] = {'output': definition.name(), 'layer_id': layer.id(), 'name': layer.name(),
                            'layer_kind': layer_kind, 'arranged': map_coherence.settle(layer)}
     if layer_kind == 'vector':
         row['feature_count'] = layer.featureCount()
+    if attempt is not None:
+        row['trace_id'] = attempt.id
+        attempt.layer(row, layer)
     return row
 
 
@@ -1015,7 +1104,8 @@ def _measure_in_metres(algorithm, values, context, feedback) -> Tuple[Optional[D
 
 
 def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None,
-                  names: Optional[Dict[str, str]] = None, share_values: bool = True) -> Dict[str, Any]:
+                  names: Optional[Dict[str, str]] = None, share_values: bool = True,
+                  record_trace: bool = False) -> Dict[str, Any]:
     """Run an algorithm on the layers of the project; the layers it makes are added to the project.
 
     Args:
@@ -1025,11 +1115,22 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
     Raises:
         ValueError: Refused, a bad parameter, busy, or the algorithm failed (with what it said).
     """
-    from qgis.core import QgsProcessingContext, QgsProject
     reason = busy_reason()
     if reason:
         raise ValueError(reason)
+    if record_trace:
+        from ..agent.processing_trace import ProcessingAttempt
+        with ProcessingAttempt(algorithm_id) as attempt:
+            return _run_algorithm(algorithm_id, parameters, names, share_values, attempt)
+    return _run_algorithm(algorithm_id, parameters, names, share_values)
+
+
+def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
+    from qgis.core import QgsProcessingContext, QgsProject
+
     algorithm = _algorithm(algorithm_id).create()
+    if attempt is not None:
+        attempt.identify(algorithm)
     given = dict(parameters or {})
     context = QgsProcessingContext()
     context.setProject(QgsProject.instance())
@@ -1043,6 +1144,8 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
         if callable(getattr(context, 'setTemporaryFolder', None)):
             context.setTemporaryFolder(folder)
     values, made = _parameters(algorithm, given, disk=disk)
+    if attempt is not None:
+        attempt.resolved(algorithm, values, names, given)
     output_paths = [path for _definition, path in made]
     if _is_model(algorithm):
         output_paths.extend(_prepare_model_outputs(algorithm, disk))
@@ -1066,6 +1169,8 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
             if not ok:
                 said = '; '.join(feedback.messages[-3:])
                 raise ValueError(f"the algorithm failed{': ' + said if said else ''}")
+            if attempt is not None:
+                attempt.ensure_project()
     finally:
         if RUNNING_LABEL in _RUNNING:
             _RUNNING.remove(RUNNING_LABEL)
@@ -1073,12 +1178,15 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
     layers, skipped = [], []
     single = len(made) == 1
     for definition, path in made:
+        if attempt is not None:
+            attempt.ensure_project()
         produced = results.get(definition.name()) or path
         if not isinstance(produced, str):
             produced = path
         name = names.get(definition.name()) or (algorithm.displayName() if single else
                                                 f"{definition.description()} ({algorithm.displayName()})")
-        row = _add_output(definition, produced, str(name)[:200])
+        row = (_add_output(definition, produced, str(name)[:200], attempt)
+               if attempt is not None else _add_output(definition, produced, str(name)[:200]))
         (layers.append(row) if row is not None else skipped.append(definition.name()))
     answer: Dict[str, Any] = {'algorithm': algorithm.id(), 'name': algorithm.displayName(), 'layers': layers}
     if skipped:
@@ -1095,4 +1203,10 @@ def run_algorithm(algorithm_id: str, parameters: Optional[Dict[str, Any]] = None
             answer['warnings'] = warnings
     if feedback.messages:
         answer['messages'] = [_plain(item, 300) for item in feedback.messages[-MAX_MESSAGES:]]
+    if attempt is not None:
+        attempt.finish(answer, feedback.messages)
+        answer['trace_id'] = attempt.id
+        discrepancies = [check for check in attempt.record['checks'] if check['status'] == 'mismatch']
+        if discrepancies:
+            answer['output_discrepancies'] = discrepancies
     return answer

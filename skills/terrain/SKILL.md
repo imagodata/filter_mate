@@ -1,7 +1,7 @@
 ---
 name: terrain
 title: Draw the relief
-description: relief maps: elevation, colors, hillshade, contours, slopes
+description: Relief, hillshade, contours, slopes
 metadata:
   version: 5
   plugin_min: 5.1.1

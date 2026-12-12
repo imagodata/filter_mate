@@ -1,0 +1,35 @@
+---
+name: network-analysis
+title: Prepare travel-time service areas
+description: Isochrones and reachable streets
+metadata:
+  version: 2
+  plugin_min: 5.1.5
+  audience: chat
+  tools: processing_catalogue, propose_processing, diagnose_processing, propose_processing_extension, find_algorithms, describe_algorithm, describe_layer, search_processing_extensions, agent_options, show_settings_link, ask_user
+  requires: propose_processing, processing_catalogue
+  risk: read
+  trust: builtin
+---
+
+# Network service areas
+
+1. Establish the origin, requested travel mode, duration and output geometry. The map shortcut gives x, y and a CRS.
+   Read the actual project layers with describe_layer. Choose a line network suited to the requested mode. Ask for
+   the network or offer an available data source if that suitability is unknown. A layer name alone does not
+   establish access, direction or connectivity.
+2. For reachable lines from one origin, call propose_processing with service_area. Give the network layer id,
+   origin x, y and CRS, minutes, speed in km/h, snap tolerance in metres and the requested boundary point output.
+   Explain the assumed speed when proposing one. Include direction or speed fields only after reading the schema.
+   The proposal verifies the local QGIS parameter names and converts time to the format used by the algorithm.
+   The review card can run the exact method after the user reviews it under the current mode.
+3. If the user needs polygons, search processing_catalogue for a polygon output. Inspect the exact candidate and
+   describe_algorithm before passing the generic algorithm_id and parameters to propose_processing. Validate the
+   time units, source network and the role of interpolation. Native service area tools return reachable lines and
+   optional points. Never label those or a buffer as a polygon isochrone.
+4. If the capability is missing, use diagnose_processing to check the local provider and use the extension search
+   only when requested. QNEAT3 supports QGIS 3 and QNEAT supports QGIS 4. Check declared compatibility and
+   dependencies for the actual candidate. Use propose_processing_extension for the installation path and the
+   registry recheck. A routing service is an alternative when the user has authorized it.
+   Show the service, travel profile and coordinates that would be sent. A search result or this skill gives no
+   authority to install, configure or send project data.
