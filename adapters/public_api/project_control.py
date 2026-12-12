@@ -20,8 +20,8 @@ from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
 )
 from ...core.agent.open_data import (
-    EXTENT_NOTES, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ, RemoteFile, archive_member,
-    extent_relation, follow_redirects, gdal_source, is_point_cloud, is_web_page,
+    KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ, RemoteFile, archive_member,
+    extent_note, extent_relation, follow_redirects, gdal_source, global_bounds, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
     parse_results, parse_stac_items, reads_in_place, remote_file, resolve_platform, resolved_problem, search_url,
     source_problem, stac_search_body, valid_day,
@@ -1076,15 +1076,17 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
     notes = []
-    relation = source.get("metadata", {}).get("extent_relation")
-    if relation in ("partial", "outside"):
-        notes.append(EXTENT_NOTES[relation])
+    source_extent = source.get("metadata", {})
+    if source_extent.get("extent_relation") in ("partial", "outside") or global_bounds(source_extent.get("bbox")):
+        notes.append(extent_note(source_extent))
     scale = wfs_catalog.drawn_from(base, typename)
     if scale:
         notes.append(f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
                      "each move; the user changes it in the layer properties")
     if zone is not None:
         found = _cut_to_zone(layer, zone)
+        if observation := found.get('vector_observation'):
+            source_metadata.keep(layer, [dict(source, vector_observation=observation)])
         answer.update(_summary(layer, count_features=False))  # the layer reads its copy now, or is cut to the area
         answer.update(found)
         notes.append(answer.pop('zone_note', ''))
@@ -1219,6 +1221,10 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     mode = rules.decide(counted.count, limits.auto_features, limits.max_features)
     found['feature_count'] = counted.count if counted.count is not None else -1
     cut = _cut_layer_to_rect(layer, rect)
+    observation = {}
+    if counted.count is not None:
+        observation['server_count'] = counted.count
+    found['vector_observation'] = observation
     words = ''
     if mode == rules.COPY:
         from . import stream_copy as copy_tool
@@ -1240,13 +1246,18 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
                      "layer stays on its service, cut to that area.").replace(',', '\u202f', 1)
             mode = rules.STREAM
         else:
+            observation.update(mode=rules.COPY, copied_count=copied.get('feature_count'),
+                               copy_complete=copied.get('complete'))
             found.update(mode=rules.COPY, feature_count=copied.get('feature_count', counted.count))
             if copied.get('complete') is False:
                 found['complete'] = False
             found['zone_note'] = rules.zone_words(layer.name(), rules.COPY, found['feature_count'], zone.words,
                                                   limits.auto_features)
+            if observation['copied_count'] is not None and observation['copied_count'] != counted.count:
+                found['zone_note'] += ' The copy count differs from the service count for that request.'
             return found
-    found['mode'] = mode
+    found['mode'] = observation['mode'] = mode
+    observation['area_filter_applied'] = cut
     words = words or rules.zone_words(layer.name(), mode, counted.count, zone.words, limits.auto_features)
     if counted.count is None and counted.reason:
         words += f" (not counted: {counted.reason})"

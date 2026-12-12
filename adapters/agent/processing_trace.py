@@ -201,6 +201,13 @@ def report_payload(record):
         page = source_metadata._catalogue_link(row.get("page"))
         if page:
             clean["page"] = page
+        metadata = row.get("metadata", {})
+        if "licence_reference" in metadata:
+            licence_reference = source_metadata._catalogue_link(metadata["licence_reference"])
+            if licence_reference:
+                clean["metadata"]["licence_reference"] = licence_reference
+            else:
+                clean["metadata"].pop("licence_reference", None)
         sources.append(clean)
     if sources:
         report["sources"] = sources

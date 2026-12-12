@@ -151,6 +151,10 @@ BUILT_IN = (
      "prompt": "/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign "
                "and units. Include the documentation for the best numerical grid.",
      "skills": ["bathymetry", "datasets"], "sources": ["shom_bathymetry", "emodnet_bathymetry", "gmrt_bathymetry"],
+     "products": [{"source": "gmrt_bathymetry", "id": "topo", "title": "GMRT elevation grid",
+                   "use": "Compare the loaded grid with the required resolution and the sources of the background grid."},
+                  {"source": "gmrt_bathymetry", "id": "topo-mask", "title": "GMRT ocean survey contribution",
+                   "use": "Request the masked grid when the analysis requires the GMRT high-resolution contribution."}],
      "references": [{"title": "EMODnet Bathymetry", "url": "https://emodnet.ec.europa.eu/en/bathymetry"}]},
     {"version": 1, "id": "sentinel-ndvi", "title": "Sentinel-2 and NDVI",
      "description": "Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.",

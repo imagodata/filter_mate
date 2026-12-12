@@ -260,12 +260,35 @@ def check_agent_tool(port):
     project.removeMapLayer(tiles.id())
 
 
+def check_wfs_acquisition(project, port):
+    from unittest.mock import patch
+    from filter_mate.adapters.agent.source_metadata import sources_of
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+
+    base = f"http://127.0.0.1:{port}/wfs"
+    with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)):
+        result = QGISFilterMateAccessor(None, None).add_service_layer(
+            'sample', 'fm:keyed', area=[-0.00004, -0.00004, 0.00364, 0.00184], filter='"num" < 100', extra_domains='')
+    layer = project.mapLayer(result.layer_id)
+    truth = sorted(number for number in fixture.inside(-5, -5, 405, 205) if number < 100)
+    observed = result.vector_observation
+    kept = sources_of(layer)[0]
+    check('WFS acquisition records the filtered service count and the actual copy in the API and provenance',
+          result.mode == 'copy' and observed['mode'] == 'copy' and observed['copy_complete']
+          and observed['copied_count'] == observed['server_count'] == len(truth)
+          and sorted(feature['num'] for feature in layer.getFeatures()) == truth
+          and kept['vector_observation'] == observed, (observed, len(truth)))
+    project.removeMapLayer(layer.id())
+
+
 def check_wfs(actions, folder):
     from filter_mate.adapters.qgis import stream_copy
     from filter_mate.adapters.qgis.remote_materializer import supports_reply_validation
     server = ThreadingHTTPServer(("127.0.0.1", 0), fixture.WfsHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     project = QgsProject.instance()
+    if supports_reply_validation():
+        check_wfs_acquisition(project, server.server_port)
     layer = fixture.wfs_layer(server.server_port, "keyed")
     check("WFS: the layer opens", layer.isValid())
     if not supports_reply_validation():

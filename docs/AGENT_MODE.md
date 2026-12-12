@@ -1565,15 +1565,23 @@ providers, algorithms, compatibility and documentation. FilterMate asks for revi
 
 ### Agent library
 
-Open **Agent library** in the activity menu to find collections, saved project recipes and custom skills. A collection
-can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
+Open **Agent library** in the activity menu to find collections, saved project recipes, skills, Processing models,
+data products and pinned references. Use the resource selector to narrow the search. Models in the project or profile
+are identified by their QGIS provider and algorithm ID. The details list their steps and availability. **Open model
+draft** opens the QGIS designer and leaves saving to the designer's actions.
+
+A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
 for each role and review the intersection and print layout. The map uses the layer created by the intersection and
 credits the source editions recorded on it. Export or import collections as JSON in a project or a QGIS profile.
 Reference search results can be pinned to the project and attached to a run from **Processing details**. Use **Mark as
 reviewed** in **Project references** after checking a reference. Reports include the date of the manual review.
 
-For WFS layers and STAC imagery, the source record compares the requested area with the catalogue bounds and uses
-the published STAC footprint when available. NDVI checks the recorded mask across the output grid, exhaustively for
+Product records show declared metadata with its references, the last public QGIS check, and any matching asset records
+in the project. **Check this product in chat** prepares an editable request with the product ID. For WFS layers and
+STAC imagery, source records compare the request with the catalogue bounds and use the published STAC footprint when
+available. Global WFS bounds leave local coverage unverified. For a WFS acquisition, the record includes the service
+count when available, the count in a local copy, and whether the copy completed. These counts apply to the requested area
+and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
 
 Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. Verify the

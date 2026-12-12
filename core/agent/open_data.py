@@ -314,6 +314,11 @@ FOOTPRINT_NOTES = {
     "partial": "The scene footprint covers only part of the search area.",
     "outside": "The scene footprint lies outside the search area.",
 }
+GLOBAL_BOUNDS_NOTE = "The catalogue declares global bounds. Coverage of the requested area is unverified."
+
+
+def global_bounds(bbox):
+    return geographic_bounds(bbox) == [-180, -90, 180, 90]
 
 
 def extent_note(metadata):
@@ -321,6 +326,8 @@ def extent_note(metadata):
     if isinstance(footprint, str) and footprint in FOOTPRINT_NOTES:
         return FOOTPRINT_NOTES[footprint]
     relation = metadata.get("extent_relation")
+    if relation == "within" and global_bounds(metadata.get("bbox")):
+        return GLOBAL_BOUNDS_NOTE
     return EXTENT_NOTES.get(relation, "") if isinstance(relation, str) else ""
 
 
@@ -815,7 +822,9 @@ def _parse_stac_items(payload: Any, assess_footprint=None) -> List[Dict[str, Any
                                  properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))
             if assess_footprint is not None:
                 metadata["footprint_relation"] = assess_footprint(stac_footprint(item.get("geometry")))
-            scenes.append({"id": _text(item.get("id")), "title": _text(item.get("id")), "publisher": _text(item.get("collection")),
+            collection = _text(item.get("collection"))
+            scenes.append({"id": _text(item.get("id")), "title": _text(item.get("id")), "publisher": collection,
+                           "collection_id": collection,
                            "description": f"{_text(properties.get('datetime'))} · cloud cover {properties.get('eo:cloud_cover', '?')} %",
                            "page": page, "resources": images, "metadata": metadata})
             if len(scenes) == MAX_RESULTS:

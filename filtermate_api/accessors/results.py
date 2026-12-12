@@ -52,6 +52,7 @@ class AddedServiceLayer(LayerSummary):
     area: str = ""
     complete: Optional[bool] = None
     filter: str = ""
+    vector_observation: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

@@ -39,10 +39,9 @@ named mcp_..., from the next turn on.
    filter and measure), stream above (on its service, cut to the area: filter or cross-filter it, or narrow the
    area). Tell the user both. filter, a plain filter on the fields of the layer ("code_insee" = '31555'), is asked of the
    server before the layer is added: the count, the copy and the cut are those of what it keeps. A layer of a service
-   and a name the project already holds is not added again (the answer gives it, existing true): one layer holds one
-   area, never one per tile or district.
-   So does a layer of a WMS or WMTS platform (ign_wmts, ign_wms: old maps, the orthophotos of a year, the cadastre,
-   land cover), found with search_open_data on that platform: an image put under the layers, not data.
+   already in the project is returned with existing true. Use one layer per service and name.
+   Compare vector_observation.server_count and copied_count for the request. Report discrepancies and incomplete copies.
+   WMS and WMTS layers found by search_open_data are images placed under the layers, without features or attributes.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed
    instead of asking it again. Buildings, roads, water, amenities, land use: the instructions of the conversation say
    which source comes first (setting APP.OPTIONS.SOURCES.preferred_source: osm by default, official, ask). With osm,

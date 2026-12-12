@@ -660,6 +660,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         for key in ("existing", "mode", "area", "complete", "note", "filter"):  # said only when there is something to say
             if answer.get(key) in ("", None, False) and not (key == "complete" and answer.get(key) is False):
                 answer.pop(key, None)
+        if not answer.get("vector_observation"):
+            answer.pop("vector_observation", None)
         return answer
 
     def find_place(args: Dict[str, Any]) -> Dict[str, Any]:

@@ -87,17 +87,54 @@ def library_check():
     zoning = polygons('Zoning', ['POLYGON ((5 0,15 0,15 10,5 10,5 0))'])
     homonym = polygons('Buildings', ['POLYGON ((50 0,60 0,60 10,50 10,50 0))'])
     source_metadata.keep(buildings, [{'id': 'building-edition', 'title': 'Building reference'}])
-    source_metadata.keep(zoning, [{'id': 'zoning-edition', 'title': 'Zoning reference'}])
+    source_metadata.keep(zoning, [{'id': 'zoning-edition', 'title': 'Zoning reference'},
+                                  {'id': '67377699831ee9d824c40cbc', 'platform': 'datagouv', 'service': 'wfs', 'format': 'wfs',
+                                   'accessed': '2026-12-12T20:00:00+00:00', 'metadata': {'bbox': [-180, -90, 180, 90],
+                                   'requested_bbox': [4.9985, 47.238, 5.033, 47.269]},
+                                   'vector_observation': {'mode': 'copy', 'server_count': 2, 'copied_count': 1,
+                                                          'copy_complete': False}}])
     write_recipes([{'id': 'another-analysis', 'name': 'Saved analysis', 'steps': [
         {'tool': 'run_algorithm', 'arguments': {'algorithm_id': 'native:intersection'}, 'label': 'Intersection'}]}], project)
-    dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
+    template = (Path(package.__path__[0]) / 'docs/examples/skills/local-network-access/SKILL.md').read_text(encoding='utf-8')
+    for folder in ('profile', 'project'):
+        name = f'{folder}-example'
+        path = work / folder / name / 'SKILL.md'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(template.replace('local-network-access', name), encoding='utf-8')
+    with patch('filter_mate.adapters.agent.skill_sources.user_folder', return_value=work / 'profile'), \
+            patch('filter_mate.adapters.agent.skill_sources.project_folder', return_value=work / 'project'):
+        dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
+    dialog.kind.setCurrentIndex(dialog.kind.findData('skill'))
+    dialog.query.setText('example')
+    origins = {dialog.rows.item(index).text().rsplit(' · ', 1)[-1] for index in range(dialog.rows.count())}
+    check('opening the library refreshes profile and project skills with separate origins',
+          origins == {'Profile skill', 'Project skill'})
+    dialog.kind.setCurrentIndex(dialog.kind.findData('recipe'))
     dialog.query.setText('saved analysis')
     check('the library indexes existing project recipes', dialog.rows.count() == 1 and not dialog.export.isEnabled())
     dialog._choose_draft()
     check('opening a saved recipe from the library goes to its review in the history', dialog.chosen == ('saved_recipe', 'another-analysis'))
+    dialog.kind.setCurrentIndex(dialog.kind.findData('skill'))
+    dialog.query.setText('/network-analysis')
+    dialog._choose_draft()
+    check('the library opens a built-in skill as an editable slash command',
+          dialog.rows.count() == 1 and dialog.chosen == ('draft', '/network-analysis '))
+    dialog.kind.setCurrentIndex(dialog.kind.findData('collection'))
     dialog.query.setText('zoning')
     check('the library exposes a searchable collection and its Processing dependency',
           dialog.rows.count() == 2 and 'native:intersection' in dialog.details.toPlainText() and dialog.recipe.isEnabled())
+    dialog.kind.setCurrentIndex(dialog.kind.findData('product'))
+    dialog.query.setText('Perrigny-lès-Dijon')
+    terms = dialog.details.toPlainText()
+    check('the product card shows declared metadata, its reference, unknown fields and actual acquisition evidence',
+          dialog.rows.count() == 1 and 'Licence Ouverte' in terms and 'Resolution or scale · Unknown' in terms
+          and 'Metadata references' in terms and 'Incomplete copy at acquisition' in terms
+          and 'Coverage of the requested area is unverified.' in terms)
+    dialog.draft.click()
+    check('using a product card prepares a draft with its exact catalogue and identifier',
+          dialog.chosen[0] == 'draft' and 'datagouv / 67377699831ee9d824c40cbc' in dialog.chosen[1])
+    dialog.kind.setCurrentIndex(dialog.kind.findData('collection'))
+    dialog.query.setText('zoning')
 
     def bind():
         picker = QApplication.activeModalWidget()
@@ -130,6 +167,14 @@ def library_check():
           layout_arguments['layers'] == [layer.id()] and layout['name'] == proposal['layout_name'])
     check('the print layout records both source editions on the map',
           'building-edition' in credits.text() and 'zoning-edition' in credits.text())
+    check('the source counts and incomplete acquisition are preserved in the shareable Processing trace',
+          any(item.get('vector_observation', {}).get('copy_complete') is False
+              and item['vector_observation']['server_count'] == 2
+              and item['metadata']['licence_reference'].startswith('https://www.data.gouv.fr/datasets/')
+              for item in report_payload(for_layer(layer))['sources']))
+    private_citation = {'id': 'private-reference', 'metadata': {'licence_reference': 'https://127.0.0.1/api?key=private'}}
+    exported = report_payload(dict(for_layer(layer), sources=[private_citation]))
+    check('the licence export omits private addresses', 'licence_reference' not in exported['sources'][0]['metadata'])
     citation = reference_store.pin(project, collection['references'][0])
     assert 'review' not in citation
     citation = reference_store.mark_reviewed(project, citation['url'])
@@ -137,9 +182,67 @@ def library_check():
     check('a dated manual review of a project reference is preserved in the exported evidence',
           citation['review']['method'] == 'manual' and reference_store.read(project) == [citation]
           and report_payload(for_layer(layer))['references'] == [citation])
+    reference_dialog = LibraryDialog(SimpleNamespace(panel=QMainWindow(), _memory_generation=1))
+    reference_dialog.kind.setCurrentIndex(reference_dialog.kind.findData('reference'))
+    reference_dialog.query.setText('cartes.gouv.fr')
+    check('search finds a pinned project reference by its URL and shows its manual review',
+          reference_dialog.rows.count() == 1 and citation['review']['date'] in reference_dialog.details.toPlainText())
+    reference_dialog.deleteLater()
     project.layoutManager().removeLayout(project.layoutManager().layoutByName(layout['name']))
     for item in (buildings, zoning, homonym, layer):
         project.removeMapLayer(item.id())
+
+
+def library_model_check(registry, spec, face):
+    from qgis.PyQt.QtCore import QTimer
+    from qgis.PyQt.QtWidgets import QApplication
+    from filter_mate.adapters.public_api import processing_install, processing_models
+    from filter_mate.ui.controllers.agent_library import LibraryDialog, open_library
+
+    project = QgsProject.instance()
+    project_provider = registry.providerById('project')
+    add_model = getattr(project_provider, 'add_model', None) or project_provider.addModel
+    add_model(processing_models.build_model(dict(spec, name='library_model')))
+    available, default = processing_install._folders('model')
+    folder = Path(available[0] if available else default)
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / 'library_model.model3'
+    assert processing_models.build_model(dict(spec, name='library_model')).toFile(str(path))
+    saved = path.read_bytes()
+    registry.providerById('model').refreshAlgorithms()
+
+    chat = SimpleNamespace(panel=face.mainWindow(), _memory_generation=1)
+    dialog = LibraryDialog(chat)
+    dialog.kind.setCurrentIndex(dialog.kind.findData('model'))
+    dialog.query.setText('library_model')
+    ids = {dialog.rows.item(index).text() for index in range(dialog.rows.count())}
+    check('same-named project and profile models have separate library items and origins', len(ids) == 2
+          and any('Project model' in item for item in ids) and any('Profile model' in item for item in ids))
+    dialog.query.setText('project:library_model')
+    check('the selected model shows the actual child algorithms and its availability', dialog.rows.count() == 1
+          and 'native:buffer' in dialog.details.toPlainText() and 'Available to the Agent' in dialog.details.toPlainText())
+    dialog.query.setText('fmcheck:missing')
+    check('the library shows a missing dependency without hiding the model draft', dialog.rows.count() == 1
+          and 'missing algorithm' in dialog.details.toPlainText() and dialog.draft.isEnabled())
+    dialog.deleteLater()
+
+    before = len(project.mapLayers())
+
+    def select_profile_model():
+        picker = QApplication.activeModalWidget()
+        picker.kind.setCurrentIndex(picker.kind.findData('model'))
+        picker.query.setText('model:library_model')
+        picker.draft.click()
+
+    QTimer.singleShot(0, select_profile_model)
+    with patch('filter_mate.adapters.public_api.gui_control._face', return_value=face):
+        open_library(chat)
+    editor = processing_models._EDITORS[-1]
+    check('the library opens a real QGIS draft without touching the model file or adding a layer',
+          editor.model().name() == 'library_model' and not editor.model().sourceFilePath()
+          and path.read_bytes() == saved and len(project.mapLayers()) == before)
+    editor.close()
+    return path
 
 
 def chain_check():
@@ -304,7 +407,7 @@ def imagery_check():
     assets = {key: {'href': f'{base}/{key}.tif', 'type': 'image/tiff',
                     'raster:bands': [{'scale': 1, 'offset': 0, 'spatial_resolution': 10}]}
               for key in ('red', 'nir')}
-    payload = {'features': [{'id': 'example-scene', 'assets': assets, 'bbox': [0, 0, 10, 10],
+    payload = {'features': [{'id': 'example-scene', 'collection': 'sentinel-2-l2a', 'assets': assets, 'bbox': [0, 0, 10, 10],
                             'geometry': {'type': 'Polygon', 'coordinates': [[[0, 0], [10, 0], [0, 10], [0, 0]]]},
                             'properties': {'earthsearch:boa_offset_applied': False}}]}
     with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value=payload):
@@ -315,6 +418,8 @@ def imagery_check():
           and missed['footprint_relation'] == 'outside' and scenes[0]['metadata']['footprint_relation'] == 'partial')
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
+    check('loaded STAC bands preserve their collection identifier',
+          all(source_metadata.sources_of(layer)[0]['collection_id'] == 'sentinel-2-l2a' for layer in (red, nir)))
     plan = reviewed(prepare('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id()}))
     result = run_algorithm(plan['algorithm_id'], plan['parameters'], record_trace=True)
     output = project.mapLayer(result['layers'][0]['layer_id'])
@@ -845,6 +950,7 @@ def main():
 
     window = QMainWindow()
     face = SimpleNamespace(mainWindow=lambda: window)
+    library_model_path = library_model_check(registry, spec, face)
     saved_paths = []
     result = models.open_model(definition=spec, iface_obj=face, on_saved=saved_paths.append)
     editor = models._EDITORS[-1]
@@ -881,6 +987,11 @@ def main():
     project.clear()
     check('closing the project releases saved-model session registration',
           registry.providerById('filtermate_models') is None)
+    from filter_mate.adapters.public_api.processing_catalogue import catalogue
+    visible = {row['id'] for row in catalogue().models()}
+    check('clearing the project removes its model from the library and retains the profile model',
+          'project:library_model' not in visible and 'model:library_model' in visible)
+    library_model_path.unlink()
     print('All agent Processing checks passed', flush=True)
 
 

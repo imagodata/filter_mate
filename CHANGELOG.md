@@ -13,6 +13,8 @@ All notable changes to FilterMate will be documented in this file.
   reflectance bands, preserves the pixel grid when clipping, and keeps missing values and zero denominators as NoData.
 - Source details show published Sentinel-2 footprints and measured GMRT grid coverage. Processing traces record valid
   NDVI pixels and check connectivity and reached points for service areas.
+- The Agent library finds QGIS models, skills, project references and named data products. Product records link to
+  declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
 - The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
   `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
   that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.

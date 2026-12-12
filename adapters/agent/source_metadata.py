@@ -8,7 +8,8 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
 
 from ...core.agent.bathymetry import GMRT_PRODUCTS
-from ...core.agent.open_data import FOOTPRINT_NOTES, _metadata, _text, raster_metadata, source_problem
+from ...core.agent.library_products import DECLARATIONS
+from ...core.agent.open_data import FOOTPRINT_NOTES, KIND_WFS, _metadata, _text, raster_metadata, source_problem
 from .processing_checks import raster_pixel_coverage
 
 LAYER_PROPERTY = "filtermate/source_metadata"
@@ -26,7 +27,7 @@ def _catalogue_link(value):
 
 
 def _source(row):
-    fields = ("id", "title", "publisher", "platform", "service", "format", "accessed")
+    fields = ("id", "title", "publisher", "platform", "service", "format", "accessed", "collection_id")
     metadata = row.get("metadata")
     metadata = metadata if isinstance(metadata, dict) else {}
     clean = {key: _text(row[key]) for key in fields if isinstance(row.get(key), str) and row[key].strip()}
@@ -39,11 +40,23 @@ def _source(row):
     footprint = metadata.get("footprint_relation")
     if extras.get("requested_bbox") and isinstance(footprint, str) and (footprint in FOOTPRINT_NOTES or footprint == "unknown"):
         extras["footprint_relation"] = footprint
+    product = row.get("grid_product") if clean.get("platform") == "gmrt_bathymetry" else clean.get("collection_id")
+    key = clean.get("platform"), product if isinstance(product, str) else clean.get("id")
+    for url, facts in DECLARATIONS.get(key, ()):
+        declared = facts.get("licence")
+        if declared and extras.setdefault("licence", declared) == declared:
+            extras["licence_reference"] = url
+            break
     if extras:
         clean["metadata"] = extras
     raster = raster_metadata(row.get("raster"))
     if raster:
         clean["raster"] = raster
+    transfer = row.get("vector_observation")
+    if clean.get("service") == KIND_WFS and isinstance(transfer, dict):
+        observation = _vector_observation(transfer)
+        if observation:
+            clean["vector_observation"] = observation
     if clean.get("platform") == "gmrt_bathymetry" and row.get("grid_product") in GMRT_PRODUCTS:
         clean["grid_product"] = row["grid_product"]
         clean["vertical_datum"] = "unknown"
@@ -53,6 +66,21 @@ def _source(row):
         if observed:
             clean["grid_observation"] = observed
     return clean
+
+
+def _vector_observation(value):
+    mode = value.get("mode")
+    if mode not in ("copy", "stream", "unknown"):
+        return {}
+    result = {"mode": mode}
+    for key in ("area_filter_applied", "copy_complete"):
+        if type(value.get(key)) is bool:
+            result[key] = value[key]
+    for key in ("server_count", "copied_count"):
+        count = value.get(key)
+        if type(count) is int and 0 <= count <= 2**63 - 1:
+            result[key] = count
+    return result
 
 
 def _grid_observation(value):

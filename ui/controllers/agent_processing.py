@@ -337,6 +337,28 @@ def _grid_details(source):
     return lines
 
 
+def _vector_details(source):
+    record = source.get("vector_observation")
+    if not isinstance(record, dict):
+        return []
+    lines = []
+    reported, copied = record.get("server_count"), record.get("copied_count")
+    if reported is not None:
+        lines.append(_tr("Features reported by the service for the request · {}").format(reported))
+    if record.get("mode") == "copy":
+        if copied is not None:
+            lines.append(_tr("Features in the acquired copy · {}").format(copied))
+        if record.get("copy_complete") is False:
+            lines.append(_tr("Incomplete copy at acquisition"))
+        elif reported is not None and copied is not None:
+            message = (_tr("The copy count matches the service count for that request.") if copied == reported
+                       else _tr("The copy count differs from the service count for that request."))
+            lines.append(message)
+    elif record.get("area_filter_applied") is False:
+        lines.append(_tr("Requested area filter unconfirmed"))
+    return lines
+
+
 def _check_lines(checks):
     labels = {"output": _tr("Readable output"), "geometry": _tr("Geometry"), "crs": _tr("Coordinate system"),
               "extent": _tr("Extent"), "feature_count": _tr("Features"), "inspection": _tr("Output inspection"),
@@ -407,7 +429,10 @@ def _trace_text(record):
                          if value))
             if source.get("raster"):
                 lines.append(_tr("Declared raster metadata · {}").format(json.dumps(source["raster"], ensure_ascii=False)))
+            if metadata.get("licence_reference"):
+                lines.append(_tr("Licence reference · {}").format(metadata["licence_reference"]))
             lines.extend(_grid_details(source))
+            lines.extend(_vector_details(source))
             coverage = extent_note(metadata)
             if coverage:
                 lines.append(_tr(coverage))
@@ -460,10 +485,13 @@ def _markdown_report(payload, data):
                  row.get("year"), row.get("version")]
         metadata = row.get("metadata", {})
         words.extend((metadata.get("licence"), metadata.get("start") or metadata.get("updated")))
+        if metadata.get("licence_reference"):
+            words.append(_tr("Licence reference · {}").format(metadata["licence_reference"]))
         coverage = extent_note(metadata)
         if coverage:
             words.append(_tr(coverage))
         words.extend(_grid_details(row))
+        words.extend(_vector_details(row))
         if link == "url":
             kinds = {"publication": _tr("Publication"), "software": _tr("Software"), "documentation": _tr("Documentation")}
             words.extend((kinds.get(row.get("kind")), reference_status(row)))

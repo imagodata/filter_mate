@@ -3,8 +3,8 @@
 import pytest
 
 from core.agent.open_data import (
-    base_url, display_source, extent_relation, parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url,
-    source_problem, sweep_empty_data_dirs,
+    base_url, display_source, extent_note, extent_relation, parse_extra_domains, parse_results, platforms_available,
+    resolve_platform, search_url, source_problem, sweep_empty_data_dirs,
 )
 
 pytestmark = pytest.mark.unit
@@ -20,6 +20,12 @@ pytestmark = pytest.mark.unit
 ])
 def test_catalogue_extent_comparison_accepts_wrapped_longitudes(declared, requested, relation):
     assert extent_relation(declared, requested) == relation
+
+
+def test_global_catalogue_bounds_leave_local_coverage_unverified_when_there_is_no_footprint():
+    metadata = {"bbox": [-180, -90, 180, 90], "extent_relation": "within"}
+    assert "Coverage of the requested area is unverified" in extent_note(metadata)
+    assert "scene footprint covers" in extent_note(dict(metadata, footprint_relation="within"))
 
 
 class TestAllowList:

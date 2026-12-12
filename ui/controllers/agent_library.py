@@ -10,13 +10,15 @@ from qgis.PyQt.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFileDial
                                  QPlainTextEdit, QPushButton, QVBoxLayout)
 from qgis.core import QgsProject, QgsSettings, QgsWkbTypes
 
-from ...adapters.agent import reference_store
+from ...adapters.agent import reference_store, skill_sources, source_metadata
 from ...adapters.agent.recipes_store import SCOPE, read_recipes
 from ...adapters.public_api.processing_catalogue import catalogue
+from ...adapters.public_api.processing_models import open_model
 from ...adapters.public_api.processing_proposals import prepare
-from ...core.agent import library, skills
+from ...core.agent import library, library_products, skills
+from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
-from .agent_processing import _show_proposal, reference_status
+from .agent_processing import _grid_details, _show_proposal, _vector_details, reference_status
 
 KEY = "agent_collections"
 PROFILE_KEY = "FilterMate/agent/collections"
@@ -75,6 +77,78 @@ def _detail(row, origin):
     if row["references"]:
         lines += ["", _tr("References"), *[f"{item['title']}\n{item['url']}" for item in row["references"]]]
     return "\n".join(lines)
+
+
+def _model_detail(model, origin):
+    found = catalogue().detail(model)
+    status = {"eligible": _tr("Available to the Agent"), "unavailable": _tr("Unavailable to the Agent"),
+              "obsolete": _tr("Obsolete"), "not_registered": _tr("No longer registered in QGIS")}
+    lines = [found.get("name", model), origin, model, "", status.get(found["status"], found["status"])]
+    if found.get("reason"):
+        lines.append(found["reason"])
+    if found.get("steps"):
+        lines += ["", _tr("Processing steps"), *[item["algorithm_id"] for item in found["steps"]]]
+    return "\n".join(lines)
+
+
+def _product_key(product):
+    return product["source"], product["id"]
+
+
+def _product_detail(product, project):
+    key = _product_key(product)
+    collections = library_products.DECLARATIONS.get(key, ())
+    values = {name: (_tr(value), ordinal) for ordinal, (_url, facts) in enumerate(collections, 1)
+              for name, value in facts.items()}
+    lines = [_tr(product["title"]), " / ".join(key), "", _tr(product["use"]), ""]
+    fields = (("publisher", _tr("Publisher")), ("kind", _tr("Resource type")), ("coverage", _tr("Declared coverage")),
+              ("date", _tr("Edition or acquisition date")), ("resolution", _tr("Resolution or scale")),
+              ("licence", _tr("Declared licence")), ("format", _tr("Format")), ("access", _tr("Access method")))
+    for field, label in fields:
+        value, ordinal = values.get(field, (_tr("Unknown"), None))
+        lines.append(f"{label} · {value}" + (f" [{ordinal}]" if ordinal is not None else ""))
+    if collections:
+        lines += ["", _tr("Metadata references"), *[f"[{ordinal}] {url}"
+                  for ordinal, (url, _facts) in enumerate(collections, 1)]]
+    observation = library_products.QGIS_CHECKS.get(key)
+    lines += ["", _tr("Last reference check in QGIS")]
+    if observation:
+        date, result, bbox = observation
+        lines += [f"{date} · {_tr(result)}", _tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, bbox)))]
+    else:
+        lines.append(_tr("Unknown"))
+    observed = _project_product_details(project, key)
+    if observed:
+        lines += ["", _tr("Source records in this project"), *observed]
+    return "\n".join(lines)
+
+
+def _project_product_details(project, key):
+    observed = []
+    seen = set()
+    for layer in project.mapLayers().values():
+        for source in source_metadata.sources_of(layer):
+            collection = source.get("collection_id")
+            if not collection and source.get("service") == KIND_STAC:
+                collection = source.get("publisher")  # The scene collection was previously stored here.
+            identifier = source.get("grid_product") or collection or source["id"]
+            if (source.get("platform"), identifier) != key:
+                continue
+            signature = (source["id"], source.get("format"), source.get("accessed"))
+            if signature in seen:
+                continue
+            seen.add(signature)
+            observed.append(" · ".join(value for value in signature if value))
+            metadata = source.get("metadata", {})
+            if bbox := metadata.get("requested_bbox"):
+                observed.append(_tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
+            if coverage := extent_note(metadata):
+                observed.append(_tr(coverage))
+            observed.extend(_grid_details(source))
+            observed.extend(_vector_details(source))
+            if len(seen) == 5:
+                return observed
+    return observed
 
 
 def choose_reference(parent, references, title):
@@ -176,14 +250,23 @@ class LibraryDialog(QDialog):
         super().__init__(chat.panel)
         self.chat = chat
         self.project = QgsProject.instance()
+        skill_sources.refresh()
         self.generation = chat._memory_generation
         self.chosen = None
         self.setWindowTitle(_tr("Agent library"))
         self.resize(680, 520)
         layout = QVBoxLayout(self)
+        search = QHBoxLayout()
+        layout.addLayout(search)
         self.query = QLineEdit(self)
-        self.query.setPlaceholderText(_tr("Find a collection, skill or source"))
-        layout.addWidget(self.query)
+        self.query.setPlaceholderText(_tr("Search the library"))
+        search.addWidget(self.query, 1)
+        self.kind = QComboBox(self)
+        for key, title in (("", _tr("All resources")), ("collection", _tr("Collections")), ("skill", _tr("Skills")),
+                           ("recipe", _tr("Saved recipes")), ("model", _tr("Processing models")),
+                           ("product", _tr("Data products")), ("reference", _tr("References"))):
+            self.kind.addItem(title, key)
+        search.addWidget(self.kind)
         self.rows = QListWidget(self)
         layout.addWidget(self.rows, 1)
         self.details = QPlainTextEdit(self)
@@ -207,35 +290,61 @@ class LibraryDialog(QDialog):
             files.addWidget(button)
             button.clicked.connect(callback)
         self.query.textChanged.connect(self._refresh)
+        self.kind.currentIndexChanged.connect(self._refresh)
         self.rows.currentItemChanged.connect(self._show)
         self._refresh()
 
     def _refresh(self):
         self.rows.clear()
         search = self.query.text().casefold().split()
+        kind = self.kind.currentData()
 
-        def append(title, origin, tooltip, entry):
-            if all(word in f"{title} {tooltip}".casefold() for word in search):
+        def append(entry_kind, title, origin, keywords, entry):
+            if (not kind or entry_kind == kind) and all(word in f"{title} {origin} {keywords}".casefold() for word in search):
                 item = QListWidgetItem(f"{title} · {origin}")
                 item.setData(Qt.ItemDataRole.UserRole, entry)
                 self.rows.addItem(item)
 
+        products = {}
         for rows, origin in ((library.BUILT_IN, _tr("FilterMate")), (_stored(self.project, True), _tr("QGIS profile")),
                              (_stored(self.project, False), _tr("This project"))):
             for value in rows:
                 row = library.collection(value)
                 keywords = " ".join([_tr(row["description"]), *row["skills"], *row["sources"],
                                      *[_tr(item["title"]) for item in row["products"]]])
-                append(_tr(row["title"]), origin, keywords, (row, origin))
+                append("collection", _tr(row["title"]), origin, keywords, (row, origin))
+                for product in row["products"]:
+                    products.setdefault(_product_key(product), product)
+        for key, product in products.items():
+            declarations = library_products.DECLARATIONS.get(key, ())
+            keywords = " ".join([*key, _tr(product["use"]), *[_tr(value) for _url, facts in declarations
+                                                              for value in facts.values()]])
+            origin = _tr("Data product")
+            links = [{"title": url, "url": url} for url, _facts in declarations]
+            append("product", _tr(product["title"]), origin, keywords, ({"product": product, "references": links}, origin))
         for recipe in read_recipes(self.project):
             origin = _tr("Project recipe")
-            append(recipe["name"], origin, origin, ({"saved_recipe": recipe["id"], "title": recipe["name"],
+            append("recipe", recipe["name"], origin, "", ({"saved_recipe": recipe["id"], "title": recipe["name"],
                    "description": _tr("{} steps").format(len(recipe["steps"]))}, origin))
         for skill in skills.all_skills().values():
-            if skill.trust in ("user", "project"):
-                origin = _tr("Project skill") if skill.trust == "project" else _tr("Profile skill")
-                append(skill.title, origin, f"/{skill.name} {skill.summary}", ({"skill": skill.name, "title": skill.title,
-                       "description": skill.summary}, origin))
+            if "chat" in skill.audience:
+                origin = {"project": _tr("Project skill"), "user": _tr("Profile skill")}.get(skill.trust, _tr("FilterMate"))
+                description = f"/{skill.name}\n{skill.summary}"
+                append("skill", skill.title, origin, description,
+                       ({"skill": skill.name, "title": skill.title, "description": description}, origin))
+        if not kind or kind == "model":
+            origins = {"project": _tr("Project model"), "model": _tr("Profile model"),
+                       "filtermate_models": _tr("Session model")}
+            for model in sorted(catalogue().models(), key=lambda row: (row["name"].casefold(), row["id"])):
+                origin = origins.get(model["provider"], model["provider_name"])
+                append("model", model["name"], origin, f"{model['id']} {model['group']}",
+                       ({"model": model["id"]}, origin))
+        for reference in reference_store.read(self.project):
+            origin = _tr("Project reference")
+            description = "\n".join([reference_status(reference), reference["url"], *[
+                reference[key] for key in ("author", "year", "version") if key in reference]])
+            append("reference", reference["title"], origin, description,
+                   ({"project_reference": reference, "title": reference["title"], "description": description}, origin))
         self.rows.setCurrentRow(0)
         self._show()
 
@@ -245,25 +354,48 @@ class LibraryDialog(QDialog):
 
     def _show(self, *_):
         row, origin = self._entry()
-        self.draft.setText(_tr("Open recipe") if row and "saved_recipe" in row else _tr("Use in chat"))
+        primary_label = {"saved_recipe": _tr("Open recipe"), "model": _tr("Open model draft"),
+                         "product": _tr("Check this product in chat"), "project_reference": _tr("Review reference…")}
+        self.draft.setText(next((label for key, label in primary_label.items() if row and key in row), _tr("Use in chat")))
         self.draft.setEnabled(row is not None)
         self.recipe.setEnabled(bool(row and row.get("recipe")))
         self.references.setEnabled(bool(row and row.get("references")))
         self.export.setEnabled(bool(row and "version" in row))
         detail = ""
         if row:
-            detail = (_detail(row, origin) if "version" in row
-                      else "\n".join((row["title"], origin, "", row["description"])))
+            if "version" in row:
+                detail = _detail(row, origin)
+            elif "model" in row:
+                detail = _model_detail(row["model"], origin)
+            elif "product" in row:
+                detail = _product_detail(row["product"], self.project)
+            else:
+                detail = "\n".join((row["title"], origin, "", row["description"]))
         self.details.setPlainText(detail)
 
     def _choose_draft(self):
         row, _origin = self._entry()
+        if row is None or self.generation != self.chat._memory_generation:
+            return
+        if "project_reference" in row:
+            self._review_reference(row["project_reference"])
+            return
+        if "model" in row:
+            self.chosen = ("model", row["model"])
+            self.accept()
+            return
         if "saved_recipe" in row:
             self.chosen = ("saved_recipe", row["saved_recipe"])
             self.accept()
             return
         if "skill" in row:
             self.chosen = ("draft", f"/{row['skill']} ")
+            self.accept()
+            return
+        if "product" in row:
+            product = row["product"]
+            self.chosen = ("draft", _tr("Check whether {} / {} fits my area and intended use before adding it. {}").format(
+                *_product_key(product), _tr(product["use"])))
             self.accept()
             return
         draft = _tr(row["prompt"])
@@ -307,6 +439,9 @@ class LibraryDialog(QDialog):
         item = choose_reference(self, references, _tr("Project references"))
         if item is None or self.generation != self.chat._memory_generation:
             return
+        self._review_reference(item)
+
+    def _review_reference(self, item):
         box = QMessageBox(self)
         box.setWindowTitle(_tr("Project references"))
         box.setTextFormat(Qt.TextFormat.PlainText)
@@ -326,6 +461,7 @@ class LibraryDialog(QDialog):
         if chosen == reviewed:
             try:
                 reference_store.mark_reviewed(self.project, item["url"])
+                self._refresh()
             except ValueError as exc:
                 QMessageBox.warning(self, self.windowTitle(), str(exc))
 
@@ -371,6 +507,11 @@ def open_library(chat):
             elif action == "saved_recipe":
                 chat._show_history()
                 chat.panel.select_recipe(value)
+            elif action == "model":
+                try:
+                    open_model(value)
+                except ValueError as exc:
+                    QMessageBox.warning(chat.panel, _tr("Agent library"), str(exc))
             else:
                 _show_proposal(chat, value)
     finally:
