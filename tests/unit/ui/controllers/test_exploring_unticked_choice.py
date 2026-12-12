@@ -299,14 +299,14 @@ def test_a_reload_that_empties_the_list_keeps_and_restores_the_choice(dock):
 
 @pytest.mark.parametrize('during', [
     pytest.param({'_syncing_from_qgis': True}, id='sync from the map'),
-    pytest.param({'_sync_protection_until': time.time() + 60}, id='protection after the sync'),
+    pytest.param({'_sync_protection_until': lambda: time.time() + 60}, id='protection after the sync'),
     pytest.param({'_configuring_groupbox': True}, id='group being configured'),
 ])
 def test_an_empty_list_announced_while_the_program_fills_the_widgets_keeps_the_choice(dock, during):
     dock.choice.tick(11, 12, 13)
     dock.choice.lose_ticks()
     for name, value in during.items():
-        setattr(dock, name, value)
+        setattr(dock, name, value() if callable(value) else value)
 
     dock.controller.exploring_features_changed([], True)
 
