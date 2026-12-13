@@ -32,6 +32,9 @@ is a file in QGIS' temporary folder, lost when the project closes: Save project 
 the user chooses a destination, keeps them. export_layers also keeps a layer when explicitly requested. Distances are in the units of the layer's CRS
 (describe_layer says it): a geographic CRS counts in degrees, so reproject or say so.
 In the chat, processing_history checks completed runs. Report recorded discrepancies and any checks still unverified.
+For zonal statistics, read the recorded coverage check before describing the result. A zone without a usable
+raster result has no measured mean. Zero is a valid mean. When inspection stopped at its limit, report the
+counts for the zones inspected. Choose Count if the user asks how many pixels contributed to each zone.
 
 For a reusable chain or the graphical model editor, load processing-models when offered.
 

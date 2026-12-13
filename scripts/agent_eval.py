@@ -58,7 +58,7 @@ from agent.session import STATUS_RUN_TOOLS, AgentLimits, AgentSession, run_excha
 from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
-from agent.processing_policy import normalize_proposal  # noqa: E402
+from agent.processing_policy import ZONAL_STATISTICS, normalize_proposal, zonal_raster_problem  # noqa: E402
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -515,11 +515,19 @@ class SimulatedProject:
             return {"id": args["algorithm_id"], "name": name, "group": group, "help": name, "parameters": parameters,
                     "outputs": [{"name": output[0], "type": output[1], "description": name}]}
 
+        def check_zonal_raster(algorithm, parameters):
+            if algorithm == ZONAL_STATISTICS and parameters.get("INPUT_RASTER"):
+                _, raster = self._layer(parameters["INPUT_RASTER"])
+                if problem := zonal_raster_problem(raster.get("provider_type", "")):
+                    raise ToolFailure(f"INPUT_RASTER: {problem}")
+
         def run_algorithm(args):
             name, _, _ = algorithms.get(args["algorithm_id"]) or (None, None, None)
             if name is None:
                 raise ToolFailure(f"no Processing algorithm {args['algorithm_id']!r}")
-            source, layer = self._layer(str((args.get("parameters") or {}).get("INPUT", "")))
+            parameters = args.get("parameters") or {}
+            check_zonal_raster(args["algorithm_id"], parameters)
+            source, layer = self._layer(str(parameters.get("INPUT", "")))
             if args["algorithm_id"] == "native:rasterlayerstatistics":
                 return {"algorithm": args["algorithm_id"], "name": name, "layers": [],
                         "values": {"MIN": 148.0, "MAX": 3219.5, "MEAN": 812.4, "RANGE": 3071.5, "STD_DEV": 512.3}}
@@ -890,6 +898,7 @@ class SimulatedProject:
                 args = normalize_proposal(args)
             except ValueError as exc:
                 raise ToolFailure(str(exc)) from None
+            check_zonal_raster(args.get("algorithm_id"), args.get("parameters") or {})
             result = {'proposed': True}
             if name := args.get('layout_name'):
                 result['layout_name'] = name

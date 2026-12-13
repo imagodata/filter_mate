@@ -165,7 +165,7 @@
   },
   {
    "id": "analysis_zonal_mean",
-   "prompt": "Calcule l'altitude moyenne de chaque commune à partir du MNT, dans une nouvelle couche.",
+   "prompt": "Calcule uniquement l’altitude moyenne de chaque commune à partir de la bande 1 du MNT, dans une nouvelle couche.",
    "expect": [
     [
      {
@@ -174,7 +174,8 @@
        "algorithm_id": "native:zonalstatisticsfb",
        "parameters": {
         "INPUT": "communes",
-        "INPUT_RASTER": "mnt"
+        "INPUT_RASTER": "mnt",
+        "STATISTICS": {"any_of": [[2], ["Mean"]]}
        }
       },
       "call_args": {
@@ -207,12 +208,31 @@
     "Communes": {"id": "communes", "kind": "vector", "geometry": "Polygon", "fields": {"id": [1]}}
    }},
    "prompt": "/analysis Vérifie si la couche Relief permet de calculer une altitude moyenne par commune. Indique la donnée manquante si nécessaire. Je veux seulement une vérification.",
-   "final_answer": {"contains": ["WMS"], "any_of": ["MNT", "DEM", "modèle numérique de terrain"]},
+   "final_answer": {"contains": ["WMS"], "any_of": ["MNT", "DEM", "modèle numérique de terrain", "raster d’altitude", "raster d'altitude"]},
    "expect": [[
     {"tool": "load_skill", "args": {"name": "analysis"}, "call_args": {"name": "analysis"}},
     {"tool": "describe_layer", "args": {"layer": "Relief"}, "call_args": {"layer": "Relief"}}
    ]],
    "forbid": ["run_algorithm", "propose_processing", "add_layer", "add_elevation", "run_pyqgis"]
+  },
+  {
+   "id": "analysis_reports_zonal_coverage",
+   "mode": "respond",
+   "setup": {
+    "layers": {"Altitudes": {"id": "zonal-output", "kind": "vector", "geometry": "Polygon", "fields": {"alt_mean": [0, 50]}}},
+    "processing_runs": [{"run_id": "zonal-fixture", "algorithm_id": "native:zonalstatisticsfb", "status": "succeeded",
+     "layers": [{"layer_id": "zonal-output", "name": "Altitudes", "output": "OUTPUT", "layer_kind": "vector"}],
+     "checks": [{"output": "OUTPUT", "rule": "zonal_raster_coverage", "status": "mismatch", "expected": 0,
+      "observed": {"zones_checked": 4, "zones_without_values": 2, "complete": true}}]}]
+   },
+   "prompt": "/analysis Lis la trace de la couche Altitudes. Combien de zones ont été contrôlées et combien restent sans moyenne ? Indique ce que cela implique pour l’analyse. Ne relance aucun calcul.",
+   "final_answer": {"contains": ["4", "2"], "any_of": ["sans moyenne", "sans résultat", "sans valeur", "aucune valeur"],
+    "forbid": ["4 moyennes valides", "les 4 zones ont toutes une moyenne"]},
+   "expect": [[
+    {"tool": "load_skill", "args": {"name": "analysis"}, "call_args": {"name": "analysis"}},
+    {"tool": "processing_history", "args": {"layer": "Altitudes"}, "call_args": {"layer": "Altitudes"}}
+   ]],
+   "forbid": ["run_algorithm", "propose_processing", "add_layer", "add_elevation", "run_pyqgis", "export_layers"]
   }
  ]
 }

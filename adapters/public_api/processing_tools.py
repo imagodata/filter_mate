@@ -20,8 +20,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
-    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES,
-    forced_values, matches, outside_value_problem, refusal, runs_outside,
+    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, ZONAL_STATISTICS,
+    forced_values, matches, outside_value_problem, refusal, runs_outside, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 try:
@@ -736,7 +736,12 @@ def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tup
             if isinstance(default, _PLAIN_VALUES) and outside_value_problem(default):
                 raise ValueError(f"{name}: its default cannot be used by a step that runs outside QGIS; give a "
                                  "number, true or false, or a simple name")
-    values.update(forced_values(algorithm.id()))  # whatever was given: see processing_policy.FORCED
+    algorithm_id = algorithm.id()
+    if algorithm_id == ZONAL_STATISTICS and values.get("INPUT_RASTER"):
+        raster = _project_layer(values["INPUT_RASTER"], "INPUT_RASTER")
+        if problem := zonal_raster_problem(raster.providerType()):
+            raise ValueError(f"INPUT_RASTER: {problem}")
+    values.update(forced_values(algorithm_id))  # whatever was given: see processing_policy.FORCED
     return values, made
 
 

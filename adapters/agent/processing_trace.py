@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from qgis.core import Qgis, QgsProject, QgsWkbTypes
 
-from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS
+from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS, ZONAL_STATISTICS
 from ..public_api import processing_tools as tools
 from ..public_api.processing_catalogue import _outputs, _source_shapes
 from ..public_api.processing_proposals import _portable_value, bindings
@@ -306,6 +306,7 @@ class ProcessingAttempt:
         self.project_changed = False
         self.output_types = {}
         self.requested_ndvi_extent = None
+        self.zonal_statistics = ()
         self.record = {
             "run_id": uuid4().hex, "algorithm_id": tools._plain(algorithm_id, 200),
             "started": datetime.now(timezone.utc).isoformat(), "qgis_version": Qgis.QGIS_VERSION,
@@ -383,6 +384,10 @@ class ProcessingAttempt:
             if parameters.get("STRATEGY", defaults.get("STRATEGY")) == 1:
                 units.update(TRAVEL_COST2="h", TRAVEL_COST="h")
             self.record["units"] = {key: unit for key, unit in units.items() if key in parameters or key in defaults}
+        elif algorithm.id() == ZONAL_STATISTICS:
+            from qgis.core import QgsProcessingParameters
+
+            self.zonal_statistics = QgsProcessingParameters.parameterAsEnums(definitions["STATISTICS"], values, context)
         elif algorithm.id() == "filtermate:ndvi" and values.get("EXTENT"):
             from qgis.core import QgsProcessingParameters
 
@@ -412,6 +417,14 @@ class ProcessingAttempt:
                 checks.append(service_area_check(row, layer))
             elif algorithm == "filtermate:ndvi" and row["layer_kind"] == "raster":
                 checks.extend(ndvi_checks(row, layer, self.requested_ndvi_extent))
+            elif algorithm == ZONAL_STATISTICS and row["layer_kind"] == "vector":
+                observed = processing_checks.zonal_result_coverage(layer, self.zonal_statistics)
+                status = "unverified"
+                if observed and observed["zones_without_values"]:
+                    status = "mismatch"
+                elif observed and observed["complete"] and observed["zones_checked"]:
+                    status = "passed"
+                checks.append(_check(output, "zonal_raster_coverage", observed, 0, status))
         except (ValueError, RuntimeError, TypeError):
             logger.debug("Could not inspect Processing result %s for %s", output, algorithm, exc_info=True)
             if not any(item["rule"] == "inspection" for item in checks):

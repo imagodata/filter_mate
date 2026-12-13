@@ -6880,6 +6880,16 @@ Activer le serveur MCP ?</translation>
         <translation>Pixels valides du NDVI</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Résultats raster par zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} zones sur {} contrôlées restent sans résultat raster</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="346"/>
         <source>Requested raster extent</source>
         <translation>Emprise raster demandée</translation>

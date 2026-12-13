@@ -1146,6 +1146,87 @@ def imagery_portability_check(*, native_save=False):
     project.clear()
 
 
+def zonal_statistics_check():
+    import json
+    import struct
+
+    from qgis.core import QgsCoordinateReferenceSystem
+    from filter_mate.adapters.agent import processing_checks, processing_trace
+    from filter_mate.adapters.public_api import processing_tools
+    from filter_mate.adapters.public_api.processing_proposals import prepare
+    from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
+
+    project = QgsProject.instance()
+    before = set(project.mapLayers())
+    raster_path = work / 'zonal-dem.tif'
+    dataset = gdal.GetDriverByName('GTiff').Create(str(raster_path), 3, 1, 1, gdal.GDT_Float32)
+    dataset.SetGeoTransform((700000, 10, 0, 6600010, 0, -10))
+    dataset.SetProjection(QgsCoordinateReferenceSystem('EPSG:2154').toWkt())
+    band = dataset.GetRasterBand(1)
+    band.SetNoDataValue(-9999)
+    band.WriteRaster(0, 0, 3, 1, struct.pack('fff', 0, 100, -9999))
+    band = dataset = None
+    elevation = QgsRasterLayer(str(raster_path), 'Elevation grid', 'gdal')
+    zones = QgsVectorLayer('Polygon?crs=EPSG:2154&field=code:string', 'Elevation zones', 'memory')
+    for label, minimum, maximum in [('zero', 700000, 700010), ('mean', 700000, 700020),
+                                    ('nodata', 700020, 700030), ('outside', 700030, 700040)]:
+        feature = QgsFeature(zones.fields())
+        feature.setAttributes([label])
+        feature.setGeometry(QgsGeometry.fromWkt(f'POLYGON(({minimum} 6600000, {maximum} 6600000, '
+                                               f'{maximum} 6600010, {minimum} 6600010, {minimum} 6600000))'))
+        zones.dataProvider().addFeatures([feature])
+    zones.updateExtents()
+    project.addMapLayers([zones, elevation])
+    parameters = {'INPUT': zones.id(), 'INPUT_RASTER': elevation.id(), 'RASTER_BAND': 1, 'COLUMN_PREFIX': 'alt_'}
+    for statistics in ([2], [2, 0]):
+        chosen = dict(parameters, STATISTICS=statistics)
+        reviewed = prepare(ZONAL_STATISTICS, chosen)
+        check('zonal review binds a numeric elevation grid and retains the chosen statistics',
+              reviewed['parameters']['INPUT_RASTER'] == elevation.id() and reviewed['parameters']['STATISTICS'] == statistics)
+        answer = processing_tools.run_algorithm(ZONAL_STATISTICS, chosen, record_trace=True)
+        result = project.mapLayer(answer['layers'][0]['layer_id'])
+        means = {feature['code']: feature['alt_mean'] for feature in result.getFeatures()}
+        check('zonal means distinguish a valid zero from NoData and from a zone outside the raster',
+              means['zero'] == 0 and means['mean'] == 50
+              and not any(isinstance(means[key], (int, float)) for key in ('nodata', 'outside')))
+        journal = processing_trace.report_payload(processing_trace.for_layer(result))
+        coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')
+        markdown = _markdown_report(journal, json.dumps(journal))
+        check('the zonal report shows both zones without results and keeps the valid zero',
+              coverage['observed'] == {'zones_checked': 4, 'zones_without_values': 2, 'complete': True}
+              and coverage['status'] == 'mismatch' and '2 of 4 checked zones have no raster result' in markdown
+              and coverage in answer['output_discrepancies'])
+
+    zones.selectByIds([feature.id() for feature in zones.getFeatures() if feature['code'] in ('zero', 'mean')])
+    selected = {'layer': zones.id(), 'selected_only': True}
+    answer = processing_tools.run_algorithm(ZONAL_STATISTICS, dict(parameters, INPUT=selected), record_trace=True)
+    result = project.mapLayer(answer['layers'][0]['layer_id'])
+    journal = processing_trace.for_layer(result)
+    coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')
+    check('the default zonal statistics report verifies only the selected zones actually processed',
+          coverage['status'] == 'passed' and coverage['observed']['zones_checked'] == 2
+          and coverage['observed']['zones_without_values'] == 0 and 'output_discrepancies' not in answer)
+    with patch.object(processing_checks, 'MAX_ZONAL_FEATURES', 1):
+        check('zonal inspection is explicitly partial when it reaches its limit',
+              processing_checks.zonal_result_coverage(result, [0, 1, 2]) == {
+                  'zones_checked': 1, 'zones_without_values': 0, 'complete': False})
+    check('a sum by itself does not establish zonal coverage', processing_checks.zonal_result_coverage(result, [1]) is None)
+
+    rendered = QgsRasterLayer('type=xyz&url=https://example.org/{z}/{x}/{y}.png', 'Rendered relief', 'wms')
+    check('the offline XYZ fixture uses the rendered-map provider', rendered.isValid() and rendered.providerType() == 'wms')
+    project.addMapLayer(rendered, False)
+    before_refusal = set(project.mapLayers())
+    wrong = dict(parameters, INPUT_RASTER=rendered.id(), STATISTICS=[2])
+    with patch.object(processing_tools, '_run', side_effect=AssertionError('a rendered map reached QGIS Processing')) as run:
+        review_error = refuses(prepare, ZONAL_STATISTICS, wrong)
+        run_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, wrong, record_trace=True)
+    check('zonal review and direct execution refuse a rendered map before running the provider',
+          'numeric raster such as a DEM' in review_error and review_error == run_error
+          and not run.called and set(project.mapLayers()) == before_refusal)
+    project.removeMapLayers(list(set(project.mapLayers()) - before))
+
+
 def service_area_check():
     from qgis.PyQt.QtCore import QTranslator
     from qgis.PyQt.QtWidgets import QToolBox
@@ -1494,6 +1575,7 @@ def main():
     library_check()
     catalogue_file_check()
     catalogue_fallback_check()
+    zonal_statistics_check()
     chain_check()
     imagery_check()
     extension_check()

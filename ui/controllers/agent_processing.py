@@ -486,6 +486,7 @@ def _check_lines(checks):
               "pixel_size": _tr("Pixel size in CRS units"), "nodata": _tr("NoData value"),
               "ndvi_valid_pixels": _tr("Valid vegetation index pixels"),
               "ndvi_requested_extent": _tr("Requested raster extent"),
+              "zonal_raster_coverage": _tr("Raster results by zone"),
               "service_area_connectivity": _tr("Connectivity of reached lines"),
               "service_area_reached_points": _tr("Reached network points"),
               "service_area_non_routable": _tr("Start points that could not be routed")}
@@ -496,6 +497,10 @@ def _check_lines(checks):
             observed = ", ".join(str(value) for value in observed)
         elif isinstance(observed, dict) and row["rule"] == "ndvi_valid_pixels":
             observed = _pixel_coverage_text(observed)
+        elif isinstance(observed, dict) and row["rule"] == "zonal_raster_coverage":
+            details = _tr("{} of {} checked zones have no raster result").format(
+                observed.get("zones_without_values"), observed.get("zones_checked"))
+            observed = details if observed.get("complete") else details + " · " + _tr("Inspection limit reached")
         elif isinstance(observed, dict) and row["rule"] == "service_area_connectivity":
             details = _tr("{} areas checked, {} disconnected, {} empty").format(
                 observed.get("areas_checked"), observed.get("disconnected_areas"), observed.get("empty_areas"))

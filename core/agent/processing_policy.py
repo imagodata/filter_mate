@@ -140,6 +140,15 @@ _CODE = "it runs code or SQL written by the model"
 _NETWORK = "it sends a request out of this machine, to an address or with data the model chose"
 _SOURCES = ("it writes the source of each layer (a path of this machine, the host and the user of a database) in a "
             "layer the model would then read")
+ZONAL_STATISTICS = "native:zonalstatisticsfb"
+
+
+def zonal_raster_problem(provider: str) -> str:
+    if provider == "wms":  # QGIS uses this provider for WMS, WMTS and XYZ images.
+        return "A rendered WMS, WMTS or XYZ map supplies colours. Zonal statistics need a numeric raster such as a DEM."
+    return ""
+
+
 # Refused by name, each with what it does: they make a layer from SQL or Python written by the model, or from a
 # database or a web server, or send data out.
 DENIED: Dict[str, str] = {
