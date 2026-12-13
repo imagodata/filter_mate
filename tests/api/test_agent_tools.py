@@ -781,13 +781,17 @@ class TestHandlers:
         else:
             assert answer["primary"]["status"] == "no_match_in_results"
             assert answer["primary"]["scope"] == "returned_results"
+            assert answer["primary"]["returned_periods"] == ["2023"]
             assert "entire catalogue is unknown" in answer["primary"]["note"]
             former = next(row for row in answer["datasets"] if row["id"] == "old")
             assert former["platform"] == "datagouv" and former["year_status"] == "outside_requested_year"
         if status == "declared_year":
             assert answer["datasets"][0]["platform"] == "opendatasoft"
+            assert answer["fallback"]["returned_periods"] == ["2025"]
         elif status == "unavailable":
             assert "remains unknown" in answer["fallback"]["note"]
+        elif status == "year_unverified":
+            assert "returned_periods" not in answer["fallback"]
 
     def test_keyword_fallback_validates_sources_and_skips_a_second_portal_after_a_match_or_stop(self, api):
         from filtermate_api.accessors.results import OpenDataResult

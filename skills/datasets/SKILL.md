@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 17
+  version: 18
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -82,9 +82,9 @@ that review.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
    `declared_year` means the provider's dates place the dataset within that year. A catalogue update date does
-   not tell you the dataset edition. `no_match_in_results` applies to the returned page; `year_unverified` means
-   the dates are insufficient. If `fallback.status` is `unavailable`, report the original dates and say the
-   second catalogue was unavailable. Whether that catalogue has the requested year remains unknown.
+   not tell you the dataset edition. Report each portal separately using its `status` and `returned_periods`.
+   Say "in the returned results" for `no_match_in_results`; `year_unverified` means the dates are insufficient.
+   When a portal has status `unavailable`, say its search failed and whether it has the requested year remains unknown.
    End a search-only request there. An area or file check cannot change the declared edition. Run one only when
    the request asks to verify access or coverage for an area.
    Identify any changes of date or coverage for an alternative.

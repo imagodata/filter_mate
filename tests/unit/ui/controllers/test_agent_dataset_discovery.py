@@ -72,7 +72,8 @@ def test_catalogue_search_card_names_both_portals_and_preserves_a_failed_lookup(
               'fallback': {'platform': 'opendatasoft', 'year': 2025}}
     call = ctrl_module.ToolCallPart('lookup', tool.name, params)
     receipt = ctrl_module.ToolResultPart('lookup', json.dumps({
-        'platform': 'datagouv', 'requested_year': 2025, 'primary': {'status': 'no_match_in_results'},
+        'platform': 'datagouv', 'requested_year': 2025,
+        'primary': {'status': 'no_match_in_results', 'returned_periods': ['2023']},
         'fallback': {'platform': 'opendatasoft', 'status': 'unavailable'},
     }))
     controller._log_action(call, receipt, controller._describe(call), keep=False)
@@ -80,6 +81,7 @@ def test_catalogue_search_card_names_both_portals_and_preserves_a_failed_lookup(
     assert 'datagouv' in label and 'fallback to opendatasoft' in label
     assert 'datagouv · Year 2025 absent from the returned results' in detail
     assert 'opendatasoft · Catalogue unavailable, year 2025 unverified' in detail
+    assert 'datagouv · Declared dates in 2023' in detail
 
 
 def test_imagery_search_card_shows_the_transmitted_extent_even_without_scenes(ctrl_module, controller):

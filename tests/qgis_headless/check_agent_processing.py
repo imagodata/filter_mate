@@ -712,6 +712,7 @@ def catalogue_file_check():
           sent == [{'q': ['roads Dijon 2025'], 'page_size': ['4']}, {'where': ['"roads Dijon 2025"'], 'limit': ['4']}]
           and result['primary']['status'] == 'no_match_in_results' and result['fallback']['status'] == 'unavailable'
           and result['datasets'][0]['metadata']['end'] == '2023-12-31'
+          and 'datagouv · Declared dates in 2023' in detail
           and 'opendatasoft · Catalogue unavailable, year 2025 unverified' in detail and set(project.mapLayers()) == before)
 
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False,

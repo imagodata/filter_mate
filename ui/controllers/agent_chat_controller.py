@@ -6051,10 +6051,15 @@ class AgentChatController(QObject):
         year = data.get("requested_year", "")
         main = {"platform": data.get("platform", ""), **data.get("primary", {})}
         details = []
+        periods = []
         for catalogue in (main, data["fallback"]):
             if label := labels.get(catalogue.get("status")):
                 details.append(f'{catalogue["platform"]} · {label.format(year)}')
-        return one_line(" · ".join(details), MAX_DETAIL_CHARS)
+            dates = catalogue.get("returned_periods") or []
+            if dates and not (catalogue.get("status") == "declared_year" and dates == [str(year)]):
+                declared = _tr("Declared dates in {}").format(", ".join(dates))
+                periods.append(f'{catalogue["platform"]} · {declared}')
+        return one_line(" · ".join(details + periods), MAX_DETAIL_CHARS)
 
     @staticmethod
     def _imagery_search_detail(result):

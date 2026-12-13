@@ -453,8 +453,11 @@ def catalogue_year_search(lookup, *, query: str, platform: str, fallback: Mappin
         if result is None:
             return [], {"status": "unavailable", "note": (
                 "The catalogue search failed. Whether it has the requested year remains unknown.")}
-        rows = _catalogue_year_rows(result["datasets"], portal, year)
-        return rows, _catalogue_year_summary(rows)
+        rows, periods = _catalogue_year_rows(result["datasets"], portal, year)
+        summary = _catalogue_year_summary(rows)
+        if periods:
+            summary["returned_periods"] = periods
+        return rows, summary
 
     primary_rows, primary_summary = examine(platform)
     alternative = {"platform": secondary, "status": "not_needed"}
@@ -468,8 +471,9 @@ def catalogue_year_search(lookup, *, query: str, platform: str, fallback: Mappin
             "fallback": alternative, "count": len(rows), "datasets": rows}
 
 
-def _catalogue_year_rows(rows, platform: str, year: int) -> List[Dict[str, Any]]:
+def _catalogue_year_rows(rows, platform: str, year: int) -> Tuple[List[Dict[str, Any]], List[str]]:
     results = []
+    periods = set()
     for row in rows:
         period = row.get("metadata") or {}
         try:
@@ -478,6 +482,8 @@ def _catalogue_year_rows(rows, platform: str, year: int) -> List[Dict[str, Any]]
         except (ValueError, AttributeError):
             status = "year_unverified"
         else:
+            if start <= end:
+                periods.add(str(start.year) if start.year == end.year else f"{start.year}–{end.year}")
             if start <= end and start.year == end.year == year:
                 status = "declared_year"
             elif start <= end and (year < start.year or end.year < year):
@@ -485,7 +491,7 @@ def _catalogue_year_rows(rows, platform: str, year: int) -> List[Dict[str, Any]]
             else:
                 status = "year_unverified"
         results.append({**row, "platform": platform, "year_status": status})
-    return results
+    return results, sorted(periods)
 
 
 def _catalogue_year_summary(rows) -> Dict[str, Any]:
