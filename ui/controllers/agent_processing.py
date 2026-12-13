@@ -409,21 +409,31 @@ def _grid_details(source):
 
 def _vector_details(source):
     from ...adapters.agent.source_metadata import copy_count_differs
+    from ...core.agent.open_data import wfs_bounds_counts
 
     record = source.get("vector_observation")
     if not isinstance(record, dict):
         return []
     lines = []
     reported, copied = record.get("server_count"), record.get("copied_count")
-    if reported is not None:
+    scope = wfs_bounds_counts(record)
+    if scope:
+        lines.append(_tr("Features in the response within the requested bounds · {}").format(scope["within_requested_bounds"]))
+        lines.append(_tr("Features received before checking the requested bounds · {}").format(reported))
+        lines.append(_tr("Features excluded after checking the requested bounds · {}").format(scope["excluded_outside_bounds"]))
+    elif reported is not None:
         lines.append(_tr("Features reported by the service for the request · {}").format(reported))
     if record.get("mode") == "copy":
         if copied is not None:
             lines.append(_tr("Features in the acquired copy · {}").format(copied))
         if copy_count_differs(record):
-            lines.append(_tr("The copy count differs from the service count for that request."))
+            lines.append(_tr("The acquired copy count differs from the count within the requested bounds.") if scope else
+                         _tr("The copy count differs from the service count for that request."))
         elif record.get("copy_complete") is False:
             lines.append(_tr("Incomplete copy at acquisition"))
+        elif scope:
+            if record.get("copy_complete") is True:
+                lines.append(_tr("Verified complete for the requested bounds"))
         elif record.get("outside_count"):
             lines.append(_tr("Features excluded after checking the requested bounds · {}").format(record["outside_count"]))
         elif reported is not None and copied is not None:

@@ -6495,6 +6495,22 @@ Activer le serveur MCP ?</translation>
         <translation>Entités écartées après vérification de l’emprise demandée · {}</translation>
     </message>
     <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Entités de la réponse dans l’emprise demandée · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Entités reçues avant vérification de l’emprise demandée · {}</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Le comptage de la copie diffère du comptage dans l’emprise demandée.</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Copie vérifiée complète sur l’emprise demandée</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="358"/>
         <source>Requested area filter unconfirmed</source>
         <translation>Filtrage sur l’emprise demandée non confirmé</translation>

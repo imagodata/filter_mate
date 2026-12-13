@@ -155,11 +155,14 @@ class TestHandlers:
         assert not failed
         complete, incomplete, unverified, streaming = answer["source_records"]
         assert complete["vector_observation"] == observed
+        assert complete["copy_counts"] == {"within_requested_bounds": 930, "copied_within_bounds": 930,
+                                           "excluded_outside_bounds": 1, "received_before_bounds_check": 931}
+        assert "930 features within the requested bounds" in complete["copy_assessment"]
         assert "931 features before the local bounds check" in complete["copy_assessment"]
-        assert "outside the requested bounds and excluded locally was 1" in complete["copy_assessment"]
-        assert "held 930 features at acquisition" in complete["copy_assessment"]
+        assert "1 outside the requested bounds and excluded locally" in complete["copy_assessment"]
         assert "verified complete" in complete["copy_assessment"]
         assert "reported an incomplete copy" in incomplete["copy_assessment"]
+        assert "copy_counts" not in incomplete
         assert "Coverage of the request is unverified" in unverified["copy_assessment"]
         assert streaming == sources[-1] and "copy_assessment" not in sources[0]
 

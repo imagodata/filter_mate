@@ -39,10 +39,9 @@ named mcp_..., from the next turn on.
    For a place, use the extent from find_place. The default is project data, then the visible map.
    Report area and mode: copy up to APP.OPTIONS.STREAM_COPY.auto_features, stream above it.
    A plain filter ("code_insee" = '31555') applies on the server before counting and copying.
-   Use the copy_assessment and vector_observation in describe_layer. For verified GeoJSON, server_count precedes the
-   local bounds check. Explain the recorded status and local exclusions with the observed counts.
-   For read-only requests, use the layer's recorded extent and observations. When reusing a layer, report requested_bbox
-   and existing_extent_relation. Offer local_copy when the user requests a different area.
+   For a GeoJSON copy, read copy_counts from describe_layer. Report within_requested_bounds as the count in the area.
+   received_before_bounds_check counts the full response, including excluded_outside_bounds. Report copy_assessment.
+   When reusing a layer, report requested_bbox and existing_extent_relation. Offer local_copy for a requested new area.
    WMS and WMTS layers found by search_open_data are images placed under the layers, without features or attributes.
    To check a preview, pass its exact ID and area to search_open_data. Report the bounds and whether it drew pixels.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed

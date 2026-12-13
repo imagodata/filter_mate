@@ -339,6 +339,18 @@ def extent_note(metadata):
     return EXTENT_NOTES.get(relation, "") if isinstance(relation, str) else ""
 
 
+def wfs_bounds_counts(observation: Mapping[str, Any]) -> Dict[str, int]:
+    """Counts from a complete GeoJSON response checked against the requested bounds locally."""
+    if (observation.get("mode") != "copy" or observation.get("encoding") != "geojson"
+            or observation.get("area_filter_applied") is not True):
+        return {}
+    received, outside, copied = (observation.get(key) for key in ("server_count", "outside_count", "copied_count"))
+    if not all(type(count) is int and count >= 0 for count in (received, outside, copied)) or outside > received:
+        return {}
+    return {"within_requested_bounds": received - outside, "copied_within_bounds": copied,
+            "excluded_outside_bounds": outside, "received_before_bounds_check": received}
+
+
 def wfs_copy_assessment(observation: Mapping[str, Any]) -> str:
     """Explain what the observed counts prove about the copy at acquisition."""
     if observation.get("mode") != "copy":
@@ -347,14 +359,11 @@ def wfs_copy_assessment(observation: Mapping[str, Any]) -> str:
     if not all(type(count) is int and count >= 0 for count in (reported, copied)):
         return ""
     complete = observation.get("copy_complete")
-    outside = observation.get("outside_count")
-    verified_bounds = (observation.get("encoding") == "geojson" and observation.get("area_filter_applied") is True
-                       and type(outside) is int and 0 <= outside <= reported)
-    if verified_bounds:
-        text = (f"The WFS response announced {reported} features before the local bounds check. "
-                f"The number outside the requested bounds and excluded locally was {outside}. "
-                f"The copy held {copied} features at acquisition.")
-        expected = reported - outside
+    if scope := wfs_bounds_counts(observation):
+        expected = scope["within_requested_bounds"]
+        text = (f"The local check found {expected} features within the requested bounds and the copy retained {copied}. "
+                f"The full WFS response contained {reported} features before the local bounds check, "
+                f"including {scope['excluded_outside_bounds']} outside the requested bounds and excluded locally.")
     else:
         text = f"The WFS announced {reported} features. The local copy held {copied} features at acquisition."
         expected = reported
@@ -378,7 +387,15 @@ def sources_with_copy_assessments(sources: Sequence[Dict[str, Any]]) -> List[Dic
         observation = source.get("vector_observation")
         assessment = (wfs_copy_assessment(observation)
                       if source.get("service") == KIND_WFS and isinstance(observation, dict) else "")
-        result.append(dict(source, copy_assessment=assessment) if assessment else source)
+        if not assessment:
+            result.append(source)
+            continue
+        # Put the interpreted acquisition evidence before the raw observations and catalogue bounds.
+        report: Dict[str, Any] = {"copy_assessment": assessment}
+        if scoped := wfs_bounds_counts(observation):
+            report["copy_counts"] = scoped
+        report.update((key, value) for key, value in source.items() if key not in report)
+        result.append(report)
     return result
 
 

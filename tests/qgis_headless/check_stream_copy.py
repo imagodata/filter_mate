@@ -523,6 +523,8 @@ def check_wfs_replacement_counts(project, port):
 
 
 def check_wfs_geojson(project, folder):
+    from filter_mate.core.agent.open_data import sources_with_copy_assessments
+    from filter_mate.ui.controllers.agent_processing import _vector_details
     from unittest.mock import patch
     from qgis.core import QgsWkbTypes
     from filter_mate.adapters.agent import data_store, source_metadata
@@ -570,6 +572,14 @@ def check_wfs_geojson(project, folder):
                   counts == result['vector_observation'] and counts['copied_count'] == 2 and counts['server_count'] == 3
                   and counts['outside_count'] == 1 and counts['copy_complete'] and source['format'] == 'geojson'
                   and source['metadata']['requested_bbox'] == bbox, counts)
+            described, = sources_with_copy_assessments([source])
+            details = _vector_details(source)
+            check('the WFS evidence and Processing report label the in-area count separately from the received total',
+                  described['copy_counts'] == {'within_requested_bounds': 2, 'copied_within_bounds': 2,
+                                               'excluded_outside_bounds': 1, 'received_before_bounds_check': 3}
+                  and 'Features in the response within the requested bounds · 2' in details
+                  and 'Features received before checking the requested bounds · 3' in details
+                  and 'Verified complete for the requested bounds' in details, details)
             saved = os.path.join(folder, 'geojson-copy.qgz')
             data_store.persist(project, saved)
         finally:
