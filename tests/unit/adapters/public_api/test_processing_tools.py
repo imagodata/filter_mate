@@ -418,7 +418,7 @@ class TestReprojectionToMetres:
                             raising=False)
         algorithm = SimpleNamespace(id=lambda: "native:buffer", displayName=lambda: "Buffer",
                                     checkParameterValues=lambda values, context: (True, ""),
-                                    outputDefinitions=lambda: [])
+                                    parameterDefinitions=lambda: [definition("INPUT", "source")], outputDefinitions=lambda: [])
         monkeypatch.setattr(tools, "busy_reason", lambda: "")
         monkeypatch.setattr(tools, "_algorithm", lambda _id: SimpleNamespace(create=lambda: algorithm))
         monkeypatch.setattr(tools, "_needs_disk", lambda item: False)

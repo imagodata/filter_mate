@@ -127,8 +127,9 @@ class _Layer:
             self.loadDefaultStyle = True
 
     def __init__(self, source, name, provider, options=None):
-        self.source = source
+        self._source = source
         self._name = name
+        self._provider = provider
         self.options = options
         self._properties = {}
 
@@ -137,6 +138,15 @@ class _Layer:
 
     def name(self):
         return self._name
+
+    def source(self):
+        return self._source
+
+    def providerType(self):
+        return self._provider
+
+    def project(self):
+        return None
 
     def customProperty(self, key, default=""):
         return self._properties.get(key, default)
@@ -155,7 +165,7 @@ def qgis_layers(monkeypatch, tmp_path):
     monkeypatch.setattr(core, "QgsRasterLayer", type("RasterLayer", (), {}), raising=False)
     project = SimpleNamespace(addMapLayer=added.append, transformContext=lambda: None)
     monkeypatch.setattr(core, "QgsProject", SimpleNamespace(instance=lambda: project), raising=False)
-    monkeypatch.setattr(project_control, "_summary", lambda layer: {"source": layer.source})
+    monkeypatch.setattr(project_control, "_summary", lambda layer: {"source": layer.source()})
 
     @contextmanager
     def writer(path):
