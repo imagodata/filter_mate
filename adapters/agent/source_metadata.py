@@ -18,7 +18,8 @@ from ...core.agent.open_data import (EXTENT_NOTES, FOOTPRINT_NOTES, KIND_CKAN, K
 from .processing_checks import raster_pixel_coverage
 
 LAYER_PROPERTY = "filtermate/source_metadata"
-STAC_ASSET_PROPERTY = "filtermate/stac_asset_source"
+# Keep the persisted key used by earlier projects for STAC band bindings.
+ACQUIRED_SOURCE_PROPERTY = "filtermate/stac_asset_source"
 MAX_CANDIDATES = 256
 MAX_SOURCES = 24
 MAX_VECTOR_FIELDS = 64
@@ -546,8 +547,9 @@ def attach(layer, key, *, fallback=None, requested_bbox=None, catalogue_fallback
             source["vector_schema"] = vector_file_schema(layer)
     source = acquired(source)
     keep(layer, [source])
-    if stac_raster and source.get("collection_id") and source.get("id"):
-        layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer.source()))
+    if source.get("file_access") or (stac_raster and source.get("collection_id") and source.get("id")):
+        project = layer.project()
+        _bind_source(layer, layer.source(), project.fileName() if project else "")
     return source
 
 
@@ -578,8 +580,8 @@ def candidate(resource):
 
 def keep(layer, sources):
     if sources:
-        if layer.customProperty(STAC_ASSET_PROPERTY, ""):
-            layer.removeCustomProperty(STAC_ASSET_PROPERTY)
+        if layer.customProperty(ACQUIRED_SOURCE_PROPERTY, ""):
+            layer.removeCustomProperty(ACQUIRED_SOURCE_PROPERTY)
         layer.setCustomProperty(LAYER_PROPERTY, json.dumps(sources[:MAX_SOURCES], ensure_ascii=False))
 
 
@@ -587,43 +589,66 @@ def _source_digest(source):
     return hashlib.sha256(source.encode("utf-8")).hexdigest()
 
 
+def _asset_source_digest(source):
+    # OGR can carry the layer's current subset at the end of its URI. Filtering leaves its source file intact.
+    return _source_digest(source.partition("|subset=")[0])
+
+
 def _relative_asset_digest(source, project_file):
     if not project_file:
         return ""
     from qgis.core import QgsPathResolver
 
-    relative = QgsPathResolver(project_file).writePath(source)
+    path, separator, options = source.partition("|")
+    relative = QgsPathResolver(project_file).writePath(path)
     # Saved copies live beside the project, even when GDAL opens a member of an archive.
     if relative.startswith(("./", "/vsizip/./", "/vsigzip/./")):
-        return _source_digest(relative)
+        return _asset_source_digest(relative + separator + options)
     return ""
 
 
-def relocate_stac_asset(layer, previous_source, project_file):
-    """Rebind an identified asset after copying its managed file without changing the pixels."""
-    binding = layer.customProperty(STAC_ASSET_PROPERTY, "")
-    if not isinstance(binding, str) or not binding or binding.partition(":")[0] != _source_digest(previous_source):
-        return
-    source = layer.source()
-    absolute, relative = _source_digest(source), _relative_asset_digest(source, project_file)
+def _bind_source(layer, source, project_file):
+    absolute, relative = _asset_source_digest(source), _relative_asset_digest(source, project_file)
     # Keep the absolute match for Save As when the project still refers to these files in their old folder.
-    layer.setCustomProperty(STAC_ASSET_PROPERTY, f"{absolute}:{relative}" if relative else absolute)
+    layer.setCustomProperty(ACQUIRED_SOURCE_PROPERTY, f"{absolute}:{relative}" if relative else absolute)
+
+
+def _source_matches_binding(source, binding, project_file):
+    absolute, _, relative = binding.partition(":")
+    return (absolute == _asset_source_digest(source)
+            or bool(relative and relative == _relative_asset_digest(source, project_file)))
+
+
+def relocate_acquired_source(layer, previous_source, project_file, *, original_sources=()):
+    """Move an acquisition binding when FilterMate copies its file into durable storage."""
+    binding = layer.customProperty(ACQUIRED_SOURCE_PROPERTY, "")
+    if not isinstance(binding, str) or not binding:
+        return
+    project = layer.project()
+    previous_project = project.fileName() if project else ""
+    if _source_matches_binding(previous_source, binding, previous_project):
+        _bind_source(layer, layer.source(), project_file)
+    elif original_sources and _source_matches_binding(original_sources[0], binding, previous_project):
+        _bind_source(layer, original_sources[1], project_file)
 
 
 def _matches_asset_binding(layer, binding):
     if not isinstance(binding, str):
         return False
-    absolute, _, relative = binding.partition(":")
+    project = layer.project()
+    project_file = project.fileName() if project else ""
     source = layer.source()
-    if absolute == _source_digest(source):
+    if _source_matches_binding(source, binding, project_file):
         return True
-    project = layer.project() if relative else None
-    return bool(project and relative == _relative_asset_digest(source, project.fileName()))
+    from ..qgis.coverage_layers.snapshots import registry
+    derived = registry().get(layer.id())
+    return bool(derived is not None and derived.source == source
+                and _source_matches_binding(derived.base_source, binding, project_file))
 
 
 def stac_asset(layer):
     """Return a single identified asset when the loaded source still matches the recorded acquisition."""
-    if not layer.customProperty(STAC_ASSET_PROPERTY, ""):
+    if not layer.customProperty(ACQUIRED_SOURCE_PROPERTY, ""):
         return {}
     rows = sources_of(layer)
     return rows[0] if len(rows) == 1 and rows[0].get("service") == KIND_STAC else {}
@@ -692,7 +717,7 @@ def combined_coverage_notes(sources):
 def sources_of(layer):
     if layer is None or not hasattr(layer, "customProperty"):
         return []
-    digest = layer.customProperty(STAC_ASSET_PROPERTY, "")
+    digest = layer.customProperty(ACQUIRED_SOURCE_PROPERTY, "")
     if digest and not _matches_asset_binding(layer, digest):
         return []
     raw = layer.customProperty(LAYER_PROPERTY, "")

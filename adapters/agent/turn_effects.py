@@ -341,7 +341,7 @@ def _bring_back(project: QgsProject, layer_id: str, definition: str, place: Plac
     # After an explicit save, a redo uses the durable source. Old virtual files stay available until
     # the project closes, for snapshots of filters that still refer to them.
     from .data_store import store_for
-    from .source_metadata import relocate_stac_asset
+    from .source_metadata import relocate_acquired_source
     store = store_for(project)
     rewritten = {}
     sources = document.elementsByTagName("datasource")
@@ -362,7 +362,7 @@ def _bring_back(project: QgsProject, layer_id: str, definition: str, place: Plac
     if not loaded or layer is None:
         return False
     if layer_id in rewritten:
-        relocate_stac_asset(layer, rewritten[layer_id], project.fileName())
+        relocate_acquired_source(layer, rewritten[layer_id], project.fileName())
     path, index = place
     node = project.layerTreeRoot().findLayer(layer_id)
     group = _group(project, path)

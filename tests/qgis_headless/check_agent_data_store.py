@@ -181,8 +181,12 @@ def main():
     apply_effects(effects, undo=True)
     apply_effects(effects, undo=False)
     check("redo after saving uses the durable data source", not data_store.managed_path(project.mapLayer(layer_id).source()))
-    project.clear()
-    check("closing the project removes its folder in the temporary folder of QGIS", not os.path.exists(store.root))
+    # Windows can keep provider files open until QGIS exits. The store attempts cleanup when the project closes.
+    with patch.object(data_store, "_remove_folder", wraps=data_store._remove_folder) as clean_store:
+        project.clear()
+    check("closing the project releases the store and attempts to remove its temporary files",
+          store._closed and ((store.root,), {}) in clean_store.call_args_list
+          and (os.name == "nt" or not os.path.exists(store.root)))
     destination = os.path.join(work, "moved")
     shutil.copytree(os.path.dirname(project_path), destination)
     check("the saved project reopens after moving its whole folder", project.read(os.path.join(destination, "analysis.qgz"))
@@ -205,8 +209,23 @@ def main():
           and "https://cdn.example.org/" in markdown and "Licence unknown" in markdown and "Downloaded file" in markdown
           and "secret" not in markdown and "secret" not in json.dumps(report))
 
+    replacement = Path(work) / "replacement" / Path(restored.source().partition("|")[0]).name
+    replacement.parent.mkdir()
+    changed_data = json.loads(data)
+    changed_data["features"] = changed_data["features"][-1:]
+    replacement.write_text(json.dumps(changed_data), encoding="utf-8")
+    restored.setDataSource(str(replacement), restored.name(), "ogr")
+    new_run = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1}, record_trace=True)
+    new_output = project.mapLayer(new_run["layers"][0]["layer_id"])
+    new_report = processing_trace.report_payload(processing_trace.for_layer(new_output))
+    check("a replacement file with the same basename cannot inherit the original citation in a new run",
+          restored.isValid() and restored.featureCount() == new_output.featureCount() == 1
+          and not source_metadata.sources_of(restored) and not new_report.get("sources")
+          and processing_trace.report_payload(record)["sources"] == [origin])
+
     from filter_mate.adapters.agent.save_location import suggested_project_path
-    check("a saved project's exact location is proposed again", suggested_project_path(project) == project.fileName())
+    check("a saved project's exact location is proposed again",
+          suggested_project_path(project) == os.path.normpath(project.fileName()))
 
     from filter_mate.ui.controllers.agent_data import AgentDataController
     from qgis.PyQt.QtWidgets import QWidget, QMessageBox
@@ -228,8 +247,13 @@ def main():
     dataset = None
     clipped_raster = QgsRasterLayer(native_raster, 'Native raster', 'gdal')
     project.addMapLayer(clipped_raster)
+    raster_id = clipped_raster.id()
+    raster_url = 'https://catalogue.example.org/relief.tif'
+    raster_origin = source_metadata.attach_file(clipped_raster, raster_url, raster_url, 'relief.tif', downloaded=True)
     operations.cross_filter_by_geometry(QgsGeometry.fromWkt('POLYGON((0 0, 5 0, 5 10, 0 10, 0 0))'),
                                        clipped_raster.crs(), [clipped_raster.id()])
+    check("the spatial filter preserves the original citation of the raster actually clipped",
+          source_metadata.sources_of(clipped_raster) == [raster_origin])
     with patch.object(ui, '_ask_to_save', return_value=QMessageBox.StandardButton.Yes):
         check("native QGIS Save offers to keep the downloaded data", project.write(native_project)
               and not data_store.pending_layers(project))
@@ -241,6 +265,8 @@ def main():
     from filter_mate.adapters.qgis.coverage_layers.snapshots import pending_replays
     check("native Save keeps the full raster and a portable spatial filter for replay", len(pending_replays(project)) == 1
           and all(found.isValid() for found in project.mapLayers().values()))
+    check("the clipped raster retains its original citation after native Save and reopening",
+          source_metadata.sources_of(project.mapLayer(raster_id)) == [raster_origin])
 
     # A failed export must leave a live memory layer, its original source, and no partial dataset directory.
     project.clear()
