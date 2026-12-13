@@ -1260,10 +1260,12 @@ def zonal_statistics_check():
     from filter_mate.adapters.public_api import processing_tools
     from filter_mate.adapters.public_api.processing_model_from_runs import from_runs
     from filter_mate.adapters.public_api.processing_proposals import prepare, revise
+    from filter_mate.core.agent.messages import ToolResultPart
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.agent_tools import build_handlers
-    from filter_mate.ui.controllers.agent_processing import _markdown_report, _replay_plan, _trace_text, history_tool
+    from filter_mate.ui.controllers.agent_processing import (
+        _markdown_report, _replay_plan, _trace_text, history_tool, link_trace, with_recorded_run)
     from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
     project = QgsProject.instance()
@@ -1381,6 +1383,26 @@ def zonal_statistics_check():
               and 'output layer or run_id' in summary['detail_note']
               and coverage in details['checks'] and 'including discrepancies' in details['report_export'])
 
+    handlers = build_handlers(QGISFilterMateAccessor(None, None), work)
+    describe = with_recorded_run(handlers['describe_layer'])
+    statistics = with_recorded_run(handlers['layer_statistics'])
+    args = {'layer': result.id(), 'field': 'alt_mean', 'group_by': '', 'measure': '', 'selected_only': False, 'limit': 20}
+    reference = describe({'layer': result.id()})['processing_run']
+    check('layer description and current statistics both point to the recorded zonal run',
+          reference == statistics(args)['processing_run'] and reference['run_id'] == record['run_id']
+          and reference['algorithm_id'] == ZONAL_STATISTICS and 'processing_history' in reference['details']
+          and 'processing_run' not in describe({'layer': zones.id()}))
+    links, notes = [], []
+    chat = SimpleNamespace(panel=SimpleNamespace(add_link=lambda title, action: links.append((title, action)),
+                                                add_note=notes.append))
+    link_trace(chat, ToolResultPart('record', json.dumps(history_tool({'run_id': reference['run_id']}))), run_key='run_id')
+    with patch('filter_mate.ui.controllers.agent_processing.open_trace') as open_trace:
+        title, action = links[0]
+        action()
+        check('reading a historical discrepancy offers the details of the exact recorded run',
+              title == 'Processing details' and 'discrepancy' in notes[0]
+              and open_trace.call_args.args[1] == reference['run_id'])
+
     zones.selectByIds([feature.id() for feature in zones.getFeatures() if feature['code'] in ('zero', 'mean')])
     selected = {'layer': zones.id(), 'selected_only': True}
     answer = processing_tools.run_algorithm(ZONAL_STATISTICS, dict(parameters, INPUT=selected, OUTPUT=''), record_trace=True)
@@ -1403,7 +1425,6 @@ def zonal_statistics_check():
     rendered = QgsRasterLayer('type=xyz&url=https://example.org/{z}/{x}/{y}.png', 'Rendered relief', 'wms')
     check('the offline XYZ fixture uses the rendered-map provider', rendered.isValid() and rendered.providerType() == 'wms')
     project.addMapLayer(rendered, False)
-    describe = build_handlers(QGISFilterMateAccessor(None, None), work)['describe_layer']
     rendered_limit = describe({'layer': rendered.id()})['zonal_statistics_limit']
     check('read-only layer inspection explains the zonal limitation for XYZ and leaves the DEM usable',
           'numeric raster such as a DEM' in rendered_limit

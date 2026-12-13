@@ -281,7 +281,8 @@ def find(run_id, project=None):
 
 
 def for_layer(layer):
-    return find(str(layer.customProperty(LAYER_PROPERTY, ""))) if layer is not None else None
+    run_id = str(layer.customProperty(LAYER_PROPERTY, "")) if layer is not None else ""
+    return find(run_id) if _TRACE_ID.fullmatch(run_id) else None
 
 
 def attach_reference(run_id, value, project):

@@ -15,7 +15,7 @@ from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available
                                                          reviewed, revise, revise_chain, service_area)
 from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
-from ...core.agent.processing_policy import PROCESSING_REPORT_NOTE, normalize_proposal
+from ...core.agent.processing_policy import PROCESSING_REPORT_NOTE, normalize_proposal, processing_run_reference
 from ...core.agent.tool_executor import ToolFailure
 
 
@@ -339,6 +339,20 @@ def _visible_trace(row):
                                      "warnings", "measures", "model_steps", "error") if key in row}
 
 
+def with_recorded_run(handler):
+    from ...adapters.agent import processing_trace
+    from ...adapters.public_api.operations import resolve_layer
+
+    def run(arguments):
+        answer = handler(arguments)
+        layer = resolve_layer(answer.get("layer_id") or arguments["layer"])
+        if record := processing_trace.for_layer(layer):
+            answer["processing_run"] = processing_run_reference(record)
+        return answer
+
+    return run
+
+
 def history_tool(arguments):
     from ...adapters.agent import processing_trace
     from ...adapters.public_api.operations import resolve_layer
@@ -374,7 +388,7 @@ def link_trace(chat, result, *, run_key="trace_id"):
         return
     if run_id:
         chat.panel.add_link(_tr("Processing details"), lambda: open_trace(chat.panel, run_id, lambda: chat))
-        if value.get("output_discrepancies"):
+        if value.get("output_discrepancies") or any(check.get("status") == "mismatch" for check in (value.get("checks") or ())):
             chat.panel.add_note(_tr("Processing reported a discrepancy. Open Processing details to see what was observed."))
 
 

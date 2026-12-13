@@ -46,7 +46,7 @@ REQUIRED_LAYER_DESTINATION_NOTE = "Required layer. Omit this parameter to let Fi
 MAX_PROPOSAL_STEPS = 6
 PROCESSING_REPORT_NOTE = (
     "This recorded run can be exported with all of its checks, including discrepancies. "
-    "Open Processing details and choose Export report to save Markdown or JSON."
+    "Follow this run's Processing details link and choose Export report to save Markdown or JSON."
 )
 SERVICE_AREA = "native:serviceareafrompoint"
 SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
@@ -70,6 +70,16 @@ SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
 def layer_destination_choice(value):
     """Treat an empty layer destination as the managed default."""
     return None if value == "" else value
+
+
+def processing_run_reference(record):
+    """Point layer readers at the execution journal for the recorded checks."""
+    return {
+        "run_id": record["run_id"],
+        "algorithm_id": record["algorithm_id"],
+        "status": record["status"],
+        "details": "Call processing_history with this run_id to read the recorded checks and sources.",
+    }
 
 
 def unknown_parameter_problem(given, known):

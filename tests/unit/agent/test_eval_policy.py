@@ -143,6 +143,19 @@ def test_a_simulated_zonal_output_retains_its_name_mean_field_and_missing_zones(
     assert again["layer_id"] != output["layer_id"]
 
 
+def test_current_layer_reads_point_to_historical_zonal_coverage(bench):
+    case, = bench.load_cases(["analysis_reports_zonal_coverage"])
+    project = bench.SimulatedProject(case["setup"])
+    project.offered.add("processing_history")
+    handlers = project.handlers()
+    layer = handlers["describe_layer"]({"layer": "Altitudes"})
+    stats = handlers["layer_statistics"]({"layer": "Altitudes", "field": "alt_mean"})
+    assert layer["processing_run"] == stats["processing_run"]
+    assert stats["feature_count"] == 4 and stats["statistics"]["count"] == 2 and stats["statistics"]["nulls"] == 2
+    run = handlers["processing_history"]({"run_id": stats["processing_run"]["run_id"]})
+    assert run["checks"][0]["observed"] == {"zones_checked": 4, "zones_without_values": 2, "complete": True}
+
+
 def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     case, = bench.load_cases(["datasets_records_a_catalogue_replacement"])
     project = bench.SimulatedProject(case["setup"])

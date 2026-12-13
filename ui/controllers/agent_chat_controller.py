@@ -2165,6 +2165,11 @@ class AgentChatController(QObject):
                                   # added would come back in the words of a refusal ("Enabled: ...").
                                   platforms=[model_name(source) for source in data_sources] + configured_names,
                                   platform_aliases=aliases, extra_domains=domains)
+        if for_chat and any(tool.name == "processing_history" for tool in tools):
+            from .agent_processing import with_recorded_run
+
+            for name in ("describe_layer", "layer_statistics"):
+                handlers[name] = with_recorded_run(handlers[name])
         policy = getattr(self, "_policy", None)
         if for_chat and policy is not None:
             # What the policy of the chat recognizes as a source the user enabled: the names these handlers accept,

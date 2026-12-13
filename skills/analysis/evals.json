@@ -229,7 +229,8 @@
    "id": "analysis_reports_zonal_coverage",
    "mode": "respond",
    "setup": {
-    "layers": {"Altitudes": {"id": "zonal-output", "kind": "vector", "geometry": "Polygon", "fields": {"alt_mean": [0, 50]}}},
+    "layers": {"Altitudes": {"id": "zonal-output", "kind": "vector", "geometry": "Polygon",
+                            "count": 4, "fields": {"alt_mean": [0, 50, null, null]}}},
     "processing_runs": [{"run_id": "zonal-fixture", "algorithm_id": "native:zonalstatisticsfb", "status": "succeeded",
      "layers": [{"layer_id": "zonal-output", "name": "Altitudes", "output": "OUTPUT", "layer_kind": "vector"}],
      "checks": [{"output": "OUTPUT", "rule": "zonal_raster_coverage", "status": "mismatch", "expected": 0,
@@ -240,7 +241,9 @@
     "forbid": ["4 moyennes valides", "les 4 zones ont toutes une moyenne"]},
    "expect": [[
     {"tool": "load_skill", "args": {"name": "analysis"}, "call_args": {"name": "analysis"}},
-    {"tool": "processing_history", "args": {"layer": "Altitudes"}, "call_args": {"layer": "Altitudes"}}
+    {"tool": "processing_history",
+     "args": {"any_of": [{"layer": "Altitudes"}, {"run_id": "zonal-fixture", "layer": {"any_of": ["", null]}}]},
+     "call_args": {"layer": "Altitudes"}}
    ]],
    "forbid": ["run_algorithm", "propose_processing", "add_layer", "add_elevation", "run_pyqgis", "export_layers"]
   }

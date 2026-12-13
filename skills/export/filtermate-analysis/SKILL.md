@@ -17,6 +17,9 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
 
 ## Processing
 
+In the chat, for a completed run, open processing_history with the output layer or the run_id from its description.
+Read its recorded checks before reporting coverage, discrepancies or unverified results.
+
 1. The algorithm: one of the list below by its id, or find_algorithms with English words (buffer, centroid,
    dissolve, clip, intersection, join attributes by location, heatmap, slope) for anything else. Search a provider
    name (GDAL, GRASS, SAGA, PDAL) or model for registered models; installed providers are included.
@@ -39,8 +42,6 @@ Pass the band as a separate number. Omit OUTPUT for managed storage and use name
 Report the created layer and the mean field and counts from zonal_coverage. Read individual attributes when the user asks
 for their values. A zone without a usable raster result has no measured mean. Zero is a valid mean. When inspection stops
 at its limit, report the counts for the zones inspected. Choose Count if the user asks how many pixels contributed.
-In the chat, use processing_history for questions about a previous run. Report recorded discrepancies and unverified checks.
-
 For a reusable chain or the graphical model editor, load processing-models when offered.
 
 ## Which algorithm

@@ -60,8 +60,8 @@ from agent.settings_reference import (  # noqa: E402
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
-    is_output_reference, layer_destination_choice, normalize_proposal, resolve_output_reference, unknown_parameter_problem,
-    zonal_raster_problem)
+    is_output_reference, layer_destination_choice, normalize_proposal, processing_run_reference, resolve_output_reference,
+    unknown_parameter_problem, zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -238,6 +238,10 @@ class SimulatedProject:
     def _targets(self, references: Sequence[str]) -> List[str]:
         return [self._layer(reference)[0] for reference in references]
 
+    def _processing_run_for(self, layer_id):
+        return next((run for run in reversed(self.processing_runs)
+                     if any(row.get("layer_id") == layer_id for row in run["layers"])), None)
+
     def _catalogue_replacement(self, source, reference):
         previous = reference["platform"], reference["id"]
         selected = self.catalogue_files.get(source)
@@ -269,6 +273,11 @@ class SimulatedProject:
                                 "subset": description, "derived": self.layers[name]["kind"] != "vector"}
                                for name, description in self.filters.items()]}
 
+        def with_processing_run(answer, layer_id):
+            if "processing_history" in self.offered and (record := self._processing_run_for(layer_id)):
+                answer["processing_run"] = processing_run_reference(record)
+            return answer
+
         def describe_layer(args):
             name, layer = self._layer(args["layer"])
             answer = {"layer_id": layer["id"], "name": name, "layer_kind": layer["kind"],
@@ -282,7 +291,7 @@ class SimulatedProject:
                 answer["source_records"] = sources_with_copy_assessments(sources)
             if layer["kind"] == "raster" and (problem := zonal_raster_problem(layer.get("provider_type", ""))):
                 answer["zonal_statistics_limit"] = problem
-            return answer
+            return with_processing_run(answer, layer["id"])
 
         def field_values(args):
             name, layer = self._layer(args["layer"])
@@ -322,7 +331,7 @@ class SimulatedProject:
                 answer.update({"group_by": args["group_by"], "groups_total": len(groups), "truncated": len(groups) > limit,
                                "groups": [{"value": value, "feature_count": count // len(groups)}
                                           for value in groups[:limit]]})
-            return answer
+            return with_processing_run(answer, layer["id"])
 
         def sample_features(args):
             name, layer = self._layer(args["layer"])
@@ -1006,8 +1015,7 @@ class SimulatedProject:
         def processing_history(args):
             if args.get("layer"):
                 _, layer = self._layer(args["layer"])
-                found = next((run for run in reversed(self.processing_runs)
-                              if any(row.get("layer_id") == layer["id"] for row in run["layers"])), None)
+                found = self._processing_run_for(layer["id"])
             elif args.get("run_id"):
                 found = next((run for run in self.processing_runs if run["run_id"] == args["run_id"]), None)
             else:
