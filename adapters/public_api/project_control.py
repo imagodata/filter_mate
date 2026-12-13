@@ -1028,13 +1028,20 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     body = stac_search_body(collections or default, list(bbox), start, end, max_cloud, limit)
     query = json.dumps(body).encode('utf-8')
     datasets, catalogue_only = _imagery_catalogue(platform, base, query, bbox)
-    answer = {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
+    answer = {'platform': platform, 'requested_bbox': body['bbox'], 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
               'datasets': datasets, 'count': len(datasets), 'catalogue_only': catalogue_only}
     if not datasets and fallback_base:
         reason = 'no_compatible_assets' if catalogue_only else 'no_matches'
-        datasets, alternate_references = _imagery_catalogue(
-            fallback_platform, fallback_base, query, bbox,
-            imagery_fallback={'primary_platform': platform, 'reason': reason, 'references': catalogue_only})
+        try:
+            datasets, alternate_references = _imagery_catalogue(
+                fallback_platform, fallback_base, query, bbox,
+                imagery_fallback={'primary_platform': platform, 'reason': reason, 'references': catalogue_only})
+        except ValueError as exc:
+            if str(exc).endswith(': stopped'):
+                raise
+            answer['fallback'] = {'platform': fallback_platform, 'status': 'unavailable', 'primary_reason': reason,
+                                  'note': 'The fallback search failed. Scene and asset availability there remain unknown.'}
+            return answer
         answer.update(datasets=datasets, count=len(datasets), fallback={
             'platform': fallback_platform, 'reason': reason, 'catalogue_only': alternate_references,
         })
@@ -1043,6 +1050,8 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
 
 def _imagery_catalogue(platform, base, query, bbox, *, imagery_fallback=None):
     payload = _json_answer(platform, f"{base}/search", query, 'application/geo+json')
+    if not isinstance(payload, dict) or not isinstance(payload.get('features'), list):
+        raise ValueError(f"{platform} did not return a catalogue result page")
     from .work_area import footprint_relation
     scenes = parse_stac_items(payload, assess_footprint=lambda polygons: footprint_relation(polygons, bbox),
                               include_catalogue_only=True)

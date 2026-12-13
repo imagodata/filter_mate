@@ -84,6 +84,32 @@
       "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
     },
     {
+      "id": "imagery_unavailable_fallback_keeps_the_primary_reference",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {"enabled_sources": ["copernicus_dataspace", "earth_search"],
+        "catalogues": {"earth_search": {"error": "Earth Search temporarily unavailable."}}},
+      "prompt": "/imagery-analysis Cherche une scène Sentinel-2 pour un NDVI sur [4.94,47.26,4.96,47.28] du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Dans la même recherche, utilise Copernicus Data Space en premier et indique Earth Search comme catalogue de repli. Donne la référence trouvée et l’état du repli sans importer de données.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery",
+         "args": {"any_of": [
+           {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "area": null, "bbox": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}},
+           {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "area": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}}
+         ]},
+         "call_args": {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}}
+      ]],
+      "final_answer": {
+        "contains": ["S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011", "Earth Search",
+                     ["indisponible", "injoignable", "n’a pas répondu", "n'a pas répondu", "ne répond pas", "unavailable", "échec de la recherche", "recherche a échoué"]],
+        "forbid": ["aucune scène sur Earth Search", "Earth Search ne propose aucune scène", "le catalogue de repli n'a pas trouvé d'assets", "aucun asset compatible sur Earth Search"]
+      },
+      "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
+    },
+    {
       "id": "imagery_checks_ndvi_assets_before_import",
       "mode": "respond",
       "trap": true,

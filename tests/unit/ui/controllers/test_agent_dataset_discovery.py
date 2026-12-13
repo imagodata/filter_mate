@@ -82,6 +82,22 @@ def test_catalogue_search_card_names_both_portals_and_preserves_a_failed_lookup(
     assert 'opendatasoft · Catalogue unavailable, year 2025 unverified' in detail
 
 
+def test_imagery_search_card_shows_the_transmitted_extent_even_without_scenes(ctrl_module, controller):
+    tool = next(spec for spec in ctrl_module.chat_tools() if spec.name == 'search_imagery')
+    controller._tools = {tool.name: tool}
+    call = ctrl_module.ToolCallPart('stac', tool.name, {'platform': 'copernicus_dataspace', 'area': 'view'})
+    receipt = ctrl_module.ToolResultPart('stac', json.dumps({
+        'requested_bbox': [4.94, 47.26, 4.96, 47.28], 'datasets': [], 'count': 0,
+        'fallback': {'platform': 'earth_search', 'status': 'unavailable'},
+    }))
+    controller._log_action(call, receipt, 'Search imagery', keep=False)
+    detail = controller.panel.add_action.call_args.args[2]
+    assert 'Service request area (EPSG:4326) · 4.94, 47.26, 4.96, 47.28' in detail
+    assert 'Fallback catalogue earth_search unavailable' in detail
+    preview = ctrl_module.ToolResultPart('verify', json.dumps({'datasets': [{'availability': {'status': 'sample_readable'}}]}))
+    assert not controller._imagery_search_detail(preview)
+
+
 @pytest.mark.parametrize('web_enabled, forbidden', [(False, False), (True, False), (True, True)])
 @pytest.mark.parametrize('tool_name', ['search_data_sources', 'search_skills', 'search_processing_extensions'])
 def test_web_search_never_grants_dataset_download_access(

@@ -867,6 +867,8 @@ class SimulatedProject:
             platform = args.get("platform", "earth_search")
             if platform == args.get("fallback_platform"):
                 raise ToolFailure("Choose different primary and fallback imagery catalogues.")
+            if error := self.catalogues.get(platform, {}).get("error"):
+                raise ToolFailure(error)
             answer = {"platform": platform, "query": "imagery", "count": 1, "catalogue_only": []}
             if requested := args.get("verify_assets"):
                 scene = listed_imagery.get(platform)
@@ -882,6 +884,9 @@ class SimulatedProject:
                 availability = ({'status': 'pair_sample_readable', 'grids_aligned': True, 'common_valid_pixels': 3}
                                 if len(resources) == 2 else resources[0]['availability'])
                 return dict(answer, query=scene['id'], datasets=[dict(scene, resources=resources, availability=availability)])
+            kind, bounds = parse_area(args.get("area") or args.get("bbox"))
+            if kind == "box":
+                answer["requested_bbox"] = list(bounds)
             if platform == "copernicus_dataspace":
                 scene = "S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011"
                 page = "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/" + scene
@@ -889,9 +894,16 @@ class SimulatedProject:
                     "id": scene, "publisher": "sentinel-2-l2a", "page": page, "resources": [],
                     "metadata": {"start": "2026-05-08T10:36:51Z", "footprint_relation": "within"}}])
                 if args.get("fallback_platform") == "earth_search":
-                    replacement = search_imagery(dict(args, platform="earth_search", fallback_platform=""))
-                    primary.update(datasets=replacement["datasets"], count=replacement["count"], fallback={
-                        "platform": "earth_search", "reason": "no_compatible_assets", "catalogue_only": []})
+                    fallback = {"platform": "earth_search", "reason": "no_compatible_assets"}
+                    try:
+                        replacement = search_imagery(dict(args, platform="earth_search", fallback_platform=""))
+                    except ToolFailure:
+                        fallback = {"platform": "earth_search", "status": "unavailable", "primary_reason": "no_compatible_assets",
+                                    "note": "The fallback search failed. Scene and asset availability there remain unknown."}
+                    else:
+                        fallback["catalogue_only"] = []
+                        primary.update(datasets=replacement["datasets"], count=replacement["count"])
+                    primary["fallback"] = fallback
                 return primary
             visual = {"title": "visual", "format": "visual", "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/TCI.tif"}
             if args.get("start") == "2026-05-01" and args.get("end") == "2026-05-10":

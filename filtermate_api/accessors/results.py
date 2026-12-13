@@ -564,7 +564,7 @@ class SimilarResult:
 class OpenDataResult:
     """Open data matches. catalogue_only lists STAC scenes without a compatible raster URL.
 
-    When fallback is present, datasets came from the catalogue identified there.
+    A successful fallback identifies the catalogue that supplied the datasets.
     """
     platform: str
     query: str
@@ -572,6 +572,13 @@ class OpenDataResult:
     count: int = 0
     catalogue_only: List[Dict[str, Any]] = field(default_factory=list)
     fallback: Optional[Dict[str, Any]] = None
+
+
+@dataclass(frozen=True)
+class ImagerySearchResult(OpenDataResult):
+    """For a scene search, the WGS84 bounds submitted to the catalogue."""
+
+    requested_bbox: Optional[List[float]] = None
 
 
 @dataclass(frozen=True)

@@ -56,6 +56,7 @@ from .results import (
     FilterStatus,
     HistoryStep,
     IdentifyResult,
+    ImagerySearchResult,
     JoinAdded,
     LabelsResult,
     LayerDetails,
@@ -792,13 +793,13 @@ class QGISFilterMateAccessor:
     def search_imagery(self, bbox=None, start: str = "", end: str = "", max_cloud: float = 20.0, collections=None,
                        limit: int = 5, platform: str = "earth_search", extra_domains: Optional[str] = None,
                        area: Optional[str] = None, fallback_platform: str = "",
-                       verify_assets: Optional[List[str]] = None) -> OpenDataResult:
+                       verify_assets: Optional[List[str]] = None) -> ImagerySearchResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
-        return OpenDataResult(**self._control("search_imagery", bbox=bbox, start=start, end=end, max_cloud=max_cloud,
-                                              collections=collections, limit=limit, platform=platform,
-                                              extra_domains=extra, **({"area": area} if area else {}),
-                                              **({"fallback_platform": fallback_platform} if fallback_platform else {}),
-                                              **({"verify_assets": verify_assets} if verify_assets is not None else {})))
+        return ImagerySearchResult(**self._control(
+            "search_imagery", bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections,
+            limit=limit, platform=platform, extra_domains=extra, **({"area": area} if area else {}),
+            **({"fallback_platform": fallback_platform} if fallback_platform else {}),
+            **({"verify_assets": verify_assets} if verify_assets is not None else {})))
 
     def add_service_layer(self, platform: str, typename: str, name: str = "", extra_domains: Optional[str] = None,
                           area: Optional[str] = None, filter: str = "",

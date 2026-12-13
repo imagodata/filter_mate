@@ -5309,6 +5309,8 @@ class AgentChatController(QObject):
                 detail = self._catalogue_check_detail(result) or detail
             elif call.name == SEARCH_DATASETS and call.arguments.get("fallback"):
                 detail = self._catalogue_year_detail(result) or detail
+            elif call.name == IMAGERY_TOOL:
+                detail = self._imagery_search_detail(result) or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -6038,6 +6040,21 @@ class AgentChatController(QObject):
             if label := labels.get(catalogue.get("status")):
                 details.append(f'{catalogue["platform"]} · {label.format(year)}')
         return one_line(" · ".join(details), MAX_DETAIL_CHARS)
+
+    @staticmethod
+    def _imagery_search_detail(result):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        if not isinstance(data, dict) or not (bbox := geographic_bounds(data.get("requested_bbox"))):
+            return ""
+        detail = _service_request_area_text(bbox)
+        if isinstance(fallback := data.get("fallback"), dict) and (name := fallback.get("platform")):
+            label = (_tr("Fallback catalogue {} unavailable") if fallback.get("status") == "unavailable"
+                     else _tr("Same area sent to fallback catalogue {}"))
+            detail = f"{detail} · {label.format(name)}"
+        return one_line(detail, MAX_DETAIL_CHARS)
 
     def _source_confirmation_text(self, call: ToolCallPart) -> str:
         arguments = call.arguments

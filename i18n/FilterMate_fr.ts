@@ -1248,6 +1248,14 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Emprise demandée au service (EPSG:4326) · {}</translation>
     </message>
     <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Catalogue de repli {} indisponible</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Même emprise envoyée au catalogue de repli {}</translation>
+    </message>
+    <message>
         <source>Features reported by the service ({})</source>
         <translation>Entités annoncées par le service ({})</translation>
     </message>

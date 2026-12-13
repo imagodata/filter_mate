@@ -948,6 +948,7 @@ def catalogue_fallback_check():
 
 
 def imagery_check():
+    import json
     import struct
     from osgeo import osr
     from qgis.PyQt.QtWidgets import QComboBox
@@ -1051,7 +1052,16 @@ def imagery_check():
           and replacement.datasets[0]['id'] == 'full-first'
           and replacement.fallback == {'platform': 'earth_search', 'reason': 'no_compatible_assets', 'catalogue_only': []}
           and len(queries) == 2 and queries[0][2] == queries[1][2]
+          and replacement.requested_bbox == json.loads(queries[0][2])['bbox']
           and queries[1][1] == 'https://earth-search.aws.element84.com/v1/search')
+    with patch('filter_mate.adapters.public_api.project_control._json_answer',
+               side_effect=[{'features': [catalogue_item]}, {'error': 'catalogue unavailable'}]) as request:
+        unavailable = QGISFilterMateAccessor(None, None).search_imagery(**search_options)
+    check('an unavailable STAC fallback retains the requested bounds and reference from the primary catalogue',
+          unavailable.count == 0 and unavailable.catalogue_only[0]['id'] == 'original-product'
+          and unavailable.requested_bbox == search_options['bbox'] and unavailable.fallback['status'] == 'unavailable'
+          and unavailable.fallback['primary_reason'] == 'no_compatible_assets' and 'reason' not in unavailable.fallback
+          and request.call_args_list[0].args[2] == request.call_args_list[1].args[2])
     with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value=compatible) as request:
         first = QGISFilterMateAccessor(None, None).search_imagery(**search_options)
     check('imagery keeps the primary source when compatible assets are available',

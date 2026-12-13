@@ -801,7 +801,7 @@ class TestHandlers:
         assert tool.description == shared.description and tool.input_schema == shared.input_schema
 
     def test_imagery_fallback_checks_permissions_and_preserves_the_public_source_name(self, api):
-        from filtermate_api.accessors.results import OpenDataResult
+        from filtermate_api.accessors.results import ImagerySearchResult
 
         accessor, root = api
         called = []
@@ -809,10 +809,11 @@ class TestHandlers:
 
         def search(**kwargs):
             called.append(kwargs)
-            return OpenDataResult(kwargs["platform"], "", fallback={"platform": kwargs["fallback_platform"]})
+            return ImagerySearchResult(kwargs["platform"], "", requested_bbox=kwargs["bbox"],
+                                       fallback={"platform": kwargs["fallback_platform"], "status": "unavailable"})
 
         accessor.search_imagery = search
-        args = {"platform": "earth_search", "fallback_platform": "private_catalogue"}
+        args = {"platform": "earth_search", "fallback_platform": "private_catalogue", "bbox": [4.94, 47.26, 4.96, 47.28]}
         failed, message = run(accessor, root, "search_imagery", **args)
         assert failed and "not enabled" in message and not called
         executor = ToolExecutor(chat_tools(), build_handlers(
@@ -820,7 +821,9 @@ class TestHandlers:
             platform_aliases={"private_catalogue": address}))
         result = executor.execute(ToolCallPart("c", "search_imagery", args))
         assert not result.is_error and called[0]["fallback_platform"] == address
-        assert json.loads(result.content)["fallback"]["platform"] == "private_catalogue"
+        answer = json.loads(result.content)
+        assert answer["requested_bbox"] == args["bbox"]
+        assert answer["fallback"] == {"platform": "private_catalogue", "status": "unavailable"}
         assert "SECRET" not in result.content
 
     def test_imagery_check_forwards_assets_only_on_an_enabled_catalogue(self, api):

@@ -720,6 +720,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                 raise
             if answer.get("fallback"):
                 answer["fallback"]["platform"] = named_fallback
+            if answer.get("requested_bbox") is None:
+                answer.pop("requested_bbox", None)
             return answer
 
         return _asked(args, search)
