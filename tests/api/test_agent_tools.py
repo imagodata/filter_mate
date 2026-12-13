@@ -714,6 +714,30 @@ class TestHandlers:
         failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, platform="opendatasoft"))
         assert failed and "not enabled" in reason and len(accessor.calls) == 1
 
+    def test_scoped_wfs_check_can_use_the_layer_named_in_the_active_request(self, api):
+        accessor, root = api
+        active = "Vérifie la couche `BDTOPO_V3:batiment` et son emprise. Le projet est en EPSG:2154."
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            accessor, root, platforms=("ign", "datagouv"), platform_aliases={"ign": "ign_wfs"},
+            request_text=lambda: active,
+        ))
+        check = {"platform": "ign", "query": "@request_layer", "area": [4.99, 47.23, 5.03, 47.27]}
+        result = executor.execute(ToolCallPart("wfs", "search_open_data", check))
+        assert not result.is_error, result.content
+        assert accessor.calls[-1] == ("open_data", {
+            "query": "BDTOPO_V3:batiment", "platform": "ign_wfs", "limit": 10,
+            "extra_domains": "", "area": check["area"],
+        })
+
+        active = "Vérifie le même service que précédemment."
+        for options in (check, dict(check, platform="datagouv"), dict(check, area=None), dict(check, platform="disabled")):
+            assert executor.execute(ToolCallPart("refused", "search_open_data", options)).is_error
+        active = "Vérifie WFS:roads et WFS:buildings."
+        assert executor.execute(ToolCallPart("ambiguous", "search_open_data", check)).is_error
+        assert len(accessor.calls) == 1
+        explicit = executor.execute(ToolCallPart("explicit", "search_open_data", dict(check, query="WFS:roads")))
+        assert not explicit.is_error and accessor.calls[-1][1]["query"] == "WFS:roads"
+
     @pytest.mark.parametrize("secondary, status", [
         (FilterRejected("opendatasoft returned HTTP 503"), "unavailable"),
         ([], "no_match_in_results"),

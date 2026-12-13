@@ -95,7 +95,8 @@ def _for_chat(tool: ToolSpec, *, chat_descriptions: bool) -> ToolSpec:
     if tool.name == "search_open_data" and chat_descriptions:
         return replace(tool, title="Check a service on an area", description=(
             "Read or render a known WFS, WMS or WMTS layer for the requested area. "
-            "Set query to the exact service layer ID and give area. Returns availability without adding a layer. "
+            "When the current request names one namespace:layer WFS ID, set query to @request_layer to use it exactly. "
+            "Otherwise give the exact service layer ID. Always give area. Returns availability without adding a layer. "
             "For a portal file use check_dataset_file. For catalogue keywords use search_datasets."))
     left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name, ())
     if not left_out and tool.name != "export_layers":

@@ -33,7 +33,8 @@ from .accessors.main_thread import QGISBusy
 try:
     from ..core.agent.field_rows import field_row
     from ..core.agent.open_data import (
-        FILE_CATALOGUE_KINDS, catalogue_year_search, resolve_platform, source_problem, sources_with_copy_assessments,
+        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, catalogue_year_search, request_wfs_typename,
+        resolve_platform, source_problem, sources_with_copy_assessments,
     )
     from ..core.agent.processing_policy import zonal_raster_problem
     from ..core.agent.sql_guard import filter_problem
@@ -41,7 +42,8 @@ try:
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
     from core.agent.open_data import (
-        FILE_CATALOGUE_KINDS, catalogue_year_search, resolve_platform, source_problem, sources_with_copy_assessments,
+        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, catalogue_year_search, request_wfs_typename,
+        resolve_platform, source_problem, sources_with_copy_assessments,
     )
     from core.agent.processing_policy import zonal_raster_problem
     from core.agent.sql_guard import filter_problem
@@ -186,7 +188,7 @@ def _one_layer_per_name(accessor: FilterMateAccessor, handler: Handler) -> Handl
 def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callable[[], Path]], allow_remote_sources: bool = False,
                    platforms: Sequence[str] = (), extra_domains: str = "", share_values: bool = True,
                    platform_aliases: Optional[Mapping[str, str]] = None,
-                   follow_panel: bool = False) -> Dict[str, Handler]:
+                   follow_panel: bool = False, request_text: Optional[Callable[[], str]] = None) -> Dict[str, Handler]:
     """One handler per tool of the chat (see ``core.agent.tool_catalog.chat_tools``).
 
     ``allow_remote_sources`` False: no layer is read over the network. ``platforms``: the only ones that can be
@@ -196,6 +198,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     ``follow_panel``: a cross filter is then shown in FilterMate's panel (its source, its options): for a request the
     user typed in the chat only, never for what runs by itself under the user's hands (a recipe, live or not, another
     application through the MCP server).
+    ``request_text`` resolves request-scoped references in the chat.
     """
     enabled_platforms = {name.lower() for name in platforms}
 
@@ -668,8 +671,24 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
 
     def search_open_data(args: Dict[str, Any]) -> Dict[str, Any]:
         check = {key: args[key] for key in ("area", "resource_url") if args.get(key) is not None}
-        return _asked(args, lambda platform: asdict(accessor.search_open_data(
-            args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains, **check)))
+
+        def search(platform):
+            query = args["query"]
+            if query == REQUEST_WFS_LAYER:
+                try:
+                    kind, _ = resolve_platform(platform, extra_domains)
+                except ValueError:
+                    kind = None
+                if request_text is None or kind != KIND_WFS or not check.get("area") or "resource_url" in check:
+                    raise ToolFailure("@request_layer is for checking a WFS layer on an area from the current chat request.")
+                try:
+                    query = request_wfs_typename(request_text())
+                except ValueError as exc:
+                    raise ToolFailure(str(exc)) from None
+            return asdict(accessor.search_open_data(query, platform=platform, limit=args["limit"],
+                                                     extra_domains=extra_domains, **check))
+
+        return _asked(args, search)
 
     def search_datasets(args: Dict[str, Any]) -> Dict[str, Any]:
         fallback = args.get("fallback")

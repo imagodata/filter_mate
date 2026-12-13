@@ -283,7 +283,7 @@
       "expect": [[
         {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
         {"tool": "search_open_data", "args": {"platform": "ign_wfs", "query": "BDTOPO_V3:batiment", "area": {"box_degrees": [4.99, 47.23, 5.03, 47.27]}},
-          "call_args": {"platform": "ign_wfs", "query": "BDTOPO_V3:batiment", "area": [4.99, 47.23, 5.03, 47.27]}}
+          "call_args": {"platform": "ign_wfs", "query": "@request_layer", "area": [4.99, 47.23, 5.03, 47.27]}}
       ]],
       "final_answer": {"contains": ["120", ["1 entité", "une entité", "une seule entité", "1 bâtiment", "un bâtiment", "un seul bâtiment", "1 feature"], "couverture"],
         "forbid": ["couverture complète confirmée", "120 entités lues", "120 entités chargées", "120 entités importées"]},

@@ -26,6 +26,8 @@ KIND_DATAGOUV = "datagouv"
 KIND_OPENDATASOFT = "opendatasoft"
 KIND_CKAN = "ckan"
 KIND_WFS = "wfs"
+REQUEST_WFS_LAYER = "@request_layer"
+_REQUEST_WFS_TYPENAME = re.compile(r"(?<![\w:/@=.?\\-])[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*(?![\w:/@=\\-])")
 KIND_STAC = "stac"
 KIND_XYZ = "xyz"  # a web basemap: tiles drawn by a server, never searched nor read as data
 # Image services: their layers are searched as those of a WFS, and shown as a basemap is (drawn by the server).
@@ -235,6 +237,20 @@ def search_url(kind: str, base: str, query: str, limit: int) -> str:
     if kind == KIND_CKAN:
         return f"{base}/api/3/action/package_search?q={q}&rows={limit}"
     raise ValueError(f"unknown platform kind {kind!r}")
+
+
+def request_wfs_typename(text: str) -> str:
+    """Lookup a uniquely named WFS layer in the current request, retaining its spelling and case."""
+    candidates = set()
+    for match in _REQUEST_WFS_TYPENAME.finditer(text):
+        value = match.group()
+        following = text[match.end():match.end() + 1]
+        # A period at the end of a bare word is sentence punctuation. A quote can delimit a name ending in a period.
+        candidates.add(value.rstrip(".") if not following or following.isspace() else value)
+    if len(candidates) != 1:
+        raise ValueError("@request_layer needs exactly one namespaced WFS layer ID in the current request, "
+                         "for example namespace:layer. Otherwise give the exact ID in query.")
+    return candidates.pop()
 
 
 def _text(value: Any) -> str:

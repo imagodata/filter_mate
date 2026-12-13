@@ -579,7 +579,10 @@ def check_wfs_geojson(project, folder):
                       wfs_catalog.geojson_window(base, typename, bbox, 2) is None)
                 before_check = set(project.mapLayers())
                 accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
-                executor = ToolExecutor(chat_tools(), build_handlers(accessor, folder, platforms=('sample_geojson',)))
+                executor = ToolExecutor(chat_tools(), build_handlers(
+                    accessor, folder, platforms=('sample_geojson',),
+                    platform_aliases={'sample_geojson': 'ign_wfs'},
+                    request_text=lambda: f'Vérifie `{typename}` sur cette emprise.'))
                 seen = len(server.geojson_requests)
                 keywords = {'platform': 'sample_geojson', 'query': 'keyed'}
                 attempted = executor.execute(ToolCallPart('invalid', SEARCH_DATASETS, dict(keywords, area=bbox)))
@@ -590,12 +593,13 @@ def check_wfs_geojson(project, folder):
                       and typename in {item['id'] for item in records} and set(project.mapLayers()) == before_check,
                       (attempted.content, listed.content))
                 preview = executor.execute(ToolCallPart('preview', 'search_open_data', {
-                    'platform': 'sample_geojson', 'query': typename, 'area': bbox}))
+                    'platform': 'sample_geojson', 'query': '@request_layer', 'area': bbox}))
                 checked = json.loads(preview.content) if not preview.is_error else {'datasets': []}
                 record, = checked['datasets']
                 observation = record['availability']
-                check('an exact WFS area check reads the GeoJSON in QGIS without adding a layer',
+                check('the WFS area check reuses the requested ID and reads the GeoJSON without adding a layer',
                       set(project.mapLayers()) == before_check and record['id'] == typename
+                      and len(server.geojson_requests) == seen + 1 and server.geojson_requests[-1]['typenames'] == typename
                       and record['metadata']['requested_bbox'] == bbox and observation['status'] == 'response_verified'
                       and observation['server_count'] == 3 and observation['features_read'] == 2
                       and observation['outside_count'] == 1 and observation['checked_at'], checked)

@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 14
+  version: 15
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -93,7 +93,8 @@ that review.
    can show changes in geometry, field names and field types. Feature values and counts require separate evidence.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
    report the features counted for the requested area and the features actually copied, with the mode and filters.
-   For a candidate WFS, pass its exact layer identifier as `query` and the requested bounds as `area` to
+   When the current request names one `namespace:layer` WFS identifier, pass `query: "@request_layer"` to copy it
+   exactly. For a WFS candidate from the catalogue, pass its exact identifier as `query`. Send the requested bounds as `area` to
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
    order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
    the check. Report a count of zero as the service's result for that area.

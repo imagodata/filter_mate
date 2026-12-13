@@ -2215,6 +2215,7 @@ class AgentChatController(QObject):
                                   # The panel shows a cross filter of a request of the chat only: a recipe (live
                                   # or not) or another application must not change the layer under the user's hands.
                                   follow_panel=for_chat,
+                                  request_text=(lambda: getattr(self, "_last_request", "")) if for_chat else None,
                                   # By the names a model knows them by, only: the address of a service the user
                                   # added would come back in the words of a refusal ("Enabled: ...").
                                   platforms=[model_name(source) for source in data_sources] + configured_names,

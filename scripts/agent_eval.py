@@ -44,7 +44,8 @@ if str(ROOT) not in sys.path:
 
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
 from agent.open_data import (  # noqa: E402
-    KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, catalogue_year_search, sources_with_copy_assessments,
+    KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, REQUEST_WFS_LAYER, catalogue_year_search,
+    request_wfs_typename, sources_with_copy_assessments,
 )
 from agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
@@ -833,6 +834,13 @@ class SimulatedProject:
         def search_open_data(args):
             platform, query = args["platform"], args["query"]
             resource = args.get("resource_url")
+            if query == REQUEST_WFS_LAYER:
+                if PLATFORMS.get(platform, (None,))[0] != KIND_WFS or not args.get("area") or resource is not None:
+                    raise ToolFailure("@request_layer is for checking a WFS layer on an area from the current chat request.")
+                try:
+                    query = request_wfs_typename(self.request_text)
+                except ValueError as exc:
+                    raise ToolFailure(str(exc)) from None
             if resource is not None and not args.get("area"):
                 raise ToolFailure("Give the area to check on the resource.")
             if platform in self.catalogues:
@@ -1480,6 +1488,8 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
                                                        request_text=case["prompt"])["service_area"]
                     elif call.name in ("propose_processing", "propose_processing_chain"):
                         arguments = normalize_proposal(arguments, resolve_network=by_ref.get, request_text=case["prompt"])
+                    elif call.name == "search_open_data" and arguments.get("query") == REQUEST_WFS_LAYER:
+                        arguments = dict(arguments, query=request_wfs_typename(case["prompt"]))
                     elif call.name == "run_algorithm" and arguments.get("algorithm_id") == ZONAL_STATISTICS:
                         parameters, names = named_layer_destinations(
                             arguments.get("parameters"), arguments.get("names"), ("OUTPUT",))
