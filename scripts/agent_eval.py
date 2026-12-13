@@ -78,6 +78,7 @@ from agent.skill_commands import requested_skill  # noqa: E402
 from agent.work_area import parse_area  # noqa: E402
 from agent import haiku_optimization  # noqa: E402
 from agent.session import tool_weight  # noqa: E402
+from domain.api_requests import VECTOR_EXPORT_FORMATS  # noqa: E402
 import agent_eval_policy as policy_bench  # noqa: E402  (the modes and the permissions of the chat, played by real code)
 from agent_eval_modules import SimulatedPanels, ordered_fields_match  # noqa: E402
 
@@ -148,6 +149,7 @@ class SimulatedProject:
         self.service_layers: Dict[Any, Dict[str, Any]] = {}  # the layers of a service added, by (platform, typename)
         self.drawn: Dict[str, int] = dict(setup.get("drawn", {}))  # objects drawn in the dock, by raster
         self.filters: Dict[str, str] = dict(setup.get("filters", {}))
+        self.exports: List[Dict[str, Any]] = []
         self.selected: List[str] = list(setup.get("selected", ["communes"] if "communes" in self.layers else []))
         self.empty: List[str] = list(setup.get("empty", []))  # layers a relation filter leaves with no feature
         self.settings: Dict[str, Any] = {}  # the configuration of FilterMate: its defaults, then what was changed
@@ -717,7 +719,18 @@ class SimulatedProject:
 
         def export_layers(args):
             done = self._targets(args["layers"])
-            return {"done": done, "outputs": {name: f"/exports/{name}.gpkg" for name in done}}
+            vector_format = args.get("vector_format", "GPKG")
+            extensions = {"vector": VECTOR_EXPORT_FORMATS[vector_format][1], "raster": ".tif", "point_cloud": ".laz"}
+            package = args.get("package_name") or "export"
+            answer: Dict[str, Any] = {
+                "done": done, "outputs": {name: f"{name}{extensions.get(self.layers[name]['kind'], '')}" for name in done}}
+            if args.get("zip") and done:
+                answer["package"] = f"{package.removesuffix('.zip')}.zip"
+            style = args.get("styles")
+            if style in ("qml", "sld") and vector_format not in ("CSV", "XLSX"):
+                answer["styles"] = {name: f"{name}.{style}" for name in done if self.layers[name]["kind"] == "vector"}
+            self.exports.append(dict(answer, filters={name: self.filters.get(name) for name in done}))
+            return answer
 
         def zoom_to(args):
             if args.get("layer"):
@@ -1594,16 +1607,24 @@ def ceiling_of(case: Dict[str, Any], config: str, ceilings: Optional[Dict[str, D
 
 def project_problem(wanted: Dict[str, Any], project: SimulatedProject) -> str:
     """Check project_after. Filters, selection and layers are exact. Modules and widgets allow partial dicts,
-    with every list item in its exact order, so a misplaced or missing widget cannot pass."""
+    with every list item in its exact order. Exports also check the filter active at the time of each delivery."""
     state = {"filters": project.filters, "selected": project.selected, "layers": sorted(project.layers),
-             "modules": project.custom_panels.modules, "widgets": project.custom_panels.widgets}
+             "modules": project.custom_panels.modules, "widgets": project.custom_panels.widgets, "exports": project.exports}
     unknown = set(wanted) - set(state)
     if unknown:
         return f"project_after: unknown key {sorted(unknown)} (known: {sorted(state)})"
-    return "; ".join(f"the project ends with {key} = {state[key]!r}, not {expected!r}"
-                     for key, expected in wanted.items()
-                     if not (ordered_fields_match(expected, state[key]) if key in ("modules", "widgets")
-                             else state[key] == expected))
+    problems = []
+    for key, expected in wanted.items():
+        actual = state[key]
+        if key == "exports":
+            equal = matches({"ordered": expected}, actual, project.by_ref)
+        elif key in ("modules", "widgets"):
+            equal = ordered_fields_match(expected, actual)
+        else:
+            equal = actual == expected
+        if not equal:
+            problems.append(f"the project ends with {key} = {actual!r}, not {expected!r}")
+    return "; ".join(problems)
 
 
 def config_key(filtering: bool, families: bool, mode: str = "") -> str:

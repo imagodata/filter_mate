@@ -73,6 +73,17 @@ def test_final_answer_accepts_equivalent_phrases_and_rejects_unreconciled_counts
     assert "forbidden" in bench.answer_problem(expected, "Copie presque complète. 930 entités et 1 entité hors emprise.")
 
 
+def test_zip_delivery_is_scored_against_the_filter_used_when_the_files_were_written(bench):
+    [case] = bench.load_cases(["deliver_zip_qgis_styles"])
+    project = bench.SimulatedProject()
+    handlers = project.handlers()
+    filter_step, export_step = case["expect"][0]
+    export = handlers["export_layers"](export_step["call_args"])
+    handlers["apply_filter"](filter_step["call_args"])
+    assert export["package"] == "communes_31.zip"
+    assert "the project ends with exports" in bench.project_problem(case["project_after"], project)
+
+
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
     [case] = bench.load_cases(["datasets_search_without_loading"])
     search = {"query": "commune", "platform": "datagouv"}

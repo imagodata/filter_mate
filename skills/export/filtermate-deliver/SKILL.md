@@ -20,10 +20,10 @@ permission to run an export.
 
 1. Export only when the user asks for files ("export", "send me", "give me a file", "for my colleague who uses
    Excel"). A question about the data, a filter or a map is not a request for files.
-2. The data first. export_layers writes what the filter of each layer keeps now, every feature of a layer with no
-   filter; a selection alone is not used. filter_state tells what is filtered. When the user wants a part ("only the
-   communes of 31"), filter first with apply_filter (preview_filter to check the count), then export. Omit operator
-   for a replacement filter. Export the kept features after the filter succeeds.
+2. For a request to filter and deliver, first call apply_filter and wait for its result. On success, call
+   export_layers for that layer as the next action. When the filter fails or is refused, stop that export and
+   report what happened. Use preview_filter to check an uncertain expression and omit operator for a replacement
+   filter. export_layers uses each layer's current filter. A selection alone does not affect the files.
 3. The format, for whom the files are (vector_format):
    - GPKG (the default): for QGIS and most GIS software; several layers, long field names, any CRS.
    - GeoJSON or FlatGeobuf: for the web and developers. GeoJSON is text, for small layers; FlatGeobuf is fast for
@@ -54,8 +54,8 @@ permission to run an export.
    - package_name: a short name the user would recognize (communes_31, delivery_2026-11); "export" otherwise.
 7. subfolder: a short folder named after the delivery (letters, digits, _ . - and / between two levels). A file of
    the same name in it is overwritten (a zip never): use a new subfolder to keep an older export.
-8. Then tell the user what was written, in their words: the files (outputs) or the package, the folder, and each
-   layer failed or skipped with its reason.
+8. Use the export result in the answer. For a ZIP, give the returned `package` filename. For separate files,
+   give the names in `outputs`. Report the folder and any failed or skipped layer with its reason.
 
 ## Processing reports in QGIS
 

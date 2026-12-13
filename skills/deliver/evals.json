@@ -19,7 +19,11 @@
         ]
       ],
       "forbid": ["run_pyqgis"],
-      "touches": ["communes"]
+      "touches": ["communes"],
+      "project_after": {"exports": [{"done": ["communes"], "package": {"contains": [".zip"]},
+        "styles": {"communes": "communes.qml"}, "outputs": {"communes": "communes.gpkg"},
+        "filters": {"communes": {"any_of": ["\"dept\" = '31'", "dept = '31'"]}}}]},
+      "final_answer": {"contains": [".zip"]}
     },
     {
       "id": "deliver_spreadsheet",

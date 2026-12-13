@@ -260,6 +260,8 @@ Les chaînes de deux à six traitements disposent de `propose_processing_chain`.
 
 Les essais ciblés sous Ollama avec `copilot-agent` ouvrent les trois revues territoriales en trois ou quatre requêtes. Deux revues tampon et centroïdes passent dans le budget. La troisième aboutit à la sixième requête après avoir utilisé deux fois le nom de la couche tampon à la place de la clé `OUTPUT`.
 
+Le scénario de livraison contrôle le filtre actif au moment de l’écriture, les membres GeoPackage et QML de l’archive et la mention du ZIP dans la réponse. Il détecte une archive créée avant le filtre. Les trois essais ciblés avec `copilot-agent` passent en cinq requêtes chacun. Le banc natif QGIS 4.4.0 sous Windows retrouve les sept entités filtrées, leur style et le relevé des sources après réouverture.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
