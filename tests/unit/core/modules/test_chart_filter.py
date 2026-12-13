@@ -4,9 +4,8 @@ import pytest
 from core.modules import kinds, model, pass_state
 from core.modules.apply_plan import FieldStep, plan, settings, steps
 from core.modules.chart_picks import picked_bars, picked_count
-from core.modules.errors import WidgetError
 from core.modules.widget_types import (
-    PICK_FIELD, PICK_INVALID, PICK_SCOPE, condition_chart, condition_values, picked_rows,
+    PICK_FIELD, PICK_INVALID, PICK_SCOPE, condition_chart, condition_values, left_pick, pick_refusal, picked_rows,
 )
 
 pytestmark = pytest.mark.unit
@@ -111,25 +110,43 @@ def test_filtrer_takes_the_choices_the_charts_show_and_frees_the_others():
     rows = [chart(), chart("m1.w2", applied_pick=categories(["old"])), values("m1.w3"),
             chart("m1.w4", applied_pick=categories(["kept"]), on=False)]
     picks = {"m1.w1": dict(values=["a"], others=False, named=["a", "b"]), "m1.w4": categories(["new"])}
-    taken = picked_rows(rows, picks, lambda row: True)
+    taken = picked_rows(rows, picks, lambda row: "")
     assert taken[0]["applied_pick"] == dict(values=["a"], named=["a", "b"], others=False)
     assert "applied_pick" not in taken[1]  # its choice was cleared: Filtrer takes its condition back
     assert taken[2] == rows[2] and taken[3] == rows[3]  # a list, and a chart that is off, as they were
     assert "applied_pick" not in rows[0]  # the rows given are not changed
 
 
-@pytest.mark.parametrize("row, has_field, picked, message", [
-    (chart(scope="extent"), True, categories(["a"]), PICK_SCOPE),
-    (chart(field="", data_expression='"a" * 2'), True, categories(["a"]), PICK_SCOPE),
-    (chart(), False, categories(["a"]), PICK_FIELD),
-    (chart(), True, dict(values=[float("nan")], others=False, named=[]), PICK_INVALID),
-    (chart(field="pop", numeric=True), True, dict(low=3.0, high=1.0, last=False), PICK_INVALID),
+@pytest.mark.parametrize("row, refusal, picked, message", [
+    (chart(scope="extent"), "", categories(["a"]), PICK_SCOPE),
+    (chart(field="", data_expression='"a" * 2'), "", categories(["a"]), PICK_SCOPE),
+    (chart(), PICK_FIELD, categories(["a"]), PICK_FIELD),  # its layer or its field gone
+    (chart(), PICK_INVALID, categories(["a"]), PICK_INVALID),  # a virtual or joined field, a date and time
+    (chart(), "", dict(values=[float("nan")], others=False, named=[]), PICK_INVALID),
+    (chart(field="pop", numeric=True), "", dict(low=3.0, high=1.0, last=False), PICK_INVALID),
 ])
-def test_a_choice_that_no_condition_can_say_is_refused_in_the_dashboard_words(row, has_field, picked, message):
-    with pytest.raises(WidgetError) as raised:
-        picked_rows([row], {row["id"]: picked}, lambda _row: has_field)
-    assert str(raised.value) == message
-    assert picked_rows([row], {}, lambda _row: has_field) == [row]  # without a choice: nothing to refuse
+def test_a_choice_no_condition_can_say_stays_a_selection_and_holds_back_nothing(row, refusal, picked, message):
+    applied = dict(row, applied_pick=categories(["old"])) if row.get("field") else row
+    listed = values("m1.w2", chosen=["b"])
+    taken = picked_rows([applied, listed], {row["id"]: picked, "m1.w2": None}, lambda _row: refusal)
+    assert taken == [applied, listed]  # left as it was, what it applied too; the other rows are taken
+    assert left_pick([applied, listed], {row["id"]: picked}, lambda _row: refusal) == message
+    assert left_pick([applied, listed], {}, lambda _row: refusal) == ""  # without a choice: nothing to say
+    assert left_pick([dict(applied, on=False)], {row["id"]: picked}, lambda _row: refusal) == ""
+
+
+def test_why_a_choice_stays_a_selection_comes_before_its_field():
+    asked = []
+    assert pick_refusal(chart(scope="extent"), asked.append) == PICK_SCOPE and asked == []
+    assert pick_refusal(dict(chart(), field=""), asked.append) == PICK_FIELD and asked == []
+    assert pick_refusal(chart(), lambda row: "") == ""
+
+
+def test_a_choice_taken_beside_one_left_out():
+    rows = [chart(scope="extent"), chart("m1.w2", field="town")]
+    picks = {"m1.w1": categories(["a"]), "m1.w2": categories(["Lyon"], named=["Lyon"])}
+    taken = picked_rows(rows, picks, lambda row: "")
+    assert "applied_pick" not in taken[0] and taken[1]["applied_pick"]["values"] == ["Lyon"]
 
 
 def _applied(*conditions):

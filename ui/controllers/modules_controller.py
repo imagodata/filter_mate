@@ -823,6 +823,9 @@ class ModulesController(QObject):
                             if state == "changed" else "")
                     if module.get("auto"):
                         text = " · ".join(part for part in (text, _tr("Applies automatically")) if part)
+                left = self._left_out_pick(module, tab)
+                if left:  # its click selects, as before Filtrer took choices: said, not as an error
+                    text = " · ".join(part for part in (text, QCoreApplication.translate("AgentWidgets", left)) if part)
                 tab.set_status(text)
         self.update_actions()
 
@@ -1192,7 +1195,7 @@ class ModulesController(QObject):
 
     def _take_picks(self, module, tab):
         """Filtrer takes the choice each chart of the panel shows as the condition it applies (spec § 3), saved with
-        the panel before its pass. None, said in the panel, for a choice that no condition can say."""
+        the panel before its pass; a choice no condition can say stays a selection (``rows.with_picks``)."""
         from ...adapters.modules.rows import with_picks
         try:
             rows = with_picks(module["rows"], tab.picks(), self._project)
@@ -1200,14 +1203,19 @@ class ModulesController(QObject):
                 return module
             tab.hold_rows(rows)  # its charts keep their bars: only the choices they show became their rows'
             self.save(model.with_module(self.modules(), dict(module, rows=rows)))
-        except WidgetError as exc:  # in the words of the dashboard's « Filter this choice »
-            tab.set_status(QCoreApplication.translate("AgentWidgets", str(exc)), True)
-            return None
         except model.ModuleError as exc:  # not saved: the panel shows its rows as stored
             tab.set_module(next(item for item in self.modules() if item["id"] == module["id"]))
             tab.set_status(str(exc), True)
             return None
         return next(item for item in self.modules() if item["id"] == module["id"])
+
+    def _left_out_pick(self, module, tab):
+        """Why the choice a chart of the panel shows is left out by Filtrer (``rows.left_out_pick``), "" for none."""
+        picks = tab.picks()
+        if not picks:
+            return ""
+        from ...adapters.modules.rows import left_out_pick
+        return left_out_pick(module["rows"], picks, self._project)
 
     def _applied_picks_only(self):
         """The panels of the project read, without the chart choices that their applied conditions do not hold

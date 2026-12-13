@@ -135,6 +135,7 @@ def main():
     test_agent_builds(project)
     test_field_conditions(target)
     test_chart_choices(project)
+    test_chart_choices_left_out(project)
 
 
 def test_layer_values(project):
@@ -271,7 +272,6 @@ def test_chart_choices(project):
     from filter_mate.adapters.agent import agent_widgets
     from filter_mate.adapters.modules import rows, runner
     from filter_mate.core.modules import model
-    from filter_mate.core.modules.errors import WidgetError
 
     memory = QgsVectorLayer("None?field=id:integer&field=kind:string&field=size:double", "Kinds", "memory")
     features = []
@@ -347,14 +347,86 @@ def test_chart_choices(project):
         released = runner.unfilter(panel, project)
         check(f"{name}: Unfilter takes the choice back", not released.error and layer.subsetString() == ""
               and layer.featureCount() == 8, layer.subsetString())
-        try:
-            rows.with_picks([dict(kind, field="gone")], {kind["id"]: choice(["a"])}, project)
-        except WidgetError as exc:
-            check(f"{name}: a choice whose field is gone is refused", str(exc) == "The chart field is no longer available.")
-        else:
-            check(f"{name}: a choice whose field is gone is refused", False)
+        gone = dict(kind, field="gone")
+        check(f"{name}: a choice whose field is gone stays a selection, left out by Filtrer",
+              rows.with_picks([gone], {kind["id"]: choice(["a"])}, project) == [gone]
+              and rows.left_out_pick([gone], {kind["id"]: choice(["a"])}, project)
+              == "The chart field is no longer available.")
         runner.forget("m1")
     project.removeMapLayers([memory.id(), stored.id()])
+
+
+def test_chart_choices_left_out(project):
+    """A choice no condition can say stays a selection (rows.pick_field_refusal): a field of an expression, a joined
+    field, a date and time or a time in categories, a layer gone; a date is taken. On real layers: memory, GeoPackage."""
+    from qgis.core import QgsFeature, QgsField, QgsVectorFileWriter, QgsVectorLayerJoinInfo
+    from qgis.PyQt.QtCore import QDate, QDateTime, QTime, QVariant
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import rows
+    from filter_mate.core.modules import model
+
+    memory = QgsVectorLayer("None?field=k:string&field=d:date&field=dt:datetime&field=tm:time&field=n:integer",
+                            "Clocks", "memory")
+    features = []
+    for n in range(4):
+        feature = QgsFeature(memory.fields())
+        feature.setAttributes([f"k{n % 2}", QDate(2020, 1, 1 + n % 2), QDateTime(QDate(2022, 1, 1), QTime(12, 30, n)),
+                               QTime(8, 0, n), n])
+        features.append(feature)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.layerName = "GPKG", "clocks"
+    QgsVectorFileWriter.writeAsVectorFormatV3(memory, str(WORK / "clocks.gpkg"), project.transformContext(), options)
+    stored = QgsVectorLayer(f"{WORK / 'clocks.gpkg'}|layername=clocks", "Clocks stored", "ogr")
+    lookup = QgsVectorLayer("None?field=k:string&field=label:string", "Lookup", "memory")
+    for key, label in (("k0", "even"), ("k1", "odd")):
+        feature = QgsFeature(lookup.fields())
+        feature.setAttributes([key, label])
+        lookup.dataProvider().addFeatures([feature])
+    project.addMapLayers([memory, stored, lookup])
+    for layer in (memory, stored):
+        name = layer.name()
+        layer.addExpressionField('"n" * 10', QgsField("tens", QVariant.Int))
+        join = QgsVectorLayerJoinInfo()
+        join.setJoinLayer(lookup)
+        join.setJoinFieldName("k")
+        join.setTargetFieldName("k")
+        join.setPrefix("j_")
+        join.setUsingMemoryCache(True)
+        layer.addJoin(join)
+        tabs = [model.make_module([], "Clocks")]
+
+        def chart(field, **options):
+            made = rows.create_row(tabs, "m1", "chart", layer=name, field=field, project=project, **options)
+            return dict(made, layer_id=layer.id())
+
+        invalid = "This chart choice cannot be saved as a filter."
+        time = layer.fields().field("tm").type()
+        expected = {"tens": invalid, "j_label": invalid, "dt": invalid, "d": "", "k": "",
+                    # a GeoPackage keeps a time as a text, which a condition finds again
+                    "tm": invalid if int(getattr(time, "value", time)) == 15 else ""}
+        for field, said in expected.items():
+            row = chart(field, shape="bars")
+            check(f"{name}: why Filtrer leaves out a choice of {field}", rows.pick_field_refusal(row, project) == said,
+                  rows.pick_field_refusal(row, project))
+        dated = chart("d", shape="bars")
+        bar = agent_widgets.chart_bars(dated)[0]
+        picked = rows.with_picks([dated], {dated["id"]: dict(values=[bar["value"]], others=False, named=[])}, project)
+        panel = dict(tabs[0], rows=picked)
+        result = apply_pass(panel, project)
+        check(f"{name}: a date chosen in a chart keeps its features", not result.error
+              and layer.featureCount() == bar["count"], (layer.subsetString(), bar))
+        layer.setSubsetString("")
+        clocks = chart("dt", shape="bars")
+        bar = agent_widgets.chart_bars(clocks)[0]
+        choice = {clocks["id"]: dict(values=[bar["value"]], others=False, named=[])}
+        check(f"{name}: a date and time chosen stays a selection", rows.with_picks([clocks], choice, project) == [clocks])
+    gone = dict(rows.create_row([model.make_module([], "Gone")], "m1", "chart", layer=memory.name(), field="k",
+                                project=project), layer_id=memory.id())
+    project.removeMapLayers([memory.id(), stored.id(), lookup.id()])
+    check("a choice of a chart whose layer is gone stays its own, left out by Filtrer",
+          rows.with_picks([gone], {gone["id"]: dict(values=["k0"], others=False, named=[])}, project) == [gone]
+          and rows.pick_field_refusal(gone, project) == "The chart field is no longer available.")
 
 
 if __name__ == "__main__":

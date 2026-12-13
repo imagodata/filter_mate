@@ -7,7 +7,7 @@ from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
-from ...core.modules.widget_types import picked_rows
+from ...core.modules.widget_types import CATEGORIES, PICK_FIELD, PICK_INVALID, left_pick, picked_rows
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
 from .store import layer_of
 
@@ -179,18 +179,46 @@ def chosen_features(row, project=None):
     return list(layer.getFeatures(QgsFeatureRequest().setFilterExpression(expression).setLimit(MAX_CHOSEN)))
 
 
+# QgsFields.FieldOrigin of a field the provider holds: the only one its filter can name (not an expression field, a
+# joined one, nor one added in an edit buffer).
+_PROVIDER_ORIGIN = 1
+# QVariant (Qt 5) and QMetaType (Qt 6) numbers of a time and of a date and time: the text a chart shows of them
+# (ISO, without milliseconds) does not find their features again. A date does.
+_CLOCK_TYPES = (15, 16)
+
+
+def _number(value):
+    return int(getattr(value, "value", value))
+
+
+def pick_field_refusal(row, project=None):
+    """Why no condition of its layer can say a choice of the chart ``row`` (``widget_types.pick_refusal``):
+    ``PICK_FIELD`` for a layer or a field gone, ``PICK_INVALID`` for a field the provider does not hold, or a date and
+    time (a time) in categories; "" otherwise."""
+    layer = layer_of(row, project)
+    if layer is None:
+        return PICK_FIELD
+    fields = layer.fields()
+    index = fields.lookupField(row["field"])
+    if index < 0:
+        return PICK_FIELD
+    if _number(fields.fieldOrigin(index)) != _PROVIDER_ORIGIN:
+        return PICK_INVALID
+    if row.get("mode") == CATEGORIES and _number(fields.at(index).type()) in _CLOCK_TYPES:
+        return PICK_INVALID
+    return ""
+
+
 def with_picks(rows, picks, project=None):
     """The rows of a panel with the choices its charts show as what they apply (``widget_types.picked_rows``),
-    their fields looked up in their layers as the pass finds them.
+    their fields looked up in their layers as the pass finds them; a choice no condition can say is left out."""
+    return picked_rows(rows, picks, lambda row: pick_field_refusal(row, project))
 
-    Raises:
-        WidgetError: In English, one of the words of the dashboard's « Filter this choice » (context AgentWidgets).
-    """
-    def has_field(row):
-        layer = layer_of(row, project)
-        return layer is not None and layer.fields().lookupField(row["field"]) >= 0
 
-    return picked_rows(rows, picks, has_field)
+def left_out_pick(rows, picks, project=None):
+    """Why the choice a chart of these rows shows stays a selection Filtrer leaves out (``widget_types.left_pick``):
+    in English, one of the words of the dashboard's « Filter this choice » (context AgentWidgets); "" for none."""
+    return left_pick(rows, picks, lambda row: pick_field_refusal(row, project))
 
 
 def applied_picks_only(modules, project=None):

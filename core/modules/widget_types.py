@@ -33,11 +33,13 @@ MAX_TITLE = 60
 MAX_WIDGET_EXPRESSION = 1000
 MAX_DECIMALS = 15  # what a float holds
 NOTHING = "1 = 0"  # every value unticked: the layer shows nothing, as the user asked
-# Why Filtrer cannot write the choice of a chart: the words of the dashboard's « Filter this choice », translated
-# where they are shown (context AgentWidgets).
+# Why Filtrer leaves the choice of a chart out (it stays a selection): the words of the dashboard's « Filter this
+# choice », translated where they are shown (context AgentWidgets).
 PICK_SCOPE = "Direct filtering is available for field charts outside the map extent scope."
 PICK_FIELD = "The chart field is no longer available."
 PICK_INVALID = "This chart choice cannot be saved as a filter."
+# What the condition of a chart's choice depends on: while they stay, the choice it applied stays its own.
+PICK_KEYS = ("kind", "layer_id", "field", "mode", "scope", "data_expression")
 
 Quote = Callable[[Any], str]
 
@@ -280,38 +282,62 @@ def clean_chart_filter(pick):
     return None
 
 
-def picked_rows(rows, picks, has_field):
+def pick_refusal(row, field_refusal) -> str:
+    """Why Filtrer leaves out the choice of the chart ``row``, which stays a selection; "" when it writes it.
+
+    Args:
+        row: A chart.
+        field_refusal: ``field_refusal(row)``: ``PICK_FIELD`` when its layer or its field is gone, ``PICK_INVALID``
+            when no condition finds again the values of its field (not one of the provider, a date and time), "".
+    """
+    # Over the map extent, the bars count the features in view: a condition would keep them everywhere.
+    if row.get("scope") == EXTENT or row.get("data_expression"):
+        return PICK_SCOPE
+    if not row.get("field"):
+        return PICK_FIELD
+    return field_refusal(row)
+
+
+def picked_rows(rows, picks, field_refusal):
     """The rows of a panel once Filtrer takes the choice each of its charts shows: the choice becomes what the chart
-    applies (``applied_pick``, frozen by ``clean_chart_filter``), a chart without one applies nothing. A chart that is
-    off keeps what it had, as its control cannot be clicked.
+    applies (``applied_pick``, frozen by ``clean_chart_filter``), a chart without one applies nothing.
+
+    A chart that is off keeps what it had, as its control cannot be clicked; so does a chart whose choice no
+    condition can say (``pick_refusal``): its click stays a selection, as before Filtrer took choices, and it holds
+    back neither the other rows nor what it applied (its layer gone, it keeps it, as a row off).
 
     Args:
         rows: The rows of the panel.
         picks: ``{row id: choice}`` of its charts that have one.
-        has_field: ``has_field(row)``, whether the field of a chart is still in its layer.
-
-    Raises:
-        WidgetError: ``PICK_SCOPE``, ``PICK_FIELD`` or ``PICK_INVALID``: a choice that no condition can say.
+        field_refusal: As for ``pick_refusal``.
     """
     result = []
     for row in rows:
-        if row.get("kind") != CHART or not row.get("on", True):
+        if row.get("kind") != CHART or not row.get("on", True) or pick_refusal(row, field_refusal):
             result.append(row)
             continue
         pick = picks.get(row["id"])
+        criterion = clean_chart_filter(pick) if pick is not None else None
+        if pick is not None and criterion is None:
+            result.append(row)
+            continue
         row = {key: value for key, value in row.items() if key != "applied_pick"}
-        if pick is not None:
-            # Over the map extent, the bars count the features in view: a condition would keep them everywhere.
-            if row.get("scope") == EXTENT or row.get("data_expression"):
-                raise WidgetError(PICK_SCOPE)
-            if not row.get("field") or not has_field(row):
-                raise WidgetError(PICK_FIELD)
-            criterion = clean_chart_filter(pick)
-            if criterion is None:
-                raise WidgetError(PICK_INVALID)
+        if criterion is not None:
             row["applied_pick"] = criterion
         result.append(row)
     return result
+
+
+def left_pick(rows, picks, field_refusal) -> str:
+    """Why the choice a chart of the panel shows stays a selection that Filtrer leaves out (the first such chart
+    that is on, ``pick_refusal``), "" when Filtrer takes every choice shown."""
+    for row in rows:
+        pick = picks.get(row.get("id"))
+        if row.get("kind") == CHART and row.get("on", True) and pick is not None:
+            refusal = pick_refusal(row, field_refusal) or ("" if clean_chart_filter(pick) else PICK_INVALID)
+            if refusal:
+                return refusal
+    return ""
 
 
 def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:

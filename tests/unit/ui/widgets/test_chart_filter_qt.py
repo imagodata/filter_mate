@@ -44,9 +44,12 @@ def click(chart, index, control=False):
 def layer(monkeypatch):
     """The layer of the chart as the rows of a panel find it, with its field ``f`` (``fields`` to change)."""
     rows = importlib.import_module(support.PKG + ".adapters.modules.rows")
-    found = types.SimpleNamespace(names={"f"}, id=lambda: "L")
-    found.fields = lambda: types.SimpleNamespace(lookupField=lambda name: 0 if name in found.names else -1)
-    monkeypatch.setattr(rows, "layer_of", lambda row, project=None: found)
+    # ``origin``: QgsFields.FieldOrigin of ``f`` (1: the provider's); ``type``: its QVariant type (10: a text).
+    found = types.SimpleNamespace(names={"f"}, id=lambda: "L", origin=1, type=10, gone=False)
+    found.fields = lambda: types.SimpleNamespace(
+        lookupField=lambda name: 0 if name in found.names else -1, fieldOrigin=lambda _index: found.origin,
+        at=lambda _index: types.SimpleNamespace(type=lambda: found.type))
+    monkeypatch.setattr(rows, "layer_of", lambda row, project=None: None if found.gone else found)
     # QGIS is replaced in these tests: the words of a memory layer's filter, as QgsExpression quotes them.
     monkeypatch.setattr(rows, "quote_field", lambda name: '"' + name.replace('"', '""') + '"')
     monkeypatch.setattr(rows, "value_quoter", lambda _layer: lambda value: "'" + str(value).replace("'", "''") + "'")
@@ -93,18 +96,48 @@ def test_a_project_read_takes_out_a_choice_no_applied_condition_holds(passes, la
     assert "applied_pick" not in passes.made[0].module["rows"][0]
 
 
-@pytest.mark.parametrize("change, names, said", [
-    (dict(scope="extent"), {"f"}, "Direct filtering is available for field charts outside the map extent scope."),
-    ({}, set(), "The chart field is no longer available."),
+@pytest.mark.parametrize("change, layer_change, said", [
+    (dict(scope="extent"), {}, "Direct filtering is available for field charts outside the map extent scope."),
+    ({}, dict(names=set()), "The chart field is no longer available."),
+    ({}, dict(gone=True), "The chart field is no longer available."),
+    ({}, dict(origin=2), "This chart choice cannot be saved as a filter."),  # a joined field
+    ({}, dict(origin=4), "This chart choice cannot be saved as a filter."),  # an expression field
+    ({}, dict(type=16), "This chart choice cannot be saved as a filter."),  # a date and time
+    ({}, dict(type=15), "This chart choice cannot be saved as a filter."),  # a time
 ])
-def test_a_choice_no_condition_can_say_is_refused_in_the_dashboard_words(passes, layer, change, names, said):
+def test_a_choice_no_condition_can_say_stays_a_selection_and_filtrer_takes_the_rest(passes, layer, change,
+                                                                                  layer_change, said):
     tab = panel(passes, **change)
-    layer.names = names
+    for name, value in layer_change.items():
+        setattr(layer, name, value)
     click(tab.control("m1.w1").chart, 1)
-    writes = passes.state.writes
     assert passes.ctrl.run("m1", "filter", confirmed=True) is None
-    assert passes.made == [] and passes.state.writes == writes
-    assert tab._status.text() == said and tab._status.property("error") is True
+    (run,) = passes.made  # the panel is filtered: the choice holds nothing back
+    assert "applied_pick" not in run.module["rows"][0] and tab.picks()["m1.w1"]["values"] == ["b"]
+    run.finish()
+    passes.ctrl.refresh_status()
+    assert said in tab._status.text() and not tab._status.property("error")  # its click selects, said once
+
+
+def test_a_date_in_categories_is_a_choice_filtrer_takes(passes, layer):
+    tab = panel(passes)
+    layer.type = 14  # a date: its ISO text finds its features again
+    click(tab.control("m1.w1").chart, 1)
+    passes.ctrl.run("m1", "filter", confirmed=True)
+    assert passes.made[0].module["rows"][0]["applied_pick"]["values"] == ["b"]
+
+
+def test_a_chart_whose_layer_is_gone_keeps_its_choice_and_holds_back_nothing(passes, layer, monkeypatch):
+    layer.gone = True
+    monkeypatch.setattr(support.controller_module.store, "layer_of", lambda row, project=None: None)
+    applied = {"L": {"print": "0" * 16, "conditions": ["\"f\" IN ('a')"]}}
+    passes.state.data = [dict(chart_module(applied_pick=PICK_A), applied=applied)]
+    passes.ctrl.reload()  # missing when the project opens again
+    tab = shown(passes.ctrl.tab("m1"))
+    assert passes.state.data[0]["rows"][0]["applied_pick"] == PICK_A
+    passes.ctrl.run("m1", "filter", confirmed=True)
+    (run,) = passes.made
+    assert run.module["rows"][0]["applied_pick"] == PICK_A and not tab._status.property("error")
 
 
 def test_a_project_read_keeps_a_choice_its_applied_conditions_hold(passes, layer):

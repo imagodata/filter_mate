@@ -62,7 +62,8 @@ def _prepared(module, project, report):
     """The panel with the layers of its active widgets found in the project; those gone are named in ``report``.
 
     A spatial filter keeps the targets still there, and is left out with none. A chart is found only with the choice
-    it applies: without one it filters nothing, and a layer gone is nothing to say.
+    it applies: without one it filters nothing. A chart whose layer is gone is left out without a word, as a row off
+    (the choice it applied stays its own, ``widget_types.picked_rows``).
     """
     rows = []
     for row in module["rows"]:
@@ -74,7 +75,8 @@ def _prepared(module, project, report):
             continue
         layer = layer_of(row, project)
         if layer is None:
-            report.skipped[row.get("layer_name") or row.get("layer_id", "")] = GONE
+            if kind.role != kinds.SHOWS_PICKS:
+                report.skipped[row.get("layer_name") or row.get("layer_id", "")] = GONE
             continue
         row = dict(row, layer_id=layer.id())
         if kind.role == kinds.SPATIAL:
