@@ -213,6 +213,8 @@ Après la correction des destinations Processing, un rejeu complet avec `copilot
 
 Une destination vide choisit maintenant le stockage géré. Les bancs QGIS 3.22, 3.44 et 4.4 vérifient la création d’une seule couche, l’enregistrement du choix par défaut dans la trace et le refus d’un chemin de sortie. L’inspection en lecture seule d’un fond rendu indique que les statistiques zonales exigent un raster numérique. Les trois rejeux ciblés du cas WMS ont ensuite identifié la donnée manquante. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
 
+QGIS produit la même colonne de moyenne avec un choix simple et avec une liste d’un élément. Le banc accepte les deux formes et exige toujours une seule couche. Dans les trois essais zonaux qui ont suivi, un appel a passé directement et un autre a passé après rejeu de ses arguments avec cette règle. L’essai qui a transmis un nom de couche dans `OUTPUT` a dépassé son budget après correction.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

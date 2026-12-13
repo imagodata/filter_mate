@@ -1308,17 +1308,21 @@ def zonal_statistics_check():
           and all(key in review_error for key in ('INPUT', 'INPUT_RASTER', 'RASTER_BAND', 'STATISTICS'))
           and review_error == execution_error and set(project.mapLayers()) == before_invalid)
 
-    for statistics in ([2], [2, 0]):
-        chosen = dict(parameters, STATISTICS=statistics)
+    for choice, expected_value, statistics in (([2], [2], [2]), ([2, 0], [2, 0], [2, 0]), (mean, 2, [2])):
+        chosen = dict(parameters, STATISTICS=choice)
         reviewed = prepare(ZONAL_STATISTICS, chosen)
         check('zonal review binds a numeric elevation grid and retains the chosen statistics',
-              reviewed['parameters']['INPUT_RASTER'] == elevation.id() and reviewed['parameters']['STATISTICS'] == statistics)
+              reviewed['parameters']['INPUT_RASTER'] == elevation.id()
+              and reviewed['parameters']['STATISTICS'] == expected_value)
         answer = processing_tools.run_algorithm(ZONAL_STATISTICS, chosen, record_trace=True)
         result = project.mapLayer(answer['layers'][0]['layer_id'])
         means = {feature['code']: feature['alt_mean'] for feature in result.getFeatures()}
         check('zonal means distinguish a valid zero from NoData and from a zone outside the raster',
               means['zero'] == 0 and means['mean'] == 50
               and not any(isinstance(means[key], (int, float)) for key in ('nodata', 'outside')))
+        check('zonal output contains the mean and only includes a count when requested',
+              {name for name in result.fields().names() if name.startswith('alt_')}
+              == ({'alt_mean', 'alt_count'} if 0 in statistics else {'alt_mean'}))
         record = processing_trace.for_layer(result)
         journal = processing_trace.report_payload(record)
         coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')

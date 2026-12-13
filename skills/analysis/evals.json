@@ -184,7 +184,7 @@
         "INPUT_RASTER": "mnt",
         "RASTER_BAND": {"any_of": [1, null]},
         "OUTPUT": {"any_of": [true, null, ""]},
-        "STATISTICS": {"any_of": [[2], ["Mean"]]}
+        "STATISTICS": {"any_of": [[2], ["Mean"], 2, "Mean"]}
        }
       },
       "call_args": {
@@ -194,9 +194,7 @@
         "INPUT_RASTER": "mnt",
         "RASTER_BAND": 1,
         "OUTPUT": "",
-        "STATISTICS": [
-         2
-        ]
+        "STATISTICS": "Mean"
        }
       }
      }
