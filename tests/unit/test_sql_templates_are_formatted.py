@@ -23,6 +23,8 @@ PLACEHOLDER = re.compile(r"\{[a-z_][a-z_0-9]*(\.[a-z_][a-z_0-9]*)*\}")
 # Templates formatted somewhere else than in their own function/statement.
 ALLOWLIST = {
     ("adapters/backends/postgresql/cleanup.py", "SESSION_VIEW_PATTERN"),
+    ("adapters/agent/modules_tools.py", "WIDGET_PANELS_FULL"),
+    ("adapters/agent/modules_tools.py", "WIDGET_PANEL_FULL"),
 }
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.

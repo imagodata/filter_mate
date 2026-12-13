@@ -1825,10 +1825,11 @@ def ceiling_of(case: Dict[str, Any], config: str, ceilings: Optional[Dict[str, D
 
 
 def project_problem(wanted: Dict[str, Any], project: SimulatedProject) -> str:
-    """Check project_after. Filters, selection and layers are exact. Modules and widgets allow partial dicts,
-    with every list item in its exact order. Exports also check the filter active at the time of each delivery."""
+    """Check project_after. Filters, selection and layers are exact. Modules allow partial dicts, with every list item
+    in its exact order, so a misplaced or missing widget cannot pass. Exports also check the filter active at the time
+    of each delivery."""
     state = {"filters": project.filters, "selected": project.selected, "layers": sorted(project.layers),
-             "modules": project.custom_panels.modules, "widgets": project.custom_panels.widgets, "exports": project.exports}
+             "modules": project.custom_panels.modules, "exports": project.exports}
     unknown = set(wanted) - set(state)
     if unknown:
         return f"project_after: unknown key {sorted(unknown)} (known: {sorted(state)})"
@@ -1837,7 +1838,7 @@ def project_problem(wanted: Dict[str, Any], project: SimulatedProject) -> str:
         actual = state[key]
         if key == "exports":
             equal = matches({"ordered": expected}, actual, project.by_ref)
-        elif key in ("modules", "widgets"):
+        elif key == "modules":
             equal = ordered_fields_match(expected, actual)
         else:
             equal = actual == expected

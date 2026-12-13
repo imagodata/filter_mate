@@ -68,7 +68,8 @@ def rows(monkeypatch):
     stubs = {
         ".adapters.agent.agent_widgets": types.SimpleNamespace(
             _plain=lambda value: value, quote_field=lambda field: '"' + field + '"', quote_value=repr,
-            summary_expressions=MagicMock(side_effect=AssertionError("unexpected summary expression"))),
+            summary_expressions=MagicMock(side_effect=AssertionError("unexpected summary expression")),
+            value_quoter=lambda layer: repr),
         ".adapters.modules.store": types.SimpleNamespace(
             layer_of=lambda row, project=None: layers.get(row["layer_id"]) or next(
                 (layer for layer in layers.values() if layer.name() == row["layer_name"]), None)),
