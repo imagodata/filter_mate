@@ -660,11 +660,27 @@ class SimulatedProject:
                                "url": "https://static.data.gouv.fr/admin-express/communes.geojson"},
                               {"title": "Notice", "format": "pdf", "url": "https://static.data.gouv.fr/notice.pdf"}]}]}
 
+        listed_imagery = {}
+
         def search_imagery(args):
             platform = args.get("platform", "earth_search")
             if platform == args.get("fallback_platform"):
                 raise ToolFailure("Choose different primary and fallback imagery catalogues.")
             answer = {"platform": platform, "query": "imagery", "count": 1, "catalogue_only": []}
+            if requested := args.get("verify_assets"):
+                scene = listed_imagery.get(platform)
+                if scene is None or any(url not in {asset['url'] for asset in scene['resources']} for url in requested):
+                    raise ToolFailure("Use exact URLs from a scene returned by this catalogue.")
+                area = args.get('area') or args.get('bbox')
+                if not matches({'box_degrees': [4.94, 47.26, 4.96, 47.28]}, area, {}):
+                    raise ToolFailure("Give the original extent for the asset check.")
+                resources = [dict(asset, availability={'status': 'sample_readable', 'crs': 'EPSG:32631',
+                                                       'bounds_relation': 'within', 'pixel_size': [10, 10],
+                                                       'tested_pixels': 5, 'valid_pixels': 4})
+                             for asset in scene['resources'] if asset['url'] in requested]
+                availability = ({'status': 'pair_sample_readable', 'grids_aligned': True, 'common_valid_pixels': 3}
+                                if len(resources) == 2 else resources[0]['availability'])
+                return dict(answer, query=scene['id'], datasets=[dict(scene, resources=resources, availability=availability)])
             if platform == "copernicus_dataspace":
                 scene = "S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011"
                 page = "https://stac.dataspace.copernicus.eu/v1/collections/sentinel-2-l2a/items/" + scene
@@ -681,9 +697,10 @@ class SimulatedProject:
                 bands = [{"title": band, "format": band.lower(), "raster": {"spatial_resolution": 10},
                           "url": f"https://sentinel-cogs.s3.us-west-2.amazonaws.com/{asset}.tif"}
                          for band, asset in (("red", "B04"), ("nir", "B08"))]
-                return dict(answer, datasets=[{"id": "S2A_31TFN_20260508_1_L2A", "publisher": "sentinel-2-l2a",
-                                               "resources": [visual, *bands],
-                                               "metadata": {"start": "2026-05-08T10:48:05Z", "footprint_relation": "within"}}])
+                scene = {"id": "S2A_31TFN_20260508_1_L2A", "publisher": "sentinel-2-l2a", "resources": [visual, *bands],
+                         "metadata": {"start": "2026-05-08T10:48:05Z", "footprint_relation": "within"}}
+                listed_imagery[platform] = scene
+                return dict(answer, datasets=[scene])
             return dict(answer, datasets=[{
                 "id": "S2B_31TCJ_20261031_0_L2A", "title": "S2B_31TCJ_20261031_0_L2A", "publisher": "sentinel-2-l2a",
                 "description": "2026-10-31 · cloud cover 2.1 %", "page": "", "resources": [visual]}])

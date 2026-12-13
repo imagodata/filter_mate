@@ -853,6 +853,11 @@ as `resource_url` with the exact dataset `id` as `query` and the same `area` to 
 into a temporary folder, opens the file and reports its native bounds and a feature or pixel sample. The coordinates
 are used locally. A readable table without geometry, a sample with NoData and an area outside the file bounds have
 distinct results. The check leaves the project and the original catalogue record unchanged.
+For imagery, `search_imagery` accepts one or two previously listed GeoTIFF URLs in `verify_assets` with `bbox` or
+`area`. Use the catalogue that returned the assets. The GDAL reader samples up to five positions by HTTP byte ranges
+and reports the observed grid, its bounds relative to the request and valid sample pixels. Two assets must belong to
+the same scene. Aligned grids report the number of common valid pixels. Sampling establishes local readability.
+Full coverage and reflectance calibration require their own checks.
 
 ### Storage of agent geodata (2026-11-26, on disk since 2026-11-29)
 
@@ -1777,7 +1782,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-366 cases in French and English (54 shared, 207 with the skills, 71 of the modes and permissions, 34 of coverage; 366
+367 cases in French and English (54 shared, 208 with the skills, 71 of the modes and permissions, 34 of coverage; 367
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

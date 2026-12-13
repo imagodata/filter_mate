@@ -29,6 +29,12 @@ metadata:
    references and explain any differences you find in the returned scene.
 2. For NDVI, use the red and near-infrared reflectance bands of the same acquisition. Inspect the assets before add_layer.
    A rendered RGB image is for display. If a band is absent, choose another suitable scene or ask for the correct band.
+   For an explicit readability check, call `search_imagery` again with `verify_assets` containing the exact red and
+   near-infrared GeoTIFF URLs, the same catalogue that returned the assets, and the original `bbox` or `area`.
+   For an NDVI pair, select the two resources named `red` and `nir` by their `format` field.
+   With a fallback, use the catalogue named in `fallback.platform`. The check samples the files before any import.
+   Read the observed grid alignment, file bounds and number of common valid pixels. Keep the sample distinct from
+   full coverage and reflectance calibration. A missing or unreadable sample leaves the inputs to verify.
    Preserve the source record. Compare the scale, offset and offset-applied flag in each asset with its product
    documentation and the values QGIS reads. An Earth Search asset can declare a nonzero offset although its COG was
    already corrected. An offset-applied flag of false has also been reported on corrected assets. Confirm the

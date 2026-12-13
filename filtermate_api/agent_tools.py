@@ -660,7 +660,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                     bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
                     collections=args.get("collections"), limit=args["limit"], platform=platform,
                     extra_domains=extra_domains, area=args.get("area") or None,
-                    **({"fallback_platform": fallback} if fallback else {})))
+                    **({"fallback_platform": fallback} if fallback else {}),
+                    **({"verify_assets": args["verify_assets"]} if args.get("verify_assets") is not None else {})))
             except FilterRejected as exc:
                 if fallback and fallback != platform:
                     raise FilterRejected(_renamed(str(exc), fallback, named_fallback)) from None

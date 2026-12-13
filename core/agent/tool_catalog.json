@@ -4158,7 +4158,7 @@
   {
    "name": "search_imagery",
    "title": "Search satellite imagery",
-   "description": "Find satellite scenes for an area and date range. When the request specifies a backup catalogue, set fallback_platform on the first search. Results with covering footprints come first. Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour). catalogue_only lists matches without a compatible raster URL. If fallback is present, datasets came from that catalogue. Compare the dates, coverage and resolution before substituting a scene.",
+   "description": "Find satellite scenes for an area and date range. When the request specifies a backup catalogue, set fallback_platform on the first search. Results with covering footprints come first. Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour). catalogue_only lists matches without a compatible raster URL. If fallback is present, datasets came from that catalogue. Compare the dates, coverage and resolution before substituting a scene. With verify_assets, sample the selected files by byte ranges and report grid bounds, readable pixels, and common valid pixels for an aligned pair without adding layers.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -4248,6 +4248,25 @@
       "description": "Optional second enabled STAC catalog to search with identical criteria if the first returns no compatible raster candidates.",
       "maxLength": 200,
       "type": "string"
+     },
+     "verify_assets": {
+      "anyOf": [
+       {
+        "items": {
+         "maxLength": 2000,
+         "minLength": 1,
+         "type": "string"
+        },
+        "maxItems": 2,
+        "minItems": 1,
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "One or two exact HTTPS GeoTIFF URLs from an earlier result of the same STAC scene. For NDVI, pass exactly the URLs with format red and nir. Pass with area or bbox, using the catalogue that returned the assets."
      }
     },
     "type": "object"

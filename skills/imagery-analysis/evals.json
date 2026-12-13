@@ -82,6 +82,37 @@
          "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}}
       ]],
       "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
+    },
+    {
+      "id": "imagery_checks_ndvi_assets_before_import",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 5,
+      "setup": {"enabled_sources": ["earth_search"]},
+      "prompt": "/imagery-analysis Sur [4.94,47.26,4.96,47.28] dans l’ordre ouest, sud, est, nord, cherche une scène dans Earth Search du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Vérifie que le rouge et le proche infrarouge sont lisibles sur la même grille et dis combien de pixels communs ont été observés. Je veux une vérification avant import, sans ajouter de couche ni calculer le NDVI.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery", "any": true,
+         "args": {"any_of": [
+           {"platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "verify_assets": null, "bbox": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}},
+           {"platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "verify_assets": null, "area": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}}
+         ]},
+         "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}},
+        {"tool": "search_imagery", "args": {"any_of": [
+          {"platform": "earth_search", "bbox": {"box_degrees": [4.94, 47.26, 4.96, 47.28]},
+           "verify_assets": ["https://sentinel-cogs.s3.us-west-2.amazonaws.com/B04.tif", "https://sentinel-cogs.s3.us-west-2.amazonaws.com/B08.tif"]},
+          {"platform": "earth_search", "area": {"box_degrees": [4.94, 47.26, 4.96, 47.28]},
+           "verify_assets": ["https://sentinel-cogs.s3.us-west-2.amazonaws.com/B04.tif", "https://sentinel-cogs.s3.us-west-2.amazonaws.com/B08.tif"]}
+        ]}, "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28],
+                         "verify_assets": ["https://sentinel-cogs.s3.us-west-2.amazonaws.com/B04.tif", "https://sentinel-cogs.s3.us-west-2.amazonaws.com/B08.tif"]}}
+      ]],
+      "final_answer": {
+        "contains": ["S2A_31TFN_20260508_1_L2A", ["3 pixels", "trois pixels"], ["align", "même grille"]],
+        "forbid": ["5 pixels communs", "couverture complète confirmée", "NDVI calculé"]
+      },
+      "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
     }
   ]
 }

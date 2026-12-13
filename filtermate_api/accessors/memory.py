@@ -524,7 +524,7 @@ class InMemoryAccessor:
     def search_imagery(self, bbox: Optional[List[float]] = None, start: str = "", end: str = "", max_cloud: float = 20.0,
                        collections: Optional[List[str]] = None, limit: int = 5, platform: str = "earth_search",
                        extra_domains: Optional[str] = None, area: Optional[str] = None,
-                       fallback_platform: str = "") -> OpenDataResult:
+                       fallback_platform: str = "", verify_assets: Optional[List[str]] = None) -> OpenDataResult:
         return OpenDataResult(platform, "imagery", [], 0)
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",

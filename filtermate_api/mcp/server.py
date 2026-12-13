@@ -1450,16 +1450,26 @@ def build_server(client: FilterMateClient) -> Any:
             "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"))] = None,
         fallback_platform: Annotated[str, Field(max_length=200, description=(
             "Optional second enabled STAC catalog to search with identical criteria if the first returns no compatible raster candidates."))] = "",
+        verify_assets: Annotated[Optional[List[Annotated[str, Field(min_length=1, max_length=2000)]]],
+                                 Field(min_length=1, max_length=2, description=(
+                                     "One or two exact HTTPS GeoTIFF URLs from an earlier result of the same STAC scene. "
+                                     "For NDVI, pass exactly the URLs with format red and nir. "
+                                     "Pass with area or bbox, using the catalogue that returned the assets."))] = None,
     ) -> Dict[str, Any]:
         """Find satellite scenes for an area and date range. When the request specifies a backup catalogue,
         set fallback_platform on the first search. Results with covering footprints come first.
         Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour).
         catalogue_only lists matches without a compatible raster URL. If fallback is present, datasets came
         from that catalogue. Compare the dates, coverage and resolution before substituting a scene.
+        With verify_assets, sample the selected files by byte ranges and report grid bounds, readable pixels,
+        and common valid pixels for an aligned pair without adding layers.
         """
-        return await call("POST", "/open-data/imagery", _body(
+        body = _body(
             bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform,
-            area=area, fallback_platform=fallback_platform))
+            area=area, fallback_platform=fallback_platform, verify_assets=verify_assets)
+        if verify_assets is not None:
+            return await call("POST", "/open-data/imagery", body, timeout=ADD_LAYER_TIMEOUT)
+        return await call("POST", "/open-data/imagery", body)
 
     @mcp.tool(annotations=_write("Remove layers", idempotent=True, destructive=True))
     async def remove_layers(

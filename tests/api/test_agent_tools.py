@@ -706,6 +706,24 @@ class TestHandlers:
         assert json.loads(result.content)["fallback"]["platform"] == "private_catalogue"
         assert "SECRET" not in result.content
 
+    def test_imagery_check_forwards_assets_only_on_an_enabled_catalogue(self, api):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        asked = []
+
+        def search(**kwargs):
+            asked.append(kwargs)
+            return OpenDataResult(kwargs['platform'], 'scene')
+
+        accessor.search_imagery = search
+        box = [4.94, 47.26, 4.96, 47.28]
+        urls = ['https://example.org/red.tif', 'https://example.org/nir.tif']
+        failed, _ = run(accessor, root, 'search_imagery', platform='copernicus_dataspace', bbox=box, verify_assets=urls)
+        assert failed and not asked
+        failed, _ = run(accessor, root, 'search_imagery', platform='earth_search', bbox=box, verify_assets=urls)
+        assert not failed and asked[0]['verify_assets'] == urls and asked[0]['bbox'] == box
+
     def test_elevation_is_added_only_from_a_source_the_user_ticked(self, tmp_path):
         accessor, lyon = Accessor(), "POLYGON((4.78 45.7, 4.92 45.7, 4.92 45.8, 4.78 45.8, 4.78 45.7))"
         failed, message = run(accessor, tmp_path, "add_elevation", extent_wkt=lyon, crs="EPSG:4326")
@@ -1232,6 +1250,12 @@ class TestRoutes:
         assert client.post("/open-data/search", json=dict(payload, platform="datagouv", query="stops",
                                                           resource_url=file_url)).status_code == 200
         assert accessor.calls[-1][1]["resource_url"] == file_url
+
+    def test_imagery_route_accepts_up_to_two_assets_for_a_check(self, client):
+        box = [4.94, 47.26, 4.96, 47.28]
+        urls = [f'https://example.org/{band}.tif' for band in ('red', 'nir', 'blue')]
+        assert client.post('/open-data/imagery', json={'bbox': box, 'verify_assets': urls[:2]}).status_code == 200
+        assert client.post('/open-data/imagery', json={'bbox': box, 'verify_assets': urls}).status_code == 422
 
     def test_cross_filter_gives_the_measures_of_rasters_and_point_clouds(self, make_client):
         measures = {"dem": {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated"},

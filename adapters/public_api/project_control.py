@@ -969,7 +969,8 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
 
 def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str = '', max_cloud: float = 20.0,
                    collections: Optional[List[str]] = None, limit: int = 5, platform: str = 'earth_search',
-                   extra_domains: str = '', area: Any = None, fallback_platform: str = '') -> Dict[str, Any]:
+                   extra_domains: str = '', area: Any = None, fallback_platform: str = '',
+                   verify_assets: Optional[List[str]] = None) -> Dict[str, Any]:
     """Scenes of a STAC catalog over an area (default: the map), with compatible GeoTIFF candidates for ``add_layer``.
 
     Identified scenes without compatible resources are returned in ``catalogue_only``.
@@ -985,6 +986,15 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     kind, base = resolve_platform(platform, extra_domains)
     if kind != KIND_STAC:
         raise ValueError(f"{platform} is not a satellite imagery catalog")
+    from ...core.agent import work_area as rules
+    if verify_assets is not None:
+        if fallback_platform:
+            raise ValueError("Check assets on the catalogue that returned them. The fallback is a search option.")
+        if rules.parse_area(area)[0] == 'empty' and not bbox:
+            raise ValueError("Give the area or bbox to check on these satellite assets.")
+        from .imagery_availability import inspect
+        from .work_area import resolve
+        return inspect(platform, verify_assets, resolve(area=area, bbox=bbox))
     fallback_base = ''
     if fallback_platform:
         fallback_kind, fallback_base = resolve_platform(fallback_platform, extra_domains)
@@ -992,7 +1002,6 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
             raise ValueError(f"{fallback_platform} is not a satellite imagery catalog")
         if fallback_base == base:
             raise ValueError("Choose different primary and fallback imagery catalogues.")
-    from ...core.agent import work_area as rules
     taken, bbox_given = '', bool(bbox)
     if rules.parse_area(area)[0] != 'empty':
         from .work_area import resolve

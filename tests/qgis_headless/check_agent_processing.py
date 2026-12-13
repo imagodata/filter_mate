@@ -620,6 +620,7 @@ def imagery_check():
     from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.agent.processing_checks import raster_pixel_coverage
     from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
+    from filter_mate.adapters.public_api import imagery_availability
     from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed, revise
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.adapters.public_api.project_control import search_imagery
@@ -730,6 +731,37 @@ def imagery_check():
     with patch('filter_mate.adapters.public_api.project_control._json_answer',
                side_effect=[{'features': [catalogue_item]}, {'features': [alternate]}]):
         search_imagery(**search_options)
+    area = 'SRID=2154;POLYGON((700000 6599990,700030 6599990,700030 6600000,700000 6600000,700000 6599990))'
+    urls = [assets[key]['href'] for key in ('red', 'nir')]
+    before_probe = set(project.mapLayers())
+    with patch.object(imagery_availability, '_range_source', side_effect=[(red.source(), {}), (nir.source(), {})]), \
+            patch('filter_mate.adapters.public_api.project_control._json_answer') as catalogue_query:
+        inspected = QGISFilterMateAccessor(None, None).search_imagery(area=area, verify_assets=urls).datasets[0]
+    check('STAC preflight reads aligned sample pixels and retains the original catalogue evidence without importing',
+          inspected['availability']['status'] == 'pair_sample_readable'
+          and inspected['availability']['common_valid_pixels'] == 2
+          and inspected['availability']['grids_aligned']
+          and {row['format']: row['availability']['valid_pixels'] for row in inspected['resources']} == {'red': 2, 'nir': 3}
+          and inspected['imagery_fallback']['primary_platform'] == 'copernicus_dataspace'
+          and source_metadata.candidate(urls[0])['metadata']['requested_bbox'] == [4, 4, 8, 7]
+          and set(project.mapLayers()) == before_probe and not catalogue_query.called)
+    shifted_probe = raster('Different probe grid', (8, 0, 8), 700005)
+    with patch.object(imagery_availability, '_range_source', side_effect=[(red.source(), {}), (shifted_probe.source(), {})]):
+        shifted = search_imagery(area=area, verify_assets=urls)['datasets'][0]['availability']
+    project.removeMapLayer(shifted_probe.id())
+    check('STAC preflight reports a pixel grid mismatch even when both assets can be sampled',
+          shifted['status'] == 'grid_mismatch' and shifted['grids_aligned'] is False)
+    masked_probe = raster('Disjoint valid sample', (-9999, -9999, 8))
+    with patch.object(imagery_availability, '_range_source', side_effect=[(red.source(), {}), (masked_probe.source(), {})]):
+        masked = search_imagery(area=area, verify_assets=urls)['datasets'][0]['availability']
+    project.removeMapLayer(masked_probe.id())
+    check('STAC preflight distinguishes two readable bands from a pair with common valid pixels',
+          masked['status'] == 'no_common_valid_sample' and masked['common_valid_pixels'] == 0)
+    from filter_mate.core.agent.open_data import RemoteFile
+
+    with patch('filter_mate.adapters.public_api.project_control._probe', return_value=(urls[0], RemoteFile('red.tif', False, 8))):
+        no_range = search_imagery(area=area, verify_assets=urls[:1])['datasets'][0]['availability']
+    check('STAC preflight leaves a file without range support unverified', no_range['status'] == 'range_unavailable')
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',
@@ -743,6 +775,9 @@ def imagery_check():
     with patch('filter_mate.adapters.public_api.project_control._json_answer', return_value={
             'features': [dict(payload['features'][0], id='another-scene', assets={'nir': other_asset})]}):
         search_imagery([4, 4, 8, 7])
+    with patch.object(imagery_availability, '_range_source') as remote:
+        refused = refuses(search_imagery, area=area, verify_assets=[urls[0], other_url])
+    check('STAC preflight refuses mixed scenes before asking either provider', 'same STAC scene' in refused and not remote.called)
     source_metadata.attach(other_nir, other_url)
     other_pair = {'RED': red.id(), 'NIR': other_nir.id()}
     before_invalid = set(project.mapLayers())
