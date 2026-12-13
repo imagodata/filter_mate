@@ -361,6 +361,7 @@ class _ProcessingStepForm(QScrollArea):
             selected = QCheckBox(_tr("Selected features only"), box)
             selected.setChecked(isinstance(value, dict) and value.get("selected_only", False))
             row.addWidget(selected)
+
             def update_selection():
                 if isinstance(combo.currentData(), dict):
                     selected.setChecked(False)

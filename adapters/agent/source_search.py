@@ -2,7 +2,7 @@
 import json
 import re
 from urllib.parse import quote, urlencode, urlsplit
-from xml.etree import ElementTree
+from xml.etree import ElementTree  # nosec B405 - the parser target rejects DTDs before processing declarations
 
 from ...core.agent.preoffer import plain
 from ...core.agent.source_search import (MAX_BYTES, MAX_RESULTS, TIMEOUT_MS, SourceSearchError,
@@ -86,16 +86,21 @@ def _rank(candidates, query, limit):
     return [row for _score, row in sorted(scored, key=lambda item: (-item[0], item[1]['title'].casefold()))[:limit]]
 
 
+class _PluginIndexTree(ElementTree.TreeBuilder):
+    def doctype(self, _name, _public_id, _system_id):
+        raise SourceSearchError('The QGIS plugin catalogue contains an unexpected document type.')
+
+
 def _qgis_plugins():
     from qgis.core import Qgis
 
     version = Qgis.QGIS_VERSION_INT
     url = f'https://plugins.qgis.org/plugins/plugins.xml?qgis={version // 10000}.{version // 100 % 100}'
     content = _catalogue_reply(url, 'application/xml', 16 * 1024 * 1024)
-    if b'<!DOCTYPE' in content.upper():
-        raise SourceSearchError('The QGIS plugin catalogue contains an unexpected document type.')
+    parser = ElementTree.XMLParser(target=_PluginIndexTree())  # nosec B314 - rejects the DTD at its opening declaration
     try:
-        index = ElementTree.fromstring(content)
+        parser.feed(content)
+        index = parser.close()
     except ElementTree.ParseError:
         raise SourceSearchError('The QGIS plugin catalogue could not be read.') from None
     if index.tag != 'plugins':

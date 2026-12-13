@@ -686,10 +686,10 @@ def _trace_text(record):
             metadata = metadata if isinstance(metadata, dict) else {}
             identifier = source.get("id")
             title = source.get("title") or identifier
-            lines.append(" · ".join(str(value) for value in (title, identifier if identifier != title else None,
-                         source.get("publisher"), source.get("format"), metadata.get("licence") or _tr("Licence unknown"),
-                         metadata.get("start") or metadata.get("updated"), source.get("accessed"), source.get("page"))
-                         if value))
+            fields = (title, identifier if identifier != title else None, source.get("publisher"), source.get("format"),
+                      metadata.get("licence") or _tr("Licence unknown"), metadata.get("start") or metadata.get("updated"),
+                      source.get("accessed"), source.get("page"))
+            lines.append(" · ".join(str(value) for value in fields if value))
             if access := _file_access_text(source):
                 lines.append(access)
             if source.get("raster"):

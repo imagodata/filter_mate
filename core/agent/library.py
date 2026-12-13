@@ -9,7 +9,8 @@ from datetime import date
 from .open_data import source_problem
 from .bathymetry import EMODNET_DTM, GEBCO_GRID, LITTO3D_FINISTERE, LITTO3D_SPEC
 from .library_products import (ADMIN_EXPRESS, ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO, ADMIN_EXPRESS_EDITIONS,
-                               EUROSTAT_EXAMPLE, EUROSTAT_POPULATION, GISCO_GEOJSON, GISCO_TERMS, NUTS_REGIONS)
+                               DDT_PERRIGNY, DDT_PERRIGNY_ID, EUROSTAT_EXAMPLE, EUROSTAT_POPULATION, GISCO_GEOJSON,
+                               GISCO_TERMS, NUTS_REGIONS)
 from .skills import hidden_character
 
 MAX_BYTES = 16_384
@@ -182,7 +183,7 @@ BUILT_IN = (
                    "use": "Building footprints for overlay. Check the edition and geographic coverage."},
                   {"source": "georisques_wfs", "id": "ms:PPRN_PERIMETRE_INOND", "title": "Flood prevention plan perimeters",
                    "use": "Locate plan perimeters. For zoning, check a zoning layer for the named territory and date."},
-                  {"source": "datagouv", "id": "67377699831ee9d824c40cbc", "title": "Flood zoning in Perrigny-lès-Dijon",
+                  {"source": "datagouv", "id": DDT_PERRIGNY_ID, "title": "Flood zoning in Perrigny-lès-Dijon",
                    "use": "Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009."}],
      "recipe": {"algorithm": "native:intersection", "layout": "Buildings and zoning study", "roles": [
          {"parameter": "INPUT", "label": "Buildings", "geometry": "polygon"},
@@ -190,8 +191,7 @@ BUILT_IN = (
      "references": [{"title": "BD TOPO", "url": "https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO"},
                     {"title": "Géorisques datasets and services",
                      "url": "https://www.georisques.gouv.fr/acceder-la-carte-interactive-aux-bases-de-donnees-et-lapi"},
-                    {"title": "PPRN Perrigny-lès-Dijon", "author": "DDT Côte-d’Or",
-                     "url": "https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1"}]},
+                    {"title": "PPRN Perrigny-lès-Dijon", "author": "DDT Côte-d’Or", "url": DDT_PERRIGNY}]},
     {"version": 1, "id": "france-municipal-boundaries", "title": "Municipal boundaries in France",
      "description": "Choose municipal boundaries for a map or an analysis tied to the 2026 official geographic code.",
      "prompt": "/datasets Compare the latest cartographic commune boundaries and the 2026 Admin Express COG "

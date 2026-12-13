@@ -1894,6 +1894,12 @@ def service_area_check():
                     b'<author_name>Sample maintainer</author_name>'
                     b'<download_url>https://plugins.qgis.org/plugins/sampleRouting/version/1.0/download/</download_url>'
                     b'</pyqgis_plugin></plugins>')
+    for encoding in ('utf-8', 'utf-16'):
+        content = '<!DOCTYPE plugins><plugins/>'.encode(encoding)
+        with patch.object(source_search, '_catalogue_reply', return_value=content):
+            check(f'the official plugin catalogue rejects a document type encoded as {encoding}',
+                  'unexpected document type' in refuses(source_search.search_processing_extensions, 'isochrone', 5,
+                                                        'qgis_plugins'))
     with patch.object(source_search, '_catalogue_reply', return_value=plugin_index) as catalogue_request, \
             patch.object(qgis_utils, 'available_plugins', []), patch.object(qgis_utils, 'active_plugins', ['sampleRouting']):
         found = source_search.search_processing_extensions('isochrone', 5, 'qgis_plugins')

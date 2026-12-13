@@ -10,6 +10,7 @@ ADMIN_EXPRESS_CARTO = "ADMINEXPRESS-COG-CARTO.LATEST:commune"
 ADMIN_EXPRESS_2026 = "ADMINEXPRESS-COG.2026:commune"
 ADMIN_EXPRESS_EDITIONS = "https://cartes.gouv.fr/aide/fr/partenaires/ign/generalites-ign/actualites/2026-05-admin-express-cog/"
 DDT_PERRIGNY = "https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1"
+DDT_PERRIGNY_ID = "67377699831ee9d824c40cbc"  # pragma: allowlist secret - public dataset ID from the page above
 GEORISQUES = "https://www.georisques.gouv.fr/acceder-la-carte-interactive-aux-bases-de-donnees-et-lapi"
 EARTH_SEARCH = "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a"
 SENTINEL_BANDS = "https://sentiwiki.copernicus.eu/web/s2-products"
@@ -47,7 +48,7 @@ DECLARATIONS = {
     ("georisques_wfs", "ms:PPRN_PERIMETRE_INOND"): ((GEORISQUES, {
         "publisher": "Géorisques", "kind": "Vector features", "access": "WFS", "format": "GML",
         "coverage": "The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan."}),),
-    ("datagouv", "67377699831ee9d824c40cbc"): ((DDT_PERRIGNY, {
+    ("datagouv", DDT_PERRIGNY_ID): ((DDT_PERRIGNY, {
         "publisher": "DDT Côte-d’Or", "kind": "Vector features",
         "coverage": "Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.",
         "date": "Plan approved on 2009-12-31", "licence": "Licence Ouverte / Open Licence 2.0",
@@ -113,7 +114,7 @@ QGIS_CHECKS = {
     ("ign_wfs", ADMIN_EXPRESS_2026): ("2026-12-13", "QGIS 4.4 · one commune read in the Toulouse test extent.", _TOULOUSE),
     ("georisques_wfs", "ms:PPRN_PERIMETRE_INOND"): ("2026-12-12", "QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.",
                                                  (4.98, 47.225, 5.045, 47.285)),
-    ("datagouv", "67377699831ee9d824c40cbc"): ("2026-12-12", "QGIS 3.44 · 2 zoning features read from the DDT WFS.", _PERRIGNY),
+    ("datagouv", DDT_PERRIGNY_ID): ("2026-12-12", "QGIS 3.44 · 2 zoning features read from the DDT WFS.", _PERRIGNY),
     ("gisco", NUTS_REGIONS): ("2026-12-13", "QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.", _ARLON_LUXEMBOURG),
     ("eurostat", "demo_r_pjanaggr3"): ("2026-12-13", "QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.",
                                       _ARLON_LUXEMBOURG),

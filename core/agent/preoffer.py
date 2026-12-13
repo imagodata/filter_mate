@@ -39,6 +39,7 @@ MAX_SKILLS = 1  # instructions joined to one request
 MAX_TEXT = 4_000  # characters of the request the words are read in (the start says what is asked)
 MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
 
+
 def plain(text: str) -> str:
     """``text`` as the table reads it: lower case, no accent, a plain apostrophe."""
     text = unicodedata.normalize("NFKD", text.replace("’", "'").replace("œ", "oe"))

@@ -689,6 +689,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                     query = request_wfs_typename(request_text())
                 except ValueError as exc:
                     raise ToolFailure(str(exc)) from None
+
             def lookup(identifier):
                 return asdict(accessor.search_open_data(identifier, platform=platform, limit=args["limit"],
                                                         extra_domains=extra_domains, **check))
