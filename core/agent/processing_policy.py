@@ -127,7 +127,11 @@ def processing_run_reference(record):
 
 def processing_run_findings(result):
     """Relay the identifiers and measured pixel counts from one recorded Processing run."""
-    if not isinstance(result, dict) or not result.get("run_id"):
+    if not isinstance(result, dict):
+        return []
+    if result.get("status") == "no_recorded_run":
+        return ["There is no recorded Processing run for the requested layer."]
+    if not result.get("run_id"):
         return []
     findings = []
     sources = result.get("sources")
@@ -149,6 +153,8 @@ def processing_run_findings(result):
                 findings.append(f"Valid NDVI pixels observed: {count} among {checked} checked.")
                 if measured.get("method") == "sampled":
                     findings.append("The check counted a sample of output pixels.")
+                elif measured.get("method") == "exact" and measured.get("total_pixels") == checked:
+                    findings.append("The check counted all output pixels.")
                 if check.get("status") == "mismatch":
                     findings.append("The trace records a discrepancy in the NDVI pixel check.")
     return findings

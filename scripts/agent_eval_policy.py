@@ -391,7 +391,8 @@ class _Listener:
 
 def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transport: Any, prompt: str,
          context: str, answers: Answers, calls: List[ToolCallPart], live: bool = False,
-         preload: Sequence[str] = (), preloader: Any = None, auto_offer=None, respond_system=None) -> Played:
+         preload: Sequence[str] = (), preloader: Any = None, auto_offer=None, respond_system=None,
+         layer_names=None) -> Played:
     """Run one request through the real chat engine, noting every call, question and refusal.
 
     ``transport``: ``send(request, session) -> events``. ``calls``: the list ``record_calls`` fills for this session
@@ -408,7 +409,7 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
     engine = ChatEngine(session, executor, SyncTransport(transport, session), listener, _Checkpoint(),
                         policy=policy, delay=(lambda seconds, step: (time.sleep(seconds), step())) if live
                         else (lambda seconds, step: step()), preloader=preloader, auto_offer=auto_offer,
-                        respond_system=respond_system)
+                        respond_system=respond_system, layer_names=layer_names)
     engine.send(prompt, context, preload=preload)
     if played.outcome is None:
         played.problems.append("the request did not end")
@@ -418,20 +419,20 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
 def record_calls(session: Any, calls: List[ToolCallPart]) -> None:
     """Record both explicit slash loads and the calls made by the model."""
     accept = session.accept_turn
-    request_skill = session.request_skill
+    request_tool = session.request_tool
 
     def accepting(turn):
         decision = accept(turn)
         calls.extend(decision.calls)
         return decision
 
-    def requesting(name):
-        call = request_skill(name)
+    def requesting(name, arguments):
+        call = request_tool(name, arguments)
         calls.append(call)
         return call
 
     session.accept_turn = accepting
-    session.request_skill = requesting
+    session.request_tool = requesting
 
 
 def outcome_problem(played: Played) -> str:

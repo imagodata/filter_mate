@@ -118,6 +118,24 @@ def test_the_remaining_zip_is_noted_only_after_a_separate_successful_filter(prom
     assert ("ZIP is still due" in chat.messages[-1].text) == reminder
 
 
+def test_filtered_zip_guidance_applies_only_while_combined_delivery_is_available_and_pending():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Filtre les communes du 31 et envoie-les en ZIP avec leurs styles QGIS.")
+    hint = "Once you know the layer and its fields, pass the expression to that tool."
+
+    def guidance_sent(**options):
+        return hint in json.loads(chat.next_request(**options).body)["system"][0]["text"]
+
+    assert guidance_sent()
+    assert not guidance_sent(allows_tool=lambda spec: spec.name != "filter_and_export_zip")
+    chat.accept_turn(turn(STOP_TOOL_USE, call("preview_filter")))
+    chat.add_tool_results([ToolResultPart("c1", '{"valid": true}')])
+    assert guidance_sent()
+    chat.accept_turn(turn(STOP_TOOL_USE, call("apply_filter")))
+    chat.add_tool_results([ToolResultPart("c1", '{"success": true}')])
+    assert not guidance_sent()
+
+
 def test_catalogue_year_findings_keep_the_returned_periods_and_unavailable_portal_separate():
     chat = session(tools=chat_tools())
     chat.add_user_text("Cherche les bâtiments pour 2025, puis vérifie l’autre portail si besoin.")
@@ -201,8 +219,11 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
      ("checked 4 output zones", "among those checked: 2", "covered only part of the output zones")),
     ("processing_history", {"layer": "NDVI"}, {"run_id": "ndvi-run", "algorithm_id": "filtermate:ndvi",
         "sources": [{"id": "S2A_REFERENCE"}], "checks": [{"rule": "ndvi_valid_pixels", "status": "mismatch",
-            "observed": {"valid_pixels": 0, "checked_pixels": 3, "method": "exact"}}]},
-     ("Recorded source identifiers: S2A_REFERENCE", "Valid NDVI pixels observed: 0 among 3 checked", "discrepancy")),
+            "observed": {"valid_pixels": 0, "checked_pixels": 3, "total_pixels": 3, "method": "exact"}}]},
+     ("Recorded source identifiers: S2A_REFERENCE", "Valid NDVI pixels observed: 0 among 3 checked",
+      "counted all output pixels", "discrepancy")),
+    ("processing_history", {"layer": "NDVI"}, {"layer_name": "NDVI", "status": "no_recorded_run"},
+     ("no recorded Processing run for the requested layer",)),
     ("processing_catalogue", {"query": "isochrone", "geometry": "polygon"}, {
         "algorithms": [], "total": 0, "requested_output_geometry": "polygon"},
      ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it")),

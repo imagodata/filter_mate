@@ -1347,6 +1347,14 @@ def check_chat(provider, layer, authcfg, work):
     check("its layer is added", len(made) == 1 and not result.get("is_error"), result)
     check("its card names the algorithm and its parameters", "Processing: native:buffer" in panel.thread.toPlainText()
           and "DISTANCE=10" in panel.thread.toPlainText(), panel.thread.toPlainText()[-300:])
+    output = QgsProject.instance().mapLayer(next(iter(made)))
+    provider.reset((200, {}, text_turn("La trace est disponible.")))
+    check("a named Processing report can be read in the chat", ask(
+        f'Donne les contrôles du rapport Markdown du traitement de la couche "{output.name()}".'))
+    report_request = provider.requests[0]["body"]["messages"]
+    check("the reported layer is read before the first model response", len(provider.requests) == 1 and any(
+        part.get("name") == "processing_history" and part.get("input", {}).get("layer") == output.id()
+        for message in report_request for part in message["content"] if isinstance(part, dict)))
     chat._on_undo()
     check("undoing the turn removes its layer", not set(QgsProject.instance().mapLayers()) - layers_before,
           set(QgsProject.instance().mapLayers()) - layers_before)

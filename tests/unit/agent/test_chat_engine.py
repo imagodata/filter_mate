@@ -111,6 +111,30 @@ def setup():
     return engine, session, transport, listener, checkpoint, seen
 
 
+@pytest.mark.parametrize("rule, expected", [("", True), ("ask", False), ("never", False)])
+def test_named_report_read_uses_permissions_after_loading_the_requested_skill(rule, expected):
+    report = next(tool for tool in chat_tools() if tool.name == "processing_history")
+    loader = skill_tool({tool.name for tool in chat_tools()})
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), [loader], "S")
+    read = []
+
+    def load(_arguments):
+        engine.offer_tools([report], {report.name: lambda args: read.append(args["layer"]) or {"run_id": "recorded"}})
+        return {"name": "deliver", "instructions": "Read the recorded Processing report."}
+
+    policy = PermissionPolicy(posture_level("respond"), rules={report.name: rule} if rule else {})
+    policy.set_posture("respond")
+    executor = ToolExecutor([loader], {loader.name: load})
+    transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
+    engine = ChatEngine(session, executor, transport, listener, checkpoint, policy=policy,
+                        layer_names=lambda: {"ndvi-id": "NDVI"})
+
+    assert engine.send("/deliver Donne la source du rapport Markdown du traitement sur la couche NDVI.")
+    assert read == (["ndvi-id"] if expected else [])
+    assert len(transport.starts) == 1 and not checkpoint.begins
+    assert (("start", "processing_history") in listener.log) == expected
+
+
 @pytest.mark.parametrize("mode, refuse, rules, expected", [
     ("respond", "", {}, []),
     ("propose", "", {}, ["apply_filter", "export_layers"]),

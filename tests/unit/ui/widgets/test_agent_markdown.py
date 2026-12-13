@@ -340,6 +340,12 @@ def test_link_labels_support_formatting_without_nested_auto_links():
     assert '<b>Communes</b></a>' in shown and shown.count('<a ') == 1
 
 
+def test_source_ids_display_as_text_when_the_model_duplicates_them_as_pseudo_links():
+    shown = md.answer_html('[`S2A_REFERENCE`](source:S2A_REFERENCE) et [S2B_REFERENCE](<source_id:S2B_REFERENCE>).')
+    assert 'S2A_REFERENCE et S2B_REFERENCE.' in shown
+    assert 'source:' not in shown and 'source_id:' not in shown and '<a ' not in shown
+
+
 def test_link_labels_can_contain_inline_code_and_code_cannot_contain_live_links():
     shown = md.answer_html('[`Communes`](https://example.org)', ['Communes'])
     assert shown.count('<a ') == 1 and 'font-family: monospace' in shown and '>Communes</span></a>' in shown

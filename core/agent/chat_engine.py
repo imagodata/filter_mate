@@ -17,10 +17,11 @@ from .messages import (
     ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent,
     StreamEvent, StreamFailure, TextDelta, ToolCallPart, ToolResultPart, TurnComplete,
 )
+from .preoffer import requested_read_tools, requested_report_layer
 from .providers.base import HttpRequest
 from .session import (CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_CONTINUE, STATUS_DONE, STATUS_RUN_TOOLS,
                       AgentSession, TurnDecision)
-from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, RULE_ASK, TURNED_OFF, PermissionPolicy, asked_alone
+from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, RULE_ASK, RUN, TURNED_OFF, PermissionPolicy, asked_alone
 from .tool_catalog import FILTER_AND_EXPORT_ZIP
 from .tool_executor import Handler, ToolExecutor, connector_gate, skill_noted
 from .skill_commands import requested_skill
@@ -128,12 +129,15 @@ class ChatEngine:
                  released: Callable[[Sequence[str]], None] = lambda names: None,
                  auto_offer: Optional[Callable[[str], bool]] = None,
                  preloader: Optional[Callable[[str], Optional[str]]] = None,
-                 respond_system: Optional[str] = None) -> None:
+                 respond_system: Optional[str] = None,
+                 layer_names: Optional[Callable[[], Mapping[str, str]]] = None) -> None:
         self._session = session
         # The text a skill joined to a request answers with (core/agent/preoffer.py): None, or an error, for one that
         # cannot be loaded now. Without it ``send`` joins nothing.
         self._preloader = preloader
         self._respond_system = respond_system
+        self._layer_names = layer_names
+        self._history_layer = ""
         # Offers a tool the model called before it was offered (held for the token diet), True when offered:
         # the call runs in this turn instead of waiting for the model to load its tools first (``offer_called``).
         self._auto_offer = auto_offer
@@ -198,6 +202,7 @@ class ChatEngine:
         self._busy, self._cancelled = True, False
         self._tries = 0
         self._generation += 1
+        self._history_layer = ""
         try:
             self._session.add_user_text(text, context)
         except Exception:
@@ -207,6 +212,11 @@ class ChatEngine:
             logger.exception("Agent request could not be prepared")
             self._finish(ChatOutcome(OUTCOME_FAILED, error=ProviderError(ERROR_STREAM, "The request could not be sent.")))
             return True
+        if self._layer_names is not None and "processing_history" in requested_read_tools(text):
+            try:
+                self._history_layer = requested_report_layer(text, self._layer_names())
+            except Exception:
+                logger.debug("Could not resolve the named Processing output", exc_info=True)
         dropped = tuple(getattr(self._session, "dropped", ()) or ())
         if dropped:
             self._executor.withdraw(dropped)
@@ -293,11 +303,20 @@ class ChatEngine:
         if not self._busy or generation != self._generation:  # stopped while this step waited for the event loop
             return
         pushed, self._pushed = self._pushed, []
+        if pushed or self._context_update:
+            self._history_layer = ""
         for text in pushed:
             self._session.add_followup_text(text)
         if self._context_update:
             note, self._context_update = self._context_update, ""
             self._session.add_followup_text(note)
+        if self._history_layer and (spec := self._executor.spec("processing_history")) is not None:
+            arguments = {"layer": self._history_layer}
+            self._history_layer = ""
+            if spec.read_only and self._policy.verdict(spec, arguments) == RUN:
+                call = self._session.request_tool(spec.name, arguments)
+                self._defer(lambda: self._run_tools(generation, (call,)))
+                return
         self._streamed = False
         self._partial_answer = []
         self._executor.sent()
@@ -391,6 +410,8 @@ class ChatEngine:
     def _run_tools(self, generation: int, calls: Sequence[ToolCallPart], *, requested: bool = False) -> None:
         if not self._busy or generation != self._generation:
             return
+        if self._history_layer and any(call.name == "processing_history" for call in calls):
+            self._history_layer = ""
         offered = (self._executor.offer_called(calls, self._auto_offer)
                    if self._auto_offer is not None and not self._steering_reason() else {})
         # Typed now for the question of the turn; again by _run_one, for a tool use_tools or load_skill of this turn offers.

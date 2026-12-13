@@ -395,6 +395,15 @@ _CATALOGUE_FALLBACK = re.compile(
     r"(?:is missing|is unavailable|does not respond))\b"
 )
 _FILE_PORTAL_NAMES = re.compile(r"\b(data[ .]?gouv(?:\.fr)?|open ?data ?soft|ckan)\b")
+_REPORT_REQUEST_START = r"^\s*(?:/[\w-]+\s+)?"
+_REPORT_READ = re.compile(_REPORT_REQUEST_START + r"(?:lis|lisez|verifie|verifiez|consulte|inspecte|donne|indique|"
+                          r"resume|read|check|inspect|give|tell|summarize)\b")
+_REPORT_GUIDE = re.compile(_REPORT_REQUEST_START + r"(?:guide-moi|aide-moi|guide me|help me)\b")
+_REPORT_FACTS = re.compile(r"[.!?;]\s*(?:donne|indique|give|tell me)\s+(?:la source|les sources|le resultat|"
+                           r"les resultats|the source|the results|the checked values)\b")
+_REPORT_SKIP_READ = re.compile(r"\b(?:ne (?:lis|lisez|consulte|consultez|verifie|verifiez|inspecte) pas|"
+                               r"sans (?:lire|consulter|verifier)|(?:do not|don't) (?:read|check|inspect)|"
+                               r"without (?:reading|checking|inspecting))\b")
 _COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
 
 
@@ -412,6 +421,27 @@ def requested_read_tools(text: str) -> set[str]:
         if len(portals) == 2:
             tools.add(SEARCH_DATASETS)
     return tools
+
+
+def requested_report_layer(text: str, layers: Mapping[str, str]) -> str:
+    """Resolve an explicitly named report output only when it matches one project layer."""
+    quotes = str.maketrans('«»“”', '""""')
+    clean = plain(text[:MAX_TEXT]).translate(quotes).strip()
+    reading = _REPORT_READ.search(clean) or (_REPORT_GUIDE.search(clean) and _REPORT_FACTS.search(clean))
+    if not reading or _REPORT_SKIP_READ.search(clean):
+        return ""
+    matches = []
+    for layer_id, name in layers.items():
+        if not name or not name.strip():
+            continue
+        label = re.escape(plain(name).translate(quotes))
+        quoted = rf"(?P<quote>[\"'\x60])\s*{label}\s*(?P=quote)"
+        end = r"(?=$|\s*[,.;!?\n]|\s+(?:importee?|produite?|materialisee?|imported|generated)\b)"
+        after = rf"\b(?:couche|layer|sortie|output)\s+(?:{quoted}|{label}{end})"
+        before = rf"(?:{quoted}|\b(?:the|this|that)\s+{label})\s+(?:layer|output)\b"
+        if re.search(after, clean) or re.search(before, clean):
+            matches.append(layer_id)
+    return matches[0] if len(matches) == 1 else ""
 
 
 def wants_filtered_zip(text: str) -> bool:

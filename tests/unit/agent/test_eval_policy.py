@@ -99,6 +99,22 @@ def test_zip_delivery_is_scored_against_the_filter_used_when_the_files_were_writ
     assert "the project ends with exports" in bench.project_problem(case["project_after"], project)
 
 
+def test_zip_delivery_accepts_an_exact_insee_department_prefix(bench):
+    [case] = bench.load_cases(["deliver_zip_qgis_styles"])
+    project = bench.SimulatedProject()
+    handlers = project.handlers()
+    filter_step, export_step = case["expect"][1]
+    args = dict(filter_step["call_args"], expression='"insee" LIKE \'31%\'')
+    handlers["apply_filter"](args)
+    handlers["export_layers"](export_step["call_args"])
+    calls = [bench.ToolCallPart("filter", "apply_filter", args),
+             bench.ToolCallPart("export", "export_layers", export_step["call_args"])]
+    assert not bench.score_case(case, calls, project.by_ref, ("apply_filter", "export_layers"))
+    assert not bench.project_problem(case["project_after"], project)
+    args["expression"] = '"insee" LIKE \'%31\''
+    assert bench.score_case(case, calls, project.by_ref, ("apply_filter", "export_layers"))
+
+
 def test_simulated_zip_with_shared_geopackage_keeps_qml_inside_it(bench):
     project = bench.SimulatedProject()
     handlers = project.handlers()

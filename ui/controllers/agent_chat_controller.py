@@ -3762,7 +3762,8 @@ class AgentChatController(QObject):
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
                           delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), self._again(step)),
                           released=self._release_tools, auto_offer=self._auto_offer_held,
-                          preloader=self._skill_text(plain_handlers), respond_system=respond_prompt)
+                          preloader=self._skill_text(plain_handlers), respond_system=respond_prompt,
+                          layer_names=self._project_layers)
 
     def _auto_offer_held(self, name: str) -> bool:
         """A tool the model called before use_tools offered it: offer its family now so the call runs in this turn.

@@ -80,6 +80,20 @@ def test_plotting_a_curve_does_not_offer_processing_history():
     assert "processing_history" not in decide("Aide-moi à rédiger un rapport Markdown.").tools
 
 
+def test_named_report_layer_requires_a_unique_project_match():
+    named = {"a": "NDVI", "b": "Zones humides"}
+    assert po.requested_report_layer("Lis le rapport du traitement sur la couche « NDVI ».", named) == "a"
+    assert po.requested_report_layer("Read the processing report for the Zones humides layer.", named) == "b"
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche NDVI-2026.", named)
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche « NDVI de juillet ».", named)
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche NDVI de juillet.", named)
+    assert not po.requested_report_layer("Lis le rapport du traitement de la couche NDVI.", dict(named, c="NDVI"))
+    assert po.requested_report_layer("/deliver Guide-moi pour partager le rapport du traitement de la couche NDVI. "
+                                     "Donne la source et le résultat.", named) == "a"
+    assert not po.requested_report_layer("Guide-moi pour partager le rapport du traitement de la couche NDVI.", named)
+    assert not po.requested_report_layer("Donne la marche à suivre pour la couche NDVI sans lire le rapport.", named)
+
+
 def test_catalogue_keywords_and_resource_checks_offer_different_tools():
     catalogue = decide("Cherche les communes sur data.gouv.fr et n'ajoute aucune couche.")
     assert catalogue.tools == ("search_datasets",) and catalogue.skills == ("datasets",)

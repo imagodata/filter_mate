@@ -1165,7 +1165,8 @@ class SimulatedProject:
                     'verification': 'inputs_checked'}
 
         def processing_history(args):
-            layer = self.layers.get(self.by_ref.get(args.get("layer")))
+            name = self.by_ref.get(args.get("layer"))
+            layer = self.layers.get(name)
             reference = args.get("run_id") or args.get("layer")
             if layer is not None:
                 found = self._processing_run_for(layer["id"])
@@ -1179,6 +1180,8 @@ class SimulatedProject:
                     result["detail_note"] = "Give the output layer or run_id to read its recorded checks and sources."
                 return result
             if found is None:
+                if layer is not None:
+                    return {"status": "no_recorded_run", "layer_id": layer["id"], "layer_name": name}
                 raise ToolFailure("There is no matching Processing run in this project.")
             return dict(found, report_export=PROCESSING_REPORT_NOTE)
 
@@ -1606,6 +1609,11 @@ class ScriptedTransport:
         json.loads(request.body)
         parser = session.new_parser()
         start = {"type": "message_start", "message": {"usage": {"input_tokens": 100, "output_tokens": 0}}}
+        if self._steps and self._steps[0]["tool"] == "processing_history" and len(session.messages) >= 2:
+            # A local read already completed the first planned step before asking the scripted model.
+            if any(call.name == "processing_history" and call.call_id.startswith("us")
+                   for call in session.messages[-2].tool_calls):
+                self._steps.pop(0)
         if self._steps:
             step = self._steps.pop(0)
             arguments = json.dumps(step.get("call_args") or step.get("args") or {}, ensure_ascii=False)
@@ -1993,7 +2001,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         played = policy_bench.play(session, executor, policy, counted, case["prompt"], context,
                                    policy_bench.Answers(case.get("answers")), calls_seen,
                                    live=isinstance(transport, UrllibTransport), preload=joined, preloader=skill_text,
-                                   auto_offer=auto_offer, respond_system=respond_system)
+                                   auto_offer=auto_offer, respond_system=respond_system,
+                                   layer_names=lambda: {layer["id"]: name for name, layer in project.layers.items()})
         calls, rows = joined_calls + played.calls, played.rows(executor)
         visible_answer = "".join(played.text)
         reason = policy_bench.outcome_problem(played) or score_case(case, effective_wfs_calls(calls, session),

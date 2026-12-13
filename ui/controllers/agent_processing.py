@@ -367,6 +367,8 @@ def history_tool(arguments):
         output = resolve_layer(layer) if layer else None
         record = processing_trace.for_layer(output) if output is not None else processing_trace.find(run_id or layer)
         if record is None:
+            if output is not None:
+                return {"status": "no_recorded_run", "layer_id": output.id(), "layer_name": output.name()}
             raise ToolFailure("There is no matching Processing run in this project.")
         result = dict(_visible_trace(record), report_export=PROCESSING_REPORT_NOTE)
         if record.get("checks"):

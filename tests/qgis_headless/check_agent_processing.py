@@ -1656,14 +1656,10 @@ def zonal_statistics_check():
     homonym = QgsVectorLayer('Point?crs=EPSG:4326', reference['run_id'], 'memory')
     project.addMapLayer(homonym)
     try:
-        try:
-            history_tool({'layer': reference['run_id']})
-        except ToolFailure as failure:
-            check('a real layer name takes precedence over a same-named run ID',
-                  'no matching Processing run' in str(failure)
-                  and history_tool({'run_id': reference['run_id']}) == exact_history)
-        else:
-            raise AssertionError('a layer without a run matched an unrelated history entry')
+        check('a known layer without a run takes precedence over a same-named run ID',
+              history_tool({'layer': reference['run_id']}) == {
+                  'status': 'no_recorded_run', 'layer_id': homonym.id(), 'layer_name': homonym.name()}
+              and history_tool({'run_id': reference['run_id']}) == exact_history)
     finally:
         project.removeMapLayer(homonym.id())
     links, notes = [], []

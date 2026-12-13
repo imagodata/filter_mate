@@ -61,6 +61,13 @@ _READ_GUIDANCE = {
 _REGISTRY_SCOPE = ("For a local capability check, report the catalogue result and its scope. "
                    "Name an exact algorithm ID only if a catalogue match or its signature verified it. "
                    "When the user only asked for a local check, conclude with the local observations.")
+_FILTERED_ZIP_GUIDANCE = (
+    "For one filtered vector layer in a GeoPackage ZIP, make filter_and_export_zip your next write. "
+    "Once you know the layer and its fields, pass the expression to that tool. Read the field type if needed and "
+    "quote text codes as string literals, including administrative codes stored as text. The tool verifies and "
+    "applies the filter before export with the usual permissions for both steps. Preview the expression separately "
+    "when it is uncertain or the user requests a preview. Use styles qml for QGIS styles."
+)
 
 _RESULT_FINDINGS = {
     SEARCH_DATASETS: (catalogue_year_findings,
@@ -81,7 +88,8 @@ _RESULT_FINDINGS = {
                        "When the user only asked for the calculation, finish with those facts."),
     "processing_history": (processing_run_findings,
                            "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
-                           "Use the identifier as plain text when the recorded source has no page link."),
+                           "Write the identifier in backticks when its recorded source has no page link. "
+                           "If the requested layer has no recorded run, report that observation for this layer."),
     "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
     "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,
@@ -329,8 +337,12 @@ class AgentSession:
         This only builds the call: the executor still validates availability, permissions and user-skill review.
         It costs no model turn and grants no permission.
         """
-        # 9 letters and digits, as preload_skills: Mistral refuses any other form of id (a 400, and the request is lost)
-        call = ToolCallPart('us' + uuid.uuid4().hex[:7], 'load_skill', {'name': name})
+        return self.request_tool('load_skill', {'name': name})
+
+    def request_tool(self, name: str, arguments: dict) -> ToolCallPart:
+        """Record an explicit request as a normal tool exchange before calling the model."""
+        # 9 letters and digits, as preload_skills: Mistral refuses any other form of id.
+        call = ToolCallPart('us' + uuid.uuid4().hex[:7], name, arguments)
         self._messages.append(Message(ROLE_ASSISTANT, (call,)))
         return call
 
@@ -484,6 +496,8 @@ class AgentSession:
             return self._provider.build_request(instructions, self._messages, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
         hints = [_READ_GUIDANCE[tool.name] for tool in tools if tool.name in self._requested_reads]
+        if self._zip_pending and any(tool.name == FILTER_AND_EXPORT_ZIP for tool in tools):
+            hints.append(_FILTERED_ZIP_GUIDANCE)
         if hints:
             instructions += "\n\n" + "\n".join(hints)
         return self._provider.build_request(instructions, self._messages, tools)
