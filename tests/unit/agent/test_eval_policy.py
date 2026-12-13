@@ -100,7 +100,11 @@ def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     with pytest.raises(bench.ToolFailure, match="different catalogue dataset"):
         handlers["add_layer"](dict(addition, fallback_from={"platform": "opendatasoft", "id": "tram-2025"}))
     handlers["search_open_data"](earlier)
-    assert handlers["add_layer"](dict(addition, kind="vector"))["layer_id"]
+    receipt = handlers["add_layer"](dict(addition, kind="vector"))
+    details = handlers["describe_layer"]({"layer": receipt["layer_id"]})
+    source, = details["source_records"]
+    assert source["id"] == "tram-2025"
+    assert source["catalogue_fallback"]["reference"]["id"] == "tram-2023"
 
 
 def test_every_case_of_the_modes_file_says_what_it_expects_of_the_permissions_or_the_project(bench):

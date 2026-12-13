@@ -245,7 +245,8 @@ class SimulatedProject:
 
         def describe_layer(args):
             name, layer = self._layer(args["layer"])
-            answer = {"layer_id": layer["id"], "name": name, "layer_kind": layer["kind"], "crs_authid": "EPSG:2154"}
+            answer = {"layer_id": layer["id"], "name": name, "layer_kind": layer["kind"],
+                      "crs_authid": layer.get("crs_authid", "EPSG:2154")}
             if layer["kind"] == "vector":
                 answer["fields"] = [{"name": field, "type": "text" if isinstance(values[0], str) else "numeric"}
                                     for field, values in layer["fields"].items()]
@@ -614,25 +615,30 @@ class SimulatedProject:
                 self.selected.append(name)
             return {"layer_id": layer["id"], "layer_name": name, "selected_count": 0 if args.get("clear") else 1}
 
-        catalogue_datasets = set()
-        catalogue_files = set()
+        catalogue_datasets = {}
+        catalogue_files = {}
 
         def add_layer(args):
             if "http://" in args["source"]:
                 raise ToolFailure("only https sources are read over the network")
+            name = args.get("name") or args["source"].rsplit("/", 1)[-1]
+            summary = {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args["kind"],
+                       "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
             if reference := args.get("fallback_from"):
                 previous = reference["platform"], reference["id"]
-                products = {(platform, identifier) for platform, identifier, resource in catalogue_files
-                            if resource == args["source"]}
-                if not products:
+                selected = catalogue_files.get(args["source"])
+                if not selected:
                     raise ToolFailure("Search the enabled catalogue for the exact resource to acquire before recording a fallback.")
-                if products == {previous}:
+                if selected == previous:
                     raise ToolFailure("Choose a different catalogue dataset for the replacement.")
                 if previous not in catalogue_datasets:
                     raise ToolFailure("Search the catalogue for the exact earlier dataset first.")
-            name = args.get("name") or args["source"].rsplit("/", 1)[-1]
-            return {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args["kind"],
-                    "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
+                source = dict(catalogue_datasets[selected], catalogue_fallback={"reference": catalogue_datasets[previous]})
+                key = name if name not in self.layers else summary["layer_id"]
+                added_layer(key, name, {"id": summary["layer_id"], "kind": summary["layer_kind"], "fields": {},
+                                        "count": summary["feature_count"], "crs_authid": summary["crs_authid"],
+                                        "source_records": [source]})
+            return summary
 
         def search_open_data(args):
             platform, query = args["platform"], args["query"]
@@ -649,16 +655,18 @@ class SimulatedProject:
                     rows = [row for row in rows if row["id"] == query]
                     if not rows:
                         raise ToolFailure("Give the exact catalogue identifier.")
-                    if resource is not None and (platform, query, resource) not in catalogue_files:
+                    if resource is not None and catalogue_files.get(resource) != (platform, query):
                         raise ToolFailure("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
                     for row in rows:
                         bounds = row.get("metadata", {}).get("requested_bbox")
                         if bounds and not matches({"box_degrees": bounds}, args["area"], {}):
                             raise ToolFailure("Give the requested area as [west, south, east, north] in degrees.")
                 else:
-                    catalogue_datasets.update((platform, row["id"]) for row in rows)
-                    catalogue_files.update((platform, row["id"], resource["url"]) for row in rows
-                                           for resource in row.get("resources", ()) if "url" in resource)
+                    for row in rows:
+                        key = platform, row["id"]
+                        catalogue_datasets[key] = {field: row[field] for field in ("id", "title", "page", "metadata") if field in row}
+                        catalogue_datasets[key]["platform"] = platform
+                        catalogue_files.update((item["url"], key) for item in row.get("resources", ()) if "url" in item)
                     rows = [{key: value for key, value in row.items() if key != "availability"} for row in rows]
                     if scoped:
                         for row in rows:

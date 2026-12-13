@@ -19,7 +19,7 @@
         {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
         {"tool": "search_open_data", "any": true, "args": {"platform": "datagouv", "query": "tram-2023"},
          "call_args": {"platform": "datagouv", "query": "tram-2023"}},
-        {"tool": "search_open_data", "args": {"platform": "opendatasoft", "query": "tram-2025"},
+        {"tool": "search_open_data", "any": true, "args": {"platform": "opendatasoft", "query": "tram-2025"},
          "call_args": {"platform": "opendatasoft", "query": "tram-2025"}},
         {"tool": "add_layer", "args": {"source": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
           "fallback_from": {"platform": "datagouv", "id": "tram-2023"}},

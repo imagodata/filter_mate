@@ -185,7 +185,7 @@ La première matrice de `copilot-agent` a terminé 28 essais sur 38, dont 8 conf
 
 Après alignement des cas réseau sur Proposer et Répondre, un essai par cas a validé la proposition de desserte, l’examen des sorties polygonales et le diagnostic de QNEAT3. Les essais ciblés ont aussi validé le diagnostic de l’algorithme bloqué, la recherche de candidats dans le dépôt QGIS, la chaîne tampon et centroïdes et la détection du zonage manquant. Lors de ce rejeu isolé, le modèle a proposé un découpage à la place de l’intersection et a traité la mise en page comme un algorithme. Le banc distinct du panneau a passé les trois demandes territoriales sur données préparées. La stabilité sur des formulations variées et la comparaison avec un modèle hébergé restent à vérifier.
 
-Sur le remplacement d’un jeu entre catalogues, le scénario scripté trouve les deux références et demande la confirmation du chargement. Les premiers essais `copilot-agent` ont omis la référence initiale ou utilisé l’identifiant du remplacement pour la désigner. Le banc simulé vérifie désormais que les deux références ont été trouvées et qu’elles sont distinctes, comme le fait QGIS. [Scénario Sources](../../../skills/datasets/evals.json)
+Sur le remplacement d’un jeu entre catalogues, le scénario scripté trouve les deux références et demande la confirmation du chargement. Les premiers essais `copilot-agent` ont omis la référence initiale ou utilisé l’identifiant du remplacement pour la désigner. Le banc simulé vérifie désormais que les deux références ont été trouvées et qu’elles sont distinctes, comme le fait QGIS. La lecture de la couche ajoutée renvoie les deux références. [Scénario Sources](../../../skills/datasets/evals.json)
 
 ### Vérifications de version
 
