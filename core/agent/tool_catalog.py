@@ -231,11 +231,10 @@ CHAT_ONLY = (
         title='Read Processing history', read_only=True, chat_only=True),
     ToolSpec(
         'propose_processing',
-        'Show an editable proposal for a registered QGIS algorithm or a short chain. Use steps for a chain. '
-        'A layer parameter can use {"step":"earlier_id","output":"OUTPUT"} to bind an earlier step result. '
-        'To prepare a timed service area from a map point use service_area with its project network layer, '
-        'origin coordinates and CRS, duration and explicitly chosen speed. This proposal produces reachable lines '
-        'and optional boundary points. Use a confirmed polygon-producing algorithm for polygon isochrones. '
+        'Show an editable proposal for a QGIS algorithm or chain. Pass steps for a chain and bind earlier outputs '
+        'with {"step":"earlier_id","output":"OUTPUT"}. For a timed service area, pass service_area with the network '
+        'layer, origin and CRS, duration and chosen speed. This produces reachable lines and optional boundary points. '
+        'Use a confirmed polygon-producing algorithm for polygon isochrones. '
         'Use layout_name to review a print layout for the sole layer output of the final algorithm. '
         'The user can review and run the proposal from its card.',
         {'type': 'object', 'properties': {

@@ -135,6 +135,13 @@ class TestRequest:
             assert set(tool["function"]["parameters"].get("properties", {})) == set(
                 named[tool["function"]["name"]].get("properties", {}))
 
+    def test_a_nullable_area_keeps_both_real_alternatives(self):
+        area = next(tool for tool in chat_tools() if tool.name == "search_open_data").input_schema["properties"]["area"]
+        wire = wire_schema(area)
+        assert [branch["type"] for branch in area["anyOf"]] == ["string", "array", "null"]
+        assert [branch["type"] for branch in wire["anyOf"]] == ["string", "array"]
+        assert wire["anyOf"][1]["minItems"] == wire["anyOf"][1]["maxItems"] == 4
+
     def test_context_steps(self):
         assert CONTEXT_STEPS == (16_384, 32_768, 65_536)
         assert context_for(1_000) == CONTEXT_STEPS[0]

@@ -1449,20 +1449,17 @@ def build_server(client: FilterMateClient) -> Any:
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
             "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"))] = None,
         fallback_platform: Annotated[str, Field(max_length=200, description=(
-            "Optional second enabled STAC catalog to search with identical criteria if the first returns no compatible raster candidates."))] = "",
+            "Enabled backup STAC catalogue when the first lacks compatible files."))] = "",
         verify_assets: Annotated[Optional[List[Annotated[str, Field(min_length=1, max_length=2000)]]],
                                  Field(min_length=1, max_length=2, description=(
-                                     "One or two exact HTTPS GeoTIFF URLs from an earlier result of the same STAC scene. "
-                                     "For NDVI, pass exactly the URLs with format red and nir. "
-                                     "Pass with area or bbox, using the catalogue that returned the assets."))] = None,
+                                     "One or two GeoTIFF URLs from the same returned scene. For NDVI select red and nir. "
+                                     "Pass area or bbox and the catalogue that gave the URLs."))] = None,
     ) -> Dict[str, Any]:
-        """Find satellite scenes for an area and date range. When the request specifies a backup catalogue,
-        set fallback_platform on the first search. Results with covering footprints come first.
-        Use datasets[].resources for compatible HTTPS GeoTIFF candidates (visual is natural colour).
-        catalogue_only lists matches without a compatible raster URL. If fallback is present, datasets came
-        from that catalogue. Compare the dates, coverage and resolution before substituting a scene.
-        With verify_assets, sample the selected files by byte ranges and report grid bounds, readable pixels,
-        and common valid pixels for an aligned pair without adding layers.
+        """Find satellite scenes by area and date, with covering footprints first.
+        Set fallback_platform on the first search if a backup is requested. Compare dates, coverage and resolution
+        when using it. datasets[].resources lists HTTPS GeoTIFFs (visual is natural colour).
+        catalogue_only lists matches without a compatible file. verify_assets checks grids and samples valid pixels by
+        byte range, including common pixels of an aligned pair, without adding layers.
         """
         body = _body(
             bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform,
@@ -1499,16 +1496,12 @@ def build_server(client: FilterMateClient) -> Any:
             "HTTPS file URL from an earlier result of the same data.gouv.fr, Opendatasoft or CKAN catalogue. "
             "Pass it with area and the exact dataset identifier in query to verify a file without adding it."))] = None,
     ) -> Dict[str, Any]:
-        """Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of.
-
-        Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the
-        resources kept to supported files or named service layers. With area, check an exact WFS, WMS or WMTS layer
-        identifier, or a previously listed file (resource_url).
-        On a file catalogue, area alone lists candidates and leaves their readability unchecked.
-        A file check downloads at most 16 MiB and checks the area locally. The availability result reports what QGIS
-        could sample and distinguishes it from the publisher's extent. A WMS or WMTS check reports a rendered image
-        sample, with its requested bounds. The check adds no layer. When the user asks
-        to add a resource, call add_layer with its file URL or add_service_layer with its WFS, WMS or WMTS identifier.
+        """Find datasets and supported resources on an enabled platform.
+        With area and an exact WFS/WMS/WMTS identifier, check that service layer. Area alone on a file catalogue
+        lists unchecked candidates. Check a listed file with area, its exact dataset identifier and resource_url.
+        File checks download at most 16 MiB and sample locally. Map checks sample a rendered image. Availability
+        reports the sample and declared bounds. Checks add no layers. Use add_layer for files and add_service_layer
+        for service layers.
         """
         body = _body(query=query, platform=platform, limit=limit, area=area, resource_url=resource_url)
         if area is not None:

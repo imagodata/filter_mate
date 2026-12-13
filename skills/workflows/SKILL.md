@@ -35,11 +35,11 @@ and output names, then call `propose_processing` with `steps` to open the review
 Use `{"step":"buffer","output":"OUTPUT"}` to bind a downstream parameter to the corresponding output. Check named
 input layers and required fields first. If one is missing, identify its role so the user can supply it. Report
 which layers were made if an input or provider changes or the user declines a later step.
-Use processing_history to inspect completed outputs and their checks. In the chat, use run_recipe when the user
+In the chat, use processing_history to inspect completed outputs and their checks, and run_recipe when the user
 asks to replay a saved project recipe. Use the recipe's recorded inputs and the active mode's review.
 
 For a polygon intersection, `native:intersection` takes `INPUT` and `OVERLAY` and returns their shared geometry.
-Use the exact project layer names. Include `layout_name` in `propose_processing` when the same review should create
+Use the exact project layer names. In the chat, include `layout_name` in `propose_processing` when the same review should create
 the map of that output. An extraction by location keeps whole geometries for a spatial selection.
 
 For example, to review centroids of buffers along rivers, pass
