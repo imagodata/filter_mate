@@ -366,9 +366,9 @@ def main():
     starts = []
     start_pass = modules._start_pass
 
-    def counted(module, page, *more):
+    def counted(module, page, *more, **options):
         starts.append(dict(module["rows"][0]))
-        return start_pass(module, page, *more)
+        return start_pass(module, page, *more, **options)
     modules._start_pass = counted
     row = tab.widgets()[0]
     control = tab.control(row["id"])
