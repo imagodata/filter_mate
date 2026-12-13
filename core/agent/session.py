@@ -157,6 +157,7 @@ class AgentSession:
         self._messages: List[Message] = []
         self._turns = 0
         self._request_start = 0
+        self._summary_only = False
         self.usage = Usage()
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
@@ -252,6 +253,7 @@ class AgentSession:
         self._messages.append(Message(ROLE_USER, parts))
         self._restored = False
         self._turns = 0
+        self._summary_only = False
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
             begin()
@@ -297,6 +299,7 @@ class AgentSession:
         Keep the request's undo boundary, history budget and turn limit: this continues the same exchange.
         """
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
+        self._summary_only = False
 
     def keep_partial_answer(self, text: str) -> None:
         """Keep the text already shown before a user correction interrupts the provider stream."""
@@ -407,8 +410,13 @@ class AgentSession:
     def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
                      system: Optional[str] = None) -> HttpRequest:
         """Build this turn's request while keeping the conversation's tools and history."""
+        instructions = self._system if system is None else system
+        if self._summary_only:
+            instructions += ("\n\nGive a short answer in the user's language using the tool results already returned. "
+                             "Report which actions succeeded, which failed, and what remains pending.")
+            return self._provider.build_request(instructions, self._messages, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
-        return self._provider.build_request(self._system if system is None else system, self._messages, tools)
+        return self._provider.build_request(instructions, self._messages, tools)
 
     def new_parser(self):
         return self._provider.new_parser()
@@ -425,12 +433,17 @@ class AgentSession:
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:
             return TurnDecision(STATUS_STOPPED, reason=REASON_REFUSED, kept=self.interrupt_request(CAUSE_REFUSED))
+        if self._summary_only and calls:
+            return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
         if turn.stop_reason == STOP_THINKING_ONLY:
-            resume = getattr(self._provider, "continue_after_thinking", None)
-            attempted_write = any(call.name in self._writers for message in self._messages[self._request_start:]
-                                  for call in message.tool_calls)
-            if not attempted_write and self._turns < self._limits.max_model_turns and callable(resume) and resume():
-                return TurnDecision(STATUS_CONTINUE)
+            if not self._summary_only and self._turns < self._limits.max_model_turns:
+                # After an attempted write, ask only for a report. A model repeating its last call cannot run it again.
+                self._summary_only = any(call.name in self._writers for message in self._messages[self._request_start:]
+                                         for call in message.tool_calls)
+                resume = getattr(self._provider, "continue_after_thinking", None)
+                lower_effort = callable(resume) and resume()
+                if self._summary_only or lower_effort:
+                    return TurnDecision(STATUS_CONTINUE)
             return TurnDecision(STATUS_STOPPED, reason=REASON_NO_ANSWER, kept=self._changes_done())
         if calls and turn.stop_reason != STOP_TOOL_USE:
             return TurnDecision(STATUS_STOPPED, text=turn.message.text, reason=REASON_TRUNCATED)

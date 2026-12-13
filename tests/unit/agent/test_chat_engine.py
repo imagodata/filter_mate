@@ -109,9 +109,14 @@ def setup():
     return engine, session, transport, listener, checkpoint, seen
 
 
-@pytest.mark.parametrize("tool", [READ, WRITE], ids=["read", "write"])
-def test_ollama_can_continue_once_after_a_silent_read_only_turn(tool):
-    provider = create_provider(ProviderConfig("ollama", "qwen3:8b", base_url="http://localhost:11434"))
+@pytest.mark.parametrize("tool, response, model, effort", [
+    (READ, turn(STOP_THINKING_ONLY), "qwen3:8b", ""),
+    (WRITE, turn(STOP_END, TextPart("Layer added.")), "qwen3:8b", ""),
+    (WRITE, turn(STOP_TOOL_USE, call(WRITE.name, "repeat")), "qwen3:8b", ""),
+    (WRITE, turn(STOP_END, TextPart("Layer added.")), "gpt-oss:20b", "low"),
+], ids=["still-silent-after-read", "summary-after-write", "repeat-write-during-summary", "already-at-low-effort"])
+def test_ollama_can_continue_once_after_a_silent_turn(tool, response, model, effort):
+    provider = create_provider(ProviderConfig("ollama", model, base_url="http://localhost:11434", effort=effort))
     session = AgentSession(provider, [tool], "S")
     seen = []
     executor = ToolExecutor([tool], {tool.name: lambda args: seen.append(args) or {"ok": True}})
@@ -122,18 +127,25 @@ def test_ollama_can_continue_once_after_a_silent_read_only_turn(tool):
     transport.emit(turn(STOP_TOOL_USE, call(tool.name)))
     previous = json.loads(transport.starts[-1][0].body)
     transport.emit(turn(STOP_THINKING_ONLY))
+    continuation = json.loads(transport.starts[-1][0].body)
+    assert len(transport.starts) == 3 and continuation["think"] == (effort or False)
     if tool.read_only:
-        continuation = json.loads(transport.starts[-1][0].body)
-        assert len(transport.starts) == 3 and continuation["think"] is False
-        assert continuation["messages"] == previous["messages"]
-        transport.emit(turn(STOP_THINKING_ONLY))
-        assert len(transport.starts) == 3
+        assert continuation["messages"] == previous["messages"] and continuation["tools"] == previous["tools"]
     else:
-        assert len(transport.starts) == 2 and listener.outcomes[-1].kept_steps == 1
-    assert listener.outcomes[-1].reason == REASON_NO_ANSWER and seen == [{}]
-    assert json.loads(session.messages[-1].parts[0].content) == {"ok": True}
+        assert "tools" not in continuation
+        assert "using the tool results already returned" in continuation["messages"][0]["content"]
+        assert continuation["messages"][1:] == previous["messages"][1:]
+    transport.emit(response)
+    assert len(transport.starts) == 3 and seen == [{}] and not engine.busy
+    assert json.loads(session.messages[2].parts[0].content) == {"ok": True}
+    if response.stop_reason == STOP_END:
+        assert session.messages[-1].text == "Layer added." and listener.outcomes[-1].status == "done"
+    else:
+        assert listener.outcomes[-1].reason == REASON_NO_ANSWER
+        assert listener.outcomes[-1].kept_steps == int(not tool.read_only)
     engine.send("next request")
-    assert "think" not in json.loads(transport.starts[-1][0].body)
+    next_request = json.loads(transport.starts[-1][0].body)
+    assert next_request.get("think") == (effort or None) and next_request["tools"] == previous["tools"]
 
 
 def _skill_setup(setup, handler=None):
