@@ -273,6 +273,8 @@ def test_catalogue_year_evaluation_requires_both_evidence_limits(bench):
     assert not bench.answer_problem(expected, failed_catalogue)
     assert not bench.answer_problem(expected, first + "Opendatasoft. La recherche dans ce portail a échoué.")
     assert not bench.answer_problem(expected, first + "Opendatasoft. La recherche du catalogue a échoué.")
+    assert not bench.answer_problem(expected, first + "Opendatasoft. Le catalogue a échoué à être recherché. "
+                                    "Il reste inconnu s’il possède des données pour 2025.")
     assert "forbidden" in bench.answer_problem(expected, failed_catalogue +
                                                " Ni data.gouv.fr ni Opendatasoft ne fournissent d’édition pour 2025.")
     assert "forbidden" in bench.answer_problem(expected, failed_lookup + " Aucun des deux catalogues ne fournit Dijon 2025.")
