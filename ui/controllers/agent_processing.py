@@ -420,13 +420,16 @@ def _grid_details(source):
 
 
 def _vector_details(source):
-    from ...adapters.agent.source_metadata import copy_count_differs
+    from ...adapters.agent.source_metadata import copy_count_differs, vector_observation
     from ...core.agent.open_data import wfs_bounds_counts
 
     record = source.get("vector_observation")
     if not isinstance(record, dict):
         return []
     lines = []
+    if counted := vector_observation(record).get("count_scope"):
+        bounds = ", ".join(map(str, counted["bbox"]))
+        lines.append(_tr("WFS count bounds ({}) · {}").format(counted["crs"], bounds))
     reported, copied = record.get("server_count"), record.get("copied_count")
     scope = wfs_bounds_counts(record)
     if scope:

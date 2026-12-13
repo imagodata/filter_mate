@@ -471,6 +471,7 @@ def check_wfs_replacement_counts(project, port):
     from unittest.mock import patch
     sys.path.append("/usr/share/qgis/python/plugins")
     from processing.core.Processing import Processing
+    from qgis.PyQt.QtCore import QTranslator
     from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
     from filter_mate.adapters.agent.source_metadata import sources_of
     from filter_mate.adapters.public_api import project_control
@@ -506,10 +507,25 @@ def check_wfs_replacement_counts(project, port):
         output = project.mapLayer(answer["layers"][0]["layer_id"])
         payload = report_payload(for_layer(output))
         markdown = _markdown_report(payload, "{}")
+        count_scope = source["vector_observation"]["count_scope"]
+        count_bbox = ", ".join(map(str, count_scope["bbox"]))
         check("the JSON and Markdown Processing reports cite the scoped count difference",
               payload["sources"][0]["catalogue_fallback"]["wfs_counts"] == result
               and sources_of(output) == [source]
-              and f"{previous_count} → {result['acquired_count']}" in markdown, markdown)
+              and payload["sources"][0]["vector_observation"]["count_scope"] == count_scope
+              and source["accessed"] in markdown
+              and f"{previous_count} → {result['acquired_count']}" in markdown
+              and f"WFS count bounds ({count_scope['crs']}) · {count_bbox}" in markdown, markdown)
+        translator = QTranslator()
+        translation_file = os.path.join(os.path.dirname(__file__), "..", "..", "i18n", "FilterMate_fr.qm")
+        assert translator.load(translation_file)
+        QgsApplication.installTranslator(translator)
+        try:
+            french = _markdown_report(payload, "{}")
+        finally:
+            QgsApplication.removeTranslator(translator)
+        check("the French report displays the recorded WFS bounds in their native CRS",
+              f"Emprise du comptage WFS ({count_scope['crs']}) · {count_bbox}" in french, french)
         project.removeMapLayers([layer.id(), output.id()])
 
         filtered = project_control.add_service_layer("sample", "fm:strict", area=area, filter='"num" < 100',

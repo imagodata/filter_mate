@@ -6487,6 +6487,11 @@ Activer le serveur MCP ?</translation>
         <translation>Entités annoncées par le service pour la requête · {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>Emprise du comptage WFS ({}) · {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="350"/>
         <source>Features in the acquired copy · {}</source>
         <translation>Entités dans la copie acquise · {}</translation>
