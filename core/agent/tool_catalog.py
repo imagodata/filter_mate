@@ -233,7 +233,8 @@ CHAT_ONLY = (
         'propose_processing',
         'Open an editable QGIS review. For a chain, use steps and omit top-level algorithm_id, parameters and names. '
         'In a later step, use parameters such as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}}. '
-        'Use names for output labels. For a timed service area, use service_area for reachable lines and optional '
+        'Use the exact output name from describe_algorithm for output and use names for display labels. '
+        'For a timed service area, use service_area for reachable lines and optional '
         'boundary points. Choose a polygon-producing algorithm for polygon isochrones. '
         'With layout_name, review a print layout on the final step’s sole layer output.',
         {'type': 'object', 'properties': {

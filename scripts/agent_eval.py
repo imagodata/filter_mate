@@ -58,7 +58,9 @@ from agent.session import STATUS_RUN_TOOLS, AgentLimits, AgentSession, run_excha
 from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
-from agent.processing_policy import ZONAL_STATISTICS, normalize_proposal, zonal_raster_problem  # noqa: E402
+from agent.processing_policy import (  # noqa: E402
+    LAYER_DESTINATIONS, ZONAL_STATISTICS, is_output_reference, normalize_proposal, resolve_output_reference,
+    zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -905,13 +907,22 @@ class SimulatedProject:
         def propose_processing(args):
             try:
                 args = normalize_proposal(args)
+                outputs = {}
+                for step in args.get("steps") or (args,):
+                    if algorithm := step.get("algorithm_id"):
+                        schema = describe_algorithm({"algorithm_id": algorithm})
+                        parameters = step.get("parameters") or {}
+                        check_zonal_raster(algorithm, parameters)
+                        for name, value in parameters.items():
+                            for member in value if isinstance(value, list) else (value,):
+                                if is_output_reference(member):
+                                    resolve_output_reference(name, member, outputs)
+                        if "id" in step:
+                            outputs.update({(step["id"], field["name"]): field for field in schema["parameters"]
+                                            if field["type"] in LAYER_DESTINATIONS
+                                            and parameters.get(field["name"]) is not False})
             except ValueError as exc:
                 raise ToolFailure(str(exc)) from None
-            steps = args.get("steps") or (args,)
-            for step in steps:
-                if algorithm := step.get("algorithm_id"):
-                    describe_algorithm({"algorithm_id": algorithm})
-                    check_zonal_raster(algorithm, step.get("parameters") or {})
             result = {'proposed': True}
             if name := args.get('layout_name'):
                 result['layout_name'] = name
@@ -1122,9 +1133,38 @@ def _normalize(value: Any, by_ref: Dict[str, str]) -> Any:
     return value
 
 
+def _processing_steps_match(expected, actual, by_ref):
+    """Compare ordered steps and links independently of the ids chosen for this proposal."""
+    if not isinstance(actual, list) or len(actual) != len(expected):
+        return False
+    ids = {}
+
+    def relink(value):
+        if is_output_reference(value) and isinstance(value["step"], str):
+            return dict(value, step=ids.get(value["step"]))
+        return value
+
+    for wanted, step in zip(expected, actual):
+        if not isinstance(step, dict) or not isinstance(step.get("id"), str) or step["id"] in ids:
+            return False
+        parameters = step.get("parameters", {})
+        if not isinstance(parameters, dict):
+            return False
+        mapped = {key: [relink(item) for item in value] if isinstance(value, list) else relink(value)
+                  for key, value in parameters.items()}
+        if not matches(wanted, dict(step, id=wanted["id"], parameters=mapped), by_ref):
+            return False
+        ids[step["id"]] = wanted["id"]
+    return True
+
+
 def matches(expected: Any, actual: Any, by_ref: Dict[str, str]) -> bool:
     """Does ``actual`` satisfy ``expected``? Layer ids count as names; lists are unordered; text ignores case."""
     if isinstance(expected, dict):
+        if "processing_steps" in expected:
+            return _processing_steps_match(expected["processing_steps"], actual, by_ref)
+        if is_output_reference(expected):
+            return expected == actual
         if "box_degrees" in expected:
             kind, box = parse_area(actual)
             return kind == "box" and matches({"ordered": expected["box_degrees"]}, list(box), by_ref)

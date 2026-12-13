@@ -18,6 +18,7 @@ accepted, not of what is refused:
 """
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
@@ -108,6 +109,26 @@ def normalize_proposal(arguments):
     proposal.pop("parameters", None)
     proposal["service_area"] = inputs
     return proposal
+
+
+def is_output_reference(value):
+    return isinstance(value, dict) and set(value) == {"step", "output"}
+
+
+def resolve_output_reference(parameter, reference, outputs):
+    """Resolve a link by its Processing output key and give a usable correction for a broken link."""
+    step, output = reference["step"], reference["output"]
+    if isinstance(step, str) and isinstance(output, str):
+        source = outputs.get((step, output))
+        if source is not None:
+            return source
+    available = [{"step": owner, "output": name} for owner, name in outputs if owner == step]
+    if not available:
+        available = [{"step": owner, "output": name} for owner, name in outputs]
+    example = f" Use one of {json.dumps(available[:8])}." if available else ""
+    raise ValueError(f"{parameter}: refer to an enabled layer output of an earlier Processing step. "
+                     f"Use the exact Processing output key.{example}")
+
 
 # What writes a file or a folder of the model's choosing: refused when required, left unset when optional.
 FILE_DESTINATIONS = frozenset({"fileDestination", "folderDestination", "vectorTileDestination"})

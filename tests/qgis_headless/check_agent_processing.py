@@ -419,6 +419,9 @@ def chain_check():
           'earlier' in refuses(prepare_chain, list(reversed(steps)))
           and 'cannot take' in refuses(prepare_chain, [steps[0], dict(steps[1], parameters={
               'INPUT': point.id(), 'ALL_PARTS': {'step': 'buffer', 'output': 'OUTPUT'}})]))
+    bad_link = dict(steps[1], parameters={'INPUT': {'step': 'buffer', 'output': 'buffer'}})
+    check('an invalid output link quotes the exact enabled output key and step id',
+          '"step": "buffer", "output": "OUTPUT"' in refuses(prepare_chain, [steps[0], bad_link]))
     native = QgsApplication.processingRegistry().providerById('native')
     native.refreshAlgorithms()
     check('reloading a provider requires a reviewed Processing chain to be checked again',

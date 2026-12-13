@@ -9,7 +9,8 @@ from copy import deepcopy
 from uuid import uuid4
 
 from ...core.agent.processing_policy import (INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
-                                              MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS, SERVICE_AREA)
+                                              MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS, SERVICE_AREA,
+                                              is_output_reference, resolve_output_reference)
 from . import processing_tools as tools
 from .processing_catalogue import catalogue
 
@@ -197,10 +198,6 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
     }
 
 
-def _output_ref(value):
-    return isinstance(value, dict) and set(value) == {"step", "output"}
-
-
 def _layer_outputs(step):
     destinations = {row["name"] for row in step["fields"] if row["type"] in LAYER_DESTINATIONS}
     return [row for row in step["outputs"] if row["name"] in destinations]
@@ -211,7 +208,7 @@ def _chain_parameters(algorithm, parameters, outputs):
     plain, linked = {}, {}
     for name, value in parameters.items():
         members = value if isinstance(value, list) else [value]
-        if not any(_output_ref(member) for member in members):
+        if not any(is_output_reference(member) for member in members):
             plain[name] = value
             continue
         field = fields.get(name, {})
@@ -221,13 +218,11 @@ def _chain_parameters(algorithm, parameters, outputs):
             raise ValueError(f"{name}: this parameter cannot take a Processing layer reference in that form")
         resolved = []
         for member in members:
-            if not _output_ref(member):
+            if not is_output_reference(member):
                 resolved.append(tools._project_layer(member, name).id())
                 continue
             step, output = member["step"], member["output"]
-            source = outputs.get((step, output)) if isinstance(step, str) and isinstance(output, str) else None
-            if source is None:
-                raise ValueError(f"{name}: refer to an enabled layer output of an earlier Processing step")
+            source = resolve_output_reference(name, member, outputs)
             shape = source["geometry"]
             expected = set(field["geometries"])
             if shape and expected and shape not in expected and not _compatible_vector_shape(shape, expected):
@@ -318,7 +313,7 @@ def _chain_recipe_steps(steps):
     layers, recipe = {}, []
 
     def reference(value):
-        return layers[value["step"], value["output"]] if _output_ref(value) else value
+        return layers[value["step"], value["output"]] if is_output_reference(value) else value
 
     for step in steps:
         arguments = {key: step[key] for key in ("algorithm_id", "names")}

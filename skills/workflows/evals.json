@@ -7,7 +7,7 @@
       "expect": [[
         {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
         {"tool": "propose_processing",
-         "args": {"steps": {"ordered": [
+         "args": {"steps": {"processing_steps": [
            {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
            {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
          ]}},
