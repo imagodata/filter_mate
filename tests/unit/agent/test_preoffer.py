@@ -50,6 +50,7 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
     ("Fais une copie locale de la couche des communes.", "local_copy"),
     ("Mon QGIS est très lent quand je filtre", "diagnose_performance"),
     ("Rends l'interface de FilterMate en anglais", "change_settings"),
+    ("Affiche seulement les réglages des sources.", "show_settings_link"),
     ("Ouvre la table attributaire des routes", "control_qgis"),
     ("Ajoute aux bâtiments un champ hauteur_etage, la hauteur divisée par le nombre d'étages.", "add_field"),
     ("Join the population table to the communes on the INSEE code", "join_layers"),

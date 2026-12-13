@@ -41,6 +41,24 @@ def turn(stop, *parts, usage=Usage(1, 2)):
     return TurnComplete(Message(ROLE_ASSISTANT, parts), stop, usage)
 
 
+def test_source_navigation_names_only_the_available_link_tool():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Le site demande d'activer son service. Affiche seulement la configuration des sources.")
+    hint = "For the user's request to see the Sources settings, call show_settings_link"
+    assert hint in json.loads(chat.next_request().body)["system"][0]["text"]
+    limited = chat.next_request(allows_tool=lambda spec: spec.name != "show_settings_link")
+    assert hint not in json.loads(limited.body)["system"][0]["text"]
+
+    chat.accept_turn(turn(STOP_TOOL_USE, call("show_settings_link", target="sources")))
+    chat.add_tool_results([ToolResultPart("c1", '{"shown":"Sources"}')])
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+
+    chat.add_followup_text("Just show me the source settings.")
+    assert hint in json.loads(chat.next_request().body)["system"][0]["text"]
+    chat.add_user_text("Do not show only the source settings. Explain what data is available.")
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+
+
 @pytest.mark.parametrize("prompt, successful, other_tool, correction, reminder", [
     ("Filtre les communes et envoie-les en ZIP.", True, "", "", True),
     ("Filter the communes and export a ZIP.", True, "filter_and_export_zip", "", False),

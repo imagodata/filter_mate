@@ -19,12 +19,14 @@ from .messages import (
     ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from .open_data import catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings, wfs_availability_findings
-from .preoffer import wants_filtered_zip
+from .preoffer import wants_filtered_zip, wants_source_settings_link
 from .processing_policy import local_catalogue_findings, zonal_result_findings
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
-from .tool_catalog import CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, ToolSpec, documented_arguments
+from .tool_catalog import (
+    CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, SHOW_SETTINGS_LINK, ToolSpec, documented_arguments,
+)
 from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
@@ -199,6 +201,7 @@ class AgentSession:
         self._request_start = 0
         self._summary_only = False
         self._zip_pending = False
+        self._source_settings_link = False
         self.usage = Usage()
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
@@ -296,6 +299,7 @@ class AgentSession:
         self._turns = 0
         self._summary_only = False
         self._zip_pending = wants_filtered_zip(text)
+        self._source_settings_link = wants_source_settings_link(text)
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
             begin()
@@ -343,6 +347,7 @@ class AgentSession:
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
         self._summary_only = False
         self._zip_pending = False
+        self._source_settings_link = wants_source_settings_link(text)
 
     def keep_partial_answer(self, text: str) -> None:
         """Keep the text already shown before a user correction interrupts the provider stream."""
@@ -459,6 +464,9 @@ class AgentSession:
                              "Report which actions succeeded, which failed, and what remains pending.")
             return self._provider.build_request(instructions, self._messages, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
+        if self._source_settings_link and any(tool.name == SHOW_SETTINGS_LINK for tool in tools):
+            instructions += ("\n\nFor the user's request to see the Sources settings, call show_settings_link with "
+                             'target "sources". The button completes this read-only navigation. The user controls it.')
         return self._provider.build_request(instructions, self._messages, tools)
 
     def new_parser(self):
@@ -473,6 +481,7 @@ class AgentSession:
         """
         self.usage = self.usage + turn.usage
         self._turns += 1
+        self._source_settings_link = False
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:
             return TurnDecision(STATUS_STOPPED, reason=REASON_REFUSED, kept=self.interrupt_request(CAUSE_REFUSED))

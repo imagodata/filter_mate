@@ -337,7 +337,7 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:sources?|connect\w+|plateformes?|platforms?|data\.gouv|osm|mcp|recherche web|web search|pour l'agent|for the agent)\b",
        not_words=r"\b(?:j'ai|i have|i've|deja|already|est active|is (?:enabled|on)|ne l'active pas|don't (?:enable|activate)|n'active rien)\b"),
     _r("sources_read", r"\b(?:quelles? sources?|which sources|what sources)\b", "agent_options"),
-    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|show|ou (?:l'active|activer)|where to (?:enable|activate))\b "
+    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|affiche|show|display|ou (?:l'active|activer)|where to (?:enable|activate))\b "
        r".{0,25}\b(?:reglages|parametres|settings|configuration|activer|enable)\b",
        "show_settings_link"),
     _r("panel_options", r"\b(?:exploring|pipette|eyedropper|tracking|linking|panneau (?:exploring|filtering|exporting)|(?:options?|reglages?) (?:de la couche|d'export|exploring|filtering)|"
@@ -381,7 +381,17 @@ _ASKING_RE = re.compile(_ASKING)
 _FILTER_ZIP = re.compile(r"\b(?:filtre(?:r|z)?|filter)\b")
 _ZIP = re.compile(r"\bzip\b")
 _DELIVERY = re.compile(r"\b(?:export\w*|envoi\w*|envoy\w*|send|deliver|partag\w*|share)\b")
+_SOURCE_SETTINGS_ONLY = re.compile(
+    r"(?:^|[.!?;\n])\s*(?:(?:montre|affiche)(?:-moi)? (?:seulement|juste|uniquement) "
+    r"(?:la configuration|les reglages|les parametres) des sources|"
+    r"(?:only|just) (?:show|display)(?: me)? (?:the )?source settings|"
+    r"(?:show|display)(?: me)? (?:only|just) (?:the )?source settings)\s*(?=$|[.!?;\n])"
+)
 _COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
+
+
+def wants_source_settings_link(text: str) -> bool:
+    return bool(_SOURCE_SETTINGS_ONLY.search(plain(text[:MAX_TEXT])))
 
 
 def wants_filtered_zip(text: str) -> bool:
