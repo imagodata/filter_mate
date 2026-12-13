@@ -6471,6 +6471,1723 @@ Activați serverul MCP?</translation>
         <source>Skills</source>
         <translation>Abilități</translation>
     </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Ajută-mă să compar populația din Arlon și Luxemburg folosind poligoanele NUTS din 2024 și fișierul CSV Eurostat din 2024 din bibliotecă. Verifică mai întâi dacă ambele fișiere sunt în proiect. Verifică dacă există un singur rând pentru fiecare cod înainte de a propune o îmbinare între NUTS_ID și geo, cu câmpul OBS_VALUE. Indică toate codurile fără corespondent și citează ambele surse.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Compară produsele batimetrice pentru zona mea de lucru. Verifică referința verticală, rezoluția, semnul și unitățile. Include documentația celei mai potrivite grile numerice.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Găsește o scenă Sentinel-2 potrivită pentru zona mea de lucru și intervalul indicat. Verifică benzile de roșu și infraroșu apropiat, grila și scala reflectanței. Pregătește apoi un calcul NDVI pentru verificare.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Pregătește o zonă accesibilă pe jos în zece minute de la punctul indicat de mine. Verifică rețeaua, toleranța de acroșare și geometria de ieșire. Arată-mi parametrii de verificat.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1 ianuarie 2024 în exemplu</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 dintr-un minut de arc</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>10 m pentru benzile de roșu și infraroșu apropiat folosite la NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 secunde de arc</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10.000.000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>Ediția 2014</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Limitele din 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>Ediția 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>Ediția 2026</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Metodă de acces</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Accesat la {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>Data achiziției depinde de scenă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Adaugă referință…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Valoare implicită a algoritmului</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Detaliile algoritmului</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Toate stările de disponibilitate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Toate rezultatele</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Toți furnizorii</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Toate resursele</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Asociază o referință din proiect</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>Cel puțin un pixel valid</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Disponibilitate</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Disponibil pentru agent</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>Clădiri din BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>Segmente de drum din BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Contururi ale clădirilor pentru suprapunere. Verifică ediția și acoperirea geografică.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Studiu privind clădirile și zonarea</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Generat din intrările și rezultatele consemnate ale prelucrării.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Anulat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Date posibile pentru rețeaua din Franța. Verifică accesul pietonal și conectivitatea înainte de calculul traseelor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>Referință candidată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Versiune candidată · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Înlocuirea catalogului · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Actualizarea catalogului</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>Verifică grila numerică cu referință LAT și rezoluția ei în zona solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>Verifică extinderea stratului WFS solicitat și ediția pentru zona ta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>Verifică furnizorul și algoritmul instalat după ce schimbi configurația QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Verifică extinderea dalei și referința verticală înainte de a utiliza modelul de elevație al zonei de coastă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Verifică dacă aceste produse candidate se potrivesc zonei și scopului meu: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Verifică acest produs în conversație</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Înainte de a adăuga {} / {}, verifică dacă se potrivește zonei mele și utilizării avute în vedere. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Extindere verificată (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Alege Propune, Acționează sau Auto pentru a rula propunerea de prelucrare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Alege un strat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Alege un strat din proiect</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Alege o scenă în care ambele benzi de reflectanță sunt lizibile în zona de lucru.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>Alege un extras sau grila corespunzătoare a tipurilor de surse de pe pagina de descărcare GEBCO.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Alege o dală din catalogul arhivei Shom.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Alege straturile de intrare</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Batimetrie de coastă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Revizia colecției · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>Nu s-au putut verifica numărători WFS comparabile.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>Nu s-au putut verifica dimensiuni comparabile ale pixelilor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Compară populația regiunilor europene folosind limitele GISCO din 2024 și numărătorile Eurostat pentru 2024.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Compară hărțile nautice randate, grilele numerice și ridicările pentru o zonă de coastă.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Compară grila încărcată cu rezoluția necesară și verifică sursele grilei de fond.</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Zona de comparație (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>Linii conectate pentru fiecare punct de plecare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>Conectivitatea liniilor atinse</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Continuă rularea</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Condițiile de utilizare a datelor Copernicus Sentinel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>Copiază comanda QGIS</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Acoperirea extinderii observate a rasterului · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Produs de date</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Produse de date</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>Compatibilitate declarată cu QGIS necunoscută</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>Compatibilitate declarată cu QGIS · {} până la {}</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Extindere declarată (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>Acoperire declarată</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Acoperire declarată · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>Dependențe declarate · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Dată de sfârșit declarată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>Licență declarată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Metadate raster declarate · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Rezoluție declarată (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Rezoluție declarată · {} m</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Dată de început declarată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>Referință verticală declarată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Valori implicite</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Neconcordanță</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Respinge</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>Documentație</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Descarcă un CSV filtrat și deschide-l ca tabel fără geometrie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Descarcă fișierul GeoJSON GISCO și deschide-l ca strat vectorial.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Descarcă arhiva de pe pagina publică a setului de date.</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Fișier descărcat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>EMODnet Bathymetry Consortium</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Numărătoare WFS anterioară · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Dimensiuni anterioare ale pixelilor rasterului · {} × {} {} · verificate la {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Ediție sau dată de achiziție</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Eligibil</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Mările europene și dala din Caraibe.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>CSV Eurostat din 2024 pentru Arlon și Luxemburg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Populația Eurostat pe regiuni NUTS 3</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Reutilizarea datelor statistice Eurostat cu menționarea sursei.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Valoare așteptată: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Exportă raportul de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Exportă raportul…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Exportă…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Extensie verificată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Eșuat</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Entități excluse după verificarea extinderii solicitate · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Entități din copia achiziționată · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Entități din răspuns în interiorul extinderii solicitate · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Entități primite înainte de verificarea extinderii solicitate · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>Entități raportate de serviciu pentru solicitare · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Fișier deschis de la distanță</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Găsește o scenă satelitară și pregătește NDVI din benzile de reflectanță în roșu și infraroșu apropiat.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Găsește clădirile și zonarea, intersectează straturile și pregătește o hartă cu surse și unități.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Perimetrele planurilor de prevenire a inundațiilor</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Zonarea riscului de inundații în Perrigny-lès-Dijon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>Limitele regiunilor NUTS 3 din GISCO, 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>Condiții de utilizare a limitelor GISCO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>Grilă de elevație GMRT</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>Grilă GMRT · {} · elevații în metri · referință verticală necunoscută</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>Contribuția măsurătorilor oceanice la GMRT</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Oceane și uscat la nivel global.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Sinteză globală cu o grilă de fond pentru zonele fără date la rezoluție mai mare.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>Pasul grilei depinde de solicitare. Consultă rasterul încărcat pentru dimensiunea nativă a pixelilor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer trimite un GeoTIFF pentru intervalele de longitudine și latitudine solicitate.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Ajută-mă să pregătesc un studiu privind clădirile și zonarea în zona mea de lucru. Verifică acoperirea, datele și licențele declarate înainte de alegerea intrărilor. Verifică intersecția și ajută-mă să pregătesc harta și raportul.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>IGN69 pentru Franța continentală. Verifică metadatele dalei alese.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Geometrii identice</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Catalog alternativ de imagini · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Fișier importat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Importă…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Include algoritmii ascunși și perimați</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Copie incompletă la achiziție</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Straturile de intrare sau selecțiile lor s-au schimbat de la această rulare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>Sursa, filtrul sau selecția intrării s-a schimbat: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Intrare indisponibilă în acest proiect: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>Limita de inspecție a fost atinsă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Ultima verificare a referinței în QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>Straturi rezultate</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Licență</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Referință pentru licență · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Licență necunoscută</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Exemplu local din DDT Côte-d’Or. Se aplică pentru Perrigny-lès-Dijon și planul aprobat la 31 decembrie 2009.</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>Izocrone poligonale locale în QGIS 3</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>Izocrone poligonale locale în QGIS 4</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Identifică perimetrele planurilor. Pentru zonare, verifică un strat cu zone pentru teritoriul și data indicate.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Cel mai scăzut nivel astronomic al mareei (LAT) pentru modelul digital standard al terenului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>Marchează ca verificat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>Se presupune nivelul mediu al mării. Unele date din ape puțin adânci folosesc o altă referință.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>Dimensiunile măsurate ale pixelilor s-au schimbat.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>Dimensiunile măsurate ale pixelilor coincid.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Referințe pentru metadate</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Precizie pozițională la nivel de metru</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Câmpuri lipsă · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Numele modelului</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI din benzi de reflectanță aliniate</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>NUTS 3 în format GeoJSON, 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>Regiuni statistice de nivel NUTS 3. Verifică codurile alese înainte de îmbinare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Numele hărții cu rezultatul prelucrării</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>Dimensiuni native ale pixelilor · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Reflectanță în infraroșu apropiat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Nicio resursă compatibilă în catalogul principal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>Nu mai este înregistrat în QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Nicio scenă potrivită în catalogul principal</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>Condiții GISCO pentru utilizare necomercială. Menționează © EuroGeographics ca sursă a limitelor administrative.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Neînregistrat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Neverificat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Grilă numerică de elevație</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>Interval de valori observat · {} până la {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Perimat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Contribuție din măsurători oceanice. Golurile rămân marcate cu NoData.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>O valoare a populației pentru fiecare cod NUTS 3 și data aleasă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>Deschide managerul de extensii QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Deschide documentația</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Deschide schița modelului</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Deschide rețeta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Deschide referința…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Verificări ale rezultatelor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Geometrie de ieșire</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Inspecția rezultatului</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Numele stratului rezultat</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>În afara extinderii</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>În afara intervalului de versiuni QGIS declarat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>O parte din zona solicitată se află în afara extinderii declarate de catalog.</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Suprapunere parțială</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. Verifică extinderea publicată pentru zona solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Fixează o referință din căutarea agentului pentru a o afișa aici.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Fixează referința în proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Dimensiunea pixelului în unitățile sistemului de coordonate</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Plan aprobat la 31.12.2009</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Extensia nu a fost încă încărcată · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Extensie instalată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Extensie încărcată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Extensie încărcată · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Extensie lipsă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>Pregătește o propunere de prelucrare pentru {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Pregătește un model reutilizabil</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Pregătește o zonă accesibilă în zece minute de la un punct de pe hartă, pe o rețea accesibilă pietonilor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Pregătește în agent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Pregătește prelucrarea</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Referința scenei principale · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Catalogul prelucrărilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Catalogul prelucrărilor a fost actualizat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>Lanț de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Prelucrare finalizată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Prelucrare finalizată. Anularea acțiunii elimină rezultatele.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Detalii de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Extensie de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Istoricul prelucrărilor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Verificarea modelelor de prelucrare nu este disponibilă cu setările actuale ale agentului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Modele de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Propunere de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Propunerea de prelucrare a fost respinsă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Raport de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Prelucrarea a găsit o neconcordanță. Deschide detaliile de prelucrare pentru a vedea constatarea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Cerințe de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Rulare a prelucrării</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Etape de prelucrare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Prelucrare · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Model din profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Skill din profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Model din proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Rețetă din proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Referință din proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Referințe din proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Referințe din proiect…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Skill din proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Furnizor activ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Furnizor inactiv sau lipsă</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>Domeniu public cu menționarea sursei, conform condițiilor GEBCO.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>Publicație</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Editor · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · 2 entități de zonare citite din WFS-ul DDT.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · 3.465 pixeli valizi din 3.520 într-o zonă de 0,03° din Atlantic.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 409 segmente de drum citite lângă Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 7 perimetre ale planurilor citite lângă Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 931 de clădiri citite lângă Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · Ambele benzi deschise și NDVI verificat pentru S2A_31TCJ_20210614_0_L2A.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · Raster deschis cu 0 pixeli valizi din 3.520 în aceeași zonă din Atlantic.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · Extras NetCDF de 3 × 3 celule deschis lângă Brest. Extrasul nu avea un sistem de coordonate atribuit în QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · GeoTIFF numeric de 10 × 9 celule deschis lângă Brest. Valorile erau între 5,06 și 78,60.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · Poligoanele pentru BE341 și LU000 au fost deschise în EPSG:3035.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · Punctul de test de pe dala 0141_6831 a fost citit la rezoluția de 1 m după atribuirea sistemului Lambert-93 publicat.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · Tabelul din 2024 a asociat 66.355 de locuitori cu BE341 și 672.050 cu LU000.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>Profil QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS validează rularea și intrările temporare înainte de calcul.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Rezultate raster pe zonă</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Linii accesibile de la un singur punct de plecare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>Puncte atinse în rețea</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>Rezultat lizibil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Verifică din nou disponibilitatea prelucrării</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Reflectanță în roșu</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Populația regiunilor europene</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Înlocuiești raportul existent?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Înlocuiești această colecție?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>Populația raportată a regiunilor NUTS 3.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Solicită grila mascată dacă analiza necesită datele GMRT de înaltă rezoluție.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>Filtrul pentru zona solicitată nu este confirmat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>Extindere solicitată (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>Extindere raster solicitată</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Câmpuri obligatorii · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Rezoluție sau scară</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Tip de resursă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>Verifică</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Verifică opțiunile de prelucrare care nu mai sunt disponibile · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Verifică și editează</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Verifică referința…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Verifică disponibilitatea prelucrărilor afișate în această colecție.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>Verificat manual la {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Rulează din nou cu alte intrări</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>Căutare STAC după zonă și data achiziției, urmată de deschiderea benzii alese.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Rastere de reflectanță din satelit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Salvează o copie a rețetei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Rețete salvate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Caută algoritmi după nume, scop sau ID</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Opțiuni de prelucrare selectate</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Scene Sentinel-2 L2A</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 și NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Modelul sesiunii</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>Software</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Unii parametri au fost omiși din jurnal. Verifică intrările înainte de rulare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Colecția sursă · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Revizia datelor sursă este necunoscută: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Surse consemnate în acest proiect</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>Puncte de plecare pentru care nu s-a putut calcula un traseu</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Poligoane ale regiunilor statistice</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Tabel statistic</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Suma ariilor plane (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Zone de coastă din Finistère acoperite de măsurători.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Permisiunile agentului s-au schimbat. Verifică din nou propunerea de prelucrare.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>Algoritmul de prelucrare, straturile proiectului, selecția sau informațiile despre surse s-au schimbat. Verifică din nou propunerea.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>Propunerea de prelucrare este indisponibilă cât timp proiectul sau agentul execută altă operație.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>Furnizorul de prelucrare s-a schimbat. Verifică propunerea actualizată.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>Numărătorile WFS au fost obținute prin metode diferite.</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>Numărătorile WFS acoperă zone diferite.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>WFS declară o extindere globală. Verifică acoperirea locală și consultă planul local pentru zonarea reglementată.</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Numărul de entități din copia achiziționată diferă de cel din extinderea solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>Extinderea catalogului nu s-a putut stabili pentru zona solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Catalogul declară o extindere globală. Acoperirea zonei solicitate rămâne neverificată.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Numărul de entități din copie diferă de numărul raportat de serviciu pentru solicitare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Numărul de entități din copie corespunde numărului raportat de serviciu pentru solicitare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>Algoritmul actual are o altă semnătură a parametrilor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>CSV-ul de exemplu selectează populația totală la 1 ianuarie 2024 pentru BE341 și LU000. Folosește câmpul geo pentru îmbinare.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Grilele folosesc sisteme de coordonate sau unități diferite.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>Dimensiunea pixelilor din rasterul încărcat diferă de rezoluția din catalog.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>Extinderea rasterului încărcat conține zona solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>Extinderea rasterului încărcat nu a putut fi comparată cu zona solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>Extinderea rasterului încărcat acoperă doar o parte din zona solicitată.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>Extinderea rasterului încărcat se află în afara zonei solicitate.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>Stratul de rețea reprezintă traseele permise pentru modul de deplasare ales.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Proiectul sau modul agentului s-a schimbat. Verifică din nou propunerea de prelucrare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Proiectul sau modul agentului s-a schimbat. Rulează din nou rețeta pentru a o verifica.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Numărătoarea WFS de înlocuire include un filtru pe atribute.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>Zona solicitată se află în extinderea declarată a catalogului.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>Zona solicitată se află în afara extinderii declarate a catalogului.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>Amprenta scenei acoperă doar o parte a zonei de căutare.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>Amprenta scenei acoperă zona de căutare.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>Amprenta scenei se află în afara zonei de căutare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>Creează apoi un șablon de imprimare</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>Creează apoi un șablon de imprimare al rezultatului: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>Acest candidat declară un alt interval de versiuni QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>Biblioteca a atins limita de colecții.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>De verificat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Indisponibil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Indisponibil pentru agent</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Folosește benzi din aceeași achiziție. Pentru valorile citite de QGIS, aplică numai factorul de scalare și decalajul care mai sunt necesare.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Folosește în conversație</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Folosește grila numerică și grila asociată a tipurilor de surse pentru a evalua datele locale.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Folosește amprenta publicată a scenei. Verifică separat norii și pixelii utilizabili.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Pentru comparația regională folosește regiunile statistice la scara 1:10.000.000. Verifică condițiile de utilizare GISCO.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>Pixeli valizi ai indicelui de vegetație</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Verificat</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Completitudine verificată pentru extinderea solicitată</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>GetCoverage WCS pentru emodnet__mean în extinderea aleasă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>Extinderea numărătorii WFS ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>Numărători WFS în zona comparată · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Accesibilitate pietonală</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>În interiorul extinderii</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Zonare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} algoritmi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>{} zone verificate, {} deconectate, {} goale</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>În stratul {} „{}” lipsesc câmpuri obligatorii · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>Încă {} surse</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} din {} zone verificate nu au rezultat raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} din {} pixeli sunt valizi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>{} din {} pixeli eșantionați sunt valizi, dintr-un total de {} pixeli în raster</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} necesită un strat cu geometria așteptată ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
