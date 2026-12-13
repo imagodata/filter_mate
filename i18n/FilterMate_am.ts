@@ -1726,6 +1726,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>ፈቃድ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>የካርታ ቅድመ እይታ ክልል ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>የካርታው ወሰኖች ከተጠየቀው ክልል ከፊሉን ይሸፍናሉ</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>ዛሬ ከዚህ አድራሻ ብዙ አዳዲስ መለያዎች ተፈጥረዋል: ነገ እንደገና ይሞክሩ፣ ወይም የራስዎን API ቁልፍ ያስገቡ።</translation>

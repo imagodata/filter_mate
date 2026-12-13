@@ -1726,6 +1726,16 @@ Its tools will see of your project only what the agent sends them, and what they
         <translation>अनुमति</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>मानचित्र के पूर्वावलोकन का क्षेत्र ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>मानचित्र की सीमाएँ अनुरोधित क्षेत्र के एक हिस्से को कवर करती हैं</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>आज इस पते से बहुत अधिक नए खाते बने: कल पुनः प्रयास करें, या अपनी API कुंजी दर्ज करें।</translation>

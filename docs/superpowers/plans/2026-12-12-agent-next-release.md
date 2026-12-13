@@ -300,6 +300,10 @@ Dans le panneau QGIS 4.4, les trois demandes de desserte utilisent les coordonn�
 
 Une chaîne Processing accepte le lien entre deux étapes quand le modèle encode en texte l’objet `{"step":"buffer","output":"OUTPUT"}`. La conversion s’applique aux paramètres compatibles avec une référence de couche. Le banc QGIS vérifie la même signature de revue et la priorité d’une couche qui porte littéralement ce nom. Le rejeu de l’appel enregistré passe avec le nouveau contrat et les trois nouveaux essais Ollama ouvrent la revue en douze requêtes au total. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py) · [Matrice de sortie](../../../scripts/agent_eval.py)
 
+Le rejeu du préréglage complet passe 19 scénarios sur 23 avec `copilot-agent` en 72 requêtes, contre 17 en 74 dans le relevé précédent. Le barème NDVI accepte « pixels valides détectés : 0 » et distingue un décompte de 10 pixels. Les deux parcours de sortie passent. Les quatre écarts portent sur la formulation du nombre d’entités échantillonnées, une proposition de polygones à partir de la sortie native, l’URL du dépôt QGIS et un identifiant de couche placé dans une liste pour une entrée simple de la chaîne. Le modèle hébergé reste à qualifier. [Matrice de sortie](../../../scripts/agent_eval.py) · [Scénario Livraison](../../../skills/deliver/evals.json)
+
+La carte d’action d’un aperçu WMS ou WMTS affiche l’emprise de l’aperçu avec son SCR à côté de l’emprise demandée. Elle signale quand les bornes déclarées de la carte ne couvrent qu’une partie de la demande. Sur QGIS 4.4, la comparaison avec le `GetMap` reçu par le serveur de test confirme l’emprise projetée affichée. Les 87 contrôles de copie et d’aperçu passent. [Banc de copie et d’aperçu](../../../tests/qgis_headless/check_stream_copy.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

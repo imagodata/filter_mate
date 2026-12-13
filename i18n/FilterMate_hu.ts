@@ -1726,6 +1726,16 @@ Az eszközei a projektjéből csak azt látják, amit az ügynök küld nekik, �
         <translation>Engedély</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>A térképelőnézet területe ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>A térkép határai a kért terület egy részét fedik le</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Ma túl sok új fiók jött létre erről a címről: próbálja újra holnap, vagy adja meg saját API-kulcsát.</translation>

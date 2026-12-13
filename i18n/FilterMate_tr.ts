@@ -1726,6 +1726,16 @@ Bağlayıcının araçları projenizden yalnızca aracının kendilerine gönder
         <translation>İzin</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Harita önizleme alanı ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Harita sınırları istenen alanın bir bölümünü kapsıyor</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Bugün bu adresten çok fazla yeni hesap açıldı: yarın yeniden deneyin veya kendi API anahtarınızı girin.</translation>

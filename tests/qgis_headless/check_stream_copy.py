@@ -335,6 +335,8 @@ def check_agent_tool(port):
 def check_web_map_preview(port):
     from unittest.mock import patch
     from filter_mate.adapters.public_api import project_control
+    from filter_mate.core.agent.messages import ToolResultPart
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
 
     project = QgsProject.instance()
     before = set(project.mapLayers())
@@ -355,6 +357,11 @@ def check_web_map_preview(port):
           and info["sample_size"] == list(fixture.MAPS[-1][1:3])
           and max(info["sample_size"]) == 128
           and all(abs(left - right) < 0.01 for left, right in zip(info["sample_bounds"], fixture.MAPS[-1][3])), row)
+    detail = AgentChatController._catalogue_check_detail(ToolResultPart("map-preview", json.dumps({"datasets": [row]})))
+    check("the WMS card shows the requested geographic area and the actual projected preview area",
+          "Map preview area (EPSG:3857) · " + ", ".join(map(str, info["sample_bounds"])) in detail
+          and "Map bounds cover part of the requested area" in detail
+          and "Requested area (EPSG:4326) · " + ", ".join(map(str, area)) in detail, detail)
     outside = preview("wms", [3, 3, 4, 4])
     check("WMS preview of an area outside advertised bounds sends no GetMap",
           outside["availability"]["status"] == "outside" and len(fixture.MAPS) == request_count + 1, outside)

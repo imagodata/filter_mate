@@ -56,6 +56,7 @@ from ...core.agent.open_data import (
     SERVICE_KINDS, display_source, geographic_bounds,
     parse_extra_domains,
 )
+from ...core.agent.work_area import parse_area
 from ...core.agent.sources import (
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_COMMUNITY, ORIGIN_LOCAL, ORIGIN_OFFICIAL, all_sources, custom_from_json, enabled,
     database_sources, model_name, platform_aliases, platform_domains, platform_name,
@@ -6004,6 +6005,14 @@ class AgentChatController(QObject):
             return ""
 
         details = []
+        rendered_map = evidence.get("kind") == "rendered_map"
+        if rendered_map:
+            sample_crs = one_line(evidence.get("sample_crs") or "", 60)
+            kind, sample_bounds = parse_area(evidence.get("sample_bounds"))
+            if sample_crs and kind == "box":
+                details.append(_tr("Map preview area ({}) · {}").format(sample_crs, ", ".join(map(str, sample_bounds))))
+            if metadata.get("extent_relation") == "partial":
+                details.append(_tr("Map bounds cover part of the requested area"))
         for key, label in (
             ("server_count", _tr("Features reported by the service ({})")),
             ("features_read", _tr("Sampled features ({})") if evidence.get("status") == "sample_readable"
@@ -6020,7 +6029,7 @@ class AgentChatController(QObject):
         details.append(_tr("Requested area (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
         if evidence.get("status") not in ("sample_readable", "response_verified") and (note := evidence.get("note")):
             details.append(str(note))
-        return one_line(" · ".join(details), MAX_DETAIL_CHARS)
+        return one_line(" · ".join(details), 2 * MAX_DETAIL_CHARS if rendered_map else MAX_DETAIL_CHARS)
 
     @staticmethod
     def _catalogue_year_detail(result):

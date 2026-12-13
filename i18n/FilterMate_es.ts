@@ -1726,6 +1726,16 @@ Sus herramientas solo verán de su proyecto lo que el agente les envíe, y lo qu
         <translation>Permiso</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Extensión de la vista previa del mapa ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Los límites del mapa cubren parte del área solicitada</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Demasiadas cuentas nuevas desde esta dirección hoy: inténtelo de nuevo mañana o introduzca su propia clave de API.</translation>

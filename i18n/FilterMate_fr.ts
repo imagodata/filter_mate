@@ -1294,6 +1294,16 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Autorisation</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Emprise de l’aperçu cartographique ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Les bornes de la carte couvrent une partie de l’emprise demandée</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="588"/>
         <source>Reading the layers</source>
         <translation>Lecture des couches</translation>

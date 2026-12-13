@@ -1726,6 +1726,16 @@ Dess verktyg ser bara den del av ditt projekt som agenten skickar till dem, och 
         <translation>Tillstånd</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Område för kartförhandsvisning ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Kartans gränser täcker en del av det begärda området</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>För många nya konton från den här adressen i dag: försök igen i morgon, eller ange din egen API-nyckel.</translation>
