@@ -70,7 +70,33 @@ def _source(row):
         observed = _grid_observation(row.get("grid_observation"), extras.get("requested_bbox"))
         if observed:
             clean["grid_observation"] = observed
+    if clean.get("service") == KIND_STAC:
+        fallback = imagery_fallback(row.get("imagery_fallback"))
+        if fallback:
+            clean["imagery_fallback"] = fallback
     return clean
+
+
+def imagery_fallback(value):
+    """The primary catalogue and its scene references when a band came from a fallback search."""
+    if not isinstance(value, dict):
+        return {}
+    platform, reason = value.get("primary_platform"), value.get("reason")
+    if not isinstance(platform, str) or not platform.strip() or reason not in ("no_compatible_assets", "no_matches"):
+        return {}
+    result = {"primary_platform": _text(platform), "reason": reason}
+    references = value.get("references")
+    if isinstance(references, list):
+        result["references"] = []
+        for scene in references[:5]:
+            if not isinstance(scene, dict) or not isinstance(scene.get("id"), str) or not scene["id"].strip():
+                continue
+            metadata = scene.get("metadata")
+            metadata = metadata if isinstance(metadata, dict) else {}
+            observed = _metadata(start=metadata.get("start"), end=metadata.get("end"),
+                                 resolution=metadata.get("resolution_metres"))
+            result["references"].append({"id": _text(scene["id"]), "metadata": observed})
+    return result
 
 
 def vector_observation(value):

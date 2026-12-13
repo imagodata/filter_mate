@@ -1018,15 +1018,17 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     answer = {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
               'datasets': datasets, 'count': len(datasets), 'catalogue_only': catalogue_only}
     if not datasets and fallback_base:
-        datasets, alternate_references = _imagery_catalogue(fallback_platform, fallback_base, query, bbox)
+        reason = 'no_compatible_assets' if catalogue_only else 'no_matches'
+        datasets, alternate_references = _imagery_catalogue(
+            fallback_platform, fallback_base, query, bbox,
+            imagery_fallback={'primary_platform': platform, 'reason': reason, 'references': catalogue_only})
         answer.update(datasets=datasets, count=len(datasets), fallback={
-            'platform': fallback_platform, 'reason': 'no_compatible_assets' if catalogue_only else 'no_matches',
-            'catalogue_only': alternate_references,
+            'platform': fallback_platform, 'reason': reason, 'catalogue_only': alternate_references,
         })
     return answer
 
 
-def _imagery_catalogue(platform, base, query, bbox):
+def _imagery_catalogue(platform, base, query, bbox, *, imagery_fallback=None):
     payload = _json_answer(platform, f"{base}/search", query, 'application/geo+json')
     from .work_area import footprint_relation
     scenes = parse_stac_items(payload, assess_footprint=lambda polygons: footprint_relation(polygons, bbox),
@@ -1039,7 +1041,9 @@ def _imagery_catalogue(platform, base, query, bbox):
     datasets = [scene for scene in scenes if scene["resources"]]
     catalogue_only = [dict(scene, page=source_metadata._catalogue_link(scene.get("page")))
                       for scene in scenes if not scene["resources"]]
-    source_metadata.remember(platform, base, KIND_STAC, datasets)
+    candidates = datasets if imagery_fallback is None else (
+        dict(scene, imagery_fallback=imagery_fallback) for scene in datasets)
+    source_metadata.remember(platform, base, KIND_STAC, candidates)
     return datasets, catalogue_only
 
 

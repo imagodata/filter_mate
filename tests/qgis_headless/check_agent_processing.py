@@ -621,7 +621,8 @@ def imagery_check():
     catalogue_item = dict(ordered[3], id='original-product', assets={
         'B04_10m': {'href': 's3://eodata/product/B04.jp2', 'type': 'image/jp2'},
         'B08_10m': {'href': 's3://eodata/product/B08.jp2', 'type': 'image/jp2'},
-    }, links=[{'rel': 'self', 'href': f'{base}/items/original-product?token=private'}])
+    }, properties={'datetime': '2026-05-08T10:36:51Z', 'gsd': 20},
+        links=[{'rel': 'self', 'href': f'{base}/items/original-product?token=private'}])
     with patch('filter_mate.adapters.public_api.project_control._json_answer',
                return_value={'features': [catalogue_item]}) as request:
         found = QGISFilterMateAccessor(None, None).search_imagery(
@@ -654,6 +655,11 @@ def imagery_check():
         duplicate = refuses(lambda: search_imagery([4, 4, 8, 7], fallback_platform='earth_search'))
     check('imagery rejects a fallback to the same catalogue before querying it',
           'different primary and fallback' in duplicate and not request.called)
+    alternate = dict(payload['features'][0], properties={'datetime': '2026-05-09T10:48:05Z',
+                                                          'earthsearch:boa_offset_applied': False})
+    with patch('filter_mate.adapters.public_api.project_control._json_answer',
+               side_effect=[{'features': [catalogue_item]}, {'features': [alternate]}]):
+        search_imagery(**search_options)
     for key, layer in (('red', red), ('nir', nir)):
         source_metadata.attach(layer, assets[key]['href'])
     check('loaded STAC bands preserve their collection identifier',
@@ -717,6 +723,15 @@ def imagery_check():
     check('the human-readable report carries observed bounds, the catalogue request and the access time',
           raster_note in markdown and resolution_note in markdown and 'Requested bounds (EPSG:4326) · 4, 4, 8, 7' in markdown
           and trace['sources'][0]['accessed'] in markdown)
+    report_sources = report_payload(trace)['sources']
+    fallback = {'primary_platform': 'copernicus_dataspace', 'reason': 'no_compatible_assets', 'references': [
+        {'id': 'original-product', 'metadata': {'start': '2026-05-08T10:36:51Z', 'resolution_metres': 20}}]}
+    check('the imagery report preserves the primary catalogue evidence alongside the acquired fallback bands',
+          len(report_sources) == 2 and all(row.get('imagery_fallback') == fallback and row['platform'] == 'earth_search'
+                                          and row['metadata']['start'] == '2026-05-09T10:48:05Z' for row in report_sources)
+          and all(text in markdown for text in ('No compatible assets in the primary catalogue', 'original-product',
+                  '2026-05-08T10:36:51Z', '2026-05-09T10:48:05Z', 'Declared resolution · 20 m'))
+          and 'token=private' not in markdown)
     crop = run_algorithm('filtermate:ndvi', {'RED': red.id(), 'NIR': nir.id(),
                                             'EXTENT': '699990,700019,6599990,6600000 [EPSG:2154]'}, record_trace=True)
     cropped = project.mapLayer(crop['layers'][0]['layer_id'])

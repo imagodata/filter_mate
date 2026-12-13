@@ -420,6 +420,26 @@ def _vector_details(source):
     return lines
 
 
+def _imagery_fallback_details(source):
+    from ...adapters.agent.source_metadata import imagery_fallback
+
+    fallback = imagery_fallback(source.get("imagery_fallback"))
+    if not fallback:
+        return []
+    reason = (_tr("No compatible assets in the primary catalogue") if fallback["reason"] == "no_compatible_assets"
+              else _tr("No matching scenes in the primary catalogue"))
+    lines = [_tr("Imagery fallback · {} → {} · {}").format(fallback["primary_platform"], source.get("platform", ""), reason)]
+    for row in fallback.get("references", ()):
+        metadata = row["metadata"]
+        values = [metadata.get("start"), metadata.get("end")]
+        if size := metadata.get("resolution_metres"):
+            values.append(_tr("Declared resolution · {} m").format(size))
+        detail = " · ".join(dict.fromkeys(value for value in values if value))
+        reference = " · ".join(value for value in (row["id"], detail) if value)
+        lines.append(_tr("Primary scene reference · {}").format(reference))
+    return lines
+
+
 def _check_lines(checks):
     labels = {"output": _tr("Readable output"), "geometry": _tr("Geometry"), "crs": _tr("Coordinate system"),
               "extent": _tr("Extent"), "feature_count": _tr("Features"), "inspection": _tr("Output inspection"),
@@ -484,7 +504,9 @@ def _trace_text(record):
         for source in record["sources"]:
             metadata = source.get("metadata")
             metadata = metadata if isinstance(metadata, dict) else {}
-            lines.append(" · ".join(str(value) for value in (source.get("title") or source["id"],
+            identifier = source.get("id")
+            title = source.get("title") or identifier
+            lines.append(" · ".join(str(value) for value in (title, identifier if identifier != title else None,
                          source.get("publisher"), source.get("format"), metadata.get("licence") or _tr("Licence unknown"),
                          metadata.get("start") or metadata.get("updated"), source.get("accessed"), source.get("page"))
                          if value))
@@ -492,6 +514,9 @@ def _trace_text(record):
                 lines.append(_tr("Declared raster metadata · {}").format(json.dumps(source["raster"], ensure_ascii=False)))
             if metadata.get("licence_reference"):
                 lines.append(_tr("Licence reference · {}").format(metadata["licence_reference"]))
+            if requested := metadata.get("requested_bbox"):
+                lines.append(_tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, requested))))
+            lines.extend(_imagery_fallback_details(source))
             lines.extend(_grid_details(source))
             lines.extend(_vector_details(source))
             coverage = extent_note(metadata)
@@ -558,6 +583,7 @@ def _markdown_report(payload, data):
         coverage = extent_note(metadata)
         if coverage:
             words.append(_tr(coverage))
+        words.extend(_imagery_fallback_details(row))
         words.extend(_grid_details(row))
         words.extend(_vector_details(row))
         if link == "url":

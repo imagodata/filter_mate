@@ -6416,6 +6416,31 @@ Activer le serveur MCP ?</translation>
         <translation>Emprise demandée (EPSG:4326) · {}</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Aucun fichier compatible dans le catalogue principal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Aucune scène correspondante dans le catalogue principal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Catalogue d’imagerie de repli · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Scène de référence du catalogue principal · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Résolution déclarée · {} m</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="353"/>
         <source>Check this product in chat</source>
         <translation>Vérifier ce produit dans la conversation</translation>
