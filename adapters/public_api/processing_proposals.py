@@ -118,7 +118,7 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
     from .layouts import MAX_NAME_CHARS, _check_text
 
     algorithm = tools._algorithm(algorithm_id)
-    given = dict(parameters or {})
+    given, names = tools._named_outputs(algorithm, parameters, names)
     linked = linked or {}
     values, destinations = tools._resolve_parameters(algorithm, given, deferred=linked)
     definitions = {parameter.name(): parameter for parameter in algorithm.parameterDefinitions()}

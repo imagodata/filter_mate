@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
     MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
-    enum_parameter_details, forced_values, layer_destination_choice, layer_destination_problem, matches,
+    enum_parameter_details, forced_values, layer_destination_choice, layer_destination_problem, matches, named_layer_destinations,
     outside_value_problem, refusal, restore_enum_parameters, runs_outside, unknown_parameter_problem, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
@@ -699,6 +699,11 @@ def _destination_path(definition, disk=False) -> str:
     return new_path(f"{name}.{extension}")
 
 
+def _named_outputs(algorithm, parameters, names):
+    keys = (item.name() for item in algorithm.parameterDefinitions() if item.type() in LAYER_DESTINATIONS)
+    return named_layer_destinations(parameters, names, keys)
+
+
 def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tuple[Dict[str, Any], List[Any]]:
     """Resolve and validate values without allocating output destinations.
 
@@ -1168,7 +1173,7 @@ def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
     algorithm = _algorithm(algorithm_id).create()
     if attempt is not None:
         attempt.identify(algorithm)
-    given = dict(parameters or {})
+    given, names = _named_outputs(algorithm, parameters, names)
     context = QgsProcessingContext()
     context.setProject(QgsProject.instance())
     disk = _needs_disk(algorithm)

@@ -1275,6 +1275,7 @@ def zonal_statistics_check():
     from qgis.PyQt.QtCore import Qt
     from qgis.PyQt.QtWidgets import QCheckBox, QListWidget
     from filter_mate.adapters.agent import processing_checks, processing_trace
+    from filter_mate.adapters.agent.data_store import store_for
     from filter_mate.adapters.public_api import processing_tools
     from filter_mate.adapters.public_api.processing_model_from_runs import from_runs
     from filter_mate.adapters.public_api.processing_proposals import prepare, revise
@@ -1347,12 +1348,25 @@ def zonal_statistics_check():
           and [row['name'] for row in proposal['outputs']] == ['OUTPUT'])
     before_invalid = set(project.mapLayers())
     for invalid, message in ((False, 'cannot be skipped'), ('terrain.gpkg', 'managed storage'),
-                             ('Mean elevation', 'names.OUTPUT')):
+                             ('../mean_elevation', 'names.OUTPUT')):
         request = dict(automatic, OUTPUT=invalid)
         review_error = refuses(prepare, ZONAL_STATISTICS, request)
         execution_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, request)
         check(f'zonal review and execution reject {invalid!r} as a required destination',
               message in review_error and review_error == execution_error and set(project.mapLayers()) == before_invalid)
+    title = 'Altitude moyenne'
+    labelled_output = dict(automatic, OUTPUT=title)
+    named_review = prepare(ZONAL_STATISTICS, labelled_output)
+    named_run = processing_tools.run_algorithm(ZONAL_STATISTICS, labelled_output, record_trace=True)
+    named_layer = project.mapLayer(named_run['layers'][0]['layer_id'])
+    named_trace = processing_trace.for_layer(named_layer)
+    output_path = Path(named_layer.source().partition('|')[0])
+    check('a plain destination label names the layer while QGIS writes to managed storage',
+          named_review['parameters']['OUTPUT'] is True and named_review['names'] == {'OUTPUT': title}
+          and named_layer.name() == title and named_trace['names'] == {'OUTPUT': title}
+          and named_trace['parameters']['OUTPUT'] is True
+          and output_path.is_file() and output_path.is_relative_to(store_for().root))
+    project.removeMapLayer(named_layer.id())
     guessed = {'zone_layer': zones.id(), 'input': elevation.id(), 'aggregate': 'mean'}
     review_error = refuses(prepare, ZONAL_STATISTICS, guessed)
     execution_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, guessed)

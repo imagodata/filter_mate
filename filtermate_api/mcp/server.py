@@ -408,7 +408,8 @@ def build_server(client: FilterMateClient) -> Any:
         parameters: Annotated[Optional[Dict[str, Any]], Field(description=(
             "Values by parameter name from describe_algorithm. Give layers by name or id, or "
             '{"layer": ..., "selected_only": true} for the selection. Use option labels or indices. Omit layer '
-            "destinations for managed storage. Pass false to skip an optional output."))] = None,
+            "destinations for managed storage. A plain destination label names the layer. "
+            "Pass false to skip an optional output."))] = None,
         names: Annotated[Optional[Dict[str, Annotated[str, Field(min_length=1, max_length=200)]]], Field(
             description='Display names by output key, for example {"OUTPUT": "Mean elevation"}.')] = None,
     ) -> Dict[str, Any]:
@@ -470,7 +471,7 @@ def build_server(client: FilterMateClient) -> Any:
         so, clear_filters recovers.
         """
         return await call("POST", "/filters/apply",
-                          _body(layer_name=layer_name, expression=expression, source=source, operator=operator))
+                          _body(layer_name=layer_name, expression=expression, source=source, operator=operator or None))
 
     @mcp.tool(annotations=_write("Undo the last vector filter", idempotent=False))
     async def undo_filter() -> Dict[str, Any]:
@@ -1539,7 +1540,7 @@ def build_server(client: FilterMateClient) -> Any:
         crs: Annotated[Optional[str], Field(max_length=64, description="Omit: each layer's")] = None,
         styles: Annotated[Literal["none", "qml", "sld"], Field(description="A style file beside each")] = "none",
         single_file: Annotated[bool, Field(description="GPKG: all vector layers in one")] = False,
-        zip: Annotated[bool, Field(description="All files in one zip")] = False,  # noqa: A002
+        zip: Annotated[bool, Field(description="Set true when the user asks for a ZIP archive. Includes styles.")] = False,  # noqa: A002
         package_name: Annotated[str, Field(max_length=100, description="Of the zip or single GPKG")] = "export",
     ) -> Dict[str, Any]:
         """Write layers, as filtered now, to files on the QGIS machine below its export root; a file of the same

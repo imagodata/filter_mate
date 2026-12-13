@@ -61,7 +61,8 @@ from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
     is_output_reference, layer_destination_choice, layer_destination_problem, local_catalogue_scope, local_plugin_diagnosis,
-    normalize_proposal, processing_run_reference, resolve_output_reference, unknown_parameter_problem, zonal_raster_problem)
+    named_layer_destinations, normalize_proposal, processing_run_reference, resolve_output_reference, unknown_parameter_problem,
+    zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -567,16 +568,21 @@ class SimulatedProject:
             if name is None:
                 raise ToolFailure(f"no Processing algorithm {algorithm_id!r}")
             parameters = args.get("parameters") or {}
+            names = args.get("names") or {}
             if algorithm_id == ZONAL_STATISTICS:
                 if problem := unknown_parameter_problem(parameters, [field["name"] for field in fields]):
                     raise ToolFailure(problem)
+                try:
+                    parameters, names = named_layer_destinations(parameters, names, ("OUTPUT",))
+                except ValueError as exc:
+                    raise ToolFailure(str(exc)) from None
             check_zonal_raster(algorithm_id, parameters)
             reference = parameters.get("INPUT", "")
             _, layer = self._layer(reference.get("layer", "") if isinstance(reference, dict) else str(reference))
             if args["algorithm_id"] == "native:rasterlayerstatistics":
                 return {"algorithm": args["algorithm_id"], "name": name, "layers": [],
                         "values": {"MIN": 148.0, "MAX": 3219.5, "MEAN": 812.4, "RANGE": 3071.5, "STD_DEV": 512.3}}
-            row = {"output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": (args.get("names") or {}).get("OUTPUT", name),
+            row = {"output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": names.get("OUTPUT", name),
                    "layer_kind": "vector", "feature_count": layer.get("count", 0)}
             result = {"algorithm": args["algorithm_id"], "name": name, "layers": [row]}
             if algorithm_id == ZONAL_STATISTICS:
@@ -1314,8 +1320,13 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
         def step_made(step):
             def matches_call(call):
                 try:
-                    arguments = (normalize_proposal(call.arguments, resolve_network=by_ref.get)
-                                 if call.name == "propose_processing" else call.arguments)
+                    arguments = call.arguments
+                    if call.name == "propose_processing":
+                        arguments = normalize_proposal(arguments, resolve_network=by_ref.get)
+                    elif call.name == "run_algorithm" and arguments.get("algorithm_id") == ZONAL_STATISTICS:
+                        parameters, names = named_layer_destinations(
+                            arguments.get("parameters"), arguments.get("names"), ("OUTPUT",))
+                        arguments = dict(arguments, parameters=parameters, names=names)
                 except ValueError:
                     return False
                 return matches(step.get("args", {}), arguments, by_ref)

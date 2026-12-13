@@ -226,6 +226,12 @@ Le catalogue des algorithmes indique maintenant que la recherche porte sur la se
 
 Le rejeu consolidé suivant donne 17 cas conformes en 66 requêtes. La couverture zonale, le rapport de traitement et la vérification des algorithmes polygonaux sont conformes. Les écarts de cet essai portent sur un nom de couche placé dans la destination zonale, le budget de l’export ZIP, l’URL d’un candidat omise dans le texte et les étapes redondantes de la proposition territoriale.
 
+Une proposition avec une seule étape ouvre maintenant la revue d’un traitement. Elle conserve le nom de la couche et le titre de la carte. Des paramètres contradictoires sont refusés. Un opérateur de filtre vide suit la règle de remplacement. Le banc rouvre le ZIP sur QGIS 3.22, 3.44 et 4.4 et retrouve les sept entités attendues et leur style QML. [Banc de revue](../../../tests/qgis_headless/check_agent_processing.py) · [Banc d’export](../../../tests/qgis_headless/check_agent_export.py)
+
+Un libellé simple donné dans une destination Processing sert désormais de nom de couche. Le fichier est créé dans le stockage géré. Les chemins et les noms contradictoires sont refusés. Les quatre appels zonaux enregistrés qui plaçaient un nom dans cette destination passent au rejeu. Le banc QGIS vérifie le nom, l’emplacement du fichier et le paramètre enregistré dans la trace.
+
+La matrice Ollama suivante donne 12 cas conformes sur 21 en 90 requêtes. Le calcul zonal nominal et l’étude territoriale passent. La réponse sur la couverture zonale donne bien les deux zones sans moyenne avec une formulation ajoutée au barème après cet essai. Le modèle a répété une coordonnée réseau tronquée, puis a quitté deux demandes après le filtre ou le chargement du skill, avant de produire le ZIP ou le rapport. Le lien du candidat manque dans la réponse finale. L’acquisition WFS, le diagnostic des polygones et la chaîne dépassent le budget de requêtes.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

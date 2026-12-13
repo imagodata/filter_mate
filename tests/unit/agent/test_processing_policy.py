@@ -3,7 +3,8 @@
 import pytest
 
 from core.agent.processing_policy import (
-    CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, normalize_proposal, refusal,
+    CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, named_layer_destinations,
+    normalize_proposal, refusal,
     restore_enum_parameters,
 )
 from core.agent.sql_guard import expression_problem, processing_expression_problem
@@ -77,6 +78,18 @@ def test_one_processing_step_preserves_its_output_name_and_layout():
         normalize_proposal(dict(proposal, parameters=dict(parameters, OVERLAY="Other")))
     with pytest.raises(ValueError, match="algorithm_id in the step"):
         normalize_proposal(dict(proposal, steps=[dict(step, algorithm_id="")]))
+
+
+def test_plain_output_labels_only_name_managed_layer_destinations():
+    given = {"OUTPUT": "Altitude moyenne", "FILE_OUTPUT": "table", "INPUT": "communes"}
+    assert named_layer_destinations(given, {"OTHER": "Other layer"}, ("OUTPUT",)) == (
+        dict(given, OUTPUT=True), {"OUTPUT": "Altitude moyenne", "OTHER": "Other layer"})
+    assert given["OUTPUT"] == "Altitude moyenne"
+    for value in ("../terrain", "terrain.gpkg", "memory:", "/tmp/result", "TEMPORARY_OUTPUT"):
+        parameters = dict(given, OUTPUT=value)
+        assert named_layer_destinations(parameters, {}, ("OUTPUT",)) == (parameters, {})
+    with pytest.raises(ValueError, match="conflicts with names.OUTPUT"):
+        named_layer_destinations(given, {"OUTPUT": "Other name"}, ("OUTPUT",))
 
 
 def test_nested_service_area_is_normalized_only_when_both_layer_references_agree():

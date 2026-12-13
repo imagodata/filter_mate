@@ -430,7 +430,7 @@
        }
       ],
       "default": null,
-      "description": "Values by parameter name from describe_algorithm. Give layers by name or id, or {\"layer\": ..., \"selected_only\": true} for the selection. Use option labels or indices. Omit layer destinations for managed storage. Pass false to skip an optional output."
+      "description": "Values by parameter name from describe_algorithm. Give layers by name or id, or {\"layer\": ..., \"selected_only\": true} for the selection. Use option labels or indices. Omit layer destinations for managed storage. A plain destination label names the layer. Pass false to skip an optional output."
      },
      "names": {
       "anyOf": [
@@ -4585,7 +4585,7 @@
      },
      "zip": {
       "default": false,
-      "description": "All files in one zip",
+      "description": "Set true when the user asks for a ZIP archive. Includes styles.",
       "type": "boolean"
      },
      "package_name": {

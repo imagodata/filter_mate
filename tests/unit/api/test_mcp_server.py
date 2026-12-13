@@ -154,9 +154,10 @@ def test_other_reads(mcp, fake_api, tool, path, payload, expected):
     assert last(fake_api)["body"] is None
 
 
-def test_apply_filter(mcp, fake_api):
+@pytest.mark.parametrize("options", [{}, {"operator": ""}])
+def test_apply_filter(mcp, fake_api, options):
     fake_api.respond("POST", "/filters/apply", {"success": True, "layer_name": "communes", "active_filters": {}})
-    result = mcp.call("apply_filter", {"layer_name": "communes", "expression": '"population" > 10000'})
+    result = mcp.call("apply_filter", {"layer_name": "communes", "expression": '"population" > 10000', **options})
     assert not is_error(result)
     request = last(fake_api)
     assert (request["method"], request["path"]) == ("POST", "/filters/apply")

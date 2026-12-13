@@ -43,6 +43,7 @@ MEMORY_PROVIDERS = frozenset({"native", "qgis"})
 # What makes a layer: FilterMate gives each a managed destination, never a path from the model.
 LAYER_DESTINATIONS = frozenset({"sink", "vectorDestination", "rasterDestination", "pointCloudDestination"})
 REQUIRED_LAYER_DESTINATION_NOTE = "Required layer. Omit this parameter to let FilterMate create the layer in managed storage."
+_DISPLAY_NAME = re.compile(r"[^\W\d_][\w -]{0,199}")
 MAX_PROPOSAL_STEPS = 6
 PROCESSING_REPORT_NOTE = (
     "This recorded run can be exported with all of its checks, including discrepancies. "
@@ -80,6 +81,25 @@ def layer_destination_problem(name, choice, *, optional):
     default = ("Optional layer. Omit it for managed storage, pass true to create it or false to skip it."
                if optional else REQUIRED_LAYER_DESTINATION_NOTE)
     return f"{name}: {default} Use names.{name} for the display name."
+
+
+def named_layer_destinations(parameters, names, destination_keys):
+    """Resolve plain output labels before QGIS receives the managed destinations."""
+    given = dict(parameters or {})
+    titles = dict(names or {})
+    for key in destination_keys:
+        value = given.get(key)
+        if not isinstance(value, str):
+            continue
+        label = value.strip(" ")
+        if label.casefold() == "temporary_output" or not _DISPLAY_NAME.fullmatch(label):
+            continue
+        if previous := titles.get(key):
+            if not isinstance(previous, str) or previous.strip() != label:
+                raise ValueError(f"{key}: the destination label conflicts with names.{key}. Give one display name.")
+        titles[key] = label
+        given[key] = True
+    return given, titles
 
 
 def processing_run_reference(record):

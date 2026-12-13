@@ -42,7 +42,7 @@ permission to run an export.
 5. Styles (styles): qml when the files go to a QGIS user, so the layers open with the colors of the map (a .qml
    beside each file, read by QGIS when the file is opened); sld for a map server (GeoServer, MapServer) or other OGC
    software; none otherwise. A spreadsheet (CSV, XLSX) gets no style. Rasters get a .qml with qml.
-6. One file or a package:
+6. Use `zip: true` when the user asks for a ZIP archive. The ZIP option also works with a single GeoPackage.
    - single_file (GPKG only) writes every vector layer into one GeoPackage named package_name, one table each; the
      answer gives tables ({layer: table}) and package. The QML styles are kept inside it. Good for "everything in
      one file" for a QGIS user.
