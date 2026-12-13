@@ -278,6 +278,8 @@ Le chat propose `search_datasets` pour les mots-clés, `search_open_data` pour l
 
 La carte d’action montre les nombres annoncés par le service et lus par QGIS, la taille de l’échantillon et l’emprise. Elle signale les bornes partielles même quand un échantillon a été lu. Le nouveau rejeu en 77 requêtes passe 15 cas sur 23, dont la recherche simple, le repli à critères constants, le ZIP, l’acquisition WFS et la revue territoriale. Dans ce rejeu, la réponse sur un fichier présente l’échantillon comme preuve de couverture et celle sur un WFS estime des milliers d’entités sans mesure. Les deux contrôles restent dans le banc de sortie. La suite Agent et API du lot de contrôle passe 5 829 tests et les 370 scénarios scriptés passent avec et sans familles. [Banc carte d’action](../../../tests/unit/ui/controllers/test_agent_dataset_discovery.py) · [Scénarios Sources](../../../skills/datasets/evals.json)
 
+Le rejeu ciblé suivant exécute neuf essais en 32 requêtes. Le barème initial accepte cinq réponses. Après ajout des formulations équivalentes qui donnent bien la taille de l’échantillon, les trois contrôles WFS et les trois contrôles de fichier passent. Le repli passe deux essais sur trois. Le troisième tente de vérifier des ressources sur une emprise après l’échec du portail de repli, puis conclut à tort à une absence sur les deux portails. [Scénarios Sources](../../../skills/datasets/evals.json)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

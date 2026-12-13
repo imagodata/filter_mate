@@ -620,12 +620,6 @@ def catalogue_file_check():
                 for index, point in enumerate(([4.9, 47.1], [5.01, 47.25], [5.08, 47.4]))]
     content = json.dumps({'type': 'FeatureCollection', 'features': features}).encode()
     reply = SimpleNamespace(status=200, content=content, headers={'content-type': 'application/geo+json'})
-    with patch.object(project_control, '_json_answer', return_value=payload) as requested:
-        candidate, = project_control.search_open_data('tram', area=area)['datasets']
-        resource, = candidate['resources']
-    check('an area on an open-data search lists unchecked files and stays out of the catalogue query',
-          candidate['availability']['status'] == 'not_checked' and candidate['metadata']['requested_bbox'] == area
-          and all(str(value) not in requested.call_args.args[1] for value in area))
     before = set(project.mapLayers())
     accessor = QGISFilterMateAccessor(None, None)
     executor = ToolExecutor(chat_tools(), build_handlers(accessor, work, platforms=('datagouv',)))
@@ -633,6 +627,7 @@ def catalogue_file_check():
         catalogue = executor.execute(ToolCallPart('search', 'search_datasets', {'platform': 'datagouv', 'query': 'tram'}))
     assert not catalogue.is_error, catalogue.content
     dataset, = json.loads(catalogue.content)['datasets']
+    resource, = dataset['resources']
     scope = {'platform': 'datagouv', 'dataset_id': dataset['id'], 'area': area}
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False, len(content)))), \
             patch.object(file_availability, 'fetch', return_value=reply) as requested:
@@ -665,6 +660,12 @@ def catalogue_file_check():
     check('the file check action shows the sampled feature, checked area and partial bounds',
           'Sampled features (1)' in detail and 'File bounds cover part of the area' in detail
           and '4.99, 47.23, 5.17, 47.27' in detail)
+
+    with patch.object(project_control, '_json_answer', return_value=payload) as requested:
+        candidate, = project_control.search_open_data('tram', area=area)['datasets']
+    check('an area on an open-data search lists unchecked files and stays out of the catalogue query',
+          candidate['availability']['status'] == 'not_checked' and candidate['metadata']['requested_bbox'] == area
+          and all(str(value) not in requested.call_args.args[1] for value in area))
 
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False,
                                                                                file_availability.MAX_BYTES + 1))), \
