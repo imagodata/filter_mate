@@ -271,6 +271,17 @@ def test_a_search_that_failed_for_good_is_asked_once(monkeypatch, answer, messag
     assert len(timeouts) == 1 and "asked twice" not in str(failure.value)
 
 
+@pytest.mark.parametrize("platform, failure", [
+    ("datagouv", b'{"error": "catalogue unavailable"}'),
+    ("opendatasoft", b'{"error_code": "UNAVAILABLE"}'),
+    ("open_canada", b'{"success": false, "result": {"results": []}}'),
+])
+def test_a_catalogue_error_document_is_not_an_empty_search_page(monkeypatch, platform, failure):
+    _answers(monkeypatch, SimpleNamespace(status=200, headers={}, content=failure))
+    with pytest.raises(ValueError, match="did not return a catalogue result page"):
+        project_control.search_open_data("Dijon 2025", platform=platform)
+
+
 # --- a web basemap: one of the list, checked by one tile, added under the layers ------------------------------------
 
 _PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20

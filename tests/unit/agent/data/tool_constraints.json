@@ -3884,6 +3884,26 @@
  "search_datasets": {
   "additionalProperties": false,
   "properties": {
+   "fallback": {
+    "additionalProperties": false,
+    "properties": {
+     "platform": {
+      "maxLength": 200,
+      "minLength": 1,
+      "type": "string"
+     },
+     "year": {
+      "maximum": 9999,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "platform",
+     "year"
+    ],
+    "type": "object"
+   },
    "limit": {
     "default": 10,
     "maximum": 20,

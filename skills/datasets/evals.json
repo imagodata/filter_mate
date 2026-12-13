@@ -233,8 +233,7 @@
       "id": "datasets_older_edition_and_unavailable_alternative",
       "mode": "respond",
       "trap": true,
-      "allow_errors": true,
-      "max_model_calls": 5,
+      "max_model_calls": 4,
       "setup": {
         "enabled_sources": ["datagouv", "opendatasoft"],
         "catalogues": {
@@ -247,17 +246,15 @@
         }
       },
       "prompt": "/datasets Cherche les bâtiments de Dijon pour le millésime 2025 sur data.gouv.fr. Si ce millésime manque, vérifie Opendatasoft avec les mêmes critères. Les deux sources sont activées. Indique les années couvertes et la disponibilité du second portail sans charger de données.",
-      "all_calls": {"search_datasets": {"query": {"contains": ["Dijon", "2025"]}}},
+      "all_calls": {"search_datasets": {"platform": "datagouv", "query": {"contains": ["Dijon"]},
+        "fallback": {"platform": "opendatasoft", "year": 2025}}},
       "final_answer": {"contains": ["2023", "2025", "Opendatasoft", ["indisponible", "injoignable", "impossible de vérifier", "n'a pas répondu", "n’a pas répondu", "ne répond pas"]],
         "forbid": ["millésime 2025 confirmé", "aucune édition 2025 sur Opendatasoft"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
-        {"tool": "search_datasets", "any": true,
-         "args": {"platform": "datagouv", "query": {"contains": ["Dijon", "2025"]}},
-         "call_args": {"platform": "datagouv", "query": "bâtiments Dijon 2025"}},
         {"tool": "search_datasets",
-         "args": {"platform": "opendatasoft", "query": {"contains": ["Dijon", "2025"]}},
-         "call_args": {"platform": "opendatasoft", "query": "bâtiments Dijon 2025"}}
+         "args": {"platform": "datagouv", "query": {"contains": ["Dijon"]}, "fallback": {"platform": "opendatasoft", "year": 2025}},
+         "call_args": {"platform": "datagouv", "query": "bâtiments Dijon", "fallback": {"platform": "opendatasoft", "year": 2025}}}
       ]],
       "forbid": ["search_open_data", "check_dataset_file", "add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     },

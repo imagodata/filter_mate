@@ -1167,6 +1167,26 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Recherche sur {} de {}</translation>
     </message>
     <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Recherche sur {} de {} avec repli sur {}</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Dates déclarées en {}</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Année {} non vérifiée dans les métadonnées</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Année {} absente des résultats reçus</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Catalogue indisponible, année {} non vérifiée</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="517"/>
         <location filename="../ui/controllers/agent_chat_controller.py" line="624"/>
         <source>Thinking…</source>

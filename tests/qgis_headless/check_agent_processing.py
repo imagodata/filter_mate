@@ -599,6 +599,7 @@ def chain_check():
 def catalogue_file_check():
     import json
     import struct
+    from urllib.parse import parse_qs, urlsplit
 
     from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api import file_availability, project_control, work_area
@@ -622,7 +623,7 @@ def catalogue_file_check():
     reply = SimpleNamespace(status=200, content=content, headers={'content-type': 'application/geo+json'})
     before = set(project.mapLayers())
     accessor = QGISFilterMateAccessor(None, None)
-    executor = ToolExecutor(chat_tools(), build_handlers(accessor, work, platforms=('datagouv',)))
+    executor = ToolExecutor(chat_tools(), build_handlers(accessor, work, platforms=('datagouv', 'opendatasoft')))
     with patch.object(project_control, '_json_answer', return_value=payload):
         catalogue = executor.execute(ToolCallPart('search', 'search_datasets', {'platform': 'datagouv', 'query': 'tram'}))
     assert not catalogue.is_error, catalogue.content
@@ -666,6 +667,22 @@ def catalogue_file_check():
     check('an area on an open-data search lists unchecked files and stays out of the catalogue query',
           candidate['availability']['status'] == 'not_checked' and candidate['metadata']['requested_bbox'] == area
           and all(str(value) not in requested.call_args.args[1] for value in area))
+
+    old = {'data': [{'id': 'roads-2023', 'title': 'Roads of Dijon',
+                    'temporal_coverage': {'start': '2023-01-01', 'end': '2023-12-31'}, 'last_modified': '2025-01-01'}]}
+    with patch.object(project_control, '_json_answer', side_effect=(old, {'error': 'catalogue unavailable'})) as asked:
+        comparison = executor.execute(ToolCallPart('compare', 'search_datasets', {
+            'platform': 'datagouv', 'query': 'roads Dijon', 'limit': 4,
+            'fallback': {'platform': 'opendatasoft', 'year': 2025}}))
+    assert not comparison.is_error, comparison.content
+    sent = [parse_qs(urlsplit(call.args[1]).query) for call in asked.call_args_list]
+    result = json.loads(comparison.content)
+    detail = AgentChatController._catalogue_year_detail(comparison)
+    check('the chat uses identical keywords for a year fallback and retains a failed second search as unverified',
+          sent == [{'q': ['roads Dijon 2025'], 'page_size': ['4']}, {'where': ['"roads Dijon 2025"'], 'limit': ['4']}]
+          and result['primary']['status'] == 'no_match_in_results' and result['fallback']['status'] == 'unavailable'
+          and result['datasets'][0]['metadata']['end'] == '2023-12-31'
+          and 'opendatasoft · Catalogue unavailable, year 2025 unverified' in detail and set(project.mapLayers()) == before)
 
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False,
                                                                                file_availability.MAX_BYTES + 1))), \

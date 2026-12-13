@@ -65,6 +65,23 @@ def test_service_action_shows_the_server_count_and_the_small_sample_separately(c
     assert not controller._catalogue_check_detail(receipt)
 
 
+def test_catalogue_search_card_names_both_portals_and_preserves_a_failed_lookup(ctrl_module, controller):
+    tool = next(spec for spec in ctrl_module.chat_tools() if spec.name == 'search_datasets')
+    controller._tools = {tool.name: tool}
+    params = {'platform': 'datagouv', 'query': 'bâtiments Dijon 2025',
+              'fallback': {'platform': 'opendatasoft', 'year': 2025}}
+    call = ctrl_module.ToolCallPart('lookup', tool.name, params)
+    receipt = ctrl_module.ToolResultPart('lookup', json.dumps({
+        'platform': 'datagouv', 'requested_year': 2025, 'primary': {'status': 'no_match_in_results'},
+        'fallback': {'platform': 'opendatasoft', 'status': 'unavailable'},
+    }))
+    controller._log_action(call, receipt, controller._describe(call), keep=False)
+    label, _, detail, *_ = controller.panel.add_action.call_args.args
+    assert 'datagouv' in label and 'fallback to opendatasoft' in label
+    assert 'datagouv · Year 2025 absent from the returned results' in detail
+    assert 'opendatasoft · Catalogue unavailable, year 2025 unverified' in detail
+
+
 @pytest.mark.parametrize('web_enabled, forbidden', [(False, False), (True, False), (True, True)])
 @pytest.mark.parametrize('tool_name', ['search_data_sources', 'search_skills', 'search_processing_extensions'])
 def test_web_search_never_grants_dataset_download_access(

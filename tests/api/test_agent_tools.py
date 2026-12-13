@@ -714,6 +714,73 @@ class TestHandlers:
         failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, platform="opendatasoft"))
         assert failed and "not enabled" in reason and len(accessor.calls) == 1
 
+    @pytest.mark.parametrize("secondary, status", [
+        (FilterRejected("opendatasoft returned HTTP 503"), "unavailable"),
+        ([], "no_match_in_results"),
+        ([{"id": "undated", "metadata": {"updated": "2025-02-01"}}], "year_unverified"),
+        ([{"id": "2025", "metadata": {"start": "2025-02-01", "end": "2025-08-31"}}], "declared_year"),
+    ])
+    def test_keyword_fallback_uses_unchanged_criteria_and_keeps_each_catalogue_evidence(self, api, secondary, status):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        calls = []
+
+        def search(query, *, platform, limit, extra_domains):
+            calls.append((platform, query, limit))
+            if platform == "datagouv":
+                rows = [{"id": "old", "metadata": {"start": "2023-01-01", "end": "2023-12-31", "updated": "2025-03-01"}}]
+            elif isinstance(secondary, Exception):
+                raise secondary
+            else:
+                rows = secondary
+            return OpenDataResult(platform, query, rows, len(rows))
+
+        accessor.search_open_data = search
+        executor = ToolExecutor(chat_tools(), build_handlers(accessor, root, platforms=("datagouv", "opendatasoft")))
+        result = executor.execute(ToolCallPart("search", SEARCH_DATASETS, {
+            "query": "bâtiments Dijon", "fallback": {"platform": "opendatasoft", "year": 2025}, "limit": 4,
+        }))
+        assert not result.is_error, result.content
+        answer = json.loads(result.content)
+        assert calls == [("datagouv", "bâtiments Dijon 2025", 4), ("opendatasoft", "bâtiments Dijon 2025", 4)]
+        assert answer["primary"]["status"] == "no_match_in_results" and answer["fallback"]["status"] == status
+        former = next(row for row in answer["datasets"] if row["id"] == "old")
+        assert former["platform"] == "datagouv" and former["year_status"] == "outside_requested_year"
+        if status == "declared_year":
+            assert answer["datasets"][0]["platform"] == "opendatasoft"
+        elif status == "unavailable":
+            assert "remains unknown" in answer["fallback"]["note"]
+
+    def test_keyword_fallback_validates_sources_and_skips_a_second_portal_after_a_match_or_stop(self, api):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        calls = []
+        stopped = False
+
+        def search(query, *, platform, **kwargs):
+            calls.append(platform)
+            if stopped:
+                raise FilterRejected("did not answer: stopped")
+            row = {"id": "dijon", "metadata": {"start": "2025-01-01T10:00:00Z", "end": "2025-12-31"}}
+            return OpenDataResult(platform, query, [row], 1)
+
+        accessor.search_open_data = search
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            accessor, root, platforms=("datagouv", "opendatasoft", "ign_wfs", "same"),
+            platform_aliases={"same": "datagouv"}))
+        args = {"platform": "datagouv", "query": "Dijon 2025", "fallback": {"platform": "opendatasoft", "year": 2025}}
+        for platform, expected in (("open_canada", "not enabled"), ("same", "different"), ("ign_wfs", "CKAN")):
+            result = executor.execute(ToolCallPart(platform, SEARCH_DATASETS, dict(args, fallback={"platform": platform, "year": 2025})))
+            assert result.is_error and expected in result.content and not calls
+        result = executor.execute(ToolCallPart("match", SEARCH_DATASETS, args))
+        assert not result.is_error and calls == ["datagouv"]
+        assert json.loads(result.content)["fallback"]["status"] == "not_needed"
+        stopped = True
+        result = executor.execute(ToolCallPart("stop", SEARCH_DATASETS, args))
+        assert result.is_error and "stopped" in result.content and calls == ["datagouv", "datagouv"]
+
     def test_file_check_needs_the_exact_id_url_and_scope(self, api):
         accessor, root = api
         scope = {"platform": "datagouv", "dataset_id": "communes-2026",

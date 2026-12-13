@@ -32,13 +32,17 @@ from .accessors.main_thread import QGISBusy
 
 try:
     from ..core.agent.field_rows import field_row
-    from ..core.agent.open_data import source_problem, sources_with_copy_assessments
+    from ..core.agent.open_data import (
+        FILE_CATALOGUE_KINDS, catalogue_year_search, resolve_platform, source_problem, sources_with_copy_assessments,
+    )
     from ..core.agent.processing_policy import zonal_raster_problem
     from ..core.agent.sql_guard import filter_problem
     from ..core.agent.tool_executor import ToolFailure
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
-    from core.agent.open_data import source_problem, sources_with_copy_assessments
+    from core.agent.open_data import (
+        FILE_CATALOGUE_KINDS, catalogue_year_search, resolve_platform, source_problem, sources_with_copy_assessments,
+    )
     from core.agent.processing_policy import zonal_raster_problem
     from core.agent.sql_guard import filter_problem
     from core.agent.tool_executor import ToolFailure
@@ -668,7 +672,31 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains, **check)))
 
     def search_datasets(args: Dict[str, Any]) -> Dict[str, Any]:
-        return search_open_data({key: args[key] for key in ("query", "platform", "limit")})
+        fallback = args.get("fallback")
+        if fallback is None:
+            return search_open_data({key: args[key] for key in ("query", "platform", "limit")})
+
+        primary = _allowed_platform(args["platform"])
+        secondary = _allowed_platform(fallback["platform"])
+        try:
+            first = resolve_platform(primary, extra_domains)
+            second = resolve_platform(secondary, extra_domains)
+        except ValueError:
+            raise ToolFailure("The two catalogues must be configured open data portals.") from None
+        if first[0] not in FILE_CATALOGUE_KINDS or second[0] not in FILE_CATALOGUE_KINDS:
+            raise ToolFailure("A year fallback needs two data.gouv.fr, Opendatasoft or CKAN catalogues.")
+        if first == second:
+            raise ToolFailure("Choose two different catalogues for the year search.")
+
+        def lookup(platform, query, *, retain_failure=False):
+            try:
+                return search_open_data({"platform": platform, "query": query, "limit": args["limit"]})
+            except FilterRejected as exc:
+                if retain_failure and not str(exc).endswith(": stopped"):
+                    return None
+                raise
+
+        return catalogue_year_search(lookup, query=args["query"], platform=args["platform"], fallback=fallback)
 
     def check_dataset_file(args: Dict[str, Any]) -> Dict[str, Any]:
         return search_open_data({"query": args["dataset_id"], "platform": args["platform"], "limit": 1,

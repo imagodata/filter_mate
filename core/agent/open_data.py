@@ -12,6 +12,7 @@ import re
 import socket
 import threading
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
@@ -421,6 +422,60 @@ def parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:
         return _parse_results(kind, payload, base)
     except (AttributeError, TypeError, RecursionError):
         return []
+
+
+def catalogue_year_search(lookup, *, query: str, platform: str, fallback: Mapping[str, Any]) -> Dict[str, Any]:
+    """Use identical keywords in both catalogues. A failed secondary lookup returns None."""
+    year = fallback["year"]
+    secondary = fallback["platform"]
+    year_term = f"{year:04d}"
+    if not re.search(rf"\b{year_term}\b", query):
+        query = f"{query} {year_term}"
+
+    primary = lookup(platform, query)
+    primary_rows = _catalogue_year_rows(primary["datasets"], platform, year)
+    primary_summary = _catalogue_year_summary(primary_rows)
+    alternative = {"platform": secondary, "status": "not_needed"}
+    secondary_rows = []
+    if primary_summary["status"] != "declared_year":
+        result = lookup(secondary, query, retain_failure=True)
+        if result is None:
+            alternative = {"platform": secondary, "status": "unavailable", "note": (
+                "The catalogue search failed. Whether it has the requested year remains unknown.")}
+        else:
+            secondary_rows = _catalogue_year_rows(result["datasets"], secondary, year)
+            alternative = {"platform": secondary, **_catalogue_year_summary(secondary_rows)}
+
+    rows = sorted(primary_rows + secondary_rows, key=lambda row: row["year_status"] != "declared_year")
+    return {"platform": platform, "query": query, "requested_year": year, "primary": primary_summary,
+            "fallback": alternative, "count": len(rows), "datasets": rows}
+
+
+def _catalogue_year_rows(rows, platform: str, year: int) -> List[Dict[str, Any]]:
+    results = []
+    for row in rows:
+        period = row.get("metadata") or {}
+        try:
+            start = datetime.fromisoformat(period.get("start", "").replace("Z", "+00:00")).date()
+            end = datetime.fromisoformat(period.get("end", "").replace("Z", "+00:00")).date()
+        except (ValueError, AttributeError):
+            status = "year_unverified"
+        else:
+            if start <= end and start.year == end.year == year:
+                status = "declared_year"
+            elif start <= end and (year < start.year or end.year < year):
+                status = "outside_requested_year"
+            else:
+                status = "year_unverified"
+        results.append({**row, "platform": platform, "year_status": status})
+    return results
+
+
+def _catalogue_year_summary(rows) -> Dict[str, Any]:
+    confirmed = sum(row["year_status"] == "declared_year" for row in rows)
+    unknown = sum(row["year_status"] == "year_unverified" for row in rows)
+    status = "declared_year" if confirmed else "year_unverified" if unknown else "no_match_in_results"
+    return {"status": status, "count": len(rows), "declared_year_count": confirmed, "unverified_count": unknown}
 
 
 def _parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:

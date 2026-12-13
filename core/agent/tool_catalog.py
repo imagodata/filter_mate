@@ -201,13 +201,18 @@ _PROPOSAL_OBJECTIVE = {'type': 'string', 'maxLength': 250, 'default': ''}
 CHAT_ONLY = (
     ToolSpec(
         SEARCH_DATASETS,
-        'Search one enabled catalogue by keywords. Put the subject, place name and requested year in query. '
-        'Returns catalogue records, resource IDs, links and declared metadata.',
+        'Search an enabled catalogue by keywords. Put the subject and place in query. '
+        'If asked to check a second catalogue when a requested year is missing, give fallback with its platform and year. '
+        'The tool reuses the query and reports both catalogues and any unavailable source in this call.',
         {'type': 'object', 'additionalProperties': False, 'required': ['query'], 'properties': {
             'query': {'type': 'string', 'minLength': 1, 'maxLength': 200},
             'platform': {'type': 'string', 'maxLength': 200, 'default': 'datagouv',
                          'description': 'Enabled catalogue, for example datagouv, opendatasoft or ign_wfs.'},
             'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 10},
+            'fallback': {'type': 'object', 'additionalProperties': False, 'required': ['platform', 'year'], 'properties': {
+                'platform': {'type': 'string', 'minLength': 1, 'maxLength': 200, 'description': 'Enabled secondary catalogue.'},
+                'year': {'type': 'integer', 'minimum': 1, 'maximum': 9999, 'description': 'The requested four-digit year.'},
+            }},
         }}, title='Search dataset catalogues', read_only=True, open_world=True, chat_only=True),
     ToolSpec(
         CHECK_DATASET_FILE,

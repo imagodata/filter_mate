@@ -42,7 +42,9 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
-from agent.open_data import KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, sources_with_copy_assessments  # noqa: E402
+from agent.open_data import (  # noqa: E402
+    KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, catalogue_year_search, sources_with_copy_assessments,
+)
 from agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
 from agent.providers.base import ProviderConfig, error_from_response  # noqa: E402
@@ -841,6 +843,21 @@ class SimulatedProject:
                                "url": "https://static.data.gouv.fr/admin-express/communes.geojson"},
                               {"title": "Notice", "format": "pdf", "url": "https://static.data.gouv.fr/notice.pdf"}]}]}
 
+        def search_datasets(args):
+            fallback = args.get("fallback")
+            if fallback is None:
+                return search_open_data(args)
+
+            def lookup(platform, query, *, retain_failure=False):
+                try:
+                    return search_open_data(dict(args, platform=platform, query=query))
+                except ToolFailure:
+                    if retain_failure:
+                        return None
+                    raise
+
+            return catalogue_year_search(lookup, query=args["query"], platform=args["platform"], fallback=fallback)
+
         def check_dataset_file(args):
             return search_open_data(dict(args, query=args["dataset_id"]))
 
@@ -1130,7 +1147,7 @@ class SimulatedProject:
             "export_layers": export_layers, "map_context": map_context, "zoom_to": zoom_to,
             "select_features": select_features, "set_layers_visibility": operation, "add_layer": add_layer,
             "segment_objects": segment_objects, "similar_objects": similar_objects,
-            "remove_layers": operation, "search_open_data": search_open_data, SEARCH_DATASETS: search_open_data,
+            "remove_layers": operation, "search_open_data": search_open_data, SEARCH_DATASETS: search_datasets,
             CHECK_DATASET_FILE: check_dataset_file,
             'search_data_sources': lambda args: {
                 'provider': 'scripted web search', 'query': args['query'],

@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 10
+  version: 11
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -73,14 +73,16 @@ that review.
 ### An authorized catalogue
 
 1. Use search_datasets for catalogue discovery. Put the subject, place name and requested year in query.
-   Keep those criteria when switching to another enabled catalogue. Use search_imagery for scenes and
+   For an explicitly requested second data.gouv.fr, Opendatasoft or CKAN catalogue when a year is missing,
+   pass `fallback` with its `platform` and the requested `year` in the same call. The tool reuses the query
+   and returns both catalogues' results, each row with its platform. Use search_imagery for scenes and
    list_database_tables for an authorized database.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
-   The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update
-   can describe an older edition. If the requested year is absent, search the next enabled catalogue with the
-   exact same query string, changing only `platform`. Report the edition found and the requested year. A fallback
-   failure leaves the requested edition unverified on that platform.
+   `declared_year` means the provider's dates place the dataset within that year. A catalogue update date does
+   not tell you the dataset edition. `no_match_in_results` applies to the returned page; `year_unverified` means
+   the dates are insufficient. If `fallback.status` is `unavailable`, report the original dates and say the
+   second catalogue was unavailable. Whether that catalogue has the requested year remains unknown.
    End a search-only request there. An area or file check cannot change the declared edition. Run one only when
    the request asks to verify access or coverage for an area.
    Identify any changes of date or coverage for an alternative.

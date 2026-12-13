@@ -280,6 +280,8 @@ La carte d’action montre les nombres annoncés par le service et lus par QGIS,
 
 Le rejeu ciblé suivant exécute neuf essais en 32 requêtes. Le barème initial accepte cinq réponses. Après ajout des formulations équivalentes qui donnent bien la taille de l’échantillon, les trois contrôles WFS et les trois contrôles de fichier passent. Le repli passe deux essais sur trois. Le troisième tente de vérifier des ressources sur une emprise après l’échec du portail de repli, puis conclut à tort à une absence sur les deux portails. [Scénarios Sources](../../../skills/datasets/evals.json)
 
+Le repli par millésime se fait maintenant en un appel. Les deux portails autorisés reçoivent les mêmes mots-clés et la même limite. Les dates déclarées déterminent si les résultats sont compatibles avec l’année. La carte distingue les dates insuffisantes, une page reçue sans résultat pour l’année et un portail indisponible. Le banc QGIS rejoue une édition 2023 mise à jour en 2025 et un second portail qui renvoie un document d’erreur. Il conserve l’édition de 2023 et qualifie le second résultat d’indisponible. Les trois essais Ollama ciblés passent en huit requêtes. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py) · [Scénarios Sources](../../../skills/datasets/evals.json)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

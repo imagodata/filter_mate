@@ -20,7 +20,7 @@ from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
 )
 from ...core.agent.open_data import (
-    FILE_CATALOGUE_KINDS, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
+    FILE_CATALOGUE_KINDS, KIND_CKAN, KIND_DATAGOUV, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
     RemoteFile, archive_member,
     extent_note, extent_relation, follow_redirects, gdal_source, global_bounds, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
@@ -1724,6 +1724,12 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
     else:
         url = search_url(kind, base, query, limit)
         payload = _json_answer(platform, url)
+        records = payload
+        if kind == KIND_CKAN and isinstance(payload, dict):
+            records = payload.get('result') if payload.get('success') is not False else None
+        key = 'data' if kind == KIND_DATAGOUV else 'results'
+        if not isinstance(records, dict) or not isinstance(records.get(key), list):
+            raise ValueError(f"{platform} did not return a catalogue result page")
         datasets = parse_results(kind, payload, base)
     source_metadata.remember(platform, base, kind, datasets)
     if requested is not None:

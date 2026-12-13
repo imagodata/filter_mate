@@ -4660,6 +4660,10 @@ class AgentChatController(QObject):
         if gate is not None:
             source = self._connector_source(gate.name)
             return _tr("Connector: {}").format(one_line(shown_title(source) if source is not None else gate.name, 100))
+        if call.name == SEARCH_DATASETS and isinstance(args.get("fallback"), dict):
+            fallback = args["fallback"]
+            return _tr("Searching {} for {} with fallback to {}").format(
+                args.get("platform", "datagouv"), one_line(args.get("query", ""), 100), fallback.get("platform", ""))
         layer = self._shown_layer(args.get("layer") or args.get("layer_name") or "")
         return {
             "list_layers": lambda: _tr("Reading the layers"),
@@ -5303,6 +5307,8 @@ class AgentChatController(QObject):
                 detail = self._service_result_detail(result, raster=call.name in (ELEVATION_TOOL, POPULATION_TOOL)) or detail
             elif call.name in (OPEN_DATA_TOOL, CHECK_DATASET_FILE):
                 detail = self._catalogue_check_detail(result) or detail
+            elif call.name == SEARCH_DATASETS and call.arguments.get("fallback"):
+                detail = self._catalogue_year_detail(result) or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -6009,6 +6015,28 @@ class AgentChatController(QObject):
         details.append(_tr("Requested area (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
         if evidence.get("status") not in ("sample_readable", "response_verified") and (note := evidence.get("note")):
             details.append(str(note))
+        return one_line(" · ".join(details), MAX_DETAIL_CHARS)
+
+    @staticmethod
+    def _catalogue_year_detail(result):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        if not isinstance(data, dict) or not isinstance(data.get("fallback"), dict):
+            return ""
+        labels = {
+            "declared_year": _tr("Declared dates in {}"),
+            "year_unverified": _tr("Year {} unverified from catalogue metadata"),
+            "no_match_in_results": _tr("Year {} absent from the returned results"),
+            "unavailable": _tr("Catalogue unavailable, year {} unverified"),
+        }
+        year = data.get("requested_year", "")
+        main = {"platform": data.get("platform", ""), **data.get("primary", {})}
+        details = []
+        for catalogue in (main, data["fallback"]):
+            if label := labels.get(catalogue.get("status")):
+                details.append(f'{catalogue["platform"]} · {label.format(year)}')
         return one_line(" · ".join(details), MAX_DETAIL_CHARS)
 
     def _source_confirmation_text(self, call: ToolCallPart) -> str:
