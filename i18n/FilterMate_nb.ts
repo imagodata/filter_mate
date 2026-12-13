@@ -1726,6 +1726,16 @@ Verktøyene dens ser bare det av prosjektet ditt som agenten sender dem, og det 
         <translation>Tillatelse</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Forespurt rasterområde (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>Filtrer og eksporter {} som ZIP</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
         <source>Map preview area ({}) · {}</source>
         <translation>Område for forhåndsvisning av kart ({}) · {}</translation>
@@ -3347,6 +3357,46 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
         <location filename="../ui/controllers/agent_processing.py" line="559"/>
         <source>Feature values were not compared.</source>
         <translation>Objektverdiene ble ikke sammenlignet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>Utstrekning</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Neste</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>Nei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>Lagre som oppskrift</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>Kun valgte objekter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>

@@ -1294,6 +1294,16 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Autorisation</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Emprise raster demandée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>Filtrer et exporter {} en ZIP</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
         <source>Map preview area ({}) · {}</source>
         <translation>Emprise de l’aperçu cartographique ({}) · {}</translation>
