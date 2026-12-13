@@ -318,6 +318,48 @@ def library_check():
     reference_dialog.query.setText('cartes.gouv.fr')
     check('search finds a pinned project reference by its URL and shows its manual review',
           reference_dialog.rows.count() == 1 and citation['review']['date'] in reference_dialog.details.toPlainText())
+    reference_actions = []
+
+    def click_reference_action(label):
+        picker = QApplication.activeModalWidget()
+        reference_actions.append([button.text() for button in picker.buttons()])
+        button = next((button for button in picker.buttons() if button.text() == label), None)
+        if button is None:
+            picker.reject()
+        else:
+            button.click()
+
+    def choose_collection_reference():
+        picker = QApplication.activeModalWidget()
+        picker.kind.setCurrentIndex(picker.kind.findData('collection'))
+        picker.query.setText(collection['title'])
+        index = next(index for index in range(picker.rows.count())
+                     if picker.rows.item(index).text().endswith(' · This project'))
+        picker.rows.setCurrentRow(index)
+        QTimer.singleShot(0, lambda: click_reference_action('Find reference in chat'))
+        picker.references.click()
+
+    before = reference_store.read(project)
+    with patch('filter_mate.ui.controllers.agent_library.QDesktopServices.openUrl', return_value=False) as browse:
+        QTimer.singleShot(0, lambda: click_reference_action('Open reference…'))
+        reference_dialog.draft.click()
+        check('an unavailable reference link leaves the manual review and bibliography intact',
+              browse.call_count == 1 and browse.call_args.args[0].toString() == citation['url']
+              and 'Find reference in chat' in reference_actions[-1] and reference_store.read(project) == before)
+        QTimer.singleShot(0, lambda: click_reference_action('Find reference in chat'))
+        reference_dialog.draft.click()
+        check('the pinned reference recovery drafts a search using its title without reopening the old link',
+              reference_dialog.chosen[0] == 'draft' and citation['title'] in reference_dialog.chosen[1]
+              and citation['url'] not in reference_dialog.chosen[1] and browse.call_count == 1)
+        with patch.object(reference_dialog.chat.panel, 'insert_draft_text', create=True) as draft, \
+                patch('filter_mate.ui.controllers.agent_library.choose_reference', return_value=collection['references'][0]):
+            QTimer.singleShot(0, choose_collection_reference)
+            open_library(reference_dialog.chat)
+        check('an imported collection offers editable reference recovery without opening its link or pinning a result',
+              draft.call_count == 1 and collection['references'][0]['title'] in draft.call_args.args[0]
+              and collection['references'][0]['url'] not in draft.call_args.args[0]
+              and browse.call_count == 1 and reference_store.read(project) == before
+              and 'Mark as reviewed' not in reference_actions[-1])
     reference_dialog.deleteLater()
     project.layoutManager().removeLayout(layout)
     for item in (buildings, zoning, homonym, layer):

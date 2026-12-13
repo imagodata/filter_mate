@@ -6467,6 +6467,16 @@ Turn the MCP server on?</source>
         <translation>Αναζήτηση στη βιβλιοθήκη</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Αναζήτηση αναφοράς στη συνομιλία</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Βρες έναν ενημερωμένο δημόσιο σύνδεσμο για αυτήν την αναφορά και παράθεσε τα πιθανά αποτελέσματα με τις πηγές τους: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Δεξιότητες</translation>

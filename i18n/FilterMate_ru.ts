@@ -6467,6 +6467,16 @@ Turn the MCP server on?</source>
         <translation>Поиск в библиотеке</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Найти источник в чате</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Найди актуальную общедоступную ссылку на этот источник и укажи возможные совпадения со ссылками: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Навыки</translation>

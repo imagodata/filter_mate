@@ -6467,6 +6467,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>लाइब्रेरी में खोजें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>चैट में संदर्भ खोजें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>इस संदर्भ का मौजूदा सार्वजनिक लिंक खोजें और संभावित स्रोतों का उल्लेख करें: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>कौशल</translation>

@@ -6467,6 +6467,16 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Hae kirjastosta</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Etsi viite chatissa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Etsi tälle viitteelle toimiva julkinen linkki ja ilmoita sopivat ehdokkaat lähteineen: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Taidot</translation>

@@ -6467,6 +6467,16 @@ Turn the MCP server on?</source>
         <translation>搜索资料库</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>在聊天中查找参考资料</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>查找此参考资料目前可用的公开链接，并引用可能匹配的结果：{}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>技能</translation>

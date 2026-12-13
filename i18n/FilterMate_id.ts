@@ -6467,6 +6467,16 @@ Aktifkan server MCP?</translation>
         <translation>Cari di pustaka</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Cari referensi dalam obrolan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Cari tautan publik terkini untuk referensi ini dan kutip sumber yang mungkin cocok: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Keterampilan</translation>

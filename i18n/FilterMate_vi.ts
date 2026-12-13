@@ -6467,6 +6467,16 @@ Bật máy chủ MCP?</translation>
         <translation>Tìm trong thư viện</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Tìm tài liệu tham khảo trong cuộc trò chuyện</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Tìm liên kết công khai hiện hành cho tài liệu tham khảo này và trích dẫn các kết quả có thể phù hợp: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Kỹ năng</translation>

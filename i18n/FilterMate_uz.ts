@@ -6467,6 +6467,16 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Kutubxonadan qidirish</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Suhbatda manbani qidirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Bu manbaning amaldagi ochiq havolasini top va mumkin bo‘lgan mos natijalarning manbalarini ko‘rsat: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Koʻnikmalar</translation>

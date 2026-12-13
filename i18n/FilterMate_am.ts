@@ -6467,6 +6467,16 @@ Turn the MCP server on?</source>
         <translation>በቤተ መጻሕፍቱ ውስጥ ፈልግ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>ማጣቀሻውን በውይይት ውስጥ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>ለዚህ ማጣቀሻ የሚሰራ ይፋዊ አገናኝ ፈልግ እና የተገኙትን አማራጮች ጥቀስ፦ {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>ችሎታዎች</translation>

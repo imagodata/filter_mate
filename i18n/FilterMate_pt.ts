@@ -6467,6 +6467,16 @@ Ativar o servidor MCP?</translation>
         <translation>Pesquisar na biblioteca</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Pesquisar a referência no chat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Encontra uma ligação pública atual para esta referência e cita os resultados que possam corresponder: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Competências</translation>

@@ -6467,6 +6467,16 @@ MCP サーバーをオンにしますか?</translation>
         <translation>ライブラリを検索</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>チャットで参照資料を検索</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>この参照資料の現在の公開リンクを探し、該当しそうな候補の出典を示して：{}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>スキル</translation>

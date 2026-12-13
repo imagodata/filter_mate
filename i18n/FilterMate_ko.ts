@@ -6467,6 +6467,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>라이브러리 검색</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>채팅에서 참고 자료 찾기</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>이 참고 자료의 최신 공개 링크를 찾고 가능성 있는 결과의 출처를 인용해 줘: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>스킬</translation>

@@ -6467,6 +6467,16 @@ Vols activar el servidor MCP?</translation>
         <translation>Cerca a la biblioteca</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Cerca la referència al xat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Troba un enllaç públic vigent per a aquesta referència i cita els resultats candidats: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Habilitats</translation>

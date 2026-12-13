@@ -6467,6 +6467,16 @@ Activați serverul MCP?</translation>
         <translation>Caută în bibliotecă</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Caută referința în chat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Găsește un link public actual pentru această referință și citează rezultatele care ar putea corespunde: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Abilități</translation>

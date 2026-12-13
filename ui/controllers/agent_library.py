@@ -349,7 +349,7 @@ class LibraryDialog(QDialog):
         layout.addLayout(actions)
         self.draft = QPushButton(_tr("Use in chat"), self)
         self.recipe = QPushButton(_tr("Prepare treatment"), self)
-        self.references = QPushButton(_tr("Open reference…"), self)
+        self.references = QPushButton(_tr("Review reference…"), self)
         self.export = QPushButton(_tr("Export…"), self)
         for button, callback in ((self.draft, self._choose_draft), (self.recipe, self._choose_recipe),
                                  (self.references, self._reference)):
@@ -393,7 +393,7 @@ class LibraryDialog(QDialog):
             keywords = " ".join([*key, _tr(product["use"]), *[_tr(value) for _url, facts in declarations
                                                               for value in facts.values()]])
             origin = _tr("Data product")
-            links = [{"title": url, "url": url} for url, _facts in declarations]
+            links = [{"title": _tr(product["title"]), "url": url} for url, _facts in declarations]
             append("product", _tr(product["title"]), origin, keywords, ({"product": product, "references": links}, origin))
         for recipe in read_recipes(self.project):
             origin = _tr("Project recipe")
@@ -461,7 +461,7 @@ class LibraryDialog(QDialog):
         if row is None or self.generation != self.chat._memory_generation:
             return
         if "project_reference" in row:
-            self._review_reference(row["project_reference"])
+            self._review_reference(row["project_reference"], pinned=True)
             return
         if "model" in row:
             self.chosen = ("model", row["model"])
@@ -511,9 +511,11 @@ class LibraryDialog(QDialog):
 
     def _reference(self):
         row, _origin = self._entry()
+        if not row or not row.get("references") or self.generation != self.chat._memory_generation:
+            return
         item = choose_reference(self, row["references"], self.windowTitle())
-        if item is not None:
-            QDesktopServices.openUrl(QUrl(item["url"]))
+        if item is not None and self.generation == self.chat._memory_generation:
+            self._review_reference(item)
 
     def _project_references(self):
         references = reference_store.read(self.project)
@@ -523,15 +525,19 @@ class LibraryDialog(QDialog):
         item = choose_reference(self, references, _tr("Project references"))
         if item is None or self.generation != self.chat._memory_generation:
             return
-        self._review_reference(item)
+        self._review_reference(item, pinned=True)
 
-    def _review_reference(self, item):
+    def _review_reference(self, item, *, pinned=False):
         box = QMessageBox(self)
-        box.setWindowTitle(_tr("Project references"))
+        box.setWindowTitle(_tr("Project references") if pinned else _tr("Reference"))
         box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setText("\n".join((item["title"], item["url"], reference_status(item))))
+        details = [item["title"], item["url"]]
+        if pinned:
+            details.append(reference_status(item))
+        box.setText("\n".join(details))
         open_link = box.addButton(_tr("Open reference…"), QMessageBox.ButtonRole.ActionRole)
-        reviewed = box.addButton(_tr("Mark as reviewed"), QMessageBox.ButtonRole.ActionRole)
+        search = box.addButton(_tr("Find reference in chat"), QMessageBox.ButtonRole.ActionRole)
+        reviewed = box.addButton(_tr("Mark as reviewed"), QMessageBox.ButtonRole.ActionRole) if pinned else None
         box.addButton(QMessageBox.StandardButton.Close)
         try:
             box.exec()
@@ -542,7 +548,11 @@ class LibraryDialog(QDialog):
             return
         if chosen == open_link:
             QDesktopServices.openUrl(QUrl(item["url"]))
-        if chosen == reviewed:
+        elif chosen == search:
+            metadata = " · ".join(item[key] for key in ("title", "author", "year", "version") if key in item)
+            self.chosen = ("draft", _tr("Find a current public link for this reference and cite the candidates: {}").format(metadata))
+            self.accept()
+        elif reviewed is not None and chosen == reviewed:
             try:
                 reference_store.mark_reviewed(self.project, item["url"])
                 self._refresh()

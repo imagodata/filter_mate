@@ -7803,6 +7803,16 @@ Turn the MCP server on?</translation>
         <translation>Search the library</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Find reference in chat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Find a current public link for this reference and cite the candidates: {}</translation>
+    </message>
+    <message>
         <source>Selected Processing options</source>
         <translation>Selected Processing options</translation>
     </message>

@@ -6467,6 +6467,16 @@ Slå MCP-serveren til?</translation>
         <translation>Søg i biblioteket</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Find referencen i chatten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Find et aktuelt offentligt link til denne reference, og angiv de mulige kilder: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Færdigheder</translation>

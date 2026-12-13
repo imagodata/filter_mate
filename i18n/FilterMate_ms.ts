@@ -6467,6 +6467,16 @@ Hidupkan pelayan MCP?</translation>
         <translation>Cari dalam pustaka</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Cari rujukan dalam sembang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Cari pautan awam terkini bagi rujukan ini dan petik sumber yang mungkin sepadan: {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_library.py" line="62"/>
         <source>Skills</source>
         <translation>Kemahiran</translation>
