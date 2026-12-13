@@ -2587,7 +2587,7 @@ def check_propose_panels(chat, provider, settings, ask, layer):
         chat._on_posture_changed("respond")
         card.create_button.click()
         check("panels proposed: Create in Respond makes nothing and leaves the card open",
-              store.read_modules() == [] and not card.done and "Respond" in card.result.text(), card.result.text())
+              store.read_modules() == [] and not card.done and "Answer" in card.result.text(), card.result.text())
         chat.panel.set_mode("act")
         chat._on_posture_changed("act")
         card.create_button.click()
