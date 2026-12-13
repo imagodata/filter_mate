@@ -35,6 +35,8 @@ Intersection keeps shared geometries and both schemas. Clip keeps the input sche
 
 ## Review a Processing chain
 
+When the user asks only to prepare a chain for review, use reads to check inputs and open the proposal. Keep the
+project's selection and filters as they are, use the named layers directly, and include a print layout only if requested.
 Check parameter and output names with `describe_algorithm`. In the chat, open `propose_processing_chain` with `steps`, each with
 an `id` and `algorithm_id`. In the chat, use `propose_processing` with `steps` and `layout_name` for a chain with a print layout.
 Bind outputs as `{"step":"buffer","output":"OUTPUT"}`. Check named inputs and required fields. Identify missing roles.

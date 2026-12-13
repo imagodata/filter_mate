@@ -27,7 +27,8 @@
            {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
          ]}}
       ]],
-      "forbid": ["run_algorithm", "run_pyqgis", "open_model", "create_layout"]
+      "forbid": ["run_algorithm", "run_pyqgis", "open_model", "create_layout",
+        "select_features", "apply_filter", "cross_filter", "geometry_filter"]
     },
     {
       "id": "workflow_within_distance",
