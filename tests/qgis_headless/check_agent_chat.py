@@ -32,7 +32,7 @@ from qgis.core import (  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 from qgis.PyQt.QtWidgets import (  # noqa: E402
-    QDialogButtonBox, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
+    QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
 )
 
 
@@ -2542,8 +2542,9 @@ def check_widgets(chat, provider, settings, ask, layer):
     layer.setSubsetString("")
     write_widgets([])
     chat._refresh_widgets()
-    add_widget = strip.findChild(QToolButton, "toolButton_agent_widget_add")
-    check("widgets: an empty dashboard offers direct creation", add_widget.isVisible() and not strip.cards)
+    check("widgets: nothing of the dashboard shows without a widget, and it offers no creation by hand",
+          strip.isHidden() and not strip.cards
+          and strip.findChild(QToolButton, "toolButton_agent_widget_add") is None)
     provider.reset((200, {}, tool_turn("create_widget", {"kind": "range", "layer": "communes", "field": "pop",
                                                          "title": "Population"})), (200, {}, text_turn("ok")))
     ask("un curseur sur la population")
@@ -2686,66 +2687,12 @@ def check_widgets(chat, provider, settings, ask, layer):
     write_widgets([])
     chat._refresh_widgets()
     layer.setSubsetString("")
-    check("widgets: the add button remains after the last card is removed", add_widget.isVisible() and not strip.cards)
-    dock = chat._widgets_driver._dock
-    previous_layer = getattr(dock, "current_layer", None)
-    dock.current_layer = layer
-    add_widget.click()
-    editor = chat._widgets_driver._dashboard_editor
-    check("dashboard creation: the catalog offers the four widget types",
-          all(editor.findChild(QPushButton, "pushButton_dashboard_kind_" + kind).isVisible()
-              for kind in ("range", "values", "stat", "chart")))
-    check("dashboard creation: the title is directly available",
-          editor.title.isVisible() and not editor.details.isVisible())
-    check("dashboard creation: the active layer is selected automatically", editor.layer.currentData() == layer.id())
-    editor.field.setField("pop")
-    editor.findChild(QPushButton, "pushButton_dashboard_kind_range").click()
-    editor.preview.click()
-    check("dashboard creation: a range previews its available bounds before adding",
-          "100 – 6000" in editor._preview_label.text() and not read_widgets() and not layer.subsetString())
-    editor.title.setText("Population")
-    add_widget.click()
-    check("dashboard creation: clicking Add again retains the draft",
-          chat._widgets_driver._dashboard_editor is editor and editor.title.text() == "Population")
-    editor.buttons.button(QDialogButtonBox.StandardButton.Cancel).click()
-    check("dashboard creation: cancelling the dialog leaves no card or filter",
-          chat._widgets_driver._dashboard_editor is None and not read_widgets() and not layer.subsetString())
-
-    add_widget.click()
-    editor = chat._widgets_driver._dashboard_editor
-    editor.layer.setCurrentIndex(editor.layer.findData(layer.id()))
-    editor.field.setField("pop")
-    editor.findChild(QPushButton, "pushButton_dashboard_kind_chart").click()
-    check("dashboard creation: chart format and scope are visible before expanding the label",
-          editor.chart_format.isVisible() and editor.summary_scope.isVisible() and editor.label_expression.isHidden())
-    editor.details.click()
-    check("dashboard creation: the chart label can be expanded separately", editor.label_expression.isVisible())
-    editor.label_expression.setField("upper(")
-    check("dashboard creation: an invalid chart label blocks Preview and Add",
-          editor._hint.isVisible() and not editor.preview.isEnabled()
-          and not editor.findChild(QPushButton, "pushButton_dashboard_widget_add").isEnabled())
-    editor.label_expression.setField("")
-    editor.details.click()
-    editor.preview.click()
-    preview_chart = editor._preview_chart
-    check("dashboard creation: chart preview displays the actual data without applying a filter",
-          preview_chart is not None and sum(bar["count"] for bar in preview_chart.bars) == 60
-          and not read_widgets() and not layer.subsetString())
-    editor.title.setText("Population")
-    check("dashboard creation: renaming updates the existing preview",
-          editor._preview_chart is preview_chart and editor._preview_title.text() == "Population")
-    editor.resize(editor.width(), 220)
-    QCoreApplication.processEvents()
-    save = editor.findChild(QPushButton, "pushButton_dashboard_widget_add")
-    check("dashboard creation: a short window scrolls the form and keeps Add visible",
-          editor._scroll.verticalScrollBar().maximum() > 0
-          and editor.rect().contains(save.mapTo(editor, save.rect().bottomRight()))
-          and save.text() == QCoreApplication.translate("Modules", "Add widget"))
-    save.click()
+    check("widgets: the dashboard is hidden again after the last card is removed", strip.isHidden() and not strip.cards)
+    widgets_module.create("chart", layer.id(), field="pop", title="Population")
+    chat._refresh_widgets()
     stored = read_widgets()
-    dock.current_layer = previous_layer
-    check("dashboard: a chart can be added without an Agent request",
-          len(stored) == 1 and stored[0]["kind"] == "chart" and stored[0]["title"] == "Population", stored)
+    check("dashboard: a chart written to the project is drawn",
+          len(stored) == 1 and stored[0]["kind"] == "chart" and not strip.isHidden(), stored)
     card = strip.cards[stored[0]["id"]]
     wait(lambda: bool(card.chart.bars), 3)
     layer.setSubsetString('"pop" <= 3000')
@@ -2768,19 +2715,6 @@ def check_widgets(chat, provider, settings, ask, layer):
 
     row = widgets_module.create("range", layer.id(), field="pop")
     chat._refresh_widgets()
-    add_widget.click()
-    editor = chat._widgets_driver._dashboard_editor
-    editor.layer.setCurrentIndex(editor.layer.findData(layer.id()))
-    editor.field.setField("pop")
-    editor.findChild(QPushButton, "pushButton_dashboard_kind_values").click()
-    check("dashboard creation: a duplicate filter is explained before adding",
-          not editor.findChild(QPushButton, "pushButton_dashboard_widget_add").isEnabled()
-          and editor._hint.isVisible() and not editor.preview.isEnabled())
-    editor.findChild(QPushButton, "pushButton_dashboard_kind_stat").click()
-    editor.preview.click()
-    check("dashboard creation: a count previews the filtered layer without asking for a field",
-          editor.field.isHidden() and "30" in editor._preview_label.text() and len(read_widgets()) == 1)
-    editor.buttons.button(QDialogButtonBox.StandardButton.Cancel).click()
     range_card = strip.cards[row["id"]]
     check("dashboard: the initial domain follows the filtered layer", row["maximum"] == 3000, row)
     layer.setSubsetString("")
