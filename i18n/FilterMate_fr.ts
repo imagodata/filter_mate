@@ -2694,6 +2694,11 @@ Do you agree?</source>
         <translation>Widget {} retiré</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
+        <source>Proposing panels for the project</source>
+        <translation>Proposition de panneaux pour le projet</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>Recette gardée : {}</translation>
@@ -6024,6 +6029,146 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/agent_processing.py" line="170"/>
         <source>Dismiss</source>
         <translation>Fermer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="35"/>
+        <source>Zones</source>
+        <translation>Zones</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="36"/>
+        <source>By {}</source>
+        <translation>Par {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="37"/>
+        <source>Explore {}</source>
+        <translation>Explorer {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="38"/>
+        <source>{} → {} network layers.</source>
+        <translation>{} → {} couches de réseau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="39"/>
+        <source>{} → {} network layer.</source>
+        <translation>{} → {} couche de réseau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="40"/>
+        <source>{} layers, each filtered by its own {} field.</source>
+        <translation>{} couches, chacune filtrée par son propre champ {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="41"/>
+        <source>{}: number of features.</source>
+        <translation>{} : nombre d’entités.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="42"/>
+        <source>{}: number of features, chart of {}.</source>
+        <translation>{} : nombre d’entités, graphique de {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="43"/>
+        <source>{}: number of features, range of {}.</source>
+        <translation>{} : nombre d’entités, plage de {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="44"/>
+        <source>{}: number of features, chart of {}, range of {}.</source>
+        <translation>{} : nombre d’entités, graphique de {}, plage de {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="53"/>
+        <source>The panels of FilterMate are being rearranged: click Create again once the layout is done.</source>
+        <translation>Les panneaux de FilterMate sont en cours de réorganisation : cliquez de nouveau sur Créer une fois la disposition terminée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="55"/>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Ce projet utilise un format plus récent pour les panneaux personnalisés.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="56"/>
+        <source>The layers of the project changed since these panels were proposed: ask the agent again.</source>
+        <translation>Les couches du projet ont changé depuis la proposition de ces panneaux : redemandez à l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="58"/>
+        <source>The project has one of these panels already: ask the agent again.</source>
+        <translation>Le projet contient déjà un de ces panneaux : redemandez à l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="60"/>
+        <source>A project holds at most {} panels: untick some, or delete a panel.</source>
+        <translation>Un projet contient au plus {} panneaux : décochez-en, ou supprimez un panneau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="73"/>
+        <source>list of {} → {}</source>
+        <translation>liste de {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="75"/>
+        <source>number of features of {}</source>
+        <translation>nombre d’entités de {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>values of {} ({})</source>
+        <translation>valeurs de {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>range of {} ({})</source>
+        <translation>plage de {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="77"/>
+        <source>chart of {} ({})</source>
+        <translation>graphique de {} ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Panels proposed for this project</source>
+        <translation>Panneaux proposés pour ce projet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Create</source>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="108"/>
+        <source>Panels proposed: {}</source>
+        <translation>Panneaux proposés : {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="112"/>
+        <source>Dismissed: no panel was created.</source>
+        <translation>Fermé : aucun panneau n’a été créé.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="135"/>
+        <source>These panels were proposed for another project or conversation: ask the agent again.</source>
+        <translation>Ces panneaux ont été proposés pour un autre projet ou une autre conversation : redemandez à l’agent.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="138"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Create again.</source>
+        <translation>Le mode Répondre ne modifie rien : choisissez un autre mode, puis cliquez de nouveau sur Créer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="141"/>
+        <source>Wait for the end of the request, then click Create again.</source>
+        <translation>Attendez la fin de la requête, puis cliquez de nouveau sur Créer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="178"/>
+        <source>Created: {}. Undoing the step takes them back.</source>
+        <translation>Créés : {}. Annuler l’étape les retire.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_processing.py" line="20"/>

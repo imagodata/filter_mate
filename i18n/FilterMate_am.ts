@@ -2481,6 +2481,11 @@ Do you agree?</source>
         <translation>ዊጅት {} ተወግዷል</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
+        <source>Proposing panels for the project</source>
+        <translation>ለፕሮጀክቱ ፓነሎችን በማቅረብ ላይ</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1009"/>
         <source>Recipe kept: {}</source>
         <translation>ሬሲፒ ተቀምጧል፦ {}</translation>
@@ -3227,6 +3232,151 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <location filename="../ui/widgets/agent_panel.py" line="285"/>
         <source>The layers as they were before this step of the last request</source>
         <translation>ከመጨረሻው ጥያቄ ከዚህ ደረጃ በፊት የነበሩ ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Dismiss</source>
+        <translation>ዝጋ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="35"/>
+        <source>Zones</source>
+        <translation>ዞኖች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="36"/>
+        <source>By {}</source>
+        <translation>በ{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="37"/>
+        <source>Explore {}</source>
+        <translation>{}ን አስስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="38"/>
+        <source>{} → {} network layers.</source>
+        <translation>{} → {} የአውታረ መረብ ንብርብሮች።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="39"/>
+        <source>{} → {} network layer.</source>
+        <translation>{} → {} የአውታረ መረብ ንብርብር።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="40"/>
+        <source>{} layers, each filtered by its own {} field.</source>
+        <translation>{} ንብርብሮች፣ እያንዳንዳቸው በራሳቸው {} መስክ የተጣሩ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="41"/>
+        <source>{}: number of features.</source>
+        <translation>{}: የባህሪያት ብዛት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="42"/>
+        <source>{}: number of features, chart of {}.</source>
+        <translation>{}: የባህሪያት ብዛት፣ የ{} ገበታ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="43"/>
+        <source>{}: number of features, range of {}.</source>
+        <translation>{}: የባህሪያት ብዛት፣ የ{} ክልል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="44"/>
+        <source>{}: number of features, chart of {}, range of {}.</source>
+        <translation>{}: የባህሪያት ብዛት፣ የ{} ገበታ፣ የ{} ክልል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="53"/>
+        <source>The panels of FilterMate are being rearranged: click Create again once the layout is done.</source>
+        <translation>የFilterMate ፓነሎች እየተደራጁ ነው: አቀማመጡ ከተጠናቀቀ በኋላ እንደገና «ፍጠር»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="55"/>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>ይህ ፕሮጀክት ለብጁ ፓነሎች አዲስ ቅርጸት ይጠቀማል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="56"/>
+        <source>The layers of the project changed since these panels were proposed: ask the agent again.</source>
+        <translation>የፕሮጀክቱ ንብርብሮች እነዚህ ፓነሎች ከቀረቡ በኋላ ተለውጠዋል: ወኪሉን እንደገና ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="58"/>
+        <source>The project has one of these panels already: ask the agent again.</source>
+        <translation>ፕሮጀክቱ ከእነዚህ ፓነሎች አንዱ አስቀድሞ አለው: ወኪሉን እንደገና ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="60"/>
+        <source>A project holds at most {} panels: untick some, or delete a panel.</source>
+        <translation>አንድ ፕሮጀክት ቢበዛ {} ፓነሎችን ይይዛል: አንዳንዶቹን ምልክት ያንሱ ወይም ፓነል ይሰርዙ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="73"/>
+        <source>list of {} → {}</source>
+        <translation>የ{} → {} ዝርዝር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="75"/>
+        <source>number of features of {}</source>
+        <translation>የ{} የባህሪያት ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>values of {} ({})</source>
+        <translation>የ{} እሴቶች ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="76"/>
+        <source>range of {} ({})</source>
+        <translation>የ{} ክልል ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="77"/>
+        <source>chart of {} ({})</source>
+        <translation>የ{} ገበታ ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Panels proposed for this project</source>
+        <translation>ለዚህ ፕሮጀክት የቀረቡ ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="100"/>
+        <source>Create</source>
+        <translation>ፍጠር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="108"/>
+        <source>Panels proposed: {}</source>
+        <translation>የቀረቡ ፓነሎች: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="112"/>
+        <source>Dismissed: no panel was created.</source>
+        <translation>ተትቷል: ምንም ፓነል አልተፈጠረም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="135"/>
+        <source>These panels were proposed for another project or conversation: ask the agent again.</source>
+        <translation>እነዚህ ፓነሎች ለሌላ ፕሮጀክት ወይም ውይይት ቀርበው ነበር: ወኪሉን እንደገና ይጠይቁ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="138"/>
+        <source>The Answer mode changes nothing: choose another mode, then click Create again.</source>
+        <translation>የ«መልስ» ሁነታ ምንም አይቀይርም: ሌላ ሁነታ ይምረጡ፣ ከዚያ እንደገና «ፍጠር»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="141"/>
+        <source>Wait for the end of the request, then click Create again.</source>
+        <translation>የጥያቄው መጨረሻ እስኪደርስ ይጠብቁ፣ ከዚያ እንደገና «ፍጠር»ን ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_panels.py" line="178"/>
+        <source>Created: {}. Undoing the step takes them back.</source>
+        <translation>ተፈጥረዋል: {}። እርምጃውን መቀልበስ ያስወግዳቸዋል።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/agent_charts.py" line="38"/>

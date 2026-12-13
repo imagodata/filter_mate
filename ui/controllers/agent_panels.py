@@ -135,7 +135,7 @@ def _create(chat, card, chosen, generation):
         card.finish(_tr("These panels were proposed for another project or conversation: ask the agent again."))
         return
     if chat._posture == RESPOND:
-        card.say(_tr("The Respond mode changes nothing: choose another mode, then click Create again."))
+        card.say(_tr("The Answer mode changes nothing: choose another mode, then click Create again."))
         return
     if chat.chat_busy() or chat._mcp.busy:
         card.say(_tr("Wait for the end of the request, then click Create again."))
