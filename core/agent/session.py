@@ -18,10 +18,12 @@ from .messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
     ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
+from .open_data import catalogue_year_findings, wfs_availability_findings
 from .preoffer import wants_filtered_zip
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
-from .tool_catalog import FILTER_AND_EXPORT_ZIP, ToolSpec, documented_arguments
+from .source_search import qgis_plugin_findings
+from .tool_catalog import FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, ToolSpec, documented_arguments
 from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
@@ -39,6 +41,20 @@ REASON_NO_ANSWER = "no_answer"
 CAUSE_FAILED = "failed"
 CAUSE_STOPPED = "stopped"
 CAUSE_REFUSED = "refused"
+
+_READ_FINDINGS = {
+    SEARCH_DATASETS: (catalogue_year_findings,
+                      "Report each portal separately and say what the returned results establish. "
+                      "For an unavailable portal, keep availability of the requested year unknown. "
+                      "End a completed comparison with the separate findings for each portal."),
+    "search_open_data": (wfs_availability_findings,
+                         "In your answer give the exact counts from the WFS check and distinguish the server's count "
+                         "from QGIS's read. Keep sample results and full coverage separate."),
+    "search_processing_extensions": (qgis_plugin_findings,
+                                     "Cite the official QGIS link for each candidate you discuss. "
+                                     "Report the observed local state. Treat repository entries as candidates. "
+                                     "Report algorithm IDs and output geometries only when verified for that plugin."),
+}
 
 
 @dataclass(frozen=True)
@@ -500,6 +516,16 @@ class AgentSession:
                 shortened.append(result)
             results = shortened
         parts = tuple(results)
+        for call, result in zip(calls, results):
+            if result.is_error or call.name not in _READ_FINDINGS:
+                continue
+            report, instruction = _READ_FINDINGS[call.name]
+            try:
+                findings = report(json.loads(result.content))
+            except ValueError:
+                continue
+            if findings:
+                parts += (TextPart(f"Use these findings in the user's language. {instruction}\n" + "\n".join(findings)),)
         if self._zip_pending:
             if any(call.name in ("export_layers", FILTER_AND_EXPORT_ZIP) for call in calls):
                 self._zip_pending = False

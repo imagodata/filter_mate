@@ -33,8 +33,8 @@ from .accessors.main_thread import QGISBusy
 try:
     from ..core.agent.field_rows import field_row
     from ..core.agent.open_data import (
-        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, catalogue_year_search, request_wfs_typename,
-        resolve_platform, source_problem, sources_with_copy_assessments,
+        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
+        request_wfs_typename, resolve_platform, source_problem, sources_with_copy_assessments, wfs_identifier_error,
     )
     from ..core.agent.processing_policy import zonal_raster_problem
     from ..core.agent.sql_guard import filter_problem
@@ -42,8 +42,8 @@ try:
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
     from core.agent.open_data import (
-        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, catalogue_year_search, request_wfs_typename,
-        resolve_platform, source_problem, sources_with_copy_assessments,
+        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
+        request_wfs_typename, resolve_platform, source_problem, sources_with_copy_assessments, wfs_identifier_error,
     )
     from core.agent.processing_policy import zonal_raster_problem
     from core.agent.sql_guard import filter_problem
@@ -687,8 +687,13 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                     query = request_wfs_typename(request_text())
                 except ValueError as exc:
                     raise ToolFailure(str(exc)) from None
-            return asdict(accessor.search_open_data(query, platform=platform, limit=args["limit"],
-                                                     extra_domains=extra_domains, **check))
+            try:
+                return asdict(accessor.search_open_data(query, platform=platform, limit=args["limit"],
+                                                         extra_domains=extra_domains, **check))
+            except FilterRejected as exc:
+                if request_text is not None and str(exc) == WFS_LAYER_ID_REQUIRED:
+                    raise FilterRejected(wfs_identifier_error(query, request_text())) from None
+                raise
 
         return _asked(args, search)
 

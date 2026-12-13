@@ -45,7 +45,7 @@ if str(ROOT) not in sys.path:
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
 from agent.open_data import (  # noqa: E402
     KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, REQUEST_WFS_LAYER, catalogue_year_search,
-    request_wfs_typename, sources_with_copy_assessments,
+    request_wfs_typename, sources_with_copy_assessments, wfs_identifier_error,
 )
 from agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
@@ -856,6 +856,8 @@ class SimulatedProject:
                 if scoped and (resource is not None or not fixture.get("file_check")):
                     rows = [row for row in rows if row["id"] == query]
                     if not rows:
+                        if resource is None and PLATFORMS.get(platform, (None,))[0] == KIND_WFS:
+                            raise ToolFailure(wfs_identifier_error(query, self.request_text))
                         raise ToolFailure("Give the exact catalogue identifier.")
                     if resource is not None and self.catalogue_files.get(resource) != (platform, query):
                         raise ToolFailure("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")

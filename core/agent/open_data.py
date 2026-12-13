@@ -27,6 +27,7 @@ KIND_OPENDATASOFT = "opendatasoft"
 KIND_CKAN = "ckan"
 KIND_WFS = "wfs"
 REQUEST_WFS_LAYER = "@request_layer"
+WFS_LAYER_ID_REQUIRED = "An area check needs the exact WFS layer identifier from search_open_data."
 _REQUEST_WFS_TYPENAME = re.compile(r"(?<![\w:/@=.?\\-])[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*(?![\w:/@=\\-])")
 KIND_STAC = "stac"
 KIND_XYZ = "xyz"  # a web basemap: tiles drawn by a server, never searched nor read as data
@@ -253,6 +254,18 @@ def request_wfs_typename(text: str) -> str:
     return candidates.pop()
 
 
+def wfs_identifier_error(query: str, request_text: str) -> str:
+    """Point to the user's identifier after the catalogue rejected a different one."""
+    try:
+        expected = request_wfs_typename(request_text)
+    except ValueError:
+        return WFS_LAYER_ID_REQUIRED
+    if query in (expected, REQUEST_WFS_LAYER):
+        return WFS_LAYER_ID_REQUIRED
+    return (f'{WFS_LAYER_ID_REQUIRED} Retry with query "{REQUEST_WFS_LAYER}" to use the exact qualified layer '
+            'identifier in the current request without transcribing it.')
+
+
 def _text(value: Any) -> str:
     text = " ".join(str(value or "").split())
     return text[:MAX_TEXT]
@@ -469,6 +482,60 @@ def catalogue_year_search(lookup, *, query: str, platform: str, fallback: Mappin
     rows = sorted(primary_rows + secondary_rows, key=lambda row: row["year_status"] != "declared_year")
     return {"platform": platform, "query": query, "requested_year": year, "primary": primary_summary,
             "fallback": alternative, "count": len(rows), "datasets": rows}
+
+
+def catalogue_year_findings(result: Any) -> List[str]:
+    """Statements supported by the returned pages, independent of catalogue text or update dates."""
+    if not isinstance(result, dict) or type(result.get("requested_year")) is not int:
+        return []
+    year = result["requested_year"]
+    descriptions = {
+        "declared_year": f"The returned results include a dataset whose declared period is in {year}.",
+        "year_unverified": f"The returned dates do not establish whether the results include a dataset for {year}.",
+        "no_match_in_results": f"In the returned results, no dataset is dated {year}. The rest of the catalogue is unknown.",
+        "unavailable": f"The catalogue was unavailable. Whether it has a dataset for {year} is unknown.",
+        "not_needed": "The fallback catalogue was not searched.",
+    }
+    fallback = result.get("fallback")
+    names = (result.get("platform"), fallback.get("platform") if isinstance(fallback, dict) else None)
+    lines = []
+    for portal, summary in zip(names, (result.get("primary"), fallback)):
+        if not isinstance(portal, str) or not re.fullmatch(r"[\w.-]{1,200}", portal) or not isinstance(summary, dict):
+            return []
+        status = summary.get("status")
+        if not isinstance(status, str) or status not in descriptions:
+            return []
+        dates = summary.get("returned_periods")
+        declared = [value for value in (dates if isinstance(dates, list) else ())
+                    if isinstance(value, str) and re.fullmatch(r"\d{1,4}(?:–\d{1,4})?", value)]
+        label = "Periods declared in the returned results" if len(declared) <= 5 else "Examples of declared periods"
+        periods = f" {label}: {', '.join(declared[:5])}." if declared else ""
+        lines.append(f"{portal}: {descriptions[status]}{periods}")
+    return lines
+
+
+def wfs_availability_findings(result: Any) -> List[str]:
+    """Keep the advertised count, the read and its coverage distinct in a WFS availability answer."""
+    rows = result.get("datasets") if isinstance(result, dict) else None
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
+        return []
+    row = rows[0]
+    evidence = row.get("availability")
+    resources = row.get("resources")
+    if not isinstance(evidence, dict) or not isinstance(resources, list) or not any(
+            isinstance(resource, dict) and resource.get("format") == "wfs" for resource in resources):
+        return []
+    status = evidence.get("status")
+    lines = []
+    if type(count := evidence.get("server_count")) is int and count >= 0:
+        lines.append(f"Features reported by the WFS service: {count}.")
+    if type(count := evidence.get("features_read")) is int and count >= 0:
+        lines.append(f"Features read by QGIS within the requested area: {count}.")
+    if type(count := evidence.get("outside_count")) is int and count > 0:
+        lines.append(f"Features in the response that QGIS found outside the area: {count}.")
+    if status == "sample_readable":
+        lines.append("QGIS read a sample. Full coverage of the area remains unverified.")
+    return lines
 
 
 def _catalogue_year_rows(rows, platform: str, year: int) -> Tuple[List[Dict[str, Any]], List[str]]:

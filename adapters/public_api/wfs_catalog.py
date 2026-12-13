@@ -18,7 +18,7 @@ from qgis.core import QgsDataSourceUri, QgsVectorLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
 from ...core.agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO
-from ...core.agent.open_data import extent_note, extent_relation, geographic_bounds
+from ...core.agent.open_data import WFS_LAYER_ID_REQUIRED, extent_note, extent_relation, geographic_bounds
 from ..agent.bounded_http import STOPPED, TOO_LONG, HttpFailure, fetch
 
 logger = logging.getLogger(__name__)
@@ -283,7 +283,7 @@ def inspect(base: str, typename: str, zone) -> Dict[str, Any]:
     requested = zone.degrees()
     item = _feature_type(base, typename)
     if item is None:
-        raise ValueError("An area check needs the exact WFS layer identifier from search_open_data.")
+        raise ValueError(WFS_LAYER_ID_REQUIRED)
     dataset = _dataset(item)
     metadata = dataset.setdefault("metadata", {})
     metadata.update(requested_bbox=requested, extent_relation=extent_relation(metadata.get("bbox"), requested))

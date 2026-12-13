@@ -178,6 +178,9 @@ def test_catalogue_year_evaluation_requires_both_evidence_limits(bench):
     expected = case["final_answer"]
     first = "Dans les résultats de data.gouv.fr, seul 2023 apparaît. Le millésime demandé est 2025. "
     assert not bench.answer_problem(expected, first + "Opendatasoft n’a pas pu être vérifié.")
+    failed_lookup = first + "Opendatasoft. La recherche sur ce portail a échoué."
+    assert not bench.answer_problem(expected, failed_lookup)
+    assert "forbidden" in bench.answer_problem(expected, failed_lookup + " Aucun des deux catalogues ne fournit Dijon 2025.")
     assert bench.answer_problem(expected, first + "Aucune édition 2025 sur Opendatasoft.")
     assert bench.answer_problem(expected, "Data.gouv.fr n’a que 2023, pas 2025. Opendatasoft est indisponible.")
     assert "forbidden" in bench.answer_problem(expected, first + "Opendatasoft est indisponible. "

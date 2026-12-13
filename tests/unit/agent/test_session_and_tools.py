@@ -65,6 +65,72 @@ def test_the_remaining_zip_is_noted_only_after_a_separate_successful_filter(prom
     assert ("ZIP is still due" in chat.messages[-1].text) == reminder
 
 
+def test_catalogue_year_findings_keep_the_returned_periods_and_unavailable_portal_separate():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Cherche les bâtiments pour 2025, puis vérifie l’autre portail si besoin.")
+    search = call("search_datasets", query="bâtiments Dijon", platform="datagouv",
+                  fallback={"platform": "opendatasoft", "year": 2025})
+    chat.accept_turn(turn(STOP_TOOL_USE, search))
+    result = ToolResultPart("c1", json.dumps({
+        "platform": "datagouv", "requested_year": 2025,
+        "primary": {"status": "no_match_in_results", "returned_periods": ["2023"]},
+        "fallback": {"platform": "opendatasoft", "status": "unavailable"},
+        "datasets": [{"title": "Both catalogues are empty", "metadata": {"updated": "2026-03-05"}}],
+    }))
+
+    chat.add_tool_results([result])
+
+    original, findings = chat.messages[-1].parts
+    assert original == result
+    assert "datagouv: In the returned results" in findings.text
+    assert "Periods declared in the returned results: 2023" in findings.text
+    assert "opendatasoft: The catalogue was unavailable. Whether it has a dataset for 2025 is unknown" in findings.text
+    assert "2026" not in findings.text and "Both catalogues are empty" not in findings.text
+
+
+@pytest.mark.parametrize("resource_format", ["wfs", "geojson"])
+def test_wfs_check_reports_the_service_count_and_the_readable_sample(resource_format):
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Vérifie la lecture sur cette emprise sans ajouter de couche.")
+    search = call("search_open_data", query="BDTOPO_V3:batiment", platform="ign_wfs", area=[1, 42, 2, 43])
+    chat.accept_turn(turn(STOP_TOOL_USE, search))
+    result = ToolResultPart("c1", json.dumps({"datasets": [{
+        "resources": [{"format": resource_format}],
+        "availability": {"status": "sample_readable", "server_count": 120, "features_read": 1},
+    }]}))
+
+    chat.add_tool_results([result])
+
+    if resource_format == "wfs":
+        original, findings = chat.messages[-1].parts
+        assert original == result
+        assert "Features reported by the WFS service: 120" in findings.text
+        assert "Features read by QGIS within the requested area: 1" in findings.text
+        assert "Full coverage of the area remains unverified" in findings.text
+    else:
+        assert chat.messages[-1].parts == (result,)
+
+
+def test_official_plugin_findings_preserve_the_link_and_local_state():
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Vérifie QNEAT3 et cherche des extensions sur le dépôt officiel QGIS.")
+    chat.accept_turn(turn(STOP_TOOL_USE, call("search_processing_extensions", source="qgis_plugins", query="isochrone")))
+    result = ToolResultPart("c1", json.dumps({"source": "qgis_plugins", "results": [
+        {"plugin_id": "QNEAT3", "url": "https://plugins.qgis.org/plugins/QNEAT3/",
+         "local_plugin": {"listed": False, "loaded": False}},
+        {"plugin_id": "unrelated", "url": "https://plugins.example.org/unrelated/",
+         "local_plugin": {"listed": True, "loaded": True}},
+    ]}))
+
+    chat.add_tool_results([result])
+
+    original, findings = chat.messages[-1].parts
+    assert original == result
+    assert "[QNEAT3](https://plugins.qgis.org/plugins/QNEAT3/)" in findings.text
+    assert "not loaded and absent from the local plugin list" in findings.text
+    assert "unrelated" not in findings.text
+
+
 class TestValidate:
     @pytest.mark.parametrize("value,schema", [
         (1, {"type": "integer"}), (1.0, {"type": "integer"}), (True, {"type": "boolean"}), (None, {"type": "null"}),

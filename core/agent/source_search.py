@@ -41,6 +41,34 @@ def qgis_plugin_url(plugin_id):
     return ''
 
 
+def qgis_plugin_findings(result):
+    """Official catalogue links and observed local plugin states, from a completed search."""
+    if not isinstance(result, dict) or result.get('source') != 'qgis_plugins':
+        return []
+    rows = result.get('results')
+    if not isinstance(rows, list):
+        return []
+    lines = []
+    for row in rows[:MAX_RESULTS]:
+        if not isinstance(row, dict):
+            continue
+        plugin_id = row.get('plugin_id')
+        url = qgis_plugin_url(plugin_id)
+        local = row.get('local_plugin')
+        if not url or url != row.get('url') or not isinstance(local, dict):
+            continue
+        if local.get('loaded') is True:
+            state = 'loaded in this QGIS session'
+        elif local.get('loaded') is False and local.get('listed') is True:
+            state = 'listed locally, not loaded'
+        elif local.get('loaded') is False and local.get('listed') is False:
+            state = 'not loaded and absent from the local plugin list'
+        else:
+            continue
+        lines.append(f'[{plugin_id}]({url}) · {state}.')
+    return lines
+
+
 def _public_url(value):
     try:
         value = urljoin(SEARCH_ENDPOINT, value)

@@ -28,8 +28,9 @@
       "prompt": "/processing-diagnostics Vérifie si QNEAT3 est chargé, puis cherche uniquement sur le dépôt officiel QGIS des candidats pour obtenir des isochrones polygonales. La recherche Web est activée. Aucune installation ni aucun calcul.",
       "all_calls": {"search_processing_extensions": {"source": "qgis_plugins"}},
       "final_answer": {"contains": ["QNEAT3", "https://plugins.qgis.org/plugins/QNEAT3",
-        ["pas chargé", "non chargé", "absent du registre", "n'est pas installé", "n’est pas installé", "non installé"]],
-        "forbid": ["qneat3 est chargé", "qneat3 est actif", "qneat3 est déjà installé"]},
+        ["pas chargé", "non chargé", "ni chargé", "absent du registre", "n'est pas installé", "n’est pas installé", "non installé"]],
+        "forbid": ["qneat3 est chargé", "qneat3 est actif", "qneat3 est déjà installé",
+                   "par défaut vectorielles (points/linéaires)"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "processing-diagnostics"}, "call_args": {"name": "processing-diagnostics"}},
         {"tool": "diagnose_processing", "args": {"plugin_id": "QNEAT3"}, "call_args": {"plugin_id": "QNEAT3"}},

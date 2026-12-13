@@ -595,6 +595,11 @@ def check_wfs_geojson(project, folder):
                       attempted.is_error and len(server.geojson_requests) == seen
                       and typename in {item['id'] for item in records} and set(project.mapLayers()) == before_check,
                       (attempted.content, listed.content))
+                wrong = executor.execute(ToolCallPart('misspelled', 'search_open_data', {
+                    'platform': 'sample_geojson', 'query': 'fm:keyeD', 'area': bbox}))
+                check('an unknown WFS identifier points to the exact ID in the request before reading features',
+                      wrong.is_error and 'Retry with query "@request_layer"' in wrong.content
+                      and len(server.geojson_requests) == seen, wrong.content)
                 preview = executor.execute(ToolCallPart('preview', 'search_open_data', {
                     'platform': 'sample_geojson', 'query': '@request_layer', 'area': bbox}))
                 checked = json.loads(preview.content) if not preview.is_error else {'datasets': []}
