@@ -64,7 +64,7 @@ from agent.settings_reference import (  # noqa: E402
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
-    chain_parameter_members, decode_output_reference, enum_parameter_details, is_output_reference,
+    chain_parameter_value, decode_output_reference, enum_parameter_details, is_output_reference,
     layer_destination_choice, layer_destination_problem, local_catalogue_scope, local_plugin_diagnosis,
     named_layer_destinations, normalize_proposal, processing_run_reference, resolve_output_reference, unknown_parameter_problem,
     zonal_raster_problem)
@@ -1115,13 +1115,13 @@ class SimulatedProject:
                             normalized = {}
                             for name, value in parameters.items():
                                 try:
-                                    members = chain_parameter_members(kinds.get(name, ""), value, self.by_ref.get)
+                                    value = chain_parameter_value(kinds.get(name, ""), value, self.by_ref.get)
                                 except ValueError as exc:
                                     raise ValueError(f"{name}: {exc}") from None
-                                for member in members:
+                                for member in value if isinstance(value, list) else (value,):
                                     if is_output_reference(member):
                                         resolve_output_reference(name, member, outputs)
-                                normalized[name] = members if isinstance(value, list) else members[0]
+                                normalized[name] = value
                             parameters = normalized
                             outputs.update({(step["id"], field["name"]): field for field in schema["parameters"]
                                             if field["type"] in LAYER_DESTINATIONS
@@ -1361,6 +1361,14 @@ def _processing_steps_match(expected, actual, by_ref):
             return dict(value, step=ids.get(value["step"]))
         return value
 
+    def parameter(value, wanted):
+        if isinstance(value, list):
+            if (isinstance(wanted, str) and len(value) == 1 and isinstance(value[0], str)
+                    and value[0] in by_ref):
+                return value[0]
+            return [relink(item) for item in value]
+        return relink(value, is_output_reference(wanted))
+
     for wanted, step in zip(expected, actual):
         if not isinstance(step, dict) or not isinstance(step.get("id"), str) or step["id"] in ids:
             return False
@@ -1368,9 +1376,7 @@ def _processing_steps_match(expected, actual, by_ref):
         if not isinstance(parameters, dict):
             return False
         expected_parameters = wanted.get("parameters", {})
-        mapped = {key: [relink(item) for item in value] if isinstance(value, list)
-                  else relink(value, is_output_reference(expected_parameters.get(key)))
-                  for key, value in parameters.items()}
+        mapped = {key: parameter(value, expected_parameters.get(key)) for key, value in parameters.items()}
         if not matches(wanted, dict(step, id=wanted["id"], parameters=mapped), by_ref):
             return False
         ids[step["id"]] = wanted["id"]

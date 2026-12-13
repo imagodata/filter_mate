@@ -473,6 +473,9 @@ def chain_check():
     text_steps = [steps[0], dict(steps[1], parameters={'INPUT': encoded})]
     check('a JSON-encoded link has the same Processing chain signature as the corresponding object',
           prepare_chain(text_steps)['signature'] == plan['signature'])
+    listed_input = dict(steps[0], parameters=dict(steps[0]['parameters'], INPUT=[point.name()]))
+    check('a one-element list naming a project layer gives the same review for a single-layer chain input',
+          prepare_chain([listed_input, steps[1]])['signature'] == plan['signature'])
     homonym.setName(encoded)
     check('a layer named like a JSON link remains a direct Processing input',
           prepare_chain(text_steps)['steps'][1]['inputs'][0]['layer'] == homonym.id())

@@ -708,6 +708,10 @@ def test_processing_step_matching_uses_the_link_and_allows_renamed_ids(bench):
         steps = [dict(first, id="stage_1"), dict(last, id="stage_2", parameters={"INPUT": link})]
         assert bench.matches(wanted, steps, {}) == passes
 
+    steps = [dict(first, parameters=dict(first["parameters"], INPUT=["batiments"])), last]
+    assert bench.matches(wanted, steps, {"batiments": "batiments"})
+    assert not bench.matches(wanted, steps, {})
+
 
 def test_the_way_of_working_of_the_skills_ab_reaches_the_cases_of_a_mode(bench):
     seen = []

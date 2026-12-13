@@ -308,20 +308,24 @@ def decode_output_reference(value):
     return value
 
 
-def chain_parameter_members(kind, value, has_project_layer):
+def chain_parameter_value(kind, value, has_project_layer):
     """Normalize linked inputs using the parameter type and the project's layer names."""
+    if kind in LAYER_INPUTS and isinstance(value, list) and len(value) == 1:
+        reference = value[0]
+        if isinstance(reference, str) and has_project_layer(reference):
+            return reference
     multiple = isinstance(value, list)
     members = value if multiple else [value]
     permitted = MULTI_LAYER_INPUTS if multiple else LAYER_INPUTS | {"extent", "crs"}
     if kind not in permitted:
         if any(is_output_reference(member) for member in members):
             raise ValueError("this parameter cannot take a Processing layer reference in that form")
-        return members
+        return value
     normalized = []
     for member in members:
         decoded = decode_output_reference(member)
         normalized.append(member if decoded is not member and has_project_layer(member) else decoded)
-    return normalized
+    return normalized if multiple else normalized[0]
 
 
 def resolve_output_reference(parameter, reference, outputs):

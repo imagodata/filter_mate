@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from ...core.agent.processing_policy import (INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
                                               MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS, SERVICE_AREA,
-                                              chain_parameter_members, is_output_reference, layer_destination_choice,
+                                              chain_parameter_value, is_output_reference, layer_destination_choice,
                                               resolve_output_reference)
 from . import processing_tools as tools
 from .processing_catalogue import catalogue
@@ -210,9 +210,10 @@ def _chain_parameters(algorithm, parameters, outputs):
     for name, value in parameters.items():
         field = fields.get(name, {})
         try:
-            members = chain_parameter_members(field.get("type", ""), value, tools.resolve_layer)
+            value = chain_parameter_value(field.get("type", ""), value, tools.resolve_layer)
         except ValueError as exc:
             raise ValueError(f"{name}: {exc}") from None
+        members = value if isinstance(value, list) else [value]
         if not any(is_output_reference(member) for member in members):
             plain[name] = value
             continue

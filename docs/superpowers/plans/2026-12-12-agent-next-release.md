@@ -304,6 +304,8 @@ Le rejeu du préréglage complet passe 19 scénarios sur 23 avec `copilot-agent`
 
 La carte d’action d’un aperçu WMS ou WMTS affiche l’emprise de l’aperçu avec son SCR à côté de l’emprise demandée. Elle signale quand les bornes déclarées de la carte ne couvrent qu’une partie de la demande. Sur QGIS 4.4, la comparaison avec le `GetMap` reçu par le serveur de test confirme l’emprise projetée affichée. Les 87 contrôles de copie et d’aperçu passent. [Banc de copie et d’aperçu](../../../tests/qgis_headless/check_stream_copy.py)
 
+Le rejeu de l’appel de chaîne qui donnait `INPUT` sous forme de liste passe après normalisation d’une couche unique et déjà présente dans le projet. Le banc vérifie que la revue a la même signature lorsque la couche est nommée seule. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
