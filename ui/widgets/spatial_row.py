@@ -58,6 +58,18 @@ FID_NULL = -(2 ** 63)  # the id of the empty entry of the picker (custom_widgets
 # beyond, at the first step or name typed. A layer of more than MAX_ORDERED has no steps (their tooltip says why), and a
 # name typed is looked for by its provider (``matching_features``).
 EAGER_ORDERED, MAX_ORDERED = 20000, 300000
+# A layer read from a database is asked nothing as the panel opens (its names are read at the first step, or name
+# typed), and its steps go through fewer features: each one is a row its server sends, on the main thread.
+DATABASE_PROVIDERS = frozenset(("postgres", "mssql", "oracle", "hana"))
+MAX_ORDERED_DATABASE = 50000
+
+
+def order_limits(layer):
+    """``(eager, most)``: up to how many features the names of ``layer`` are read with its list, and read at all."""
+    provider = getattr(layer, "providerType", None)
+    if callable(provider) and str(provider() or "").lower() in DATABASE_PROVIDERS:
+        return -1, min(MAX_ORDERED_DATABASE, MAX_ORDERED)
+    return EAGER_ORDERED, MAX_ORDERED
 
 
 def _tr(text):
@@ -786,7 +798,7 @@ class SpatialRow(QWidget):
         return self._count[1]
 
     def _too_many(self, layer):
-        return self._counted(layer) > MAX_ORDERED
+        return self._counted(layer) > order_limits(layer)[1]
 
     def _ordered(self, build=True):
         """The features the picker lists, by name then id (``ordered_features``): read once, again when the layer, its
@@ -855,10 +867,10 @@ class SpatialRow(QWidget):
             self._user_acted = False
         self._show_name()
 
-    def _step_tip(self, step, over):
+    def _step_tip(self, step, over, most=None):
         if over:
             return _tr("No previous or next feature: the layer has more than {} features. Type a name, then "
-                       "Enter.").format(QLocale().toString(MAX_ORDERED))
+                       "Enter.").format(QLocale().toString(MAX_ORDERED if most is None else most))
         return _tr("Previous by name (Up)") if step < 0 else _tr("Next by name (Down)")
 
     def _update_steps(self):
@@ -870,15 +882,16 @@ class SpatialRow(QWidget):
         self._follow()
         layer = self._read_layer()
         count = self._counted(layer) if layer is not None else 0
-        over = count > MAX_ORDERED
-        order = None if over or layer is None else self._ordered(build=count <= EAGER_ORDERED)
+        eager, most = order_limits(layer) if layer is not None else (EAGER_ORDERED, MAX_ORDERED)
+        over = count > most
+        order = None if over or layer is None else self._ordered(build=eager >= 0 and count <= eager)
         if order is not None:
             before, after = (neighbour(order.fids, self._fid, step) is not None for step in (-1, 1))
         else:
             before = after = not over and count != 0
         for button, step, enabled in ((self.previous, -1, before), (self.next, 1, after)):
             button.setEnabled(enabled)
-            tip = self._step_tip(step, over)
+            tip = self._step_tip(step, over, most)
             if button.toolTip() != tip:
                 button.setToolTip(tip)
 

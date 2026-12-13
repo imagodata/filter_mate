@@ -811,3 +811,29 @@ def test_a_reopened_panel_shows_its_last_choice_and_its_state_and_writes_and_run
     assert tab.control("m1.w2").low.value() == 4 and tab.control("m1.w3").control.fid == 3
     assert said in tab._status.text()
     assert state.writes == writes and not panel.made
+
+
+# --- A layer read from a database ------------------------------------------------------------------------------
+
+
+def test_a_database_layer_is_not_read_as_the_panel_opens_and_goes_through_fewer_features(listed, monkeypatch):
+    module = listed.module
+    read = []
+    ordered = module.ordered_features
+    monkeypatch.setattr(module, "ordered_features", lambda *args: read.append(1) or ordered(*args))
+    layer = listed.layers["Z"]
+    layer.providerType = lambda: "postgres"
+    assert module.order_limits(layer) == (-1, module.MAX_ORDERED_DATABASE)
+    assert module.order_limits(listed.layers["Roads"]) == (module.EAGER_ORDERED, module.MAX_ORDERED)
+
+    control = single(listed, [2])
+    assert read == []  # nothing asked of the server for the buttons: both are on until the first step
+    assert control.previous.isEnabled() and control.next.isEnabled()
+    assert control.step(1) and read == [1] and control.widget["chosen"] == [1]  # read at the first step, once
+    settle()
+    assert control.step(1) and read == [1]
+
+    monkeypatch.setattr(module, "MAX_ORDERED_DATABASE", 5)  # more features than a database layer goes through
+    control = single(listed, [2])
+    assert not control.previous.isEnabled() and not control.next.isEnabled() and read == [1]
+    assert "5" in control.next.toolTip() and control.step(1) is False and read == [1]
