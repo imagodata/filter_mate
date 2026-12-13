@@ -243,6 +243,13 @@ def library_check():
     private_citation = {'id': 'private-reference', 'metadata': {'licence_reference': 'https://127.0.0.1/api?key=private'}}
     exported = report_payload(dict(for_layer(layer), sources=[private_citation]))
     check('the licence export omits private addresses', 'licence_reference' not in exported['sources'][0]['metadata'])
+    from filter_mate.core.agent.library_products import ADMIN_EXPRESS_2026
+    official = source_metadata.acquired({'id': ADMIN_EXPRESS_2026, 'platform': 'ign_wfs', 'service': 'wfs'})
+    changed = dict(official, metadata=dict(official['metadata'], licence='/tmp/private-licence.txt'))
+    declared, redacted = report_payload(dict(for_layer(layer), sources=[official, changed]))['sources']
+    check('the report preserves the declared bilingual licence and still redacts a private path',
+          declared['metadata']['licence'] == 'Licence Ouverte / Open Licence 2.0'
+          and redacted['metadata']['licence'] == '[redacted]')
     citation = reference_store.pin(project, collection['references'][0])
     assert 'review' not in citation
     citation = reference_store.mark_reviewed(project, citation['url'])

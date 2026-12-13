@@ -191,6 +191,10 @@ def report_sources(rows):
             licence_reference = source_metadata._catalogue_link(metadata["licence_reference"])
             if licence_reference:
                 clean["metadata"]["licence_reference"] = licence_reference
+                licence = metadata.get("licence")
+                # The public declaration can contain the bilingual separator " / ", which resembles a local path.
+                if (licence_reference, licence) in source_metadata.declared_licences(row):
+                    clean["metadata"]["licence"] = licence
             else:
                 clean["metadata"].pop("licence_reference", None)
         if comparison := source_metadata.catalogue_comparison(row.get("catalogue_fallback"), metadata,

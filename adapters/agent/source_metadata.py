@@ -36,6 +36,16 @@ def _catalogue_link(value):
     return urlunsplit((url.scheme, url.netloc, url.path, "", ""))
 
 
+def declared_licences(row):
+    platform = row.get("platform")
+    product = row.get("grid_product") if platform == "gmrt_bathymetry" else row.get("collection_id")
+    identifier = product if isinstance(product, str) else row.get("id")
+    if not isinstance(platform, str) or not isinstance(identifier, str):
+        return ()
+    return tuple((url, fields["licence"]) for url, fields in DECLARATIONS.get((platform, identifier), ())
+                 if fields.get("licence"))
+
+
 def _source(row):
     fields = ("id", "title", "publisher", "platform", "service", "format", "accessed", "collection_id")
     metadata = row.get("metadata")
@@ -54,11 +64,8 @@ def _source(row):
     footprint = metadata.get("footprint_relation")
     if extras.get("requested_bbox") and isinstance(footprint, str) and (footprint in FOOTPRINT_NOTES or footprint == "unknown"):
         extras["footprint_relation"] = footprint
-    product = row.get("grid_product") if clean.get("platform") == "gmrt_bathymetry" else clean.get("collection_id")
-    key = clean.get("platform"), product if isinstance(product, str) else clean.get("id")
-    for url, facts in DECLARATIONS.get(key, ()):
-        declared = facts.get("licence")
-        if declared and extras.setdefault("licence", declared) == declared:
+    for url, declared in declared_licences({**clean, "grid_product": row.get("grid_product")}):
+        if extras.setdefault("licence", declared) == declared:
             extras["licence_reference"] = url
             break
     if extras:

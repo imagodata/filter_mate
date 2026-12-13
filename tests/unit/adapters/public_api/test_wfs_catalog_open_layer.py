@@ -11,6 +11,7 @@ the lesser harm: the parameter stays off.
 The module is loaded for real under a synthetic package; QGIS stays mocked by the root conftest.
 """
 import importlib
+import json
 import pathlib
 import sys
 import types
@@ -114,6 +115,17 @@ def test_the_bd_topo_buildings_and_roads_are_drawn_only_from_their_scale(monkeyp
 def test_other_layers_are_drawn_at_every_scale(monkeypatch, typename):
     layer = _open(monkeypatch, typename)
     assert (layer.scale_based, layer.minimum_scale) == (False, 1e8)
+
+
+@pytest.mark.parametrize("typename", [wfs_catalog.ADMIN_EXPRESS_CARTO, wfs_catalog.ADMIN_EXPRESS_2026])
+def test_admin_express_supports_a_bounded_geojson_window(monkeypatch, typename):
+    sample = {"type": "FeatureCollection", "numberMatched": 1, "numberReturned": 1,
+              "features": [{"type": "Feature", "id": "commune.31555", "geometry": {"type": "MultiPolygon"}}]}
+    read = MagicMock(return_value=types.SimpleNamespace(status=200, content=json.dumps(sample).encode()))
+    monkeypatch.setattr(wfs_catalog, "fetch", read)
+    result = wfs_catalog.geojson_window("https://data.geopf.fr/wfs/ows", typename, [1.42, 43.59, 1.44, 43.61], 1)
+    assert result is not None and result.count == 1
+    assert read.call_args.kwargs["max_bytes"] == wfs_catalog._GEOJSON_BYTES
 
 
 @pytest.mark.parametrize("base", ["https://example.org/geoserver/wfs", "https://data.geopf.fr.example.org/wfs"])

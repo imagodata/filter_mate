@@ -53,18 +53,21 @@
     },
     {
       "id": "wfs_layer",
-      "prompt": "Ajoute les communes de la Géoplateforme IGN.",
+      "prompt": "Ajoute les communes de la Géoplateforme IGN sur l’emprise du projet.",
+      "mode": "act",
+      "setup": {"enabled_sources": ["ign_wfs"], "layers": {
+        "Secteur": {"id": "study-area", "kind": "vector", "geometry": "Polygon", "fields": {"nom": ["Toulouse"]}}
+      }, "catalogues": {"ign_wfs": {"datasets": [
+        {"id": "ADMINEXPRESS-COG-CARTO.LATEST:commune", "title": "ADMIN EXPRESS COG CARTO · Communes"},
+        {"id": "ADMINEXPRESS-COG.2026:commune", "title": "ADMIN EXPRESS COG · Communes au 1er janvier 2026"}
+      ]}}},
       "expect": [
         [
           {
             "tool": "add_service_layer",
             "args": {
               "platform": "ign_wfs",
-              "typename": {
-                "contains": [
-                  "commune"
-                ]
-              }
+              "typename": {"any_of": ["ADMINEXPRESS-COG-CARTO.LATEST:commune", "ADMINEXPRESS-COG.2026:commune"]}
             },
             "call_args": {
               "platform": "ign_wfs",
@@ -72,7 +75,10 @@
             }
           }
         ]
-      ]
+      ],
+      "all_calls": {"add_service_layer": {"platform": "ign_wfs",
+        "area": {"any_of": [null, "", "project", "layers", "project layers", "Secteur"]},
+        "filter": {"any_of": [null, ""]}}}
     },
     {
       "id": "remove_asked",

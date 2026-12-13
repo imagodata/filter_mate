@@ -1261,11 +1261,11 @@ def build_server(client: FilterMateClient) -> Any:
             "Layer id given by search_open_data on that platform, e.g. ADMINEXPRESS-COG-CARTO.LATEST:commune"))],
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
-            "WFS request area: layer name, box [west, south, east, north] in degrees or WKT (SRID=n; for another CRS). "
-            "Default: project data, then visible map."))] = None,
+            "WFS area. Use project for the project extent and view for the visible map. "
+            "Also accepts a layer name, a box in WGS84 or WKT with SRID=n;. Defaults to project data, then the map."))] = None,
         filter: Annotated[str, Field(max_length=10_000, description=(
-            "WFS only: a plain filter the server applies, with the fields in double quotes (\"commune\" = '31555' AND "
-            "\"contenance\" > 500). Few features: the copy holds only what it keeps"))] = "",
+            "Optional WFS attribute condition with double-quoted field names, without WHERE or subqueries. "
+            "Leave empty for a spatial extent alone."))] = "",
         fallback_from: Annotated[Optional[CatalogueReference], Field(description=(
             "Earlier catalogue product replaced by this service layer. Give platform, exact id and optional WGS84 bbox."))] = None,
     ) -> Dict[str, Any]:

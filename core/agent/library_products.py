@@ -4,6 +4,11 @@ from __future__ import annotations
 from .bathymetry import EMODNET_DTM, GEBCO_GRID, LITTO3D_FINISTERE, LITTO3D_SPEC
 
 BD_TOPO = "https://www.data.gouv.fr/datasets/bd-topo-r"
+ADMIN_EXPRESS = ("https://www.data.gouv.fr/datasets/admin-express-admin-express-cog-admin-express-cog-carto-"
+                 "admin-express-cog-carto-pe-admin-express-cog-carto-plus-pe")
+ADMIN_EXPRESS_CARTO = "ADMINEXPRESS-COG-CARTO.LATEST:commune"
+ADMIN_EXPRESS_2026 = "ADMINEXPRESS-COG.2026:commune"
+ADMIN_EXPRESS_EDITIONS = "https://cartes.gouv.fr/aide/fr/partenaires/ign/generalites-ign/actualites/2026-05-admin-express-cog/"
 DDT_PERRIGNY = "https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1"
 GEORISQUES = "https://www.georisques.gouv.fr/acceder-la-carte-interactive-aux-bases-de-donnees-et-lapi"
 EARTH_SEARCH = "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a"
@@ -24,6 +29,9 @@ _BD_TOPO = {"publisher": "IGN", "kind": "Vector features", "access": "WFS", "for
             "resolution": "Metre-level positional accuracy",
             "licence": "Licence Ouverte / Open Licence 2.0",
             "coverage": "Check the bounds of the requested WFS layer and the edition for your area."}
+_ADMIN_EXPRESS = {"publisher": "IGN", "kind": "Municipal boundary polygons", "access": "WFS", "format": "GML",
+                  "licence": "Licence Ouverte / Open Licence 2.0",
+                  "coverage": "Metropolitan France and overseas departments. Check the requested extent."}
 _GMRT = {"publisher": "GMRT · Lamont-Doherty Earth Observatory", "kind": "Numerical elevation grid",
          "access": "GridServer sends a GeoTIFF for the requested longitude and latitude bounds.", "format": "GeoTIFF",
          "resolution": "Grid spacing depends on the request. Read the loaded raster for its native pixel size."}
@@ -31,6 +39,11 @@ _GMRT = {"publisher": "GMRT · Lamont-Doherty Earth Observatory", "kind": "Numer
 DECLARATIONS = {
     ("ign_wfs", "BDTOPO_V3:batiment"): ((BD_TOPO, _BD_TOPO),),
     ("ign_wfs", "BDTOPO_V3:troncon_de_route"): ((BD_TOPO, _BD_TOPO),),
+    ("ign_wfs", ADMIN_EXPRESS_CARTO): ((ADMIN_EXPRESS, {
+        **_ADMIN_EXPRESS, "date": "Latest cartographic edition published by the WFS.",
+        "resolution": "Generalized municipal boundaries for thematic maps."}),),
+    ("ign_wfs", ADMIN_EXPRESS_2026): (
+        (ADMIN_EXPRESS, _ADMIN_EXPRESS), (ADMIN_EXPRESS_EDITIONS, {"date": "1 January 2026 edition"})),
     ("georisques_wfs", "ms:PPRN_PERIMETRE_INOND"): ((GEORISQUES, {
         "publisher": "Géorisques", "kind": "Vector features", "access": "WFS", "format": "GML",
         "coverage": "The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan."}),),
@@ -92,9 +105,12 @@ DECLARATIONS = {
 _PERRIGNY = (4.9985, 47.238, 5.033, 47.269)
 _ATLANTIC = (-30.03, -30.03, -30.0, -30.0)
 _ARLON_LUXEMBOURG = (5.64, 49.43, 6.54, 50.20)
+_TOULOUSE = (1.42, 43.59, 1.44, 43.61)
 QGIS_CHECKS = {
     ("ign_wfs", "BDTOPO_V3:batiment"): ("2026-12-12", "QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.", _PERRIGNY),
     ("ign_wfs", "BDTOPO_V3:troncon_de_route"): ("2026-12-12", "QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.", _PERRIGNY),
+    ("ign_wfs", ADMIN_EXPRESS_CARTO): ("2026-12-13", "QGIS 4.4 · one commune read in the Toulouse test extent.", _TOULOUSE),
+    ("ign_wfs", ADMIN_EXPRESS_2026): ("2026-12-13", "QGIS 4.4 · one commune read in the Toulouse test extent.", _TOULOUSE),
     ("georisques_wfs", "ms:PPRN_PERIMETRE_INOND"): ("2026-12-12", "QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.",
                                                  (4.98, 47.225, 5.045, 47.285)),
     ("datagouv", "67377699831ee9d824c40cbc"): ("2026-12-12", "QGIS 3.44 · 2 zoning features read from the DDT WFS.", _PERRIGNY),

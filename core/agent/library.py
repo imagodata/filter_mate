@@ -8,7 +8,8 @@ from datetime import date
 
 from .open_data import source_problem
 from .bathymetry import EMODNET_DTM, GEBCO_GRID, LITTO3D_FINISTERE, LITTO3D_SPEC
-from .library_products import EUROSTAT_EXAMPLE, EUROSTAT_POPULATION, GISCO_GEOJSON, GISCO_TERMS, NUTS_REGIONS
+from .library_products import (ADMIN_EXPRESS, ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO, ADMIN_EXPRESS_EDITIONS,
+                               EUROSTAT_EXAMPLE, EUROSTAT_POPULATION, GISCO_GEOJSON, GISCO_TERMS, NUTS_REGIONS)
 from .skills import hidden_character
 
 MAX_BYTES = 16_384
@@ -191,6 +192,18 @@ BUILT_IN = (
                      "url": "https://www.georisques.gouv.fr/acceder-la-carte-interactive-aux-bases-de-donnees-et-lapi"},
                     {"title": "PPRN Perrigny-lès-Dijon", "author": "DDT Côte-d’Or",
                      "url": "https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1"}]},
+    {"version": 1, "id": "france-municipal-boundaries", "title": "Municipal boundaries in France",
+     "description": "Choose municipal boundaries for a map or an analysis tied to the 2026 official geographic code.",
+     "prompt": "/datasets Compare the latest cartographic commune boundaries and the 2026 Admin Express COG "
+               "edition over my work area on the IGN WFS. Check the published identifiers, edition, licence "
+               "and coverage before proposing an acquisition.",
+     "skills": ["datasets", "open-data"], "sources": ["ign_wfs"],
+     "products": [{"source": "ign_wfs", "id": ADMIN_EXPRESS_CARTO, "title": "Admin Express COG CARTO communes",
+                   "use": "Use generalized boundaries for a thematic map when a fixed edition is unnecessary."},
+                  {"source": "ign_wfs", "id": ADMIN_EXPRESS_2026, "title": "Admin Express COG 2026 communes",
+                   "use": "Use the fixed 2026 geometry with tables keyed to the same official geographic code."}],
+     "references": [{"title": "Admin Express dataset and licence", "url": ADMIN_EXPRESS},
+                    {"title": "Admin Express COG 2026 edition", "url": ADMIN_EXPRESS_EDITIONS}]},
     {"version": 1, "id": "europe-regional-population", "title": "Regional population in Europe",
      "description": "Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.",
      "prompt": "/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat "

@@ -96,6 +96,23 @@ def test_simulated_zip_with_shared_geopackage_keeps_qml_inside_it(bench):
     assert project.exports[0]["qml_layers"] == ["batiments", "parcelles"]
 
 
+def test_a_simulated_wfs_acquisition_can_be_described_and_reused(bench):
+    [case] = bench.load_cases(["wfs_layer"])
+    project = bench.SimulatedProject(case["setup"])
+    handlers = project.handlers()
+    [step] = case["expect"][0]
+    args = step["call_args"]
+    with pytest.raises(bench.ToolFailure, match="could not be opened"):
+        handlers["add_service_layer"](dict(args, typename="ADMINEXPRESS-UNPUBLISHED:commune"))
+    made = handlers["add_service_layer"](args)
+    details = handlers["describe_layer"]({"layer": made["layer_id"]})
+    assert details["provider_type"] == "WFS"
+    assert details["source_records"][0]["id"] == args["typename"]
+    assert {field["name"] for field in details["fields"]} >= {"code_insee", "nom_officiel"}
+    repeated = handlers["add_service_layer"](args)
+    assert repeated["existing"] and repeated["layer_id"] == made["layer_id"]
+
+
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
     [case] = bench.load_cases(["datasets_search_without_loading"])
     search = {"query": "commune", "platform": "datagouv"}

@@ -42,7 +42,8 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
-from agent.open_data import sources_with_copy_assessments  # noqa: E402
+from agent.open_data import KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, sources_with_copy_assessments  # noqa: E402
+from agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
 from agent.providers.base import ProviderConfig, error_from_response  # noqa: E402
 from agent.memory import SCOPE_SOURCE, Memory, added as memory_added, chosen as memory_chosen, memory_block  # noqa: E402
@@ -408,13 +409,30 @@ class SimulatedProject:
         def add_service_layer(args):
             # As adapters/public_api/project_control.py answers (2026-11-29): a layer of this service and name the project
             # already holds is the one answered, never added twice.
-            key = (args["platform"], args["typename"])
+            platform, typename = args["platform"], args["typename"]
+            if (expression := args.get("filter")) and (problem := filter_problem(expression)):
+                raise ToolFailure(f"The filter was not applied and the layer was not added: {problem}.")
+            key = (platform, typename)
+            fixture = self.catalogues.get(platform)
+            if fixture is not None and not any(row["id"] == typename for row in fixture.get("datasets", [])):
+                raise ToolFailure(f"{typename} could not be opened.")
             held = self.service_layers.get(key)
             if held is not None:
                 return {**held, "existing": True, "note": "already in the project: it was not added again. One layer "
                         "holds one area: never add it again."}
-            made = {"layer_id": f"wfs_{len(self.service_layers) + 1}", "name": args.get("name") or args["typename"],
-                    "layer_kind": "vector"}
+            service, host = PLATFORMS.get(platform, (KIND_WFS, ""))
+            image = service in (KIND_WMS, KIND_WMTS)
+            name, layer_id = args.get("name") or typename, f"wfs_{len(self.service_layers) + 1}"
+            made = {"layer_id": layer_id, "name": name, "layer_kind": "raster" if image else "vector",
+                    "provider_type": "wms" if image else "WFS"}
+            layer = {"id": layer_id, "kind": made["layer_kind"], "provider_type": made["provider_type"], "fields": {}}
+            if typename in (ADMIN_EXPRESS_CARTO, ADMIN_EXPRESS_2026) and platform == "ign_wfs":
+                layer.update(geometry="MultiPolygon", count=1, fields={"code_insee": ["31555"], "nom_officiel": ["Toulouse"]},
+                             source_records=[{"id": typename, "platform": platform, "service": service,
+                                              "page": f"https://{host}"}])
+                made.update(mode="stream", feature_count=1)
+            reference = layer_id if name in self.by_ref else name
+            added_layer(reference, reference, layer)
             self.service_layers[key] = made
             return made
 

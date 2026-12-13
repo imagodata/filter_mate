@@ -17,6 +17,7 @@ from urllib.parse import urlencode, urlsplit
 from qgis.core import QgsDataSourceUri, QgsVectorLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
+from ...core.agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO
 from ...core.agent.open_data import extent_note, extent_relation, geographic_bounds
 from ..agent.bounded_http import STOPPED, TOO_LONG, HttpFailure, fetch
 
@@ -45,7 +46,7 @@ _IGN_WFS = "https://data.geopf.fr/wfs/ows"
 _GEOJSON_CAP = 2_000
 _GEOJSON_BYTES = 5 * 1024 * 1024
 _CRS84 = "urn:ogc:def:crs:OGC::CRS84"
-_IGN_GEOJSON = {"BDTOPO_V3:batiment", "BDTOPO_V3:troncon_de_route"}
+_IGN_GEOJSON = {"BDTOPO_V3:batiment", "BDTOPO_V3:troncon_de_route", ADMIN_EXPRESS_CARTO, ADMIN_EXPRESS_2026}
 
 
 @dataclass(frozen=True)

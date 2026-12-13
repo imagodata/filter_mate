@@ -34,10 +34,10 @@ named mcp_..., from the next turn on.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
    from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.
-3. Use add_service_layer for WFS. Give area as a layer, a box [west, south, east, north] in degrees, or a WKT.
-   For a place, use the extent from find_place. The default is project data, then the visible map.
-   Report area and mode: copy up to APP.OPTIONS.STREAM_COPY.auto_features, stream above it.
-   A plain filter ("code_insee" = '31555') applies on the server before counting and copying.
+3. Use add_service_layer for WFS. For IGN cartographic communes, use `ADMINEXPRESS-COG-CARTO.LATEST:commune`.
+   For 2026, use `ADMINEXPRESS-COG.2026:commune`. Set `area` to `project` for the project or `view` for the map.
+   Also accepts a layer, WGS84 box, WKT or find_place extent. Default is project data, then the map.
+   Report the resolved area and copy or stream mode. Use `filter` only for requested attribute conditions.
    For a GeoJSON copy, read copy_counts from describe_layer. Report within_requested_bounds as the count in the area.
    received_before_bounds_check counts the full response, including excluded_outside_bounds. Report copy_assessment.
    When reusing a layer, report requested_bbox and existing_extent_relation. Offer local_copy for a requested new area.
