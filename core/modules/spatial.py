@@ -248,3 +248,48 @@ def filtering_settings(row, target_ids):
                 has_combine_operator=bool(own["source_layer_combine_operator"] or own["other_layers_combine_operator"]),
                 has_buffer_value=buffered, buffer_value_property=bool(own["buffer_value_expression"]),
                 has_buffer_type=buffered, has_simplify_tolerance=own["simplify_tolerance"] > 0)
+
+
+def neighbour(shown, current, step):
+    """The feature before (``step`` -1) or after (+1) ``current`` in a list as it is shown: the gesture of one who
+    goes through the zones one by one.
+
+    Args:
+        shown: The ids of the features the list shows, in its order (its empty entry left out).
+        current: The id shown as chosen; None, or an id the list does not show, when nothing of it is chosen.
+        step: -1 for the one before, 1 for the one after.
+
+    Returns:
+        The id next to ``current``; with nothing chosen, the first of the list going forward and the last going
+        back. None at either end: the list is not walked round, the button that would do it is off.
+    """
+    shown = list(shown)
+    if not shown:
+        return None
+    if current not in shown:
+        return shown[0] if step > 0 else shown[-1]
+    index = shown.index(current) + step
+    return shown[index] if 0 <= index < len(shown) else None
+
+
+def typed_match(labels, typed):
+    """Which of the ``labels`` a typed name chooses (Enter in the list of a spatial filter): the first one equal to
+    it, else the first that starts with it, else the first that contains it, without regard to case or to the
+    spaces around it.
+
+    Args:
+        labels: The names the list shows, in its order.
+        typed: What was typed.
+
+    Returns:
+        The index of the label chosen; None when nothing was typed or no label contains it.
+    """
+    needle = (typed or "").strip().casefold()
+    if not needle:
+        return None
+    names = [str(label).strip().casefold() for label in labels]
+    for found in (lambda name: name == needle, lambda name: name.startswith(needle), lambda name: needle in name):
+        index = next((index for index, name in enumerate(names) if found(name)), None)
+        if index is not None:
+            return index
+    return None

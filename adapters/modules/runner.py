@@ -31,6 +31,9 @@ _PASSES = {}
 # op_id -> (charts before, charts after): the choice each chart of the panel applied (``applied_pick``), handed back to
 # them by Undo and Redo whatever the panel applies by itself or not (model.with_applied_picks)
 _PICKS = {}
+# op_id -> (rows before, rows after) of a step that took back the choices of the panel with its filter (« Reset all »):
+# Undo and Redo hand them back to the rows whatever the panel applies by itself or not
+_CHOICES = {}
 # What the panel says, in its words (ModulesController._words translates them, with their values).
 BUSY = "FilterMate is busy."
 EDITS_FIRST = "Save or discard layer edits before removing this filter."
@@ -61,6 +64,9 @@ class RunReport:
     stages: object = field(default_factory=dict)
     replaced: dict = field(default_factory=dict)  # row id -> the names of the layers where a later filter replaced it
     rows: object = None  # the rows as the step now applied had them (Undo, Redo); None when it is not known
+    # ``rows`` are the choices the step itself changed (« Reset all », its Undo and Redo): the rows take them back
+    # whatever the panel applies by itself or not
+    choices: bool = False
     # The charts of the panel with the choice each applies once the step is done (a pass, Unfilter, Undo, Redo): saved
     # with its result only; None when it is not known (they keep what they hold)
     charts: object = None
@@ -141,6 +147,9 @@ def record_pass(module, before, layers, applied, report, rows_before=None):
     Args:
         rows_before: The rows of the panel as it held them before the step (the choices its charts applied then);
             ``module["rows"]`` when not given.
+
+    Returns:
+        The operation pushed on the history of the panel; None when no layer changed (no step).
     """
     pairs = tuple((taken, snapshot(layers[key])) for key, taken in before.items()
                   if not taken.same_state(snapshot(layers[key])))
@@ -164,6 +173,9 @@ def record_pass(module, before, layers, applied, report, rows_before=None):
                 _SETTINGS.pop(key, None)
                 _PASSES.pop(key, None)
                 _PICKS.pop(key, None)
+                _CHOICES.pop(key, None)
+        return operation
+    return None
 
 
 def carried(module, project=None):
@@ -185,9 +197,18 @@ def unfilter_refusal(module, project=None):
     return ""
 
 
-def unfilter(module, project=None):
+def unfilter(module, project=None, rows=None):
+    """Unfilter of a panel: its layers back to what they held before it.
+
+    Args:
+        rows: The rows of the panel after the step, when it takes back its choices too (« Reset all »,
+            ``model.neutral``): the report hands them to the panel, and Undo and Redo hand back the rows of either
+            side of the step (``RunReport.choices``). None: the choices stay.
+    """
     project = project if project is not None else QgsProject.instance()
     report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(dict(module, rows=[])))
+    if rows is not None:
+        report.rows, report.choices = model._copy(rows), True
     # Its charts apply nothing any more: their choices go with the conditions, in the same save
     report.charts = [{key: value for key, value in row.items() if key != "applied_pick"}
                      for row in charts_of(module.get("rows"))]
@@ -212,7 +233,13 @@ def unfilter(module, project=None):
                 report.skipped[layer.name()] = "Changed since, left as is."
                 continue
             write(layer, expression)
-        record_pass(module, before, layers, {}, report)
+        if rows is None:
+            record_pass(module, before, layers, {}, report)
+        else:
+            # The step applies the rows taken back (what Undo of a later pass goes back to), its charts choose nothing
+            operation = record_pass(dict(module, rows=rows), before, layers, {}, report, rows_before=module["rows"])
+            if operation is not None:
+                _CHOICES[operation.op_id] = (model._copy(module["rows"]), model._copy(rows))
     except Exception as exc:
         report.error, report.reason = str(exc), getattr(exc, "reason", ())
         for key, taken in before.items():
@@ -255,6 +282,10 @@ def _replay(module_id, redo, project):
     report.stages, report.replaced, report.rows = (
         _PASSES.get(shown.op_id, (None, {}, None)) if shown is not None and not service.last_skipped_ids
         else (None, {}, None))
+    choices = _CHOICES.get(operation.op_id)
+    if choices is not None and not service.last_skipped_ids:
+        # « Reset all » undone: the choices of before it, even those no pass had applied yet; redone: none again
+        report.rows, report.choices = model._copy(choices[bool(redo)]), True
     # The choices of the charts on the other side of this step; a chart of a layer left as it is keeps its own
     charts = _PICKS.get(operation.op_id, (None, None))[bool(redo)]
     report.charts = None if charts is None else [chart for chart in charts
@@ -288,3 +319,4 @@ def forget(module_id):
         _SETTINGS.pop(step.op_id, None)
         _PASSES.pop(step.op_id, None)
         _PICKS.pop(step.op_id, None)
+        _CHOICES.pop(step.op_id, None)

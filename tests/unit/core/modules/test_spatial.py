@@ -209,3 +209,23 @@ ENGINE_KEYS = ("has_combine_operator", "source_layer_combine_operator", "other_l
 def test_filtering_settings_give_every_key_the_engine_reads():
     assert set(ENGINE_KEYS) <= set(_filtering())
     assert set(ENGINE_KEYS) <= set(_filtering(ids=[]))
+
+
+def test_the_feature_before_or_after_goes_by_the_list_as_shown_and_stops_at_its_ends():
+    shown = [30, 10, 20]  # the order of the list, not of the ids
+    assert spatial.neighbour(shown, 10, 1) == 20 and spatial.neighbour(shown, 10, -1) == 30
+    assert spatial.neighbour(shown, 20, 1) is None  # the end: no walking round
+    assert spatial.neighbour(shown, 30, -1) is None
+    assert spatial.neighbour(shown, None, 1) == 30 and spatial.neighbour(shown, None, -1) == 20  # nothing chosen
+    assert spatial.neighbour(shown, 99, 1) == 30  # a choice the list does not show (the stage of a pass)
+    assert spatial.neighbour([], None, 1) is None and spatial.neighbour([7], 7, 1) is None
+
+
+def test_a_name_typed_chooses_the_equal_one_then_the_one_it_starts_then_the_one_it_is_in():
+    names = ["Zone 112", "Zone 12 bis", "Zone 12", "Old zone 12"]
+    assert spatial.typed_match(names, "zone 12") == 2  # equal, whatever the case
+    assert spatial.typed_match(names, " Zone 1") == 0  # starts with it: the first of the list
+    assert spatial.typed_match(names, "old") == 3
+    assert spatial.typed_match(names, "ne 12 b") == 1  # contains it
+    assert spatial.typed_match(names, "nowhere") is None
+    assert spatial.typed_match(names, "  ") is None and spatial.typed_match([], "a") is None

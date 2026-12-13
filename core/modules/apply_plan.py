@@ -111,3 +111,17 @@ def settings(module):
     return fingerprint(json.dumps(dict(cross=_criteria(prepared.cross), conditions=conditions,
                                        **({"spatial": _criteria(prepared.spatial)} if prepared.spatial else {})),
                                   sort_keys=True))
+
+
+def last_spatial(module, order: Optional[Sequence[str]] = None) -> Optional[dict]:
+    """The spatial filter whose step runs last in the pass of ``module`` (« Zoom to the result » goes to its choice).
+
+    Args:
+        module: The panel, as its pass ran.
+        order: The ids of its rows in the order the panel shows them, as for ``steps``.
+
+    Returns:
+        The row; None when no spatial filter of the panel chooses features.
+    """
+    found = [step.row for step in steps(module, json.dumps, json.dumps, order=order) if isinstance(step, SpatialStep)]
+    return found[-1] if found else None

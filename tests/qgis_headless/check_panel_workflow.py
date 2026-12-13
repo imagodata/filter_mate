@@ -331,7 +331,7 @@ def main():
     found = menu_actions(menu)
     wanted = {"action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
               "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
-              "action_layout_panel_auto", "action_layout_panel_delete", "action_layout_every_panel"}
+              "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     pictures = menu.findChild(QMenu, "menu_layout_panel_icon")
     icons_grid = pictures.findChild(QListWidget, "listWidget_module_icons") if pictures is not None else None
     require("the menu has the icons of the panel as pictures", icons_grid is not None and icons_grid.count() > 20
