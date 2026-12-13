@@ -67,6 +67,11 @@ def normalize_proposal(arguments):
     if "steps" in arguments:
         repeated = {key: arguments[key] for key in ("algorithm_id", "parameters", "names") if arguments.get(key)}
         steps = arguments["steps"]
+        if isinstance(steps, list) and any(
+                isinstance(step, dict) and str(step.get("algorithm_id")).casefold() in
+                {"create_layout", "qgis:create_layout", "qgis_interface:create_layout"} for step in steps):
+            raise ValueError("Set layout_name at the top level and remove the create_layout step. "
+                             "For one algorithm and its map, use algorithm_id, parameters and layout_name without steps.")
         first = steps[0] if isinstance(steps, list) and steps and isinstance(steps[0], dict) else {}
         conflicts = [key for key, value in repeated.items() if first.get(key) != value]
         if arguments.get("service_area"):

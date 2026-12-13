@@ -30,6 +30,15 @@ def test_chain_diagnostic_identifies_misplaced_inputs_and_preserves_a_valid_link
     assert normalize_proposal({"steps": steps, "algorithm_id": "native:buffer"}) == {"steps": steps}
 
 
+def test_layout_misidentified_as_a_processing_step_points_to_the_review_field():
+    first = {"id": "overlay", "algorithm_id": "native:intersection"}
+    steps = [first, {"id": "map", "algorithm_id": "qgis:Create_layout"}]
+    with pytest.raises(ValueError, match="use algorithm_id, parameters and layout_name without steps"):
+        normalize_proposal({"steps": steps, "parameters": {"overlay": {"INPUT": "Parcels"}}})
+    steps[1]["algorithm_id"] = "model:create_layout"
+    assert normalize_proposal({"steps": steps}) == {"steps": steps}
+
+
 @pytest.mark.parametrize("provider", ["gdal", "grass", "saga", "pdal", "script", "model", "project", "filtermate"])
 def test_registered_providers_use_the_same_parameter_and_output_rules(provider):
     assert refusal(f"{provider}:x", provider, BUFFER) == ''

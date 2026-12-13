@@ -236,11 +236,13 @@ CHAT_ONLY = (
         'Use the exact output name from describe_algorithm for output and use names for display labels. '
         'For a timed service area, use service_area for reachable lines and optional '
         'boundary points. Choose a polygon-producing algorithm for polygon isochrones. '
-        'With layout_name, review a print layout on the final step’s sole layer output.',
+        'For one algorithm and its print layout, give algorithm_id, parameters and layout_name without steps. '
+        'For a chain, layout_name uses the final step’s sole layer output.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
             'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
-            'layout_name': {'type': 'string', 'maxLength': 100, 'default': ''},
+            'layout_name': {'type': 'string', 'maxLength': 100, 'default': '',
+                            'description': 'The exact print layout title requested by the user, including spaces and accents.'},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
