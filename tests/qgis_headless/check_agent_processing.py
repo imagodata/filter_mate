@@ -543,6 +543,76 @@ def chain_check():
             project.removeMapLayer(layer_id)
 
 
+def catalogue_file_check():
+    import json
+    import struct
+
+    from filter_mate.adapters.agent import source_metadata
+    from filter_mate.adapters.public_api import file_availability, project_control, work_area
+    from filter_mate.core.agent.open_data import RemoteFile
+
+    project = QgsProject.instance()
+    url = 'https://catalogue.example.org/files/stops.geojson'
+    area = [4.99, 47.23, 5.03, 47.27]
+    payload = {'data': [{'id': 'tram-stops', 'title': 'Tram stops', 'license': 'Licence Ouverte',
+                         'resources': [{'url': url, 'format': 'geojson'}]}]}
+    features = [{'type': 'Feature', 'properties': {'code': index},
+                 'geometry': {'type': 'Point', 'coordinates': point}}
+                for index, point in enumerate(([4.9, 47.1], [5.01, 47.25], [5.08, 47.4]))]
+    content = json.dumps({'type': 'FeatureCollection', 'features': features}).encode()
+    reply = SimpleNamespace(status=200, content=content, headers={'content-type': 'application/geo+json'})
+    with patch.object(project_control, '_json_answer', return_value=payload) as requested:
+        candidate, = project_control.search_open_data('tram', area=area)['datasets']
+        resource, = candidate['resources']
+    check('an area on an open-data search lists unchecked files and stays out of the catalogue query',
+          candidate['availability']['status'] == 'not_checked' and candidate['metadata']['requested_bbox'] == area
+          and all(str(value) not in requested.call_args.args[1] for value in area))
+    before = set(project.mapLayers())
+    with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False, len(content)))), \
+            patch.object(file_availability, 'fetch', return_value=reply) as requested:
+        check_data = project_control.search_open_data('tram-stops', area=area, resource_url=resource['url'])
+        empty = project_control.search_open_data('tram-stops', area=[4.985, 47.15, 4.995, 47.19], resource_url=url)
+        outside = project_control.search_open_data('tram-stops', area=[2.2, 48.8, 2.4, 48.9], resource_url=url)
+        partial = project_control.search_open_data('tram-stops', area=[4.99, 47.23, 5.17, 47.27], resource_url=url)
+    row, = check_data['datasets']
+    observed = row['availability']
+    check('a catalogue file check reads a feature on the requested area and leaves the project and source cache intact',
+          observed['status'] == 'sample_readable' and observed['features_read'] == 1
+          and observed['bounds_relation'] == 'within' and observed['observed_bounds'] == [4.9, 47.1, 5.08, 47.4]
+          and row['metadata']['requested_bbox'] == area and row['metadata']['licence'] == 'Licence Ouverte'
+          and 'requested_bbox' not in source_metadata.candidate(url)['metadata'] and set(project.mapLayers()) == before
+          and all(call.args == (url,) and 'body' not in call.kwargs for call in requested.call_args_list))
+    check('a file envelope around an empty area is distinct from an area outside the envelope',
+          empty['datasets'][0]['availability']['status'] == 'empty_in_scope'
+          and outside['datasets'][0]['availability']['status'] == 'outside')
+    check('a readable feature may come from a file covering only part of the area',
+          partial['datasets'][0]['availability']['status'] == 'sample_readable'
+          and partial['datasets'][0]['availability']['bounds_relation'] == 'partial')
+
+    with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False,
+                                                                               file_availability.MAX_BYTES + 1))), \
+            patch.object(file_availability, 'fetch') as requested:
+        large = project_control.search_open_data('tram-stops', area=area, resource_url=url)
+    check('a catalogue file over the check limit is reported before downloading it',
+          large['datasets'][0]['availability']['status'] == 'over_limit' and not requested.called)
+
+    from qgis.core import QgsCoordinateReferenceSystem
+
+    tif = work / 'catalogue-file-evidence.tif'
+    raster = gdal.GetDriverByName('GTiff').Create(str(tif), 2, 2, 1, gdal.GDT_Float32)
+    raster.SetGeoTransform((5.0, 0.01, 0, 47.26, 0, -0.01))
+    raster.SetProjection(QgsCoordinateReferenceSystem('EPSG:4326').toWkt())
+    band = raster.GetRasterBand(1)
+    band.SetNoDataValue(-9999)
+    band.WriteRaster(0, 0, 2, 2, struct.pack('ffff', 5, -9999, 0, -9999))
+    band = raster = None
+    observed_pixel = file_availability._inspect_layer(str(tif), work_area.resolve(area=[5.001, 47.251, 5.009, 47.259]))
+    nodata = file_availability._inspect_layer(str(tif), work_area.resolve(area=[5.011, 47.251, 5.019, 47.259]))
+    check('a file check distinguishes a valid raster pixel from an in-bounds NoData sample',
+          observed_pixel['status'] == 'sample_readable' and observed_pixel['pixels_read'] == 1
+          and nodata['status'] == 'no_valid_sample' and nodata['bounds_relation'] == 'within')
+
+
 def imagery_check():
     import struct
     from osgeo import osr
@@ -1141,6 +1211,7 @@ def main():
           and len(set(all_ids)) == len(all_ids))
     service_area_check()
     library_check()
+    catalogue_file_check()
     chain_check()
     imagery_check()
     extension_check()

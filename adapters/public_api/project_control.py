@@ -20,7 +20,8 @@ from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
 )
 from ...core.agent.open_data import (
-    KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ, RemoteFile, archive_member,
+    KIND_CKAN, KIND_DATAGOUV, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
+    RemoteFile, archive_member,
     extent_note, extent_relation, follow_redirects, gdal_source, global_bounds, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
     parse_results, parse_stac_items, reads_in_place, remote_file, resolve_platform, resolved_problem, search_url,
@@ -613,7 +614,7 @@ def set_layers_visibility(layers: List[str], visible: bool) -> Dict[str, Any]:
     return {'done': done, 'failed': failed, 'visible': bool(visible)}
 
 
-def _probe(url: str, checked: Dict[str, str]) -> Tuple[str, RemoteFile]:
+def _probe(url: str, checked: Dict[str, str], *, timeout_ms: int = 20_000) -> Tuple[str, RemoteFile]:
     """Where a link ends once its redirects are followed, and what its server says of the file, without reading it.
 
     ``checked``: what the names resolved in this tool call answered (resolved_problem).
@@ -625,7 +626,7 @@ def _probe(url: str, checked: Dict[str, str]) -> Tuple[str, RemoteFile]:
         if problem:
             raise ValueError(f"this link cannot be read: {problem}")
         try:
-            answers[link] = fetch(link, headers={'Range': 'bytes=0-0'}, headers_only=True, timeout_ms=20_000)
+            answers[link] = fetch(link, headers={'Range': 'bytes=0-0'}, headers_only=True, timeout_ms=timeout_ms)
         except HttpFailure as exc:
             raise ValueError(f"this link did not answer: {exc}") from None
         return answers[link].status, answers[link].headers.get('location', '')
@@ -1649,18 +1650,35 @@ def find_place(query: str, platform: str = 'ign_geocoder', limit: int = 5, extra
 
 
 def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, extra_domains: str = '',
-                     area: Any = None) -> Dict[str, Any]:
-    """Find datasets or check one exact WFS resource on an explicit area without adding it."""
+                     area: Any = None, resource_url: Optional[str] = None) -> Dict[str, Any]:
+    """Find datasets or check one exact resource on an explicit area without adding it."""
     kind, base = resolve_platform(platform, extra_domains)
-    if area is not None:
-        if kind != KIND_WFS:
-            raise ValueError("An area check in search_open_data needs a WFS platform and the exact layer identifier.")
+    file_catalogue = kind in (KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_CKAN)
+    if resource_url is not None or (area is not None and kind == KIND_WFS):
         if not area or (isinstance(area, str) and not area.strip()):
-            raise ValueError("Give the area to check on the WFS.")
-        from . import wfs_catalog, work_area
-        zone = work_area.resolve(area=area)
-        dataset = wfs_catalog.inspect(base, query.strip(), zone)
+            raise ValueError("Give the area to check on the resource.")
+        from . import work_area
+        if resource_url is not None:
+            if not file_catalogue:
+                raise ValueError("A file check needs a data.gouv.fr, Opendatasoft or CKAN catalogue.")
+            recorded = source_metadata.candidate(resource_url)
+            if not recorded or (recorded.get('platform'), recorded.get('service'), recorded.get('id')) != (
+                    platform, kind, query.strip()):
+                raise ValueError("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
+            from .file_availability import inspect
+            dataset = inspect(resource_url, recorded, work_area.resolve(area=area))
+        else:
+            from . import wfs_catalog
+            dataset = wfs_catalog.inspect(base, query.strip(), work_area.resolve(area=area))
         return {'platform': platform, 'query': query, 'datasets': [dataset], 'count': 1}
+    requested = None
+    if area is not None:
+        if not file_catalogue:
+            raise ValueError("An area check needs a WFS or file catalogue.")
+        if not area or (isinstance(area, str) and not area.strip()):
+            raise ValueError("Give the area to check on the resource.")
+        from . import work_area
+        requested = work_area.resolve(area=area).degrees()
     if kind == KIND_XYZ:
         raise ValueError(f"{platform} is a basemap, there is nothing to search in it: add it with add_basemap")
     if kind == KIND_GEOCODER:
@@ -1676,4 +1694,12 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
         payload = _json_answer(platform, url)
         datasets = parse_results(kind, payload, base)
     source_metadata.remember(platform, base, kind, datasets)
+    if requested is not None:
+        for dataset in datasets:
+            metadata = dataset.setdefault('metadata', {})
+            metadata.update(requested_bbox=requested, extent_relation=extent_relation(metadata.get('bbox'), requested))
+            if dataset.get('resources'):
+                dataset['availability'] = {'status': 'not_checked', 'note': (
+                    'Select a resource_url from this result and call search_open_data again with the exact '
+                    'dataset identifier and area to verify the file.')}
     return {'platform': platform, 'query': query, 'datasets': datasets, 'count': len(datasets)}

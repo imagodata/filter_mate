@@ -646,9 +646,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return _report("Remove", accessor.remove_layers(args["layers"]))
 
     def search_open_data(args: Dict[str, Any]) -> Dict[str, Any]:
+        check = {key: args[key] for key in ("area", "resource_url") if args.get(key) is not None}
         return _asked(args, lambda platform: asdict(accessor.search_open_data(
-            args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains,
-            **({"area": args["area"]} if args.get("area") is not None else {}))))
+            args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains, **check)))
 
     def search_imagery(args: Dict[str, Any]) -> Dict[str, Any]:
         named_fallback = args.get("fallback_platform", "")

@@ -781,10 +781,11 @@ class QGISFilterMateAccessor:
             return ""
 
     def search_open_data(self, query: str, platform: str = "datagouv", limit: int = 10,
-                         extra_domains: Optional[str] = None, area=None) -> OpenDataResult:
+                         extra_domains: Optional[str] = None, area=None, resource_url: Optional[str] = None) -> OpenDataResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
+        check = {key: value for key, value in (("area", area), ("resource_url", resource_url)) if value is not None}
         return OpenDataResult(**self._control("search_open_data", query, platform=platform, limit=limit,
-                                              extra_domains=extra, **({"area": area} if area is not None else {})))
+                                              extra_domains=extra, **check))
 
     def search_imagery(self, bbox=None, start: str = "", end: str = "", max_cloud: float = 20.0, collections=None,
                        limit: int = 5, platform: str = "earth_search", extra_domains: Optional[str] = None,

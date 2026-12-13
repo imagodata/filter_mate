@@ -76,9 +76,14 @@ that review.
    For a candidate WFS, pass its exact layer identifier as `query` and the requested bounds as `area` to
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
    order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
-   the check. A readable sample proves local access; complete
-   coverage still depends on the publisher's coverage and the observed response. Report a count of zero as the
-   service's result for that area. The check leaves the project unchanged.
+   the check. Report a count of zero as the service's result for that area.
+   For a candidate file from data.gouv.fr, Opendatasoft or CKAN, call `search_open_data` again with the same
+   platform, the returned dataset `id` as `query`, the selected file URL as `resource_url` and the requested `area`.
+   A search with `area` alone can list files as `not_checked`. Select one result and use the exact URL for the check.
+   QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,
+   including whether the file bounds cover only part of the area, whether a feature or pixel was read and whether
+   the size limit prevented the check. Give the observed sample size separately from any total count. A readable
+   sample proves local access. Full coverage remains unverified.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without
    attributes; a basemap is not a building, road or address dataset; a PDF notice is documentation, not a layer.
 4. Finding, listing or recommending does not authorize adding. Present two or three results and the best match; only

@@ -848,6 +848,11 @@ For a WFS, passing its exact layer identifier as `query` and a layer, WKT or bou
 resource before acquisition. The service receives the requested bounds. The `availability` result records what QGIS
 could read, the check time and the publisher's extent separately. A sample or a reported count alone leaves full
 coverage unverified. No layer is added to the project during this check.
+For files from data.gouv.fr, Opendatasoft or CKAN, a search with `area` lists candidates. Pass one returned file URL
+as `resource_url` with the exact dataset `id` as `query` and the same `area` to check it. QGIS downloads up to 16 MiB
+into a temporary folder, opens the file and reports its native bounds and a feature or pixel sample. The coordinates
+are used locally. A readable table without geometry, a sample with NoData and an area outside the file bounds have
+distinct results. The check leaves the project and the original catalogue record unchanged.
 
 ### Storage of agent geodata (2026-11-26, on disk since 2026-11-29)
 
@@ -1772,7 +1777,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-365 cases in French and English (54 shared, 206 with the skills, 71 of the modes and permissions, 34 of coverage; 365
+366 cases in French and English (54 shared, 207 with the skills, 71 of the modes and permissions, 34 of coverage; 366
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

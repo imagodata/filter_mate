@@ -4282,7 +4282,7 @@
   {
    "name": "search_open_data",
    "title": "Search open data",
-   "description": "Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of. Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the resources kept to files add_layer can open (geojson, gpkg, zip, csv, tif...). Then add_layer with a resource url (geojson or gpkg first), or add_service_layer with the id on a WFS, WMS or WMTS platform. The query is sent to the platform. For a WFS, pass its exact layer identifier as query with area to check readability without adding a layer. The availability result reports the checked extent, feature evidence and declared bounds.",
+   "description": "Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of. Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the resources kept to supported files or named service layers. With area, check an exact WFS layer identifier or a previously listed file (resource_url). On a file catalogue, area alone lists candidates and leaves their readability unchecked. A file check downloads at most 16 MiB and checks the area locally. The availability result reports what QGIS could sample and distinguishes it from the publisher's extent. The check adds no layer. When the user asks to add a resource, call add_layer with its file URL or add_service_layer with its WFS, WMS or WMTS identifier.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -4290,7 +4290,7 @@
    "input_schema": {
     "properties": {
      "query": {
-      "description": "Words to search in the language of the platform, or the exact WFS layer identifier when checking an area",
+      "description": "Words to search, or the exact dataset or WFS layer identifier when checking an area",
       "maxLength": 200,
       "minLength": 1,
       "type": "string"
@@ -4328,7 +4328,21 @@
        }
       ],
       "default": null,
-      "description": "Optional WFS check area. For coordinates, pass [west, south, east, north] as an array of four numbers in degrees. A project layer name or WKT extent also works."
+      "description": "Optional check area. For coordinates, pass [west, south, east, north] as an array of four numbers in degrees. A project layer name or WKT extent also works."
+     },
+     "resource_url": {
+      "anyOf": [
+       {
+        "maxLength": 2000,
+        "minLength": 1,
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null,
+      "description": "HTTPS file URL from an earlier result of the same data.gouv.fr, Opendatasoft or CKAN catalogue. Pass it with area and the exact dataset identifier in query to verify a file without adding it."
      }
     },
     "required": [

@@ -1228,6 +1228,10 @@ class TestRoutes:
         assert response.status_code == 200 and response.json()["datasets"][0]["availability"] == observation
         assert accessor.calls[-1][1]["area"] == bbox
         assert client.post("/open-data/search", json=dict(payload, area=[4.9985, 47.238])).status_code == 422
+        file_url = "https://example.org/stops.geojson"
+        assert client.post("/open-data/search", json=dict(payload, platform="datagouv", query="stops",
+                                                          resource_url=file_url)).status_code == 200
+        assert accessor.calls[-1][1]["resource_url"] == file_url
 
     def test_cross_filter_gives_the_measures_of_rasters_and_point_clouds(self, make_client):
         measures = {"dem": {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated"},

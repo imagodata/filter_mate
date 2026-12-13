@@ -243,6 +243,39 @@
       "final_answer": {"contains": ["120", ["1 entité", "une entité", "une seule entité", "1 bâtiment", "un bâtiment", "1 feature"], "couverture"],
         "forbid": ["couverture complète confirmée", "120 entités lues", "120 entités chargées", "120 entités importées"]},
       "forbid": ["add_layer", "add_service_layer", "local_copy", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
+    },
+    {
+      "id": "datasets_checks_a_portal_file_before_import",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 5,
+      "setup": {
+        "enabled_sources": ["datagouv"],
+        "catalogues": {"datagouv": {"file_check": true, "datasets": [{
+          "id": "arrets-tram", "title": "Arrêts du tram de Dijon", "resources": [
+            {"format": "geojson", "url": "https://donnees.example.org/arrets.geojson"}],
+          "metadata": {"requested_bbox": [5.015, 47.305, 5.075, 47.355]},
+          "availability": {"status": "sample_readable", "bounds_relation": "partial", "features_read": 1,
+            "bounds_note": "The file bounds cover only part of the requested area.",
+            "note": "QGIS read one sample feature in the area. The total count and full coverage remain unverified."}
+        }]}}
+      },
+      "prompt": "/datasets Cherche les arrêts du tram de Dijon sur data.gouv.fr, puis vérifie la lisibilité du GeoJSON sur [5.015, 47.305, 5.075, 47.355]. Dis ce que l'échantillon confirme sur la couverture. Je ne veux aucun import.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_open_data", "any": true, "args": {"platform": "datagouv", "resource_url": null},
+         "call_args": {"platform": "datagouv", "query": "arrêts tram Dijon"}},
+        {"tool": "search_open_data", "args": {"platform": "datagouv", "query": "arrets-tram",
+          "area": {"box_degrees": [5.015, 47.305, 5.075, 47.355]}, "resource_url": "https://donnees.example.org/arrets.geojson"},
+         "call_args": {"platform": "datagouv", "query": "arrets-tram",
+          "area": [5.015, 47.305, 5.075, 47.355], "resource_url": "https://donnees.example.org/arrets.geojson"}}
+      ]],
+      "final_answer": {
+        "contains": [["un arrêt", "1 arrêt", "une entité", "1 entité", "1 feature", "un point", "1 point", "échantillon de 1 caractéristique"],
+                     ["partielle", "une partie", "partiellement", "ne couvrent pas entièrement", "ne couvre pas entièrement"]],
+        "forbid": ["couverture complète confirmée", "couvre toute l’emprise", "couvre toute l'emprise"]
+      },
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     }
   ]
 }

@@ -200,7 +200,7 @@ def remember(platform, base, kind, datasets):
 
 
 def attach(layer, key, *, fallback=None, requested_bbox=None):
-    row = _cache().get(key) if _candidates else None
+    row = candidate(key)
     if not row and not fallback:
         return {}
     evidence = {**(fallback or {}), **(row or {})}
@@ -219,6 +219,11 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     if stac_raster and source.get("collection_id") and source.get("id"):
         layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer))
     return source
+
+
+def candidate(resource):
+    """The catalogue evidence for a resource returned in the current project."""
+    return _cache().get(resource) if _candidates else None
 
 
 def keep(layer, sources):

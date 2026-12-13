@@ -518,7 +518,7 @@ class InMemoryAccessor:
         return OperationResult(done=done, failed=failed)
 
     def search_open_data(self, query: str, platform: str = "datagouv", limit: int = 10,
-                         extra_domains: Optional[str] = None, area=None) -> OpenDataResult:
+                         extra_domains: Optional[str] = None, area=None, resource_url: Optional[str] = None) -> OpenDataResult:
         return OpenDataResult(platform, query, [], 0)
 
     def search_imagery(self, bbox: Optional[List[float]] = None, start: str = "", end: str = "", max_cloud: float = 20.0,

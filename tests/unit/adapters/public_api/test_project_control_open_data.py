@@ -102,9 +102,20 @@ def test_a_stac_catalog_the_user_added_is_asked_whatever_its_name_resolves_to(re
     assert found["count"] == 0 and fetched == ["https://stac.example.org/search"] and resolver.asked == []
 
 
-def test_an_area_check_rejects_non_wfs_catalogues_before_querying(resolver, fetched):
-    with pytest.raises(ValueError, match="needs a WFS platform"):
-        project_control.search_open_data("communes", platform="datagouv", area=[1.0, 45.0, 2.0, 46.0])
+def test_an_area_check_rejects_image_services_before_querying(resolver, fetched):
+    with pytest.raises(ValueError, match="needs a WFS or file catalogue"):
+        project_control.search_open_data("communes", platform="ign_wms", area=[1.0, 45.0, 2.0, 46.0])
+    assert not fetched and not resolver.asked
+
+
+def test_scoped_file_check_rejects_an_unlisted_url_or_wrong_dataset_before_network(monkeypatch, resolver, fetched):
+    url = 'https://files.example.org/resource.geojson'
+    recorded = {'id': 'communes', 'platform': 'datagouv', 'service': 'datagouv'}
+    monkeypatch.setattr(project_control.source_metadata, 'candidate', lambda key: recorded if key == url else None)
+    area = [1.0, 45.0, 2.0, 46.0]
+    for query, source in [('roads', url), ('communes', url + '?another')]:
+        with pytest.raises(ValueError, match="Search the enabled catalogue first"):
+            project_control.search_open_data(query, area=area, resource_url=source)
     assert not fetched and not resolver.asked
 
 

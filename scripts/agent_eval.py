@@ -620,6 +620,8 @@ class SimulatedProject:
             return {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args["kind"],
                     "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
 
+        catalogue_files = set()
+
         def search_open_data(args):
             platform, query = args["platform"], args["query"]
             if platform in self.catalogues:
@@ -627,16 +629,27 @@ class SimulatedProject:
                 if fixture.get("error"):
                     raise ToolFailure(fixture["error"])
                 rows = fixture.get("datasets", [])
-                if args.get("area") is not None:
+                scoped = args.get("area") is not None
+                resource = args.get("resource_url")
+                if scoped and (resource is not None or not fixture.get("file_check")):
                     rows = [row for row in rows if row["id"] == query]
                     if not rows:
-                        raise ToolFailure("Give the exact WFS layer identifier.")
+                        raise ToolFailure("Give the exact catalogue identifier.")
+                    if resource is not None and (platform, query, resource) not in catalogue_files:
+                        raise ToolFailure("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
                     for row in rows:
                         bounds = row.get("metadata", {}).get("requested_bbox")
                         if bounds and not matches({"box_degrees": bounds}, args["area"], {}):
                             raise ToolFailure("Give the requested area as [west, south, east, north] in degrees.")
                 else:
+                    catalogue_files.update((platform, row["id"], resource["url"]) for row in rows
+                                           for resource in row.get("resources", ()) if "url" in resource)
                     rows = [{key: value for key, value in row.items() if key != "availability"} for row in rows]
+                    if scoped:
+                        for row in rows:
+                            row["availability"] = {"status": "not_checked", "note": (
+                                "Select a resource_url from this result and call search_open_data again with the exact "
+                                "dataset identifier and area to verify the file.")}
                 return {"platform": platform, "query": query, "datasets": rows, "count": len(rows)}
             if "commune" not in args["query"].lower():
                 return {"platform": args["platform"], "query": args["query"], "datasets": [], "count": 0}
