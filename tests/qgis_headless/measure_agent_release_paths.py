@@ -198,7 +198,8 @@ def public_inputs(project, service, territory):
 def panel_cases(roads, buildings, zoning):
     if roads is not None:
         origin = service_origin(roads)
-        coordinates = f"x={origin['x']:.9f}, y={origin['y']:.9f}, {origin['crs']}"
+        x, y = (f"{origin[key]:.9f}".rstrip("0").rstrip(".") for key in ("x", "y"))
+        coordinates = f"x={x}, y={y}, {origin['crs']}"
         prompt = (f"/network-analysis Prépare la revue d’une desserte de 10 minutes à pied à 4,5 km/h sur la couche "
                   f"« {roads.name()} », départ {coordinates}, raccordement 25 m. La sortie doit être des tronçons. "
                   "Ouvre la proposition Processing et attends ma validation.")

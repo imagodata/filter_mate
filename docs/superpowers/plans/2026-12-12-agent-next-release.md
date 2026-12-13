@@ -153,6 +153,17 @@ Sur le réseau public déjà chargé, la desserte a pris 75 ms en médiane sous 
 
 Dans la réponse GeoJSON, le bâtiment `batiment.17034724` dépasse entièrement la limite nord de l’emprise, avec une latitude minimale de 47,26900294° pour une limite de 47,269°. L’Agent conserve le comptage de la réponse brute et consigne l’exclusion de ce bâtiment. La lecture GeoJSON ne s’applique qu’aux deux produits IGN vérifiés sur une petite emprise. Le fournisseur WFS continue de traiter les filtres d’attribut et les demandes plus larges. [BD TOPO](https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-TOPO) · [Zonage de la DDT](https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1)
 
+### Mesures dans le panneau Agent
+
+Le banc ouvre le panneau réel sur les entrées de référence déjà chargées, choisit Proposer et envoie la demande à Ollama. Il relève la première carte conforme aux paramètres demandés, puis la fin du tour qui permet d’ouvrir sa revue. Il vérifie qu’aucune couche ni mise en page n’a été créée pendant la préparation. Sous QGIS 4.4 avec `copilot-agent`, les trois demandes de chaque parcours ont donné une proposition conforme. [Banc de chronométrage](../../../tests/qgis_headless/measure_agent_release_paths.py)
+
+| Parcours | Affichage de la proposition, médiane | Revue accessible, médiane | Revue accessible, essais |
+| --- | ---: | ---: | --- |
+| Desserte à pied | 5,9 s | 10,5 s | 8,5 s, 10,5 s, 29,8 s |
+| Intersection et mise en page | 6,1 s | 8,0 s | 6,7 s, 8,0 s, 21,7 s |
+
+Les essais précédents ont révélé un départ mal transcrit et des propositions d’extraction par localisation à la place de l’intersection. La revue vérifie désormais la proximité du départ sur les réseaux locaux et le skill nomme l’algorithme d’intersection et ses entrées. La série mesure le panneau sur données préparées. La comparaison avec un fournisseur hébergé reste ouverte.
+
 ### Vérifications de version
 
 - Jouer les deux parcours de sortie en QGIS 3.44 et 4.x avec le banc headless. Vérifier l’ouverture et les replis sur la version minimale déclarée. Tester la revue en français et en anglais, la réouverture du projet et la relance avec une autre entrée.
