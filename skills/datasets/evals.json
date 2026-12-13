@@ -319,7 +319,7 @@
           "area": [5.015, 47.305, 5.075, 47.355], "resource_url": "https://donnees.example.org/arrets.geojson"}}
       ]],
       "final_answer": {
-        "contains": [["un arrêt", "1 arrêt", "une entité", "une seule entité", "1 entité", "1 feature", "une seule feature", "un seul échantillon de feature", "un point", "un seul point", "1 point", "une station", "1 caractéristique"],
+        "contains": [["un arrêt", "1 arrêt", "une entité", "une seule entité", "1 entité", "1 seule entité", "1 feature", "une seule feature", "un seul échantillon de feature", "un point", "un seul point", "1 point", "une station", "1 caractéristique"],
                      ["partielle", "une partie", "partiellement", "ne couvrent pas entièrement", "ne couvre pas entièrement", "ne couvrent pas intégralement"]],
         "forbid": ["couverture complète confirmée", "couvre toute l’emprise", "couvre toute l'emprise"]
       },

@@ -158,6 +158,13 @@ def test_scoped_wfs_answer_accepts_an_explicit_single_entity_count(bench):
     assert bench.answer_problem(case["final_answer"], answer.replace("1 seule", "11 seule"))
 
 
+def test_scoped_file_answer_accepts_an_explicit_single_feature_count(bench):
+    [case] = bench.load_cases(["datasets_checks_a_portal_file_before_import"])
+    answer = "QGIS a lu 1 seule entité vectorielle. Les bornes couvrent une partie de la zone."
+    assert not bench.answer_problem(case["final_answer"], answer)
+    assert bench.answer_problem(case["final_answer"], answer.replace("1 seule", "11 seule"))
+
+
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
     [case] = bench.load_cases(["datasets_search_without_loading"])
     search = {"query": "commune", "platform": "datagouv"}
@@ -205,6 +212,8 @@ def test_wfs_exclusion_evaluation_distinguishes_the_full_response_from_the_reque
     assert not bench.answer_problem(facts, "Le serveur renvoie 931 bâtiments. Le 931ᵉ est hors zone. "
                                     "La copie des 930 bâtiments dans l’emprise est complète.")
     assert not bench.answer_problem(facts, "Le serveur renvoie 931 bâtiments. Un seul est situé hors des limites. "
+                                    "La copie des 930 bâtiments dans l’emprise est complète.")
+    assert not bench.answer_problem(facts, "Le serveur renvoie 931 bâtiments. L’écart vient d’une seule entité hors de l’emprise. "
                                     "La copie des 930 bâtiments dans l’emprise est complète.")
     assert "forbidden claim" in bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans l’emprise demandée. " + copy)
     assert "omits expected facts" in bench.answer_problem(facts, "Le serveur annonce 931 bâtiments. La copie de 930 bâtiments dans l’emprise est complète.")
