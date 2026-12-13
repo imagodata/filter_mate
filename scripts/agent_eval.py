@@ -1048,6 +1048,7 @@ class SimulatedProject:
             'processing_history': processing_history,
             'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
             'propose_processing': propose_processing,
+            'propose_processing_chain': propose_processing,
             'propose_service_area': lambda args: propose_processing({'service_area': args}),
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
             'processing_catalogue': processing_catalogue,
@@ -1326,7 +1327,7 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
             def matches_call(call):
                 try:
                     arguments = call.arguments
-                    if call.name == "propose_processing":
+                    if call.name in ("propose_processing", "propose_processing_chain"):
                         arguments = normalize_proposal(arguments, resolve_network=by_ref.get)
                     elif call.name == "run_algorithm" and arguments.get("algorithm_id") == ZONAL_STATISTICS:
                         parameters, names = named_layer_destinations(

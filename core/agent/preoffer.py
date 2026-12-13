@@ -278,7 +278,7 @@ RULES: Tuple[Rule, ...] = (
        "diagnose_processing processing_catalogue find_algorithms describe_algorithm", skill="processing-diagnostics",
        also=r"\b(?:processing|algorithmes?|algorithms?|plugins?|extensions?|providers?|fournisseurs?)\b"),
     _r("processing_chain_review", r"\b(?:chaine de traitements?|chaine processing|processing (?:chain|workflow))\b",
-       "propose_processing describe_algorithm", skill="workflows", needs="layer", also=_PROCESSING_REVIEW.pattern),
+       "propose_processing_chain describe_algorithm", skill="workflows", needs="layer", also=_PROCESSING_REVIEW.pattern),
     _r("processing", r"\b(?:zone tampon|tampon|buffer\w*|centroi\w*|dissolv\w*|dissolution|fusion de couches|union des|clip\w*|decoupe\w* (?:la |le |les )?couche|"
        r"nouvelle couche|new layer|processing|algorithm\w*|algorithme|statistiques? zonales?|zonal|voronoi|convex hull|enveloppe convexe|"
        r"jointure spatiale|join by location|plus court chemin|shortest path|moyenne de chaque|mean of each|(?:calcule|compute|calculate)\w* .{0,25}(?:pente|slope))",
@@ -441,6 +441,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
             candidates = ("add_service_layer", "search_open_data")
         elif rule.key == "network_analysis" and re.search(_LAYOUT, clean):
             candidates = ("propose_processing", "processing_catalogue", "describe_layer")
+        elif rule.key == "processing_chain_review" and re.search(_LAYOUT, clean):
+            candidates = ("propose_processing", "describe_algorithm")
         names = [name for name in candidates if wanted(name)]
         if not names:
             continue

@@ -59,7 +59,7 @@ NOT_KEPT = frozenset({
     "agent_options", "turn_on_agent_options", "turn_off_agent_options", "ask_user", "show_settings_link",
     "list_database_tables", "add_database_table", 'qgis_capabilities', 'control_qgis', 'search_data_sources',
     'search_skills', 'diagnose_processing', 'search_processing_extensions', 'processing_catalogue', 'propose_processing',
-    'propose_service_area',
+    'propose_service_area', 'propose_processing_chain',
     'processing_history', 'bathymetry_sources', 'search_geospatial_references', 'propose_processing_extension',
     # A chart belongs to its conversation (its id), and its file or its place in a layout to the user's question.
     "show_chart", "export_chart", "add_chart_to_layout", "run_chart_code",

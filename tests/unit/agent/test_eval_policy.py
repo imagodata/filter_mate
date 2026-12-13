@@ -556,7 +556,7 @@ def test_a_forced_mode_keeps_the_tools_the_cases_always_had(bench):
 
 
 @pytest.mark.parametrize("case_id,tool", [("network_service_area_from_map_point", "propose_service_area"),
-                                        ("workflow_review_processing_chain", "propose_processing")])
+                                        ("workflow_review_processing_chain", "propose_processing_chain")])
 def test_slash_processing_skill_loads_before_the_first_model_request_in_propose(bench, case_id, tool):
     case = dict(bench.load_cases([case_id])[0], sent_contains=[tool, "load_skill"])
     result = play(bench, case, families=True, mode="propose")
@@ -599,7 +599,7 @@ def test_processing_evaluation_accepts_repeated_first_step_arguments_only_when_i
     mixed = dict(script[1]["args"], algorithm_id="native:buffer")
     provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
     for arguments, passes in [(mixed, True), (dict(mixed, parameters={"DISTANCE": 80}), False)]:
-        script[1] = dict(script[1], call_args=arguments)
+        script[1] = dict(script[1], tool="propose_processing", call_args=arguments)
         result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
         assert result["passed"] == passes
         assert passes or any("remove these top-level fields: parameters" in error for error in result["tool_errors"])

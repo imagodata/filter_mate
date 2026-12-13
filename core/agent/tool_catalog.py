@@ -177,6 +177,15 @@ SETTINGS_TABS = ("provider", "sources", "permissions", "memory", "integrations")
 SETTINGS_TAB_ALIASES = {"autonomy": "permissions", "tools": "permissions", "other_applications": "integrations"}
 # The forms of the feedback page of the site a link may open (infrastructure/feedback_forms.py).
 FEEDBACK_FORMS = ("usage", "feature", "testers", "services")
+_PROPOSAL_STEPS = {'type': 'array', 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
+    'type': 'object', 'properties': {
+        'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
+        'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+        'parameters': {'type': 'object', 'additionalProperties': True},
+        'names': {'type': 'object', 'additionalProperties': True}},
+    'required': ['id', 'algorithm_id'], 'additionalProperties': False}}
+_PROPOSAL_OBJECTIVE = {'type': 'string', 'maxLength': 250, 'default': ''}
+
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
 CHAT_ONLY = (
     ToolSpec(
@@ -237,6 +246,14 @@ CHAT_ONLY = (
                                               if key != 'boundary'}},
         title='Prepare a service area', read_only=True, chat_only=True),
     ToolSpec(
+        'propose_processing_chain',
+        'Review two or more Processing steps before they run. Use the exact output key to link steps, '
+        'for example {"INPUT":{"step":"buffer","output":"OUTPUT"}}.',
+        {'type': 'object', 'properties': {
+            'steps': {**_PROPOSAL_STEPS, 'minItems': 2}, 'objective': _PROPOSAL_OBJECTIVE},
+         'required': ['steps'], 'additionalProperties': False},
+        title='Prepare a Processing chain', read_only=True, chat_only=True),
+    ToolSpec(
         'propose_processing',
         'Open an editable review. Give each chain step its own parameters and names. '
         'Link parameters as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
@@ -245,19 +262,13 @@ CHAT_ONLY = (
         'Use top-level service_area for timed reachable lines and optional boundary points.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
-            'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
+            'objective': _PROPOSAL_OBJECTIVE,
             'layout_name': {'type': 'string', 'maxLength': 100, 'default': '',
                             'description': 'Exact title as requested, with spaces and accents.'},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {},
                            'description': 'Native inputs for algorithm_id. Put service_area at the top level.'},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
-            'steps': {'type': 'array', 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
-                'type': 'object', 'properties': {
-                    'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
-                    'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
-                    'parameters': {'type': 'object', 'additionalProperties': True},
-                    'names': {'type': 'object', 'additionalProperties': True}},
-                'required': ['id', 'algorithm_id'], 'additionalProperties': False}},
+            'steps': _PROPOSAL_STEPS,
             'service_area': SERVICE_AREA_SCHEMA},
          'additionalProperties': False},
         title='Prepare a Processing proposal', read_only=True, chat_only=True),
@@ -1056,7 +1067,8 @@ FAMILY_TITLES = {
 _FAMILY_OF = {}
 for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
               "sample_features", "identify_at", "map_context", "find_algorithms", "describe_algorithm",
-              'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_service_area', 'processing_history',
+              'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_processing_chain',
+              'propose_service_area', 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
               "list_palettes", "list_database_tables", "filter_status", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ

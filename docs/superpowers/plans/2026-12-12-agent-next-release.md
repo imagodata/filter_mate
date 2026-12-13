@@ -256,6 +256,8 @@ Le rejeu consolidé avec `copilot-agent` et les familles d’outils passe 13 cas
 
 Les cartes d’acquisition affichent l’emprise résolue pour OpenStreetMap, l’altitude et la population. Les bornes OpenStreetMap concordent avec celles envoyées à Overpass. Pour les deux grilles raster, l’Agent indique l’emprise demandée, et la population conserve les bornes du total calculé. Le résultat de chaque acquisition fournit l’emprise et l’inscrit sur la carte d’action. Les bancs des trois acquisitions passent sur QGIS 4.4. Les confirmations sont vérifiées sous QGIS 3.22, 3.44 et 4.4 ainsi que sous QGIS 4.4.0 natif Windows. [Banc de confirmation](../../../tests/qgis_headless/check_agent_processing.py)
 
+Les chaînes de deux à six traitements disposent de `propose_processing_chain`. L’outil ouvre la revue avec les dépendances entre sorties. La proposition générale couvre les demandes de mise en page. Le banc vérifie que la revue conserve les entrées et laisse le projet intact jusqu’à la validation sous QGIS 3.22, 3.44 et 4.4, ainsi que sous QGIS 4.4.0 natif Windows. [Banc Processing](../../../tests/qgis_headless/check_agent_processing.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

@@ -2274,6 +2274,7 @@ class AgentChatController(QObject):
             args, search_offered=extension_search_offered)
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
+        handlers['propose_processing_chain'] = self._propose_processing_tool
         handlers['propose_service_area'] = self._propose_service_area_tool
         handlers['propose_processing_extension'] = self._propose_processing_extension_tool
         handlers['processing_history'] = self._processing_history_tool

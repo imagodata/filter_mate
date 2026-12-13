@@ -413,7 +413,7 @@ class PermissionPolicy:
         self.posture = posture
 
     def _tool_rule(self, name: str) -> Optional[str]:
-        if name == "propose_service_area" and name not in self.rules:
+        if name in ("propose_service_area", "propose_processing_chain") and name not in self.rules:
             return self.rules.get("propose_processing")
         return self.rules.get(name)
 

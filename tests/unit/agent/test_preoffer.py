@@ -178,8 +178,10 @@ def test_processing_review_offers_the_editable_proposal_in_the_first_request():
     review = decide("Fais un tampon de 25 m sur les bâtiments.", propose)
     assert "propose_processing" in review.tools and "run_algorithm" not in review.tools
     chain = decide("Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon puis les centroïdes.")
-    assert {"propose_processing", "describe_algorithm"} <= set(chain.tools)
+    assert {"propose_processing_chain", "describe_algorithm"} <= set(chain.tools)
     assert "run_algorithm" not in chain.tools and chain.skills == ("workflows",)
+    mapped = decide("Prépare une chaîne Processing à revoir, tampon puis centroïdes, avec une mise en page.")
+    assert "propose_processing" in mapped.tools and "propose_processing_chain" not in mapped.tools
     execute = decide("Calcule un tampon de 25 m sur les bâtiments.")
     assert "run_algorithm" in execute.tools
 

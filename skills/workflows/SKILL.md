@@ -6,7 +6,7 @@ metadata:
   version: 14
   plugin_min: 5.1.1
   audience: chat, mcp
-  tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing, processing_history, run_recipe
+  tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing, propose_processing_chain, processing_history, run_recipe
   risk: change
   trust: builtin
 ---
@@ -30,8 +30,9 @@ leave out the steps the project already answers.
 ## Review a Processing chain
 
 In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
-and output names, then call `propose_processing` with `steps` to open the review card before answering. A buffer uses
-`native:buffer` with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
+and output names, then call `propose_processing_chain` with `steps` to open the review card before answering. Use
+`propose_processing` with `steps` and `layout_name` when the request includes a print layout. A buffer uses `native:buffer`
+with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
 Use `{"step":"buffer","output":"OUTPUT"}` to bind a downstream parameter to the corresponding output. Check named
 input layers and required fields first. If one is missing, identify its role so the user can supply it. Report
 which layers were made if an input or provider changes or the user declines a later step.

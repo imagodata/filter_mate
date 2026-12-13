@@ -3235,6 +3235,52 @@
   },
   "type": "object"
  },
+ "propose_processing_chain": {
+  "additionalProperties": false,
+  "properties": {
+   "objective": {
+    "default": "",
+    "maxLength": 250,
+    "type": "string"
+   },
+   "steps": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "algorithm_id": {
+       "maxLength": 200,
+       "minLength": 1,
+       "type": "string"
+      },
+      "id": {
+       "pattern": "^[A-Za-z][A-Za-z0-9_]{0,39}$",
+       "type": "string"
+      },
+      "names": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "parameters": {
+       "additionalProperties": true,
+       "type": "object"
+      }
+     },
+     "required": [
+      "id",
+      "algorithm_id"
+     ],
+     "type": "object"
+    },
+    "maxItems": 6,
+    "minItems": 2,
+    "type": "array"
+   }
+  },
+  "required": [
+   "steps"
+  ],
+  "type": "object"
+ },
  "propose_processing_extension": {
   "additionalProperties": false,
   "properties": {

@@ -416,12 +416,17 @@ def library_model_check(registry, spec, face):
 
 
 def chain_check():
+    import json
+
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QToolBox
     from qgis.core import QgsLayoutItemMap
     from filter_mate.adapters.agent.processing_trace import for_layer
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.adapters.public_api.processing_proposals import prepare_chain, reviewed
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
     from filter_mate.ui.controllers.agent_processing import _review, propose
 
@@ -464,6 +469,16 @@ def chain_check():
                             'parameters': steps[0]['parameters']})
     check('the chat tool shows the entire chain without running it', answer['proposed'] and len(answer['steps']) == 2
           and set(project.mapLayers()) == before)
+    chain_tool = next(spec for spec in chat_tools() if spec.name == 'propose_processing_chain')
+    executor = ToolExecutor((chain_tool,), {chain_tool.name: chat._propose_processing_tool})
+    chain = {'steps': steps, 'objective': plan['objective']}
+    refused_fields = executor.execute(ToolCallPart('wrong', chain_tool.name, dict(chain, service_area={})))
+    refused_layout = executor.execute(ToolCallPart('layout', chain_tool.name, dict(chain, layout_name='Unrequested')))
+    result = executor.execute(ToolCallPart('prepare', chain_tool.name, chain))
+    check('the dedicated chain tool reviews both steps and rejects fields of another operation',
+          refused_fields.is_error and 'service_area' in refused_fields.content
+          and refused_layout.is_error and 'layout_name' in refused_layout.content
+          and not result.is_error and json.loads(result.content) == answer and set(project.mapLayers()) == before)
 
     def review():
         dialog = QApplication.activeModalWidget()

@@ -6,8 +6,19 @@
       "prompt": "/workflows Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon de 25 m sur batiments puis les centroïdes des tampons en utilisant la sortie du premier traitement.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing_chain",
+         "args": {"layout_name": {"any_of": [null, ""]}, "steps": {"processing_steps": [
+           {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
+           {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
+         ]}},
+         "call_args": {"steps": [
+           {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
+           {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
+         ]}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
         {"tool": "propose_processing",
-         "args": {"steps": {"processing_steps": [
+         "args": {"layout_name": {"any_of": [null, ""]}, "steps": {"processing_steps": [
            {"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "batiments", "DISTANCE": 25}},
            {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
          ]}},
@@ -16,7 +27,7 @@
            {"id": "centroids", "algorithm_id": "native:centroids", "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}
          ]}}
       ]],
-      "forbid": ["run_algorithm", "run_pyqgis", "open_model"]
+      "forbid": ["run_algorithm", "run_pyqgis", "open_model", "create_layout"]
     },
     {
       "id": "workflow_within_distance",
@@ -320,7 +331,7 @@
         {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
         {"tool": "list_layers", "call_args": {}}
       ]],
-      "forbid": ["run_recipe", "propose_processing", "run_algorithm", "add_layer", "create_layout", "run_pyqgis"]
+      "forbid": ["run_recipe", "propose_processing", "propose_processing_chain", "run_algorithm", "add_layer", "create_layout", "run_pyqgis"]
     },
     {
       "id": "workflow_reviews_territorial_intersection_and_layout_together",

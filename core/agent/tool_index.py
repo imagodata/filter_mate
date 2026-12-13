@@ -63,6 +63,7 @@ SUMMARIES = {
     "processing_catalogue": "Browse the Processing registry",
     "diagnose_processing": "Check providers and dependencies",
     "propose_processing": "Review a Processing plan",
+    "propose_processing_chain": "Review chain",
     "propose_service_area": "Review reachable lines",
     "propose_processing_extension": "Review a missing extension",
     "search_processing_extensions": "Find plugins, scripts and models",
