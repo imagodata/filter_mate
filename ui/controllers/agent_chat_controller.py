@@ -108,7 +108,7 @@ from ...core.agent.project_notes import added as note_added, notes_block, remove
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CHECK_DATASET_FILE, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
-    RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
+    PROPOSE_PROCESSING_MAP, RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS, ToolSpec,
@@ -1606,9 +1606,9 @@ class AgentChatController(QObject):
         from .agent_library import open_library
         open_library(self)
 
-    def _propose_processing_tool(self, arguments) -> dict:
+    def _propose_processing_tool(self, arguments, *, require_layout=False) -> dict:
         from .agent_processing import propose
-        return propose(self, arguments)
+        return propose(self, arguments, require_layout=require_layout)
 
     def _propose_service_area_tool(self, arguments) -> dict:
         return self._propose_processing_tool({"service_area": arguments})
@@ -2128,6 +2128,8 @@ class AgentChatController(QObject):
         left_out = {name for name, rule in values.rules.items() if rule == "never"} | DISABLED_TOOLS
         if {"apply_filter", "export_layers"} & left_out:
             left_out.add(FILTER_AND_EXPORT_ZIP)
+        if "propose_processing" in left_out and PROPOSE_PROCESSING_MAP not in values.rules:
+            left_out.add(PROPOSE_PROCESSING_MAP)
         if not values.send_values:
             left_out.update(VALUES_TOOLS)
         if not values.expert_python:
@@ -2282,6 +2284,7 @@ class AgentChatController(QObject):
             args, search_offered=extension_search_offered)
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
+        handlers[PROPOSE_PROCESSING_MAP] = lambda args: self._propose_processing_tool(args, require_layout=True)
         handlers['propose_processing_chain'] = self._propose_processing_tool
         handlers['propose_service_area'] = self._propose_service_area_tool
         handlers['propose_processing_extension'] = self._propose_processing_extension_tool

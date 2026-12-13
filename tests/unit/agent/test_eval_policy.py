@@ -159,7 +159,7 @@ def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid
     nested = {"service_area": service_area, "input_layer": "routes"}
     proposal = handler({"parameters": nested, "layout_name": "Walking access"})
     assert proposal == {"proposed": True, "algorithm_id": "native:serviceareafrompoint",
-                        "layout_name": "Walking access", "verification": "inputs_checked"}
+                        "layout_name": "Walking access", "verification": "inputs_checked", "optimized_for": "travel_time"}
     with pytest.raises(bench.ToolFailure, match="Layer not found"):
         handler({"service_area": dict(service_area, network="missing")})
     with pytest.raises(bench.ToolFailure, match="same unique project layer"):
@@ -596,7 +596,8 @@ def test_a_forced_mode_keeps_the_tools_the_cases_always_had(bench):
 
 
 @pytest.mark.parametrize("case_id,tool", [("network_service_area_from_map_point", "propose_service_area"),
-                                        ("workflow_review_processing_chain", "propose_processing_chain")])
+                                        ("workflow_review_processing_chain", "propose_processing_chain"),
+                                        ("workflow_reviews_territorial_intersection_and_layout_together", "propose_processing_map")])
 def test_slash_processing_skill_loads_before_the_first_model_request_in_propose(bench, case_id, tool):
     case = dict(bench.load_cases([case_id])[0], sent_contains=[tool, "load_skill"])
     result = play(bench, case, families=True, mode="propose")

@@ -39,7 +39,7 @@ def policy_for(posture, rules=None, sources=ENABLED, hosts=HOSTS):
     return policy
 
 
-@pytest.mark.parametrize("name", ["propose_service_area", "propose_processing_chain"])
+@pytest.mark.parametrize("name", ["propose_service_area", "propose_processing_chain", "propose_processing_map"])
 def test_specific_reviews_inherit_the_processing_rule_until_configured(name):
     tool = spec(name)
     assert policy_for(PROPOSE).verdict(tool) == RUN

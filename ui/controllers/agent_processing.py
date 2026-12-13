@@ -226,7 +226,7 @@ def _network_identity(reference):
     return matches[0].id() if len(matches) == 1 else None
 
 
-def propose(chat, arguments):
+def propose(chat, arguments, *, require_layout=False):
     try:
         arguments = normalize_proposal(arguments, resolve_network=_network_identity)
         layout_name = arguments.get("layout_name", "")
@@ -241,8 +241,12 @@ def propose(chat, arguments):
                            objective=arguments.get("objective", ""), layout_name=layout_name)
     except ValueError as exc:
         raise ToolFailure(str(exc)) from None
+    if require_layout and not plan.get("layout_name"):
+        raise ToolFailure("Supply a non-blank print layout title.")
     _show_proposal(chat, plan)
     result = {"proposed": True}
+    if arguments.get("service_area"):
+        result["optimized_for"] = "travel_time"
     if plan.get("layout_name"):
         result["layout_name"] = plan["layout_name"]
     if "steps" in plan:

@@ -9,13 +9,11 @@ Needs the MCP server of FilterMate: in QGIS, Settings (menu ⋯ of the AGENT pan
 
 # Workflows
 
-A request of several steps is done in one turn, each step with the tool made for it. Take the chain below that fits;
-leave out the steps the project already answers.
+Use the tools for each required step. Reuse answers and outputs from the project.
 
 ## Fewer calls
 
-- Read once: what list_layers, describe_layer or map_context answered in this conversation holds until you or the
-  user change it. Readings that do not depend on each other go in the same turn.
+- Reuse layer and map readings until the project changes. Request independent readings together.
 - A distance, an area or a relation between layers is a cross_filter or a geometry_filter, which make no layer.
   run_algorithm is for what the user wants to keep as a layer (a buffer zone drawn on the map, a dissolve, a clip).
 - One call for several layers: target_layers of cross_filter and geometry_filter, layers of clear_filters,
@@ -23,23 +21,21 @@ leave out the steps the project already answers.
 - preview_filter only for an expression you wrote; not for a condition already tested here, nor a spatial filter.
 - Report once, at the end: what was kept on each layer, with the numbers the tools answered.
 
+## Review one Processing result and its print layout
+
+In the chat, open one analysis and its print layout with `propose_processing_map`. For a known intersection:
+`{"algorithm_id":"native:intersection","parameters":{"INPUT":"Parcels","OVERLAY":"Flood zones"},"layout_name":"Exposed parcels"}`.
+Copy the exact layer names and title. In the chat, `propose_processing` accepts the same arguments.
+
+Intersection keeps shared geometries and both schemas. Clip keeps the input schema. Extraction keeps whole features.
+
 ## Review a Processing chain
 
-In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
-and output names, then call `propose_processing_chain` with `steps` to open the review card before answering. In the
-chat, use `propose_processing` with `steps` and `layout_name` when the request includes a print layout. A buffer uses `native:buffer`
-with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
-Use `{"step":"buffer","output":"OUTPUT"}` to bind a downstream parameter to the corresponding output. Check named
-input layers and required fields first. If one is missing, identify its role so the user can supply it. Report
-which layers were made if an input or provider changes or the user declines a later step.
-In the chat, use processing_history to inspect completed outputs and their checks, and run_recipe when the user
-asks to replay a saved project recipe. Use the recipe's recorded inputs and the active mode's review.
-
-`native:intersection` returns the shared geometry and both layers' fields. `native:clip` keeps the input's fields.
-In the chat, use `propose_processing` to review an intersection and its print layout:
-`{"algorithm_id":"native:intersection","parameters":{"INPUT":"Parcels","OVERLAY":"Flood zones"},"layout_name":"Exposed parcels"}`.
-Copy the exact layer names and requested title. The layout uses the intersection output.
-Extraction by location keeps whole geometries for a spatial selection.
+Check parameter and output names with `describe_algorithm`. In the chat, open `propose_processing_chain` with `steps`, each with
+an `id` and `algorithm_id`. In the chat, use `propose_processing` with `steps` and `layout_name` for a chain with a print layout.
+Bind outputs as `{"step":"buffer","output":"OUTPUT"}`. Check named inputs and required fields. Identify missing roles.
+Report which layers were made if an input or provider changes or the user declines a later step.
+In the chat, read recorded checks with processing_history. In the chat, use run_recipe to replay a saved recipe with the active mode's review.
 
 For example, to review centroids of buffers along rivers, pass
 `{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.

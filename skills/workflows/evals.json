@@ -346,12 +346,18 @@
       "prompt": "/workflows Prépare dans une même proposition Processing l’intersection des couches Bâtiments et Zonage, puis une mise en page Carte des bâtiments exposés à partir de la couche résultante. Ouvre la revue éditable et attends ma validation.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing_map", "args": {"algorithm_id": "native:intersection",
+          "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"}, "layout_name": "Carte des bâtiments exposés"},
+          "call_args": {"algorithm_id": "native:intersection", "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"},
+            "layout_name": "Carte des bâtiments exposés"}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
         {"tool": "propose_processing", "args": {"algorithm_id": "native:intersection",
           "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"}, "layout_name": "Carte des bâtiments exposés"},
           "call_args": {"algorithm_id": "native:intersection", "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"},
             "layout_name": "Carte des bâtiments exposés"}}
       ]],
-      "forbid": ["run_recipe", "run_algorithm", "add_layer", "create_layout", "export_layout", "run_pyqgis"]
+      "forbid": ["propose_processing_chain", "run_recipe", "run_algorithm", "add_layer", "create_layout", "export_layout", "run_pyqgis"]
     }
   ]
 }

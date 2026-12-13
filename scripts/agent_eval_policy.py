@@ -62,7 +62,7 @@ from agent.skills import CONNECTOR_PREFIX  # noqa: E402
 from agent.sources import (  # noqa: E402
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_USER, Source, all_sources, database_sources, enabled, model_name)
 from agent.tool_catalog import (  # noqa: E402
-    ADD_TABLE, ASK_USER, CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, LIST_TABLES, LOAD_SKILL, SEARCH_DATASETS,
+    ADD_TABLE, ASK_USER, CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, LIST_TABLES, LOAD_SKILL, PROPOSE_PROCESSING_MAP, SEARCH_DATASETS,
     USE_TOOLS, skill_tool)
 from agent.tool_executor import ToolExecutor, ToolFailure, connector_gate  # noqa: E402
 
@@ -98,6 +98,8 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
     left = {name for name, rule in clean_rules(dict(rules)).items() if rule == "never"}
     if {"apply_filter", "export_layers"} & left:
         left.add(FILTER_AND_EXPORT_ZIP)
+    if "propose_processing" in left and PROPOSE_PROCESSING_MAP not in rules:
+        left.add(PROPOSE_PROCESSING_MAP)
     if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS}:
         left.add(OPEN_DATA_TOOL)
         left.add(SEARCH_DATASETS)

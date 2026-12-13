@@ -74,7 +74,8 @@ from agent.chat_setup import stable_order  # noqa: E402
 from agent.skills import SKILLS, load as load_skill  # noqa: E402
 from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
 from agent.tool_catalog import (  # noqa: E402
-    CHAT_ONLY, CHECK_DATASET_FILE, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, SEARCH_DATASETS, SETTINGS_TOOLS, USE_TOOLS,
+    CHAT_ONLY, CHECK_DATASET_FILE, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, PROPOSE_PROCESSING_MAP, SEARCH_DATASETS,
+    SETTINGS_TOOLS, USE_TOOLS,
     chat_tools, load_catalog, with_skill_tool)
 from agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json  # noqa: E402
 from agent import preoffer  # noqa: E402
@@ -1065,7 +1066,9 @@ class SimulatedProject:
                 return {'action': action, 'panel': args['panel'], 'visible': action == 'show_panel'}
             return {'action': action, 'requested': True}
 
-        def propose_processing(args):
+        def propose_processing(args, *, require_layout=False):
+            if require_layout and not args.get("layout_name", "").strip():
+                raise ToolFailure("Supply a non-blank print layout title.")
             try:
                 args = normalize_proposal(args, resolve_network=self.by_ref.get)
                 if service_area := args.get("service_area"):
@@ -1091,6 +1094,8 @@ class SimulatedProject:
             except ValueError as exc:
                 raise ToolFailure(str(exc)) from None
             result = {'proposed': True}
+            if args.get("service_area"):
+                result["optimized_for"] = "travel_time"
             if name := args.get('layout_name'):
                 result['layout_name'] = name
             if 'steps' in args:
@@ -1131,6 +1136,7 @@ class SimulatedProject:
             'processing_history': processing_history,
             'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
             'propose_processing': propose_processing,
+            PROPOSE_PROCESSING_MAP: lambda args: propose_processing(args, require_layout=True),
             'propose_processing_chain': propose_processing,
             'propose_service_area': lambda args: propose_processing({'service_area': args}),
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},

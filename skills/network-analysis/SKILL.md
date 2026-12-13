@@ -3,10 +3,10 @@ name: network-analysis
 title: Prepare travel-time service areas
 description: Isochrones and reachable streets
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.1.5
   audience: chat
-  tools: processing_catalogue, propose_service_area, diagnose_processing, find_algorithms, describe_algorithm, describe_layer, agent_options, show_settings_link, ask_user, processing_history
+  tools: propose_service_area, processing_catalogue, diagnose_processing, describe_algorithm, describe_layer, agent_options, show_settings_link, ask_user, processing_history
   requires: propose_service_area, processing_catalogue
   risk: read
   trust: builtin
@@ -14,28 +14,17 @@ metadata:
 
 # Network service areas
 
-## Check capabilities
+## Review timed reachable lines
 
-For a capability-only question, use processing_catalogue with
-`{"query":"isochrone","geometry":"polygon"}` for polygon output, or diagnose_processing with the plugin ID
-when asked about a named plugin. Report the registered matches. If the registry returns no matches, report that
-outcome and the geometry checked. Follow the Processing diagnostics skill for requested extension discovery or review.
-
-## Prepare a route analysis
-
-1. Establish the origin, requested travel mode, duration and output geometry. The map shortcut gives x, y and a CRS.
-   Read the actual project layers with describe_layer. Choose a line network suited to the requested mode. Ask for
-   the network or offer an available data source if that suitability is unknown. A layer name alone does not
-   establish access, direction or connectivity.
-2. For reachable lines from one origin, call propose_service_area. Give the exact network layer name
-   or id returned by describe_layer, origin x, y and CRS, minutes, speed in km/h and snap tolerance in metres.
-   Explain the assumed speed when proposing one. Include direction or speed fields only after reading the schema.
-   The proposal verifies the local QGIS parameter names and converts time to the format used by the algorithm.
-   When the request is to prepare the analysis and the inputs are known, call the tool and open the review card
-   before answering. The card asks for approval to run. Pass the duration in minutes and the speed in km/h.
-   Example arguments: `{"network":"footpaths","origin":{"x":710000,"y":6610000,"crs":"EPSG:2154"},"minutes":15,"speed_kmh":4}`.
-   Copy both coordinates exactly into `origin`. FilterMate supplies the QGIS algorithm and native parameters.
-3. If the user needs polygons, search processing_catalogue for a polygon output. Inspect the exact candidate and
+1. When the request supplies a known route layer, origin, minutes and speed, open the review with `propose_service_area`
+   immediately. Copy the layer name or ID, exact x, y and CRS, duration in minutes, speed in km/h and snap tolerance in
+   metres. The review resolves QGIS parameter names, optimizes travel time and checks the layer and snap distance.
+   Example: `{"network":"footpaths","origin":{"x":710000,"y":6610000,"crs":"EPSG:2154"},"minutes":15,"speed_kmh":4}`.
+2. Read layers with describe_layer when the network is unclear or the request invokes a speed or direction field.
+   Choose a line network suited to the requested travel mode. Ask for the network or offer an available data source
+   if that suitability is unknown. Explain an assumed speed when proposing one. The review card asks for approval to run.
+3. If the user needs polygons, use `processing_catalogue` with `{"query":"isochrone","geometry":"polygon"}`. For a
+   capability-only question, report the registered matches or the absence of matches for this geometry. Inspect an exact candidate and
    describe_algorithm before preparing a general Processing proposal with `algorithm_id` and `parameters`. Validate the
    time units, source network and the role of interpolation. Native service area tools return reachable lines and
    optional points. Never label those or a buffer as a polygon isochrone.

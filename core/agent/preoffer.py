@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from .postures import PROPOSE, RESPOND
+from .tool_catalog import PROPOSE_PROCESSING_MAP
 
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
@@ -288,6 +289,8 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:processing|algorithmes?|algorithms?|plugins?|extensions?|providers?|fournisseurs?)\b"),
     _r("processing_chain_review", r"\b(?:chaine de traitements?|chaine processing|processing (?:chain|workflow))\b",
        "propose_processing_chain describe_algorithm", skill="workflows", needs="layer", also=_PROCESSING_REVIEW.pattern),
+    _r("processing_map_review", r"\b(?:intersections?|intersecte[rz]?|intersect)\b",
+       PROPOSE_PROCESSING_MAP, skill="workflows", needs="layer", also=_LAYOUT),
     _r("processing", r"\b(?:zone tampon|tampon|buffer\w*|centroi\w*|dissolv\w*|dissolution|fusion de couches|union des|clip\w*|decoupe\w* (?:la |le |les )?couche|"
        r"nouvelle couche|new layer|processing|algorithm\w*|algorithme|statistiques? zonales?|zonal|voronoi|convex hull|enveloppe convexe|"
        r"jointure spatiale|join by location|plus court chemin|shortest path|moyenne de chaque|mean of each|(?:calcule|compute|calculate)\w* .{0,25}(?:pente|slope))",
@@ -443,6 +446,11 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     if not spoken:
         return Offer()
     spoken.sort(key=lambda item: item[0])
+    mapped_review = (processing_review and PROPOSE_PROCESSING_MAP in held and facts.layers > 0
+                     and any(rule.key == "processing_map_review" for _, rule in spoken)
+                     and not any(rule.key == "processing_chain_review" for _, rule in spoken))
+    if mapped_review:
+        spoken.sort(key=lambda item: item[1].key != "processing_map_review")
     tools: List[str] = []
     why: List[str] = []
     weight = 0
@@ -455,6 +463,10 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
 
     for _position, rule in spoken:
         if rule.needs == "point_cloud" and not _met(rule.needs, facts):
+            continue
+        if rule.key == "processing_map_review" and not mapped_review:
+            continue
+        if mapped_review and rule.key in ("layout_make", "print_ready"):
             continue
         candidates = ("propose_processing", "describe_algorithm") if rule.key == "processing" and processing_review else rule.tools
         if rule.key == "data_of_place" and not facts.prefers_osm:
@@ -477,6 +489,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     asking = _ASKING_RE.search(clean) is not None
     if skills and not answers_only:
         for _position, rule in spoken:
+            if rule.key == "processing_map_review" and not mapped_review:
+                continue
             skill = rule.skill
             if asking and skill not in ADVISING:
                 continue

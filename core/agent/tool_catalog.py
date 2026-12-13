@@ -30,6 +30,7 @@ CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
 FILTER_AND_EXPORT_ZIP = "filter_and_export_zip"
 SEARCH_DATASETS = "search_datasets"
 CHECK_DATASET_FILE = "check_dataset_file"
+PROPOSE_PROCESSING_MAP = "propose_processing_map"
 
 # Left out of the chat. undo_filter / redo_filter only walk the dock's history, not what
 # the agent did (a turn is undone as a whole by the dock); filter_status is a vector-only
@@ -196,6 +197,7 @@ _PROPOSAL_STEPS = {'type': 'array', 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
         'names': {'type': 'object', 'additionalProperties': True}},
     'required': ['id', 'algorithm_id'], 'additionalProperties': False}}
 _PROPOSAL_OBJECTIVE = {'type': 'string', 'maxLength': 250, 'default': ''}
+_PROPOSAL_LAYOUT = {'type': 'string', 'maxLength': 100, 'description': 'Exact title as requested, with spaces and accents.'}
 
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
 CHAT_ONLY = (
@@ -296,7 +298,8 @@ CHAT_ONLY = (
         title='Read Processing history', read_only=True, chat_only=True),
     ToolSpec(
         'propose_service_area',
-        'Review reachable lines from an exact point on a project network before running. '
+        'Open the review of reachable lines from an exact point on a project network. '
+        'Use directly when the network and inputs are known. QGIS resolves the native algorithm and parameters. '
         'Give the origin coordinates and CRS, travel time in minutes, speed in km/h and snap distance in metres.',
         {**SERVICE_AREA_SCHEMA, 'properties': {key: value for key, value in SERVICE_AREA_SCHEMA['properties'].items()
                                               if key != 'boundary'}},
@@ -310,6 +313,19 @@ CHAT_ONLY = (
          'required': ['steps'], 'additionalProperties': False},
         title='Prepare a Processing chain', read_only=True, chat_only=True),
     ToolSpec(
+        PROPOSE_PROCESSING_MAP,
+        'Review one Processing algorithm and a print layout of its output in one editable proposal. '
+        'For a spatial intersection, give native:intersection with INPUT and OVERLAY. '
+        'The layout uses the output produced after approval.',
+        {'type': 'object', 'properties': {
+            'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},
+            'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'layout_name': {**_PROPOSAL_LAYOUT, 'minLength': 1},
+            'objective': _PROPOSAL_OBJECTIVE},
+         'required': ['algorithm_id', 'layout_name'], 'additionalProperties': False},
+        title='Prepare a Processing map', read_only=True, chat_only=True),
+    ToolSpec(
         'propose_processing',
         'Open an editable review. Give each chain step its own parameters and names. '
         'Link parameters as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
@@ -319,8 +335,7 @@ CHAT_ONLY = (
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
             'objective': _PROPOSAL_OBJECTIVE,
-            'layout_name': {'type': 'string', 'maxLength': 100, 'default': '',
-                            'description': 'Exact title as requested, with spaces and accents.'},
+            'layout_name': {**_PROPOSAL_LAYOUT, 'default': ''},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {},
                            'description': 'Native inputs for algorithm_id. Put service_area at the top level.'},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
@@ -1125,7 +1140,7 @@ _FAMILY_OF = {}
 for _name in ("list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
               "sample_features", "identify_at", "map_context", "find_algorithms", "describe_algorithm",
               'diagnose_processing', 'processing_catalogue', 'propose_processing', 'propose_processing_chain',
-              'propose_service_area', 'processing_history',
+              'propose_service_area', PROPOSE_PROCESSING_MAP, 'processing_history',
               "layer_options", "export_options", "describe_layout", "suggest_crs", "list_style_presets", 'qgis_capabilities',
               "list_palettes", "list_database_tables", "filter_status", "view_map"):
     _FAMILY_OF[_name] = FAMILY_READ

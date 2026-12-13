@@ -195,6 +195,16 @@ def test_processing_review_offers_the_editable_proposal_in_the_first_request():
     assert "run_algorithm" in execute.tools
 
 
+def test_intersection_and_layout_offer_one_review_of_the_result():
+    propose = po.Facts(kinds=frozenset({"vector"}), layers=2, posture=po.PROPOSE)
+    request = "Prépare l’intersection des bâtiments et du zonage, puis une mise en page de la couche résultante."
+    combined = decide(request, propose)
+    assert combined.tools[0] == "propose_processing_map" and combined.skills == ("workflows",)
+    assert "create_layout" not in combined.tools
+    chain = decide("Prépare une chaîne Processing à revoir, tampon puis intersection, avec une mise en page.")
+    assert "propose_processing" in chain.tools and "propose_processing_map" not in chain.tools
+
+
 def test_a_ceiling_on_the_tools_and_their_weight():
     text = ("Colore les communes, étiquette-les, range les couches en groupe, renomme la couche, fais une mise en page, "
             "un graphique, un signet et un thème de carte, et ajoute un champ.")

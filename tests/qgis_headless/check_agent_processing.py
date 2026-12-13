@@ -315,6 +315,20 @@ def library_recipe_check(project, proposal, collection, buildings):
               and 'steps' not in plan and plan['names'] == step['names']
               and plan['parameters']['INPUT'] == buildings.id()
               and set(project.mapLayers()) == before and project.layoutManager().layoutByName(layout_name) is None)
+        offered, handlers, _ = chat.tools_and_handlers(load_settings())
+        map_tool = next(spec for spec in offered if spec.name == 'propose_processing_map')
+        executor = ToolExecutor((map_tool,), handlers)
+        arguments = {'algorithm_id': step['algorithm_id'], 'parameters': step['parameters'],
+                     'layout_name': layout_name, 'names': step['names']}
+        with patch('filter_mate.ui.controllers.agent_processing._show_proposal') as show:
+            mapped = executor.execute(ToolCallPart('direct-map', map_tool.name, arguments))
+            mapped_plan = show.call_args.args[1] if show.called else {}
+        check('the direct map tool uses the registered chat handler and proposes the same unexecuted intersection',
+              not mapped.is_error and json.loads(mapped.content)['layout_name'] == layout_name
+              and mapped_plan['signature'] == plan['signature'] and set(project.mapLayers()) == before
+              and project.layoutManager().layoutByName(layout_name) is None)
+        blank = executor.execute(ToolCallPart('blank-map', map_tool.name, dict(arguments, layout_name=' ')))
+        check('the direct map tool refuses a blank layout title before opening a review', blank.is_error)
         QTimer.singleShot(0, save)
         _review(chat, None, proposal, chat._memory_generation)
         recipe = next(row for row in read_recipes(project) if row['name'] == 'Local study copy')
@@ -1684,6 +1698,7 @@ def service_area_check():
         prepared_answer = json.loads(prepared.content) if not prepared.is_error else {}
         check('the dedicated service-area tool opens a review for lines and rejects additional outputs',
               prepared_answer.get('proposed') and prepared_answer['outputs'] == plan['outputs']
+              and prepared_answer['optimized_for'] == 'travel_time'
               and 'layout_name' not in prepared_answer and invalid.is_error and 'layout_name' in invalid.content
               and extra_points.is_error and 'boundary' in extra_points.content
               and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)

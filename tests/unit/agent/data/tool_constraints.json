@@ -3443,6 +3443,41 @@
   ],
   "type": "object"
  },
+ "propose_processing_map": {
+  "additionalProperties": false,
+  "properties": {
+   "algorithm_id": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   },
+   "layout_name": {
+    "maxLength": 100,
+    "minLength": 1,
+    "type": "string"
+   },
+   "names": {
+    "additionalProperties": true,
+    "default": {},
+    "type": "object"
+   },
+   "objective": {
+    "default": "",
+    "maxLength": 250,
+    "type": "string"
+   },
+   "parameters": {
+    "additionalProperties": true,
+    "default": {},
+    "type": "object"
+   }
+  },
+  "required": [
+   "algorithm_id",
+   "layout_name"
+  ],
+  "type": "object"
+ },
  "propose_service_area": {
   "additionalProperties": false,
   "properties": {
