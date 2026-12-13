@@ -200,3 +200,288 @@ def test_the_bar_of_the_session_sets_the_option(layout_editor):
     assert action.isChecked()
     action.trigger()
     assert "auto" not in state.data[0]
+
+
+APPLIED = {"L": {"print": "p", "conditions": ['"n" >= 5'], "base": ""}}
+
+
+def fingerprint(module):
+    return importlib.import_module(PKG + ".core.modules.apply_plan").settings(module)
+
+
+def test_a_choice_made_during_the_pass_is_saved_with_its_result_and_stays_on_screen(passes):
+    ctrl, tab = automatic(passes)
+    choose(tab, 5)
+    _APP.processEvents()
+    (first,) = passes.made
+    control = tab.control("m1.w2")
+    choose(tab, 8)  # through the control, as the user does it
+    assert passes.state.data[0]["rows"][1]["low"] == 5
+    first.finish(applied=APPLIED)
+    # One save with the result: the row is never drawn back to 5, and its control is not built again under the mouse.
+    assert passes.state.data[0]["rows"][1]["low"] == 8 and passes.state.data[0]["applied"] == APPLIED
+    assert tab.control("m1.w2") is control and control.low.value() == 8 and not ctrl._held
+    _APP.processEvents()
+    assert len(passes.made) == 2 and passes.made[1].module["rows"][1]["low"] == 8
+    passes.made[1].finish(applied=APPLIED)
+    _APP.processEvents()
+    assert len(passes.made) == 2
+
+
+def test_a_newer_choice_is_never_overwritten_by_one_made_during_the_pass(passes):
+    ctrl, tab = automatic(passes)
+    choose(tab, 5)
+    _APP.processEvents()
+    choose(tab, 8)
+    passes.dock._filtering_in_progress = True  # FILTERING busy when the pass ends: the next pass waits
+    passes.made[0].finish(applied=APPLIED)
+    _APP.processEvents()
+    assert len(passes.made) == 1 and passes.state.data[0]["rows"][1]["low"] == 8
+    choose(tab, 6)  # the newest choice, made while the pass waits
+    passes.dock._filtering_in_progress = False
+    ctrl._auto_apply()
+    _APP.processEvents()
+    assert passes.state.data[0]["rows"][1]["low"] == 6 and tab.control("m1.w2").low.value() == 6
+    assert [run.module["rows"][1]["low"] for run in passes.made] == [5, 6]
+
+
+def test_a_canceled_pass_is_not_followed_by_another(passes):
+    ctrl, tab = automatic(passes)
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    choose(tab, 5)
+    _APP.processEvents()
+    choose(tab, 8)
+    ctrl.cancel()
+    passes.made[0].finish(error=panel_pass.CANCELED, reason=(panel_pass.CANCELED,))
+    _APP.processEvents()
+    assert len(passes.made) == 1 and not ctrl._auto and not ctrl._auto_timer.isActive()
+    assert passes.state.data[0]["rows"][1]["low"] == 8 and tab.control("m1.w2").low.value() == 8
+    ctrl.refresh_status()
+    assert tab._status.text() == "Changes to apply · click Filter"
+    choose(tab, 7)  # the next choice asks again
+    _APP.processEvents()
+    assert len(passes.made) == 2 and passes.made[1].module["rows"][1]["low"] == 7
+
+
+def test_a_choice_changed_and_changed_back_meanwhile_runs_no_pass(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied" if module.get("applied") else "none")
+    choose(tab, 5)
+    _APP.processEvents()
+    passes.made[0].finish(applied=APPLIED, settings=fingerprint(passes.state.data[0]))
+    _APP.processEvents()
+    passes.dock._filtering_in_progress = True
+    choose(tab, 7)
+    choose(tab, 5)
+    passes.dock._filtering_in_progress = False
+    ctrl._auto_apply()
+    _APP.processEvents()
+    assert len(passes.made) == 1 and not ctrl._auto
+    monkeypatch.setattr(runner, "state_of", lambda module, project=None: "changed")  # the layers lost it: again
+    choose(tab, 7)
+    choose(tab, 5)
+    _APP.processEvents()
+    assert len(passes.made) == 2
+
+
+def test_passes_start_in_the_order_they_were_asked(passes):
+    ctrl = passes.ctrl
+    ctrl.create("Second", source_id="m1")
+    for module_id in ("m1", "m2"):
+        ctrl.save(model.changed_module(ctrl.modules(), module_id, auto=True))
+    second = ctrl.tab("m2")
+    row_id = next(row["id"] for row in second.widgets() if row["kind"] == "range")
+    second.control(row_id).low.setValue(4)
+    second.control(row_id).flush()
+    choose(ctrl.tab("m1"), 5)
+    _APP.processEvents()
+    assert [run.module["id"] for run in passes.made] == ["m2"]
+    passes.made[0].finish()
+    _APP.processEvents()
+    assert [run.module["id"] for run in passes.made] == ["m2", "m1"]
+
+
+def test_turning_the_option_off_forgets_what_it_said_of_large_targets(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    monkeypatch.setattr(ctrl, "_slow_targets", lambda module: ["Roads"])
+    choose(tab, 5)
+    _APP.processEvents()
+    assert tab._status.text() == "Slow on Roads · click Filter"
+    ctrl.menu_command("m1", "auto_off")
+    assert "auto" not in passes.state.data[0] and "m1" not in ctrl._slow
+    ctrl.refresh_status()
+    assert tab._status.text() == "Changes to apply · click Filter"
+
+
+def test_a_choice_made_during_the_editing_session_is_dropped_not_postponed(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: True)
+    choose(tab, 5)
+    _APP.processEvents()
+    assert not passes.made and not ctrl._auto and not ctrl._auto_timer.isActive()
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: False)  # Done: what the session changed is not applied
+    ctrl._auto_apply()
+    _APP.processEvents()
+    assert not passes.made
+
+
+def reporting_once(tab, low):
+    """A tab whose next drawing of a saved description reports a row, as a control filled again may."""
+    original, said = tab.set_module, []
+
+    def drawn(module):
+        original(module)
+        if not said:
+            said.append(low)
+            tab.changed.emit(dict(module["rows"][1], low=low))
+    return drawn
+
+
+def test_what_a_tab_reports_while_it_is_drawn_asks_for_no_pass(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    monkeypatch.setattr(tab, "set_module", reporting_once(tab, 3))
+    ctrl.rename("m1", "Other")  # drawn again (``_sync``)
+    _APP.processEvents()
+    assert passes.state.data[0]["rows"][1]["low"] == 3 and not passes.made
+
+
+def test_what_a_tab_reports_after_a_refused_row_asks_for_no_pass(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    monkeypatch.setattr(tab, "set_module", reporting_once(tab, 3))
+    tab.changed.emit(dict(ctrl.modules()[0]["rows"][1], id="m1.w9"))  # refused: the saved panel is drawn again
+    _APP.processEvents()
+    assert tab._status.property("error") and not passes.made
+
+
+def test_what_is_reported_while_the_result_is_saved_asks_for_no_pass(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    choose(tab, 5)
+    _APP.processEvents()
+    refresh, said = ctrl._inline.refresh, []
+
+    def refreshed():
+        # The editors of the widgets refreshed after the tabs are drawn (``_sync``), while the result is saved
+        refresh()
+        if ctrl._saving_result and not said:
+            said.append(True)
+            tab.changed.emit(dict(ctrl.modules()[0]["rows"][1], low=2))
+    monkeypatch.setattr(ctrl._inline, "refresh", refreshed)
+    passes.made[0].finish(applied=APPLIED)
+    _APP.processEvents()
+    assert said and passes.state.data[0]["rows"][1]["low"] == 2 and len(passes.made) == 1
+
+
+def undo_steps(passes, monkeypatch):
+    """Two passes (5, then 7) and the Undo and Redo between them, as the runner gives them back."""
+    ctrl, tab = automatic(passes)
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    steps = []
+    for low in (5, 7):
+        choose(tab, low)
+        _APP.processEvents()
+        module = passes.state.data[0]
+        steps.append(dict(applied={"L": dict(APPLIED["L"], conditions=[f'"n" >= {low}'])},
+                          settings=fingerprint(module), rows=module["rows"]))
+        passes.made[-1].finish(applied=steps[-1]["applied"], settings=steps[-1]["settings"])
+        _APP.processEvents()
+    monkeypatch.setattr(runner, "undo", lambda module_id, project=None: runner.RunReport(stages=None, **steps[0]))
+    monkeypatch.setattr(runner, "redo", lambda module_id, project=None: runner.RunReport(stages=None, **steps[1]))
+    return ctrl, tab, steps
+
+
+def test_undo_and_redo_put_the_applied_choices_back_on_the_rows_without_a_pass(passes, monkeypatch):
+    ctrl, tab, steps = undo_steps(passes, monkeypatch)
+    ctrl.run("m1", "undo")
+    _APP.processEvents()
+    module = passes.state.data[0]
+    assert module["rows"][1]["low"] == 5 and tab.control("m1.w2").low.value() == 5
+    assert module["applied_settings"] == fingerprint(module) and len(passes.made) == 2
+    ctrl.refresh_status()
+    assert "Changes to apply" not in tab._status.text()
+    ctrl.run("m1", "redo")
+    _APP.processEvents()
+    assert passes.state.data[0]["rows"][1]["low"] == 7 and tab.control("m1.w2").low.value() == 7
+    assert len(passes.made) == 2
+    choose(tab, 9)  # the next choice applies itself alone
+    _APP.processEvents()
+    assert len(passes.made) == 3 and passes.made[2].module["rows"][1]["low"] == 9
+
+
+def test_a_choice_changed_then_undone_before_its_pass_starts(passes, monkeypatch):
+    ctrl, tab, steps = undo_steps(passes, monkeypatch)
+    tab.control("m1.w2").low.setValue(9)  # in the pause of its control
+    ctrl.run("m1", "undo")
+    _APP.processEvents()
+    assert passes.state.data[0]["rows"][1]["low"] == 5 and tab.control("m1.w2").low.value() == 5
+    assert len(passes.made) == 2 and not ctrl._auto
+
+
+def test_undo_leaves_the_rows_that_do_not_say_what_it_put_back(passes, monkeypatch):
+    ctrl, tab, steps = undo_steps(passes, monkeypatch)
+    steps[0]["settings"] = "0123456789abcdef"  # the rows recorded do not give the criteria restored
+    ctrl.run("m1", "undo")
+    assert passes.state.data[0]["rows"][1]["low"] == 7 and len(passes.made) == 2
+
+
+def test_undo_of_a_panel_without_the_option_leaves_its_rows(passes, monkeypatch):
+    ctrl, tab, steps = undo_steps(passes, monkeypatch)
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=False))
+    ctrl.run("m1", "undo")
+    assert passes.state.data[0]["rows"][1]["low"] == 7 and passes.state.data[0]["applied_settings"] == steps[0]["settings"]
+
+
+def test_an_operation_of_the_api_or_a_server_filter_makes_the_pass_wait(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    operations = importlib.import_module(PKG + ".adapters.public_api.operations")
+    busy = ["A server filter is being prepared."]
+    monkeypatch.setattr(operations, "busy_reason", lambda: busy[0])
+    choose(tab, 5)
+    _APP.processEvents()
+    assert not passes.made and ctrl._auto_timer.isActive()
+    assert ctrl._auto_timer.interval() == controller_module.AUTO_RETRY_MS
+    busy[0] = ""
+    ctrl._auto_apply()
+    assert len(passes.made) == 1
+
+
+def test_a_layer_not_read_yet_is_tried_again_a_few_times_then_filter_is_asked(passes, monkeypatch):
+    ctrl, tab = automatic(passes)
+    panel_pass = importlib.import_module(PKG + ".adapters.modules.panel_pass")
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    said = []
+    monkeypatch.setattr(feedback, "show_warning", lambda words, *_rest: said.append(words))
+    choose(tab, 5)
+    _APP.processEvents()
+    for number in range(controller_module.AUTO_TRIES):
+        assert len(passes.made) == number + 1
+        passes.made[-1].finish(error=panel_pass.NOT_READY.format("Zones"), reason=(panel_pass.NOT_READY, "Zones"))
+        assert not tab._status.property("error")
+        if number + 1 < controller_module.AUTO_TRIES:
+            assert ctrl._auto_timer.isActive() and ctrl._auto_timer.interval() == controller_module.AUTO_RETRY_MS
+        ctrl._auto_apply()
+    _APP.processEvents()
+    assert len(passes.made) == controller_module.AUTO_TRIES and not ctrl._auto and not said
+    assert tab._status.text() == "Changes to apply · click Filter"
+    ctrl.run("m1", "filter")  # a click says why, as before
+    passes.made[-1].finish(error=panel_pass.NOT_READY.format("Zones"), reason=(panel_pass.NOT_READY, "Zones"))
+    assert tab._status.property("error") and "Zones" in tab._status.text()
+    _APP.processEvents()
+    assert len(passes.made) == controller_module.AUTO_TRIES + 1
+
+
+def test_the_field_typed_in_has_the_focus_back_after_the_pass(passes):
+    ctrl, tab = automatic(passes)
+    window = tab.window()
+    window.show()
+    window.activateWindow()
+    _APP.setActiveWindow(window)
+    box = tab.control("m1.w2").low
+    box.setFocus()
+    _APP.processEvents()
+    assert _APP.focusWidget() is box, (window, tab.isVisible(), _APP.focusWidget())
+    choose(tab, 5)
+    _APP.processEvents()
+    assert passes.made and _APP.focusWidget() is not box  # its panel is disabled during the pass
+    passes.made[0].finish(applied=APPLIED)
+    assert _APP.focusWidget() is box

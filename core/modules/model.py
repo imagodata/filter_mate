@@ -347,6 +347,31 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     raise ModuleError(f"No row {row_id!r} in this project.")
 
 
+# What the control of a row changes outside an editing session (its choice), and what only shows the row.
+_CHOICE_KEYS = ("on", "low", "high", "chosen")
+_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon")
+
+
+def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """A copy of ``module`` whose rows take back the choices of ``rows``, its rows as an earlier step applied them.
+
+    Only a row of the same definition: a row added, removed or edited since keeps what it holds, and what only shows
+    a row (its title, folded or not) stays as it is now.
+    """
+    def definition(row):
+        return {key: value for key, value in row.items() if key not in _CHOICE_KEYS + _SHOWN_KEYS}
+
+    earlier = {row.get("id"): row for row in rows if isinstance(row, dict)}
+    result = _copy(module)
+    for index, row in enumerate(result["rows"]):
+        old = earlier.get(row["id"])
+        if old is not None and definition(old) == definition(row):
+            choice = {key: _copy(old[key]) for key in _CHOICE_KEYS if key in old}
+            result["rows"][index] = dict({key: value for key, value in row.items() if key not in _CHOICE_KEYS},
+                                         **choice)
+    return result
+
+
 def replaced_row(modules, row: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not isinstance(row, dict):
         raise ModuleError("A row must be an object.")

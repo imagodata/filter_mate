@@ -14,8 +14,9 @@ widget asks the layer, its field, then proposes the widget that suits the field;
 from the bar of its session.
 
 A panel set to apply by itself (« Apply automatically », in the bar of its session): a range changed filters the
-layer without a click, two changes close together make one pass with the last value, and neither Undo, Unfilter nor
-a value changed during the session starts one.
+layer without a click, two changes close together make one pass with the last value, each pass is one step of its
+history, and neither Undo, Unfilter nor a value changed during the session starts one; Undo puts the choice of the
+pass it goes back to on the panel.
 """
 import faulthandler
 import json
@@ -365,9 +366,9 @@ def main():
     starts = []
     start_pass = modules._start_pass
 
-    def counted(module, page):
+    def counted(module, page, *more):
         starts.append(dict(module["rows"][0]))
-        return start_pass(module, page)
+        return start_pass(module, page, *more)
     modules._start_pass = counted
     row = tab.widgets()[0]
     control = tab.control(row["id"])
@@ -381,6 +382,12 @@ def main():
     def passed(count):
         return until(lambda: len(starts) >= count and modules._feedback is None and idle(), 10)
 
+    from filter_mate.core.modules.model import history_key
+    from filter_mate.core.services.cross_filter_service import get_cross_filter_service
+
+    def steps():
+        return len(get_cross_filter_service().history.undo_stack(history_key("m1")))
+    steps_before = steps()
     choose(lowest + 1)  # a value of the session: saved, never applied
     settle(600)
     check("a value changed during the session starts no pass", not starts and not source.subsetString(),
@@ -401,11 +408,14 @@ def main():
     check("two changes close together make one pass, the last value", passed(2) and (settle(800) or True)
           and len(starts) == 2 and starts[1]["low"] == highest - 1 and source.featureCount() < first,
           ([item["low"] for item in starts], source.featureCount(), first))
-    check("one history step per pass", runner.can_undo("m1"))
+    check("one history step per pass", runner.can_undo("m1") and steps() == steps_before + 2, (steps(), steps_before))
     modules.run("m1", "undo")
     settle(800)
     check("Undo puts back the first pass and starts none", len(starts) == 2 and source.featureCount() == first,
           (len(starts), source.featureCount(), first))
+    check("Undo puts the choice of the first pass back on the panel", tab.widgets()[0]["low"] == middle
+          and tab.control(row["id"]).low.value() == middle and "Changes to apply" not in tab._status.text(),
+          (tab.widgets()[0]["low"], tab.control(row["id"]).low.value(), tab._status.text()))
     modules.run("m1", "unfilter")
     settle(800)
     check("Unfilter takes the filter away and starts no pass", len(starts) == 2 and not source.subsetString()

@@ -314,3 +314,20 @@ def test_a_panel_that_applies_by_itself_is_project_data_older_versions_still_rea
 def test_applying_by_itself_is_no_change_to_apply():
     from core.modules.apply_plan import settings
     assert settings(model.changed_module([tab()], "m1", auto=True)[0]) == settings(tab())
+
+
+def test_rows_take_back_the_choices_of_an_earlier_step_only_where_their_definition_is_the_same():
+    base = dict(id="m1.w1", kind="range", layer_id="L", layer_name="Layer", title="Depth", field="n")
+    earlier = model.with_row([tab()], "m1", dict(kinds.get("range").make(base, minimum=0, maximum=10), low=2))
+    earlier = model.with_row(earlier, "m1", row("m1.w2"))[0]
+    now = deepcopy(earlier)
+    now["rows"][0].update(low=7, high=9, on=False, title="Depth now", collapsed=True)
+    now["rows"].append(row("m1.w3"))
+    restored = model.with_choices(now, earlier["rows"])
+    first = restored["rows"][0]
+    assert (first["low"], first["high"], first["on"]) == (2, 10, True)  # the choice of the earlier step
+    assert first["title"] == "Depth now" and first["collapsed"] is True  # what only shows it stays
+    assert restored["rows"][1:] == now["rows"][1:] and now["rows"][0]["low"] == 7  # a copy; a new row as it is
+    edited = deepcopy(now)
+    edited["rows"][0]["field"] = "m"  # edited since: keeps what it holds
+    assert model.with_choices(edited, earlier["rows"])["rows"][0] == edited["rows"][0]
