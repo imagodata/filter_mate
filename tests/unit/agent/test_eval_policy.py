@@ -91,7 +91,7 @@ def test_the_simulated_territorial_review_can_describe_the_intersection(bench):
     handlers = bench.SimulatedProject().handlers()
     algorithm = handlers["describe_algorithm"]({"algorithm_id": "native:intersection"})
     assert {row["name"] for row in algorithm["parameters"] if not row["optional"]} == {"INPUT", "OVERLAY", "OUTPUT"}
-    with pytest.raises(bench.ToolFailure, match="no Processing algorithm"):
+    with pytest.raises(bench.ToolFailure, match="use algorithm_id, parameters and layout_name without steps"):
         handlers["propose_processing"]({"steps": [{"algorithm_id": "native:intersection"}, {"algorithm_id": "create_layout"}]})
 
 

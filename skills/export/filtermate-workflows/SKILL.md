@@ -35,8 +35,11 @@ In the chat, use processing_history to inspect completed outputs and their check
 asks to replay a saved project recipe. Use the recipe's recorded inputs and the active mode's review.
 
 For a polygon intersection, `native:intersection` takes `INPUT` and `OVERLAY` and returns their shared geometry.
-Use the exact project layer names. In the chat, include `layout_name` in `propose_processing` when the same review should create
-the map of that output. An extraction by location keeps whole geometries for a spatial selection.
+Use the exact project layer names. In the chat, to review an intersection and its print layout together, call `propose_processing`
+with one algorithm and the layout name:
+`{"algorithm_id":"native:intersection","parameters":{"INPUT":"Parcels","OVERLAY":"Flood zones"},"layout_name":"Exposed parcels"}`.
+Copy the requested title verbatim, including spaces, accents and punctuation. The review binds the layout to the output layer.
+An extraction by location keeps whole geometries for a spatial selection.
 
 For example, to review centroids of buffers along rivers, pass
 `{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.

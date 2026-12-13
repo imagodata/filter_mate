@@ -231,18 +231,16 @@ CHAT_ONLY = (
         title='Read Processing history', read_only=True, chat_only=True),
     ToolSpec(
         'propose_processing',
-        'Open an editable QGIS review. For a chain, use steps and omit top-level algorithm_id, parameters and names. '
-        'In a later step, use parameters such as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}}. '
-        'Use the exact output name from describe_algorithm for output and use names for display labels. '
-        'For a timed service area, use service_area for reachable lines and optional '
-        'boundary points. Choose a polygon-producing algorithm for polygon isochrones. '
-        'For one algorithm and its print layout, give algorithm_id, parameters and layout_name without steps. '
-        'For a chain, layout_name uses the final step’s sole layer output.',
+        'Open an editable review. Give each chain step its own parameters and names. '
+        'Link parameters as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
+        'For one algorithm and its map, use algorithm_id, parameters and layout_name. '
+        'For a chain, layout_name maps the final step’s sole layer output. '
+        'Use service_area for timed reachable lines and optional boundary points.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
             'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
             'layout_name': {'type': 'string', 'maxLength': 100, 'default': '',
-                            'description': 'The exact print layout title requested by the user, including spaces and accents.'},
+                            'description': 'Exact title as requested, with spaces and accents.'},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
