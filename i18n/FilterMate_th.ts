@@ -6431,6 +6431,41 @@ Turn the MCP server on?</source>
         <source>Vector features</source>
         <translation>ฟีเจอร์เวกเตอร์</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>คลังของเอเจนต์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>คอลเลกชัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>ส่งออกคอลเลกชัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>ค้นหาคอลเลกชัน ทักษะ หรือแหล่งข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>นำเข้าคอลเลกชัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>ค้นหาในคลัง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>ทักษะ</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
