@@ -12386,6 +12386,41 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <translation>Käytä automaattisesti</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>Zoomaa tulokseen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>Palauta kaikki: poistaa tämän paneelin tasojen suodatuksen ja tyhjentää sen valinnat. Kumoa palauttaa molemmat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>Palauta kaikki</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>Edellinen luettelossa (Nuoli ylös)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>Edellinen kohde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>Seuraava luettelossa (Nuoli alas)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>Seuraava kohde</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>Odota suodatuksen valmistumista.</translation>

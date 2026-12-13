@@ -12386,6 +12386,41 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>በራሱ ተግብር</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>ወደ ውጤቱ አጉላ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>ሁሉንም ዳግም አስጀምር፦ የዚህን ፓነል ንብርብሮች ማጣሪያ አስወግድ እና ምርጫዎቹን አጽዳ። ቀልብስ ሁለቱንም ይመልሳል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>ሁሉንም ዳግም አስጀምር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>በዝርዝሩ ውስጥ ቀዳሚ (ወደ ላይ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>ቀዳሚ ባህሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>በዝርዝሩ ውስጥ ቀጣይ (ወደ ታች)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>ቀጣይ ባህሪ</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>ማጣራቱ እስኪያበቃ ይጠብቁ።</translation>

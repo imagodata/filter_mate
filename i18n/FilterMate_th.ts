@@ -12386,6 +12386,41 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ใช้โดยอัตโนมัติ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1355"/>
+        <source>Zoom to the result</source>
+        <translation>ซูมไปยังผลลัพธ์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="156"/>
+        <source>Reset all: unfilter the layers of this panel and clear its choices. Undo puts both back.</source>
+        <translation>รีเซ็ตทั้งหมด: ยกเลิกตัวกรองของเลเยอร์ในแผงนี้และล้างตัวเลือกทั้งหมด เลิกทำจะคืนค่าทั้งสองอย่าง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="158"/>
+        <source>Reset all</source>
+        <translation>รีเซ็ตทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="379"/>
+        <source>Previous in the list (Up)</source>
+        <translation>ก่อนหน้าในรายการ (ลูกศรขึ้น)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="380"/>
+        <source>Previous feature</source>
+        <translation>ฟีเจอร์ก่อนหน้า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="382"/>
+        <source>Next in the list (Down)</source>
+        <translation>ถัดไปในรายการ (ลูกศรลง)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="383"/>
+        <source>Next feature</source>
+        <translation>ฟีเจอร์ถัดไป</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>รอให้การกรองเสร็จสิ้น</translation>
