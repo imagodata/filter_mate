@@ -914,6 +914,117 @@ def imagery_check():
         project.removeMapLayer(layer.id())
 
 
+def imagery_portability_check(*, native_save=False):
+    from qgis.core import QgsCoordinateReferenceSystem
+    from filter_mate.adapters.agent import data_store, processing_trace, source_metadata
+    from filter_mate.adapters.agent.turn_effects import EffectsRecorder, apply_effects
+    from filter_mate.adapters.public_api import project_control
+    from filter_mate.adapters.public_api.processing_proposals import prepare
+    from filter_mate.adapters.public_api.processing_tools import run_algorithm
+    from filter_mate.core.agent.messages import ToolCallPart
+
+    project = QgsProject.instance()
+    files = {}
+    scenes = {}
+    inputs = {}
+    projection = QgsCoordinateReferenceSystem('EPSG:2154').toWkt()
+    for role, scene, band, value in (('RED', 'same-scene', 'red', 2), ('NIR', 'same-scene', 'nir', 8),
+                                     ('OTHER', 'another-scene', 'nir', 8)):
+        file = work / f'fixture-{role.lower()}.tif'
+        dataset = gdal.GetDriverByName('GTiff').Create(str(file), 2, 1, 1, gdal.GDT_Float32)
+        dataset.SetGeoTransform((700000, 10, 0, 6600000, 0, -10))
+        dataset.SetProjection(projection)
+        dataset.GetRasterBand(1).Fill(value)
+        dataset = None
+        url = f'https://files.example.org/{scene}/{band}.tif'
+        files[url] = file.read_bytes()
+        item = scenes.setdefault(scene, {'id': scene, 'collection': 'sentinel-2-l2a', 'assets': {},
+                                         'bbox': [2.9, 46.4, 3.1, 46.6]})
+        item['assets'][band] = {'href': url, 'type': 'image/tiff'}
+        inputs[role] = url
+
+    def fetch(url, **options):
+        if not options.get('headers_only'):
+            options['sink'](files[url])
+        return SimpleNamespace(status=200, headers={'content-type': 'image/tiff'})
+
+    with patch.object(project_control, '_json_answer', return_value={'features': list(scenes.values())}):
+        assert project_control.search_imagery([2.99, 46.49, 3.01, 46.51])['count'] == 2
+    effects = EffectsRecorder()
+    with patch.object(project_control, 'fetch', side_effect=fetch), \
+            patch.object(project_control, 'resolved_problem', return_value=''):
+        for role, url in inputs.items():
+            effects.before_call(ToolCallPart(role, 'add_layer', {}))
+            inputs[role] = project_control.add_layer(url, name=role, kind='raster')['layer_id']
+            effects.after_call()
+    acquisition = effects.finish()
+    parameters = {key: inputs[key] for key in ('RED', 'NIR')}
+    original = {role: project.mapLayer(layer_id).source() for role, layer_id in inputs.items()}
+    records = {role: source_metadata.stac_asset(project.mapLayer(layer_id)) for role, layer_id in inputs.items()}
+    check('the actual add_layer path identifies the downloaded red and near-infrared STAC assets',
+          records['RED']['format'] == 'red' and records['NIR']['format'] == 'nir'
+          and all(record['file_access'] == 'download' for record in records.values())
+          and all(data_store.managed_path(source) for source in original.values()))
+
+    suffix = 'native' if native_save else 'agent'
+    folder = work / f'stac-{suffix}'
+    folder.mkdir()
+    filename = folder / 'imagery.qgz'
+    with patch.object(project, 'write', return_value=False):
+        check('a failed save rolls back both the data source and the STAC binding',
+              'could not be saved' in refuses(data_store.persist, project, str(filename))
+              and not list(folder.iterdir())
+              and all(project.mapLayer(layer_id).source() == original[role]
+                      and source_metadata.stac_asset(project.mapLayer(layer_id)) == records[role]
+                      for role, layer_id in inputs.items()))
+    if native_save:
+        from qgis.PyQt.QtWidgets import QMessageBox
+        from filter_mate.ui.controllers.agent_data import AgentDataController
+
+        panel = QMainWindow()
+        controller = AgentDataController(SimpleNamespace(panel=panel, chat_busy=lambda: False))
+        with patch.object(controller, '_ask_to_save', return_value=QMessageBox.StandardButton.Yes):
+            check('native QGIS Save writes the downloaded bands as project data', project.write(str(filename)))
+        controller.close()
+        panel.close()
+    else:
+        data_store.persist(project, str(filename))
+    check('making a STAC download durable retains its original acquisition record',
+          all(Path(project.mapLayer(layer_id).source()).parent == folder
+              and source_metadata.stac_asset(project.mapLayer(layer_id)) == records[role]
+              for role, layer_id in inputs.items()))
+    apply_effects(acquisition, undo=True)
+    apply_effects(acquisition, undo=False)
+    check('undo and redo after saving restore STAC assets on the durable files',
+          all(Path(project.mapLayer(layer_id).source()).parent == folder
+              and source_metadata.stac_asset(project.mapLayer(layer_id)) == records[role]
+              for role, layer_id in inputs.items()))
+
+    project.clear()
+    moved = folder.rename(work / f'stac-moved-{suffix}')
+    check('the relocated project identifies its saved STAC bands without a catalogue session',
+          project.read(str(moved / filename.name))
+          and all(Path(project.mapLayer(layer_id).source()).parent == moved
+                  and source_metadata.stac_asset(project.mapLayer(layer_id)) == records[role]
+                  for role, layer_id in inputs.items()))
+    check('the reopened NDVI proposal still refuses an aligned near-infrared band from another scene',
+          'same STAC scene' in refuses(prepare, 'filtermate:ndvi', dict(parameters, NIR=inputs['OTHER'])))
+    result = run_algorithm('filtermate:ndvi', parameters, record_trace=True)
+    output = project.mapLayer(result['layers'][0]['layer_id'])
+    trace = processing_trace.report_payload(processing_trace.for_layer(output))
+    value, ok = output.dataProvider().sample(QgsPointXY(700005, 6599995), 1)
+    check('NDVI on the moved project reproduces the reference value and both distinct band citations',
+          ok and abs(value - 0.6) < 1e-6
+          and {row['format']: row for row in trace['sources']} == {key.lower(): records[key] for key in parameters})
+    replaced = project.mapLayer(inputs['OTHER'])
+    path = work / Path(replaced.source()).name
+    shutil.copyfile(replaced.source(), path)
+    replaced.setDataSource(str(path), replaced.name(), 'gdal')
+    check('a file with the same basename elsewhere cannot inherit the original STAC identity',
+          replaced.isValid() and not source_metadata.stac_asset(replaced) and not source_metadata.sources_of(replaced))
+    project.clear()
+
+
 def service_area_check():
     from qgis.PyQt.QtCore import QTranslator
     from qgis.PyQt.QtWidgets import QToolBox
@@ -1478,6 +1589,8 @@ def main():
     check('clearing the project removes its model from the library and retains the profile model',
           'project:library_model' not in visible and 'model:library_model' in visible)
     library_model_path.unlink()
+    imagery_portability_check()
+    imagery_portability_check(native_save=True)
     print('All agent Processing checks passed', flush=True)
 
 

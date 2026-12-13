@@ -224,7 +224,7 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     source = acquired(source)
     keep(layer, [source])
     if stac_raster and source.get("collection_id") and source.get("id"):
-        layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer))
+        layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer.source()))
     return source
 
 
@@ -260,8 +260,42 @@ def keep(layer, sources):
         layer.setCustomProperty(LAYER_PROPERTY, json.dumps(sources[:MAX_SOURCES], ensure_ascii=False))
 
 
-def _source_digest(layer):
-    return hashlib.sha256(layer.source().encode("utf-8")).hexdigest()
+def _source_digest(source):
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def _relative_asset_digest(source, project_file):
+    if not project_file:
+        return ""
+    from qgis.core import QgsPathResolver
+
+    relative = QgsPathResolver(project_file).writePath(source)
+    # Saved copies live beside the project, even when GDAL opens a member of an archive.
+    if relative.startswith(("./", "/vsizip/./", "/vsigzip/./")):
+        return _source_digest(relative)
+    return ""
+
+
+def relocate_stac_asset(layer, previous_source, project_file):
+    """Rebind an identified asset after copying its managed file without changing the pixels."""
+    binding = layer.customProperty(STAC_ASSET_PROPERTY, "")
+    if not isinstance(binding, str) or not binding or binding.partition(":")[0] != _source_digest(previous_source):
+        return
+    source = layer.source()
+    absolute, relative = _source_digest(source), _relative_asset_digest(source, project_file)
+    # Keep the absolute match for Save As when the project still refers to these files in their old folder.
+    layer.setCustomProperty(STAC_ASSET_PROPERTY, f"{absolute}:{relative}" if relative else absolute)
+
+
+def _matches_asset_binding(layer, binding):
+    if not isinstance(binding, str):
+        return False
+    absolute, _, relative = binding.partition(":")
+    source = layer.source()
+    if absolute == _source_digest(source):
+        return True
+    project = layer.project() if relative else None
+    return bool(project and relative == _relative_asset_digest(source, project.fileName()))
 
 
 def stac_asset(layer):
@@ -336,7 +370,7 @@ def sources_of(layer):
     if layer is None or not hasattr(layer, "customProperty"):
         return []
     digest = layer.customProperty(STAC_ASSET_PROPERTY, "")
-    if digest and digest != _source_digest(layer):
+    if digest and not _matches_asset_binding(layer, digest):
         return []
     raw = layer.customProperty(LAYER_PROPERTY, "")
     if not isinstance(raw, str) or not raw or len(raw) > 48_000:

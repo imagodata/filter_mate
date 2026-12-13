@@ -476,6 +476,7 @@ def persist(project, project_path: str, *, write_project: bool = True) -> str:
     """
     from qgis.core import QgsDataProvider, QgsReadWriteContext
     from qgis.PyQt.QtXml import QDomDocument
+    from .source_metadata import relocate_stac_asset
     project_path = os.path.abspath(project_path)
     if not project_path.lower().endswith((".qgz", ".qgs")):
         raise ValueError("choose a QGIS project file (.qgz or .qgs)")
@@ -524,7 +525,8 @@ def persist(project, project_path: str, *, write_project: bool = True) -> str:
             from ..qgis.coverage_layers.snapshots import registry
             derived = registry().get(layer.id())
             snapshots.append((layer, document, selection, derived))
-            durable_source = _durable(layer.source(), copied)
+            source = layer.source()
+            durable_source = _durable(source, copied)
             layer.setDataSource(durable_source, layer.name(), layer.providerType(),
                                 QgsDataProvider.ProviderOptions(), False)
             if not layer.isValid():
@@ -539,6 +541,8 @@ def persist(project, project_path: str, *, write_project: bool = True) -> str:
                 node.appendChild(replacement.createTextNode(durable_source))
             if not layer.readLayerXml(replacement.documentElement(), context) or not layer.isValid():
                 raise ValueError("a saved layer could not be restored; the layers stay in the temporary folder of QGIS")
+            if durable_source != source:
+                relocate_stac_asset(layer, source, project_path)
             if selection is not None:
                 layer.selectByIds(selection)
             if derived is not None:
