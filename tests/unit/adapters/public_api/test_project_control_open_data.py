@@ -491,3 +491,28 @@ def test_a_place_is_asked_to_a_geocoder_of_the_list(monkeypatch):
     with pytest.raises(ValueError, match="finds places, not datasets"):
         project_control.search_open_data("communes", platform="ign_geocoder")
     assert len(asked) == 1
+
+
+@pytest.mark.parametrize("scope, crs, filter_applied, encoding, count, status", [
+    ([2, 45, 3, 46], "EPSG:4326", False, None, 0, "equal"),
+    ([2, 45, 3, 46], "EPSG:4326", False, None, 5, "different"),
+    ([2, 45, 3, 46], "EPSG:4326", False, "geojson", 5, "different_method"),
+    ([2, 45, 3, 46], "EPSG:4326", None, None, 5, "unverified"),
+    ([2, 45, 4, 46], "EPSG:4326", False, None, 5, "different_area"),
+    ([2, 45, 3, 46], "EPSG:3857", False, None, 5, "different_area"),
+    ([2, 45, 3, 46], "", False, None, 5, "unverified"),
+    ([2, 45, 3, 46], "EPSG:4326", False, None, True, "unverified"),
+])
+def test_wfs_replacement_counts_require_matching_scope_and_method(scope, crs, filter_applied, encoding, count, status):
+    preview = {"bbox": [2, 45, 3, 46], "checked_at": "2026-12-13T00:00:00+00:00",
+               "status": "empty_reported", "server_count": 0,
+               "count_scope": {"bbox": [2, 45, 3, 46], "crs": "EPSG:4326"}}
+    fallback = {"reference": {"platform": "wfs1", "id": "test:historic", "service": "wfs", "wfs_preview": preview}}
+    observation = {"server_count": count, "attribute_filter_applied": filter_applied, "encoding": encoding,
+                   "count_scope": {"bbox": scope, "crs": crs}}
+    comparison = project_control.source_metadata.catalogue_comparison(fallback, {"requested_bbox": scope}, observation)
+    assert comparison["reference"]["wfs_preview"] == preview
+    expected = {"status": status}
+    if status in ("equal", "different"):
+        expected.update(reference_count=0, acquired_count=count)
+    assert comparison["wfs_counts"] == expected

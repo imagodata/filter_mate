@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from collections import OrderedDict
 from datetime import datetime, timezone
 from urllib.parse import urlsplit, urlunsplit
@@ -84,7 +85,7 @@ def _source(row):
         if fallback:
             clean["imagery_fallback"] = fallback
     elif clean.get("service") in _CATALOGUES:
-        if comparison := catalogue_comparison(row.get("catalogue_fallback"), extras):
+        if comparison := catalogue_comparison(row.get("catalogue_fallback"), extras, clean.get("vector_observation")):
             clean["catalogue_fallback"] = comparison
     return clean
 
@@ -115,11 +116,74 @@ def _catalogue_citation(value):
                                  metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"))
         if declarations:
             citation["metadata"] = declarations
+    if citation.get("service") == KIND_WFS and (preview := _wfs_preview(value.get("wfs_preview"))):
+        citation["wfs_preview"] = preview
     return citation
 
 
-def catalogue_comparison(value, acquired):
-    """Compare declared properties without equating catalogue dates or bounds with observed data."""
+def _wfs_preview(value):
+    if not isinstance(value, dict) or not (area := geographic_bounds(value.get("bbox"))):
+        return {}
+    checked_at = value.get("checked_at")
+    if not isinstance(checked_at, str) or not checked_at:
+        return {}
+    result = {"bbox": area, "checked_at": _text(checked_at)}
+    status = value.get("status")
+    if status in ("response_verified", "empty_in_scope", "empty_reported", "sample_readable", "unverified"):
+        result["status"] = status
+    if value.get("encoding") == "geojson" and status in ("response_verified", "empty_in_scope"):
+        result["encoding"] = "geojson"
+    for key in ("server_count", "features_read"):
+        if (count := _feature_count(value.get(key))) is not None:
+            result[key] = count
+    if scope := _wfs_count_scope(value.get("count_scope")):
+        result["count_scope"] = scope
+    return result
+
+
+def _wfs_count_scope(value):
+    if not isinstance(value, dict):
+        return {}
+    crs, bbox = value.get("crs"), value.get("bbox")
+    if not isinstance(crs, str) or not re.fullmatch(r"[A-Za-z0-9_]{1,20}:[A-Za-z0-9_.-]{1,40}", crs):
+        return {}
+    if (not isinstance(bbox, list) or len(bbox) != 4
+            or not all(type(coord) in (int, float) and -1e15 < coord < 1e15 for coord in bbox)
+            or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]):
+        return {}
+    return {"crs": crs, "bbox": bbox}
+
+
+def _feature_count(value):
+    return value if type(value) is int and 0 <= value <= 2**63 - 1 else None
+
+
+def _compare_wfs_counts(preview, acquired, area, observation):
+    reference_count = preview.get("server_count")
+    observation = observation if isinstance(observation, dict) else {}
+    acquired_count = _feature_count(observation.get("server_count"))
+    if reference_count is None or acquired_count is None:
+        return {"status": "unverified"}
+    if preview["bbox"] != area or acquired.get("requested_bbox") != area:
+        return {"status": "different_area"}
+    if observation.get("attribute_filter_applied") is True:
+        return {"status": "filtered"}
+    if observation.get("attribute_filter_applied") is not False:
+        return {"status": "unverified"}
+    if preview.get("encoding") != observation.get("encoding"):
+        return {"status": "different_method"}
+    reference_scope = preview.get("count_scope")
+    acquired_scope = _wfs_count_scope(observation.get("count_scope"))
+    if not reference_scope or not acquired_scope:
+        return {"status": "unverified"}
+    if reference_scope != acquired_scope:
+        return {"status": "different_area"}
+    return {"status": "equal" if reference_count == acquired_count else "different",
+            "reference_count": reference_count, "acquired_count": acquired_count}
+
+
+def catalogue_comparison(value, acquired, observation=None):
+    """Compare catalogue declarations and any counts observed over the same unfiltered WFS scope."""
     if not isinstance(value, dict) or not isinstance(value.get("reference"), dict):
         return {}
     reference = _catalogue_citation(value["reference"])
@@ -140,6 +204,8 @@ def catalogue_comparison(value, acquired):
         for key, metadata in (("reference", previous), ("acquired", acquired)):
             bounds = metadata.get("bbox")
             result["coverage"][key] = "unknown" if global_bounds(bounds) else extent_relation(bounds, area)
+    if preview := reference.get("wfs_preview"):
+        result["wfs_counts"] = _compare_wfs_counts(preview, acquired, area, observation)
     return result
 
 
@@ -198,13 +264,14 @@ def vector_observation(value):
     if mode not in ("copy", "stream", "unknown"):
         return {}
     result = {"mode": mode}
-    for key in ("area_filter_applied", "copy_complete"):
+    for key in ("area_filter_applied", "attribute_filter_applied", "copy_complete"):
         if type(value.get(key)) is bool:
             result[key] = value[key]
     for key in ("server_count", "copied_count"):
-        count = value.get(key)
-        if type(count) is int and 0 <= count <= 2**63 - 1:
+        if (count := _feature_count(value.get(key))) is not None:
             result[key] = count
+    if scope := _wfs_count_scope(value.get("count_scope")):
+        result["count_scope"] = scope
     if mode == "copy" and value.get("encoding") == "geojson":
         result["encoding"] = "geojson"
         outside = value.get("outside_count")
@@ -283,6 +350,8 @@ def remember(platform, base, kind, datasets):
             citation = _catalogue_citation(dict(dataset, platform=platform, service=kind))
             if citation:
                 reference_key = _catalogue_key(platform, citation["id"])
+                if kind == KIND_WFS and (preview := _catalogue_datasets.get(reference_key, {}).get("wfs_preview")):
+                    citation.setdefault("wfs_preview", preview)
                 _catalogue_datasets[reference_key] = citation
                 _catalogue_datasets.move_to_end(reference_key)
                 if len(_catalogue_datasets) > MAX_CANDIDATES:

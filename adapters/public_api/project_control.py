@@ -1136,6 +1136,7 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if zone is not None:
         found = _cut_to_zone(layer, zone, geojson_source=(base, typename, requested) if not filter else None)
         if observation := found.get('vector_observation'):
+            observation['attribute_filter_applied'] = bool(filter)
             if observation.get('encoding') == 'geojson':
                 source['format'] = 'geojson'
             source_metadata.keep(layer, [dict(source, vector_observation=observation)])
@@ -1261,6 +1262,7 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     except ImportError:  # loaded outside the plugin package (unit tests)
         from filtermate_core.domain.source_capability import split_extent_subset
     from ..qgis import service_area, stream_copy as copies
+    from .wfs_catalog import count_scope
     limits = copies.copy_limits()
     found: Dict[str, Any] = {'area': zone.words}
     try:
@@ -1283,6 +1285,7 @@ def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     observation = {}
     if counted.count is not None:
         observation['server_count'] = counted.count
+        observation['count_scope'] = count_scope(rect, layer.crs())
     found['vector_observation'] = observation
     words = ''
     if mode == rules.COPY:
@@ -1355,7 +1358,8 @@ def _copy_wfs_geojson(layer, rect, zone, source, limit) -> Optional[Dict[str, An
     count = copied['feature_count']
     outside = window.count - count
     observation = {'mode': 'copy', 'copy_complete': True, 'area_filter_applied': True, 'encoding': 'geojson',
-                   'server_count': window.count, 'copied_count': count, 'outside_count': outside}
+                   'server_count': window.count, 'copied_count': count, 'outside_count': outside,
+                   'count_scope': {'crs': 'EPSG:4326', 'bbox': source[2]}}
     note = f"A bounded WFS GeoJSON response supplied the local copy of {count} features."
     if outside:
         note += f" Of the {window.count} features received, {outside} had bounds outside the requested area."
@@ -1693,7 +1697,10 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
         if resource_url is None:
             declared = {key: value for key, value in dataset.get("metadata", {}).items()
                         if key not in ("requested_bbox", "extent_relation")}
-            source_metadata.remember(platform, base, kind, [dict(dataset, metadata=declared)])
+            candidate = dict(dataset, metadata=declared)
+            if kind == KIND_WFS:
+                candidate["wfs_preview"] = dict(dataset["availability"], bbox=dataset["metadata"]["requested_bbox"])
+            source_metadata.remember(platform, base, kind, [candidate])
         return {'platform': platform, 'query': query, 'datasets': [dataset], 'count': 1}
     requested = None
     if area is not None:

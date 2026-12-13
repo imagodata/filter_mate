@@ -467,6 +467,61 @@ def check_wfs_acquisition(project, port):
     project.removeMapLayer(layer.id())
 
 
+def check_wfs_replacement_counts(project, port):
+    from unittest.mock import patch
+    sys.path.append("/usr/share/qgis/python/plugins")
+    from processing.core.Processing import Processing
+    from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
+    from filter_mate.adapters.agent.source_metadata import sources_of
+    from filter_mate.adapters.public_api import project_control
+    from filter_mate.adapters.public_api.processing_tools import run_algorithm
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
+
+    Processing.initialize()
+    base = f"http://127.0.0.1:{port}/wfs"
+    area = [-0.00004, -0.00004, 0.00364, 0.00184]
+    reference = {"platform": "sample", "id": "fm:keyed"}
+    with patch.object(project_control, "resolve_platform", return_value=("wfs", base)):
+        preview = project_control.search_open_data("fm:keyed", platform="sample", area=area)["datasets"][0]["availability"]
+        project_control.search_open_data("fm:keyed", platform="sample")  # Listing again retains the scoped check.
+        project_control.search_open_data("fm:strict", platform="sample")
+        previous_count = preview["server_count"]
+        removed = set(fixture.inside(-5, -5, 405, 205)[:5]) - fixture.REMOVED
+        fixture.REMOVED.update(removed)
+        try:
+            found = project_control.add_service_layer("sample", "fm:strict", area=area, fallback_from=reference)
+        finally:
+            fixture.REMOVED.difference_update(removed)
+        layer = project.mapLayer(found["layer_id"])
+        source = sources_of(layer)[0]
+        comparison = source["catalogue_fallback"]
+        result = {"status": "different", "reference_count": previous_count, "acquired_count": previous_count - len(removed)}
+        check("a WFS replacement compares counts observed with the same scope and keeps the preview date and scope",
+              bool(removed) and comparison.get("wfs_counts") == result
+              and comparison["reference"]["wfs_preview"]["checked_at"] == preview["checked_at"]
+              and comparison["reference"]["wfs_preview"]["bbox"] == area
+              and preview["count_scope"] == source["vector_observation"]["count_scope"]
+              and found["feature_count"] == result["acquired_count"], comparison)
+        answer = run_algorithm("native:buffer", {"INPUT": layer.id(), "DISTANCE": 10}, record_trace=True)
+        output = project.mapLayer(answer["layers"][0]["layer_id"])
+        payload = report_payload(for_layer(output))
+        markdown = _markdown_report(payload, "{}")
+        check("the JSON and Markdown Processing reports cite the scoped count difference",
+              payload["sources"][0]["catalogue_fallback"]["wfs_counts"] == result
+              and sources_of(output) == [source]
+              and f"{previous_count} → {result['acquired_count']}" in markdown, markdown)
+        project.removeMapLayers([layer.id(), output.id()])
+
+        filtered = project_control.add_service_layer("sample", "fm:strict", area=area, filter='"num" < 100',
+                                                     fallback_from=reference)
+        layer = project.mapLayer(filtered["layer_id"])
+        comparison = sources_of(layer)[0]["catalogue_fallback"]
+        check("an attribute-filtered acquisition retains the earlier count without comparing it",
+              comparison["wfs_counts"] == {"status": "filtered"}
+              and comparison["reference"]["wfs_preview"]["server_count"] == previous_count, comparison)
+        project.removeMapLayer(layer.id())
+
+
 def check_wfs_geojson(project, folder):
     from unittest.mock import patch
     from qgis.core import QgsWkbTypes
@@ -544,6 +599,7 @@ def check_wfs(actions, folder):
     project = QgsProject.instance()
     if supports_reply_validation():
         check_wfs_acquisition(project, server.server_port)
+        check_wfs_replacement_counts(project, server.server_port)
     layer = fixture.wfs_layer(server.server_port, "keyed")
     check("WFS: the layer opens", layer.isValid())
     if not supports_reply_validation():

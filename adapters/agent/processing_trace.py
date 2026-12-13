@@ -208,7 +208,8 @@ def report_payload(record):
                 clean["metadata"]["licence_reference"] = licence_reference
             else:
                 clean["metadata"].pop("licence_reference", None)
-        if comparison := source_metadata.catalogue_comparison(row.get("catalogue_fallback"), metadata):
+        if comparison := source_metadata.catalogue_comparison(row.get("catalogue_fallback"), metadata,
+                                                               row.get("vector_observation")):
             clean["catalogue_fallback"] = _report_value(comparison)
             if reference_page := comparison["reference"].get("page"):
                 clean["catalogue_fallback"]["reference"]["page"] = reference_page

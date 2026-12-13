@@ -70,7 +70,7 @@ class _Layer:
 def _open(monkeypatch, typename, base="https://data.geopf.fr/wfs/ows"):
     monkeypatch.setattr(wfs_catalog, "QgsDataSourceUri", _Uri)
     monkeypatch.setattr(wfs_catalog, "QgsVectorLayer", _Layer)
-    monkeypatch.setattr(wfs_catalog, "catalog", lambda _base: [
+    monkeypatch.setattr(wfs_catalog, "catalog", lambda _base, **_options: [
         {"name": typename, "title": "Bâtiments", "crs": "EPSG:4326", "abstract": ""}])
     return wfs_catalog.open_layer(base, typename, "")
 
@@ -88,12 +88,12 @@ def test_the_uri(opened):
     assert opened.provider == "WFS"
     assert opened.name == "Bâtiments"
     assert opened.uri.params == {
-        "url": "https://data.geopf.fr/wfs/ows", "typename": "BDTOPO_V3:batiment", "version": "auto",
+        "url": "https://data.geopf.fr/wfs/ows?namespace=BDTOPO_V3", "typename": "BDTOPO_V3:batiment", "version": "auto",
         "pagingEnabled": "true", "restrictToRequestBBOX": "1", "srsname": "EPSG:4326"}
 
 
 def test_a_layer_the_service_does_not_list_is_refused(monkeypatch):
-    monkeypatch.setattr(wfs_catalog, "catalog", lambda _base: [])
+    monkeypatch.setattr(wfs_catalog, "catalog", lambda _base, **_options: [])
     with pytest.raises(ValueError):
         wfs_catalog.open_layer("https://data.geopf.fr/wfs/ows", "BDTOPO_V3:batiment", "")
 

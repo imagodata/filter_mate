@@ -7213,6 +7213,30 @@ Activer le serveur MCP ?</translation>
         <translation>Couverture déclarée · {} → {}</translation>
     </message>
     <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>Comptages WFS sur l’emprise comparée · {} → {}</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Comptage du WFS initial · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>Les comptages WFS portent sur des emprises différentes.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Le comptage du WFS de remplacement tient compte d’un filtre attributaire.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>Les comptages WFS proviennent de méthodes différentes.</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>La comparaison des comptages WFS reste à vérifier.</translation>
+    </message>
+    <message>
         <source>Downloaded file</source>
         <translation>Fichier téléchargé</translation>
     </message>

@@ -293,6 +293,10 @@ def inspect(base: str, typename: str, zone) -> Dict[str, Any]:
     return dataset
 
 
+def count_scope(rect, crs):
+    return {"crs": crs.authid(), "bbox": [rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()]}
+
+
 def _inspect_features(base, typename, layer, zone, requested):
     from ..qgis import service_area
 
@@ -310,13 +314,15 @@ def _inspect_features(base, typename, layer, zone, requested):
             count = snapshot.featureCount()
             return {"status": "response_verified" if count else "empty_in_scope", "encoding": "geojson",
                     "server_count": window.count,
+                    "count_scope": {"crs": "EPSG:4326", "bbox": requested},
                     "outside_count": window.count - count, "features_read": count,
                     "note": ("QGIS read the complete bounded WFS response and counted the features whose bounds overlap "
                              "the requested area. The publisher's coverage is recorded separately.")}
     counted = service_area.count(layer, rect, seconds=8)
     if counted.reason == "canceled":
         raise ValueError("WFS area check canceled")
-    result = {"server_count": counted.count} if counted.count is not None else {}
+    result = ({"server_count": counted.count, "count_scope": count_scope(rect, layer.crs())}
+              if counted.count is not None else {})
     if counted.count == 0:
         return dict(result, status="empty_reported", note="The WFS provider reported zero features for the requested bounds.")
     try:

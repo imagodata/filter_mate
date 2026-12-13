@@ -456,7 +456,8 @@ def _imagery_fallback_details(source):
 def _catalogue_fallback_details(source, *, show_area=True):
     from ...adapters.agent.source_metadata import catalogue_comparison
 
-    comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"))
+    comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"),
+                                      source.get("vector_observation"))
     if not comparison:
         return []
     reference = comparison["reference"]
@@ -480,6 +481,21 @@ def _catalogue_fallback_details(source, *, show_area=True):
         coverage = comparison.get("coverage", {})
         lines.append(_tr("Declared coverage · {} → {}").format(
             relative.get(coverage.get("reference"), _tr("Unknown")), relative.get(coverage.get("acquired"), _tr("Unknown"))))
+    if counts := comparison.get("wfs_counts"):
+        if counts["status"] in ("equal", "different"):
+            lines.append(_tr("WFS counts in the compared area · {} → {}").format(
+                counts["reference_count"], counts["acquired_count"]))
+        else:
+            preview = reference["wfs_preview"]
+            if "server_count" in preview:
+                lines.append(_tr("Earlier WFS count · {} · EPSG:4326 {}").format(
+                    preview["server_count"], value_text(preview["bbox"])))
+            if source.get("vector_observation"):
+                reasons = {"different_area": _tr("The WFS counts cover different areas."),
+                           "filtered": _tr("The replacement WFS count includes an attribute filter."),
+                           "different_method": _tr("The WFS counts come from different methods."),
+                           "unverified": _tr("Comparable WFS counts could not be verified.")}
+                lines.append(reasons[counts["status"]])
     return lines
 
 
