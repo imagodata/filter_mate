@@ -120,6 +120,11 @@ def _inspect_layer(path, zone):
         evidence = {'bounds_relation': relation, 'crs': layer.crs().authid()}
         if all(math.isfinite(value) for value in native_bounds):
             evidence['observed_bounds'] = native_bounds
+        if raster:
+            from ..agent.source_metadata import grid_observation
+
+            if grid := grid_observation(layer, include_bounds=True):
+                evidence['grid_observation'] = grid
         if relation == 'outside':
             return _result('outside', "The requested area is outside the bounds QGIS read from the file.", **evidence)
         if relation == 'partial':

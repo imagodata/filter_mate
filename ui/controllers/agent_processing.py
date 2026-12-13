@@ -467,7 +467,7 @@ def _catalogue_fallback_details(source, *, show_area=True):
     from ...adapters.agent.source_metadata import catalogue_comparison
 
     comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"),
-                                      source.get("vector_observation"))
+                                      source.get("vector_observation"), grid=source.get("grid_observation"))
     if not comparison:
         return []
     reference = comparison["reference"]
@@ -483,11 +483,11 @@ def _catalogue_fallback_details(source, *, show_area=True):
     for field, difference in comparison.get("differences", {}).items():
         if field in labels:
             lines.append(f"{labels[field]} · {value_text(difference['reference'])} → {value_text(difference['acquired'])}")
+    relative = {"within": _tr("Within bounds"), "partial": _tr("Partial overlap"), "outside": _tr("Outside bounds"),
+                "unknown": _tr("Unknown")}
     if bbox := comparison.get("bbox"):
         if show_area:
             lines.append(_tr("Comparison area (EPSG:4326) · {}").format(value_text(bbox)))
-        relative = {"within": _tr("Within bounds"), "partial": _tr("Partial overlap"), "outside": _tr("Outside bounds"),
-                    "unknown": _tr("Unknown")}
         coverage = comparison.get("coverage", {})
         lines.append(_tr("Declared coverage · {} → {}").format(
             relative.get(coverage.get("reference"), _tr("Unknown")), relative.get(coverage.get("acquired"), _tr("Unknown"))))
@@ -506,6 +506,19 @@ def _catalogue_fallback_details(source, *, show_area=True):
                            "different_method": _tr("The WFS counts come from different methods."),
                            "unverified": _tr("Comparable WFS counts could not be verified.")}
                 lines.append(reasons[counts["status"]])
+    if raster := comparison.get("raster_grid"):
+        preview = reference["raster_preview"]
+        grid = preview["grid"]
+        lines.append(_tr("Earlier raster pixel dimensions · {} × {} {} · checked {}").format(
+            *grid["pixel_size"], grid["map_unit"], preview["checked_at"]))
+        resolutions = {"different": _tr("Measured pixel dimensions changed."),
+                       "equal": _tr("Measured pixel dimensions match."),
+                       "different_crs": _tr("The grids use different coordinate systems or units."),
+                       "unverified": _tr("Comparable pixel dimensions could not be verified.")}
+        lines.append(resolutions[raster["resolution"]])
+        if coverage := raster.get("coverage"):
+            lines.append(_tr("Coverage of the observed raster bounds · {} → {}").format(
+                relative[coverage["reference"]], relative[coverage["acquired"]]))
     return lines
 
 

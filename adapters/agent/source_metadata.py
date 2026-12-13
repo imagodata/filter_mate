@@ -23,6 +23,7 @@ MAX_CANDIDATES = 256
 MAX_SOURCES = 24
 HTTPS_FILE = "https_file"
 _CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_WFS, KIND_WMS, KIND_WMTS}
+_FILE_CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT}
 _candidates = OrderedDict()
 _catalogue_datasets = OrderedDict()
 _project = None
@@ -85,7 +86,8 @@ def _source(row):
         if fallback:
             clean["imagery_fallback"] = fallback
     elif clean.get("service") in _CATALOGUES:
-        if comparison := catalogue_comparison(row.get("catalogue_fallback"), extras, clean.get("vector_observation")):
+        if comparison := catalogue_comparison(row.get("catalogue_fallback"), extras, clean.get("vector_observation"),
+                                               grid=clean.get("grid_observation")):
             clean["catalogue_fallback"] = comparison
     return clean
 
@@ -118,6 +120,8 @@ def _catalogue_citation(value):
             citation["metadata"] = declarations
     if citation.get("service") == KIND_WFS and (preview := _wfs_preview(value.get("wfs_preview"))):
         citation["wfs_preview"] = preview
+    elif citation.get("service") in _FILE_CATALOGUES and (preview := _raster_preview(value.get("raster_preview"))):
+        citation["raster_preview"] = preview
     return citation
 
 
@@ -182,8 +186,37 @@ def _compare_wfs_counts(preview, acquired, area, observation):
             "reference_count": reference_count, "acquired_count": acquired_count}
 
 
-def catalogue_comparison(value, acquired, observation=None):
-    """Compare catalogue declarations and any counts observed over the same unfiltered WFS scope."""
+def _raster_preview(value):
+    if not isinstance(value, dict):
+        return {}
+    asset_id, checked_at = value.get("asset_id"), value.get("checked_at")
+    if (not isinstance(asset_id, str) or not re.fullmatch(r"file:[0-9a-f]{24}", asset_id)
+            or not isinstance(checked_at, str) or not checked_at):
+        return {}
+    bbox = geographic_bounds(value.get("bbox"))
+    grid = _grid_observation(value.get("grid"))
+    if not bbox or not grid:
+        return {}
+    return {"asset_id": asset_id, "checked_at": _text(checked_at), "bbox": bbox, "grid": grid}
+
+
+def _compare_raster_grids(reference, acquired, area):
+    result = {"resolution": "unverified"}
+    if acquired := _grid_observation(acquired):
+        if all(grid["crs"] and grid["map_unit"] for grid in (reference, acquired)):
+            if reference["crs"] != acquired["crs"] or reference["map_unit"] != acquired["map_unit"]:
+                result["resolution"] = "different_crs"
+            else:
+                equal = all(math.isclose(left, right, rel_tol=1e-6)
+                            for left, right in zip(reference["pixel_size"], acquired["pixel_size"]))
+                result["resolution"] = "equal" if equal else "different"
+        result["coverage"] = {"reference": extent_relation(reference.get("bbox"), area),
+                              "acquired": extent_relation(acquired.get("bbox"), area)}
+    return result
+
+
+def catalogue_comparison(value, acquired, observation=None, *, grid=None):
+    """Compare declarations and observed WFS counts or raster grid geometry."""
     if not isinstance(value, dict) or not isinstance(value.get("reference"), dict):
         return {}
     reference = _catalogue_citation(value["reference"])
@@ -197,7 +230,8 @@ def catalogue_comparison(value, acquired, observation=None):
     changes = {field: {"reference": previous.get(field), "acquired": acquired.get(field)}
                for field in fields if previous.get(field) != acquired.get(field)}
     result = {"reference": reference, "differences": changes}
-    area = geographic_bounds(value.get("bbox")) or geographic_bounds(acquired.get("requested_bbox"))
+    raster = reference.get("raster_preview", {})
+    area = geographic_bounds(value.get("bbox")) or acquired.get("requested_bbox") or raster.get("bbox")
     if area:
         result["bbox"] = area
         result["coverage"] = {}
@@ -206,12 +240,33 @@ def catalogue_comparison(value, acquired, observation=None):
             result["coverage"][key] = "unknown" if global_bounds(bounds) else extent_relation(bounds, area)
     if preview := reference.get("wfs_preview"):
         result["wfs_counts"] = _compare_wfs_counts(preview, acquired, area, observation)
+    if raster:
+        result["raster_grid"] = _compare_raster_grids(raster["grid"], grid, area)
     return result
 
 
 def _catalogue_key(platform, identifier):
     # Platform spellings accepted by resolve_platform refer to a single catalogue. Dataset ids are case sensitive.
     return platform.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/"), identifier.strip()
+
+
+def remember_raster_preview(platform, dataset, resource_url):
+    """Retain the most recently checked raster asset for an already known catalogue dataset."""
+    key = _catalogue_key(platform, dataset["id"])
+    row = _catalogue_datasets.get(key)
+    if row is None:
+        return
+    availability = dataset["availability"]
+    asset_id = f"file:{_source_digest(resource_url.split('#', 1)[0])[:24]}"
+    preview = _raster_preview({"asset_id": asset_id, "checked_at": availability.get("checked_at"),
+                               "bbox": dataset["metadata"].get("requested_bbox"),
+                               "grid": availability.get("grid_observation")})
+    if preview:
+        _catalogue_datasets[key] = dict(row, raster_preview=preview)
+        _catalogue_datasets.move_to_end(key)
+    elif row.get("raster_preview", {}).get("asset_id") == asset_id:
+        # A check of the same asset that has stopped providing readable grid metadata supersedes the older check.
+        _catalogue_datasets[key] = {field: value for field, value in row.items() if field != "raster_preview"}
 
 
 def prepare_catalogue_fallback(selected_key, reference):
@@ -350,8 +405,11 @@ def remember(platform, base, kind, datasets):
             citation = _catalogue_citation(dict(dataset, platform=platform, service=kind))
             if citation:
                 reference_key = _catalogue_key(platform, citation["id"])
-                if kind == KIND_WFS and (preview := _catalogue_datasets.get(reference_key, {}).get("wfs_preview")):
-                    citation.setdefault("wfs_preview", preview)
+                previous = _catalogue_datasets.get(reference_key, {})
+                if previous.get("service") == kind:
+                    for field in ("wfs_preview", "raster_preview"):
+                        if field in previous:
+                            citation.setdefault(field, previous[field])
                 _catalogue_datasets[reference_key] = citation
                 _catalogue_datasets.move_to_end(reference_key)
                 if len(_catalogue_datasets) > MAX_CANDIDATES:

@@ -7253,6 +7253,30 @@ Activer le serveur MCP ?</translation>
         <translation>La comparaison des comptages WFS reste à vérifier.</translation>
     </message>
     <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Dimensions des pixels du raster initial · {} × {} {} · vérifiées le {}</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>Les dimensions de pixel mesurées diffèrent.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>Les dimensions de pixel mesurées concordent.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Les grilles utilisent des systèmes de coordonnées ou des unités différents.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>La comparaison des dimensions de pixel reste à vérifier.</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Couverture des bornes raster observées · {} → {}</translation>
+    </message>
+    <message>
         <source>Downloaded file</source>
         <translation>Fichier téléchargé</translation>
     </message>

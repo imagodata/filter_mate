@@ -629,6 +629,75 @@ def catalogue_file_check():
           observed_pixel['status'] == 'sample_readable' and observed_pixel['pixels_read'] == 1
           and nodata['status'] == 'no_valid_sample' and nodata['bounds_relation'] == 'within')
 
+    from filter_mate.adapters.agent import processing_trace
+    from filter_mate.adapters.public_api.processing_tools import run_algorithm
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
+
+    reference_url = 'https://catalogue.example.org/files/elevation.tif?edition=initial'
+    replacement_url = 'https://alternate.example.org/files/elevation.tif'
+    compared = [5.001, 47.251, 5.009, 47.259]
+    reference = {'id': 'earlier-grid', 'resources': [{'url': reference_url, 'format': 'geotiff'}]}
+    alternative = {'id': 'new-grid', 'resources': [{'url': replacement_url, 'format': 'geotiff'}]}
+    extra_domains = 'alternate.example.org:datagouv'
+    with patch.object(project_control, '_json_answer', side_effect=[
+        {'data': [reference]}, {'data': [alternative]}, {'data': [reference]},
+    ]):
+        project_control.search_open_data('elevation')
+        project_control.search_open_data('elevation', platform='alternate.example.org', extra_domains=extra_domains)
+        reference_bytes = tif.read_bytes()
+        reply = SimpleNamespace(status=200, content=reference_bytes, headers={'content-type': 'image/tiff'})
+        with patch.object(project_control, '_probe', return_value=(
+            reference_url, RemoteFile('earlier.tif', False, len(reference_bytes)),
+        )), patch.object(file_availability, 'fetch', return_value=reply):
+            preview = project_control.search_open_data('earlier-grid', area=compared, resource_url=reference_url)
+        project_control.search_open_data('elevation')
+    preview = preview['datasets'][0]['availability']
+    check('an exact raster preflight includes native pixel dimensions without adding a layer',
+          all(abs(size - 0.01) < 1e-10 for size in preview['grid_observation']['pixel_size'])
+          and set(project.mapLayers()) == before)
+
+    finer = work / 'catalogue-file-evidence-finer.tif'
+    raster = gdal.GetDriverByName('GTiff').Create(str(finer), 1, 2, 1, gdal.GDT_Float32)
+    raster.SetGeoTransform((5.0, 0.005, 0, 47.26, 0, -0.005))
+    raster.SetProjection(QgsCoordinateReferenceSystem('EPSG:4326').toWkt())
+    raster.GetRasterBand(1).Fill(5)
+    raster = None
+    finer_bytes = finer.read_bytes()
+
+    def download_finer(_url, **kwargs):
+        kwargs['sink'](finer_bytes)
+        return SimpleNamespace(status=200, headers={'content-type': 'image/tiff'})
+
+    with patch.object(project_control, '_probe', return_value=(
+        replacement_url, RemoteFile('new.tif', False, len(finer_bytes)),
+    )), patch.object(project_control, 'resolved_problem', return_value=''), \
+            patch.object(project_control, 'fetch', side_effect=download_finer):
+        loaded = project_control.add_layer(replacement_url, kind='raster',
+                                           fallback_from={'platform': 'datagouv', 'id': 'earlier-grid'})
+    grid = project.mapLayer(loaded['layer_id'])
+    source, = source_metadata.sources_of(grid)
+    comparison = source['catalogue_fallback']
+    check('a raster replacement reports its changed pixel dimensions and reduced observed bounds',
+          set(project.mapLayers()) == before | {grid.id()} and comparison['bbox'] == compared
+          and comparison['coverage'] == {'reference': 'unknown', 'acquired': 'unknown'}
+          and comparison['raster_grid'] == {'resolution': 'different',
+                                            'coverage': {'reference': 'within', 'acquired': 'partial'}}
+          and comparison['reference']['raster_preview']['checked_at'] == preview['checked_at']
+          and comparison['reference']['raster_preview']['grid']['pixel_size'] == preview['grid_observation']['pixel_size']
+          and all(abs(size - 0.005) < 1e-10 for size in source['grid_observation']['pixel_size']))
+    different_crs = dict(source['grid_observation'], crs='EPSG:3857', map_unit='meters')
+    check('native pixel dimensions in different coordinate systems are not compared as a ratio',
+          source_metadata.catalogue_comparison(comparison, source.get('metadata'), grid=different_crs)
+          ['raster_grid']['resolution'] == 'different_crs')
+    answer = run_algorithm('native:rasterlayerstatistics', {'INPUT': grid.id(), 'BAND': 1}, record_trace=True)
+    report = processing_trace.report_payload(processing_trace.find(answer['trace_id']))
+    encoded = json.dumps(report)
+    markdown = _markdown_report(report, encoded)
+    check('the actual Processing report retains the checked reference, acquired grid and extent comparison',
+          report['sources'] == [source] and 'Measured pixel dimensions changed.' in markdown
+          and 'Within bounds → Partial overlap' in markdown and 'edition=initial' not in markdown)
+    project.removeMapLayer(grid.id())
+
 
 def catalogue_fallback_check():
     import json
