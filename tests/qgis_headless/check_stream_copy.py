@@ -510,6 +510,9 @@ def check_wfs_replacement_counts(project, port):
               and comparison["reference"]["wfs_preview"]["bbox"] == area
               and preview["count_scope"] == source["vector_observation"]["count_scope"]
               and found["feature_count"] == result["acquired_count"], comparison)
+        check("the WFS acquisition result reports the measured counts from the layer actually added",
+              found["replacement_source"]["catalogue_fallback"]["wfs_counts"] == result
+              and found["replacement_source"]["vector_observation"]["count_scope"] == preview["count_scope"], found)
         answer = run_algorithm("native:buffer", {"INPUT": layer.id(), "DISTANCE": 10}, record_trace=True)
         output = project.mapLayer(answer["layers"][0]["layer_id"])
         payload = report_payload(for_layer(output))

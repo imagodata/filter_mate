@@ -38,6 +38,7 @@ from .errors import (
     NoActiveFilterError,
 )
 from .results import (
+    AddedCatalogueLayer,
     AddedServiceLayer,
     AlgorithmDescription,
     AlgorithmList,
@@ -767,7 +768,8 @@ class QGISFilterMateAccessor:
     def add_layer(self, source: str, name: str = "", kind: str = "vector",
                   fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
         comparison = {"fallback_from": fallback_from} if fallback_from is not None else {}
-        return LayerSummary(**self._control("add_layer", source, name=name, kind=kind, **comparison))
+        result = self._control("add_layer", source, name=name, kind=kind, **comparison)
+        return AddedCatalogueLayer(**result) if "replacement_source" in result else LayerSummary(**result)
 
     def remove_layers(self, layers: List[str]) -> OperationResult:
         result = self._control("remove_layers", layers, changes={"layers": list(layers)})

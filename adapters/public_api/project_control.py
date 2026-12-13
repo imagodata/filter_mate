@@ -88,6 +88,14 @@ def _arranged(answer: Dict[str, Any], words: str) -> Dict[str, Any]:
     return answer
 
 
+def _with_replacement_source(answer, source):
+    if source.get("catalogue_fallback"):
+        from ..agent.processing_trace import report_sources
+
+        answer["replacement_source"] = report_sources([source])[0]
+    return answer
+
+
 NO_LAYER = ("the map has no layer, so nothing was zoomed: QGIS draws nothing on it, and the first layer added moves the "
             "map to that layer and gives it its CRS")
 
@@ -902,6 +910,7 @@ def _add_layer(source: str, name: str, kind: str, fallback_from=None) -> Dict[st
         if remote:
             raise ValueError(f"its server answers, but the file could not be opened as a {kind} layer where it is")
         raise ValueError(f"the source could not be opened as a {kind} layer")
+    evidence = {}
     if remote:
         evidence = source_metadata.attach_file(layer, source, url, found.name, downloaded=bool(copy),
                                                catalogue_fallback=comparison)
@@ -913,7 +922,7 @@ def _add_layer(source: str, name: str, kind: str, fallback_from=None) -> Dict[st
                 logger.debug("Could not inspect the acquired GMRT grid", exc_info=True)
     answer = _summary(layer)
     # Placed by its kind and started in a colour of its own; a style the file brought of its own is the user's.
-    return _arranged(answer, map_coherence.settle(layer, user_file=not remote))
+    return _with_replacement_source(_arranged(answer, map_coherence.settle(layer, user_file=not remote)), evidence)
 
 
 def _add_point_cloud(source: str, name: str, remote: bool) -> Dict[str, Any]:
@@ -1110,11 +1119,11 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
         held = _held_image_layer(layer)
         if held is not None:
             return _already_there(held)
-        source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()),
-                               catalogue_fallback=comparison)
+        source = source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()),
+                                        catalogue_fallback=comparison)
         answer = _summary(layer, count_features=False)
         # an image drawn by its server: under the data
-        return _arranged(answer, map_coherence.settle(layer, 'backdrop'))
+        return _with_replacement_source(_arranged(answer, map_coherence.settle(layer, 'backdrop')), source)
     if kind != KIND_WFS:
         raise ValueError(f"{platform} is not a WFS, WMS or WMTS service: use add_layer with one of its resources")
     zone = _service_zone(area, extent_wkt, crs)  # before anything is added: an area that cannot be read adds nothing
@@ -1148,7 +1157,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
             observation['attribute_filter_applied'] = bool(filter)
             if observation.get('encoding') == 'geojson':
                 source['format'] = 'geojson'
-            source_metadata.keep(layer, [dict(source, vector_observation=observation)])
+            source = dict(source, vector_observation=observation)
+            source_metadata.keep(layer, [source])
         answer.update(_summary(layer, count_features=False))  # the layer reads its copy now, or is cut to the area
         answer.update(found)
         notes.append(answer.pop('zone_note', ''))
@@ -1161,7 +1171,7 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
                                                     else "the service sends only what the filter keeps"))
     if any(notes):
         answer['note'] = ' '.join(part for part in notes if part)
-    return answer
+    return _with_replacement_source(answer, source)
 
 
 def _zone_cut(layer, zone) -> str:

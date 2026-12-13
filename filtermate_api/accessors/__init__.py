@@ -27,6 +27,7 @@ from .errors import (
     PROTECTED_HEADER,
 )
 from .results import (
+    AddedCatalogueLayer,
     AddedServiceLayer,
     AlgorithmDescription,
     AlgorithmList,
@@ -73,6 +74,7 @@ from .protocol import FilterMateAccessor
 from .memory import InMemoryAccessor
 
 __all__ = [
+    "AddedCatalogueLayer",
     "FavoriteNameTakenError",
     "FavoriteSaveError",
     "FavoritesUnavailable",

@@ -35,6 +35,12 @@ class LayerSummary:
 
 
 @dataclass(frozen=True)
+class AddedCatalogueLayer(LayerSummary):
+    """An added layer and the source evidence observed for a catalogue replacement, when requested."""
+    replacement_source: Optional[Dict[str, Any]] = None
+
+
+@dataclass(frozen=True)
 class AddedServiceLayer(LayerSummary):
     """A layer of a web service just added, with what the caller should know of it (a BD TOPO layer of the
     Géoplateforme drawn only closer than a scale); a field of its own, not of every summary the lists give.
@@ -57,6 +63,7 @@ class AddedServiceLayer(LayerSummary):
     vector_observation: Dict[str, Any] = field(default_factory=dict)
     requested_bbox: List[float] = field(default_factory=list)
     existing_extent_relation: str = ""
+    replacement_source: Optional[Dict[str, Any]] = None
 
 
 @dataclass(frozen=True)

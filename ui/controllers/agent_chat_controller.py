@@ -5318,6 +5318,8 @@ class AgentChatController(QObject):
                 detail = self._catalogue_year_detail(result) or detail
             elif call.name == IMAGERY_TOOL:
                 detail = self._imagery_search_detail(result) or detail
+            if not result.is_error and call.name in ("add_layer", "add_service_layer") and call.arguments.get("fallback_from"):
+                detail = self._replacement_result_detail(result, detail if call.name == "add_service_layer" else "") or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -6099,6 +6101,22 @@ class AgentChatController(QObject):
         if service and arguments.get("filter"):
             lines.append(_tr("Service filter · {}").format(one_line(arguments["filter"], 300)))
         return "\n".join(lines + comparison)
+
+    @staticmethod
+    def _replacement_result_detail(result, request_scope=""):
+        from .agent_processing import _catalogue_fallback_details
+
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        source = data.get("replacement_source") if isinstance(data, dict) else None
+        if not isinstance(source, dict):
+            return ""
+        compared = (source.get("catalogue_fallback") or {}).get("bbox")
+        requested = (source.get("metadata") or {}).get("requested_bbox")
+        lines = _catalogue_fallback_details(source, show_area=not request_scope or compared != requested)
+        return one_line(" · ".join(part for part in (request_scope, *lines) if part), 5 * MAX_DETAIL_CHARS)
 
     def _confirm_text_of(self, call: ToolCallPart) -> str:
         names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]

@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ...accessors import (
     ContourResult, ElevationResult, LocalCopyResult, OsmResult, PopulationResult,
-    AddedServiceLayer, Bookmarks, FieldAdded, FilterRejected, JoinAdded, LayerRename, LayerSummary, LayerTreeChange,
+    AddedCatalogueLayer, AddedServiceLayer, Bookmarks, FieldAdded, FilterRejected, JoinAdded, LayerRename, LayerSummary, LayerTreeChange,
     MapThemes, OpenDataResult, OperationResult, PlacesResult, ProjectCrs, SegmentResult, SelectionResult,
     SimilarResult, ViewState,
 )
@@ -205,7 +205,7 @@ class AddLayerBody(BaseModel):
     fallback_from: Optional[CatalogueReference] = None
 
 
-@router.post("/layers/add", response_model=LayerSummary)
+@router.post("/layers/add", response_model=Union[AddedCatalogueLayer, LayerSummary], response_model_exclude_none=True)
 def add_layer(payload: AddLayerBody, request: Request) -> LayerSummary:
     """Add a layer to the project; a relative source is a file ``POST /export`` wrote below the export root."""
     try:

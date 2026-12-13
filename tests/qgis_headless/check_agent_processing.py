@@ -732,7 +732,8 @@ def catalogue_file_check():
     record, = source_metadata.sources_of(project.mapLayer(added['layer_id']))
     check('an acquired catalogue file keeps the dataset identity and licence with its actual download mode',
           record['id'] == 'tram-stops' and record['platform'] == 'datagouv' and record['file_access'] == 'download'
-          and record['metadata']['licence'] == 'Licence Ouverte' and record['accessed'])
+          and record['metadata']['licence'] == 'Licence Ouverte' and record['accessed']
+          and 'replacement_source' not in added)
     project.removeMapLayer(added['layer_id'])
 
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False, len(content)))), \
@@ -881,12 +882,16 @@ def catalogue_file_check():
         kwargs['sink'](finer_bytes)
         return SimpleNamespace(status=200, headers={'content-type': 'image/tiff'})
 
+    acquisition = ToolExecutor(chat_tools(), build_handlers(accessor, work, allow_remote_sources=True))
     with patch.object(project_control, '_probe', return_value=(
         replacement_url, RemoteFile('new.tif', False, len(finer_bytes)),
     )), patch.object(project_control, 'resolved_problem', return_value=''), \
             patch.object(project_control, 'fetch', side_effect=download_finer):
-        loaded = project_control.add_layer(replacement_url, kind='raster',
-                                           fallback_from={'platform': 'datagouv', 'id': 'earlier-grid'})
+        result = acquisition.execute(ToolCallPart('load-grid', 'add_layer', {
+            'source': replacement_url, 'kind': 'raster', 'fallback_from': {'platform': 'datagouv', 'id': 'earlier-grid'},
+        }))
+    assert not result.is_error, result.content
+    loaded = json.loads(result.content)
     grid = project.mapLayer(loaded['layer_id'])
     source, = source_metadata.sources_of(grid)
     comparison = source['catalogue_fallback']
@@ -898,6 +903,10 @@ def catalogue_file_check():
           and comparison['reference']['raster_preview']['checked_at'] == preview['checked_at']
           and comparison['reference']['raster_preview']['grid']['pixel_size'] == preview['grid_observation']['pixel_size']
           and all(abs(size - 0.005) < 1e-10 for size in source['grid_observation']['pixel_size']))
+    detail = AgentChatController._replacement_result_detail(result)
+    check('the acquisition gives the model and the action card the actual replacement measurements immediately',
+          loaded['replacement_source'] == source and 'Measured pixel dimensions changed.' in detail
+          and 'File checks before acquisition' not in detail and 'edition=initial' not in result.content)
     different_crs = dict(source['grid_observation'], crs='EPSG:3857', map_unit='meters')
     check('native pixel dimensions in different coordinate systems are not compared as a ratio',
           source_metadata.catalogue_comparison(comparison, source.get('metadata'), grid=different_crs)
@@ -1056,6 +1065,9 @@ def catalogue_fallback_check():
           and delta['licence'] == {'reference': 'CC BY 4.0', 'acquired': 'ODbL'}
           and compare['bbox'] == reference['bbox']
           and compare['coverage'] == {'reference': 'unknown', 'acquired': 'unknown'})
+    check('the QGIS accessor returns the acquisition provenance without the private reference query',
+          loaded.replacement_source['catalogue_fallback'] == compare
+          and 'token=private' not in json.dumps(loaded.replacement_source))
     answer = run_algorithm('native:buffer', {'INPUT': layer.id(), 'DISTANCE': 0.001}, record_trace=True)
     output = project.mapLayer(answer['layers'][0]['layer_id'])
     report = processing_trace.report_payload(processing_trace.for_layer(output))

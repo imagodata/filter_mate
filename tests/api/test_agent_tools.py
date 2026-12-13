@@ -14,7 +14,7 @@ from core.agent.tool_catalog import (
 )
 from core.agent.tool_executor import ToolExecutor
 from filtermate_api.accessors import (
-    CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
+    AddedCatalogueLayer, CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
     InMemoryAccessor, LayerDetails, LayerSummary, MapContext, OperationResult, PlacesResult,
 )
 from filtermate_api.agent_tools import build_handlers
@@ -1360,6 +1360,7 @@ class TestRoutes:
         assert client.post("/layers/visibility", json={"layers": ["communes"], "visible": True}).json()["done"] == ["communes"]
         added = client.post("/layers/add", json={"source": "/data/a.gpkg", "name": "a"})
         assert added.status_code == 200 and added.json()["name"] == "a"
+        assert "replacement_source" not in added.json()
         assert client.post("/layers/add", json={"source": "/data/a.gpkg", "kind": "cube"}).status_code == 422
         assert client.post("/open-data/search", json={"query": "communes"}).json()["count"] == 0
         assert client.post("/open-data/search", json={"query": ""}).status_code == 422
@@ -1383,6 +1384,15 @@ class TestRoutes:
         assert response.status_code == 400 and "catalogue results" in response.json()["detail"]
         response = client.post(route, json=dict(request_body, fallback_from=dict(reference, bbox=[4, 47])))
         assert response.status_code == 422
+
+    def test_file_replacement_route_returns_observed_source_evidence(self, make_client):
+        accessor = Accessor()
+        source = {"id": "replacement", "catalogue_fallback": {"reference": {"id": "earlier", "platform": "datagouv"}}}
+        accessor.add_layer = lambda *_args, **_kwargs: AddedCatalogueLayer("L2", "replacement", "ogr", replacement_source=source)
+        response = make_client(accessor).post("/layers/add", json={
+            "source": "https://example.org/stops.geojson", "fallback_from": {"platform": "datagouv", "id": "earlier"},
+        })
+        assert response.status_code == 200 and response.json()["replacement_source"] == source
 
     def test_scoped_open_data_route(self, make_client):
         from filtermate_api.accessors.results import OpenDataResult
