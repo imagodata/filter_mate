@@ -2995,6 +2995,22 @@
   },
   "type": "object"
  },
+ "propose_panels": {
+  "additionalProperties": false,
+  "properties": {
+   "layer": {
+    "maxLength": 1000,
+    "type": "string"
+   },
+   "limit": {
+    "default": 3,
+    "maximum": 8,
+    "minimum": 1,
+    "type": "integer"
+   }
+  },
+  "type": "object"
+ },
  "propose_processing": {
   "additionalProperties": false,
   "properties": {

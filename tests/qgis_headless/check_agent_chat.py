@@ -1160,6 +1160,7 @@ def check_chat(provider, layer, authcfg, work):
         return
     if os.environ.get("FM_ONLY") == "modules":
         check_modules(chat, provider, settings, ask, layer)
+        check_propose_panels(chat, provider, settings, ask, layer)
         host.close()
         return
     wait(lambda: False, 0.05)
@@ -1972,6 +1973,7 @@ def check_chat(provider, layer, authcfg, work):
     check_widgets(chat, provider, settings, ask, layer)
     check_widget_composition(chat, provider, settings, ask, layer)
     check_undo_leftovers(chat, provider, settings, ask, layer)
+    check_propose_panels(chat, provider, settings, ask, layer)
     check_protected(chat, provider, settings, ask, layer)
     check_tool_rules(chat, provider, settings, ask, layer)
     check_asked_together(chat, provider, settings, ask, layer)
@@ -2530,6 +2532,107 @@ def check_modules(chat, provider, settings, ask, layer):
         store.write_modules([])
         host._fm_modules = old_controller
         QgsProject.instance().removeMapLayer(target.id())
+
+
+def _zoned_layer(name, zone_values):
+    """A memory layer of points with a field ``zone`` of a few values, for the panels proposed."""
+    made = QgsVectorLayer("Point?crs=EPSG:2154&field=zone:string&field=height:double", name, "memory")
+    features = []
+    for index in range(30):
+        feature = QgsFeature(made.fields())
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + index, 6860000 + index)))
+        feature.setAttributes([zone_values[index % len(zone_values)], 2.5 + index])
+        features.append(feature)
+    made.dataProvider().addFeatures(features)
+    return made
+
+
+def check_propose_panels(chat, provider, settings, ask, layer):
+    """The agent proposes panels for the project (propose_panels): a card, nothing made before Create, Create makes
+    those ticked as a step of the history of its own, its undo takes them back, a card used or stale makes nothing."""
+    from filter_mate.adapters.modules import store
+    from filter_mate.ui.widgets.agent_thread import PanelsCard
+    import types
+    host = chat._parent_widget
+    old_controller = getattr(host, "_fm_modules", None)
+    host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs))
+    project = QgsProject.instance()
+    zones = ("north", "south", "east")
+    parcels, buildings = _zoned_layer("parcels", zones), _zoned_layer("buildings", zones)
+    project.addMapLayers([parcels, buildings])
+    added = [parcels.id(), buildings.id()]  # read now: a layer removed below is deleted with its Python object
+    settings()
+    layer.setSubsetString("")
+    store.write_modules([])
+
+    def last_card():
+        cards = chat.panel.findChildren(PanelsCard)
+        return cards[-1] if cards else None
+
+    try:
+        project.setDirty(False)
+        provider.reset((200, {}, tool_turn("propose_panels", {"layer": "buildings"})),
+                       (200, {}, text_turn("Here are panels for your project.")))
+        ask("Propose des panneaux pour mon projet")
+        result = provider.requests[1]["body"]["messages"][-1]["content"][0]
+        answer = json.loads(result["content"]) if not result.get("is_error") else {}
+        titles = [panel["title"] for panel in answer.get("proposed", ())]
+        check("panels proposed: the model reads them in a few words", len(titles) >= 2 and "By zone" in titles
+              and "Explore buildings" in titles and all(panel.get("widgets") for panel in answer["proposed"])
+              and "Do not repeat" in answer.get("note", ""), result)
+        card = last_card()
+        check("panels proposed: a card, one box ticked per panel", card is not None and not card.done
+              and [box.text() for box in card.choices] == titles and all(box.isChecked() for box in card.choices),
+              None if card is None else [box.text() for box in card.choices])
+        check("panels proposed: nothing made, the project not modified", store.read_modules() == []
+              and not project.isDirty() and layer.subsetString() == "", (store.read_modules(), project.isDirty()))
+        chat.panel.set_mode("respond")
+        chat._on_posture_changed("respond")
+        card.create_button.click()
+        check("panels proposed: Create in Respond makes nothing and leaves the card open",
+              store.read_modules() == [] and not card.done and "Respond" in card.result.text(), card.result.text())
+        chat.panel.set_mode("act")
+        chat._on_posture_changed("act")
+        card.create_button.click()
+        made = store.read_modules()
+        check("panels proposed: Create makes the panels ticked", [tab["title"] for tab in made] == titles
+              and card.done and "Created" in card.result.text(), ([tab["title"] for tab in made], card.result.text()))
+        check("panels proposed: the model is told with its next request",
+              any("panels created by the user from the card" in told for told in chat._settings_outcomes),
+              chat._settings_outcomes)
+        card.create_button.click()
+        check("panels proposed: a card used makes nothing again", store.read_modules() == made)
+        chat._on_undo()
+        check("panels proposed: the undo takes them back", store.read_modules() == [], store.read_modules())
+        chat._on_redo()
+        check("panels proposed: the redo brings them back", store.read_modules() == made, store.read_modules())
+        chat._on_undo()
+        provider.reset((200, {}, tool_turn("propose_panels", {})), (200, {}, text_turn("Here they are.")))
+        ask("Quels panneaux pour ce projet ?")
+        card = last_card()
+        project.removeMapLayer(parcels.id())
+        card.create_button.click()
+        check("panels proposed: a layer gone since makes nothing", store.read_modules() == [] and card.done
+              and "changed" in card.result.text(), card.result.text())
+        provider.reset((200, {}, tool_turn("propose_panels", {})), (200, {}, text_turn("Here they are.")))
+        ask("Quels panneaux pour ce projet ?")
+        card = last_card()
+        chat.new_conversation()  # another conversation: its cards are no longer valid
+        card.create_button.click()
+        check("panels proposed: a card of another conversation makes nothing", store.read_modules() == []
+              and card.done and "another" in card.result.text(), card.result.text())
+        store.write_modules([])
+        provider.reset((200, {}, tool_turn("propose_panels", {"layer": "nowhere"})),
+                       (200, {}, text_turn("No such layer.")))
+        ask("Propose des panneaux pour mon projet")
+        result = provider.requests[1]["body"]["messages"][-1]["content"][0]
+        check("panels proposed: a layer that is not there is said to the model", result.get("is_error")
+              and "nowhere" in result["content"], result)
+    finally:
+        store.write_modules([])
+        host._fm_modules = old_controller
+        project.removeMapLayers([layer_id for layer_id in added if project.mapLayer(layer_id) is not None])
+        chat.panel.clear_thread()
 
 
 def check_widgets(chat, provider, settings, ask, layer):
