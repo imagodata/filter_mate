@@ -210,6 +210,7 @@ def main():
               "no Parquet driver" in report.error and not os.listdir(folder), (report, os.listdir(folder)))
 
     # --- through the tool of the agent: paths from the sub-folder only
+    from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.tool_catalog import chat_tools
@@ -219,6 +220,14 @@ def main():
     root = os.path.join(work, "exports")
     accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
     executor = ToolExecutor(chat_tools(), build_handlers(accessor, root))
+    accessed = "2026-12-13T10:00:00+00:00"
+    source_metadata.keep(communes, [{
+        "id": "communes-2025", "title": "Communes", "service": "ckan", "platform": "example", "accessed": accessed,
+        "page": "https://data.example.org/datasets/communes?session=hidden", "source": communes.source(),
+        "metadata": {"licence": "CC-BY-4.0", "start": "2025-01-01", "requested_bbox": [1, 43, 2, 44]},
+        "catalogue_fallback": {"reference": {
+            "id": "communes-2024", "platform": "old.example.org", "metadata": {"start": "2024-01-01"}}},
+    }])
     communes.setSubsetString("\"dept\" = '32'")
     filtered = executor.execute(ToolCallPart("filter-delivery", "apply_filter", {
         "layer_name": communes.id(), "expression": "\"dept\" = '31'", "operator": ""}))
@@ -236,11 +245,32 @@ def main():
         with zipfile.ZipFile(os.path.join(root, "envoi", "envoi.zip")) as archive:
             copied = archive.extract("communes.gpkg", os.path.join(work, "reopen"))
             archive.extract("communes.qml", os.path.join(work, "reopen"))
+            raw_manifest = archive.read("filtermate-sources.json").decode("utf-8")
+        manifest = json.loads(raw_manifest)
+        [entry] = manifest["layers"]
+        [source] = entry["sources"]
+        check("tool: sources, date, licence, scope and catalogue replacement ship with the exported file",
+              entry["file"] == "communes.gpkg" and "table" not in entry and source["id"] == "communes-2025"
+              and source["page"] == "https://data.example.org/datasets/communes" and source["accessed"] == accessed
+              and source["metadata"]["licence"] == "CC-BY-4.0"
+              and source["metadata"]["requested_bbox"] == [1, 43, 2, 44]
+              and source["catalogue_fallback"]["differences"]["start"] == {
+                  "reference": "2024-01-01", "acquired": "2025-01-01"}
+              and work not in raw_manifest and "session=hidden" not in raw_manifest, manifest)
         delivered = QgsVectorLayer(copied, "delivered", "ogr")
         check("tool: the ZIP reopens with the seven selected-department features and their QGIS style",
               delivered.isValid() and delivered.featureCount() == 7
               and {feature["dept"] for feature in delivered.getFeatures()} == {"31"}
               and symbol_color(delivered) == RED)
+    folder, report = export("zip_sources", [communes, twin, "missing"], single_file=True, zip_archive=True,
+                            package_name="livraison")
+    with zipfile.ZipFile(report.package) as archive:
+        [entry] = json.loads(archive.read("filtermate-sources.json"))["layers"]
+        package = archive.extract("livraison.gpkg", folder)
+    check("zip + single_file: provenance follows the exact exported table, among homonyms and skipped layers",
+          entry["file"] == "livraison.gpkg" and entry["table"] == report.tables["communes"]
+          and QgsVectorLayer(f"{package}|layername={entry['table']}", "delivery", "ogr").featureCount() == 7
+          and report.tables["COMMUNES"] != entry["table"] and "missing" in report.skipped, entry)
     result = executor.execute(ToolCallPart("c", "export_layers", {"layers": ["routes"], "subfolder": "plain"}))
     check("tool: a plain export answers as before", not result.is_error and json.loads(result.content).get("outputs")
           == {"routes": "routes.gpkg"} and "package" not in json.loads(result.content), result.content)

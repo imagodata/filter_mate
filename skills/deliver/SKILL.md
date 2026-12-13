@@ -53,6 +53,8 @@ permission to run an export.
    - zip packs every file written, styles too, into package_name.zip: for an email or an upload, or a Shapefile
      (several files). An existing zip is never overwritten: export_2.zip, export_3.zip... come instead. outputs and
      styles then name the files inside the zip.
+   - When exported layers have recorded data sources, the ZIP includes `filtermate-sources.json` with the sources
+     for each file or GeoPackage table, including their declared licences and access dates when recorded.
    - package_name: a short name the user would recognize (communes_31, delivery_2026-11); "export" otherwise.
 7. subfolder: a short folder named after the delivery (letters, digits, _ . - and / between two levels). A file of
    the same name in it is overwritten (a zip never): use a new subfolder to keep an older export.

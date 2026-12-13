@@ -1078,8 +1078,9 @@ def export_layers(layers: Sequence, folder: str, vector_format: str = "GPKG", ra
     into ``<package_name>.gpkg``, one table each (``report.tables``), the QML styles inside it. ``zip_archive``
     packs every file written into ``<package_name>.zip``, never overwritten (``_2``, ``_3``... instead); the files
     are written in a hidden folder first, so no file of ``folder`` is overwritten or removed, and
-    ``report.outputs`` and ``report.styles`` name the files in the zip. ``report.package`` is the zip, or else the
-    single GeoPackage.
+    ``report.outputs`` and ``report.styles`` name the files in the zip. When exported layers have recorded sources,
+    the archive carries ``filtermate-sources.json`` with their provenance. ``report.package`` is the zip, or else
+    the single GeoPackage.
 
     Args:
         layers: Layers of any kind (objects, ids or names); layer objects outside the project are accepted.
@@ -1155,6 +1156,7 @@ def export_layers(layers: Sequence, folder: str, vector_format: str = "GPKG", ra
                 report.error = str(exc).replace(gpkg, os.path.basename(gpkg))
                 return report
         in_gpkg: List[Tuple[Any, str, str]] = []  # (layer, label, table) written into the single GeoPackage
+        archived: List[Tuple[Any, str, str]] = []  # (layer, path, table) for each successful archive member
         tables: set = set()
         total = max(1, len(resolved))
         for index, layer in enumerate(resolved):
@@ -1219,6 +1221,8 @@ def export_layers(layers: Sequence, folder: str, vector_format: str = "GPKG", ra
                 ok, path, message = False, '', _unexpected(report, exc, label)
             if ok:
                 report.done[layer.id()] = label
+                if staging:
+                    archived.append((layer, gpkg if table else path, table))
                 if table:
                     report.tables[label] = table
                 else:
@@ -1240,7 +1244,7 @@ def export_layers(layers: Sequence, folder: str, vector_format: str = "GPKG", ra
         if staging and report.error:  # canceled: the files written are not kept
             _discard(report, f"not kept: {report.error}")
         elif staging:
-            _pack(report, staging, folder, stem)
+            _pack(report, staging, folder, stem, archived)
     finally:
         if staging:
             shutil.rmtree(staging, ignore_errors=True)
@@ -1277,7 +1281,8 @@ def _styles_in_gpkg(report: OperationReport, gpkg: str, in_gpkg, styles: str, ta
             report.details.setdefault("notes", {})[label] = "its QML style could not be written"
 
 
-def _pack(report: OperationReport, staging: str, folder: str, stem: str) -> None:
+def _pack(report: OperationReport, staging: str, folder: str, stem: str,
+          exported_layers: Sequence[Tuple[Any, str, str]]) -> None:
     """Every file of ``staging`` into ``<stem>.zip`` in ``folder`` (``_2``... when taken, never overwritten).
 
     The report then names the files in the zip. A zip that cannot be written leaves nothing: the layers fail.
@@ -1286,6 +1291,19 @@ def _pack(report: OperationReport, staging: str, folder: str, stem: str) -> None
                    for root, _dirs, files in os.walk(staging) for name in files)
     if not names:
         return
+
+    def inside(file_path: str) -> str:
+        return os.path.relpath(file_path, staging).replace(os.sep, "/")
+
+    from ..agent.processing_trace import report_sources
+    from ..agent.source_metadata import sources_of
+    provenance = []
+    for layer, file_path, table in exported_layers:
+        if sources := report_sources(sources_of(layer)):
+            entry = {"file": inside(file_path), "sources": sources}
+            if table:
+                entry["table"] = table
+            provenance.append(entry)
     path, index, created = os.path.join(folder, f"{stem}.zip"), 2, False
     try:
         while True:
@@ -1298,6 +1316,9 @@ def _pack(report: OperationReport, staging: str, folder: str, stem: str) -> None
         with archive:
             for name in names:
                 archive.write(os.path.join(staging, name), name.replace(os.sep, "/"))
+            if provenance:
+                manifest = json.dumps({"schema": 1, "layers": provenance}, ensure_ascii=False, indent=2)
+                archive.writestr("filtermate-sources.json", manifest + "\n")
     except OSError as exc:
         logger.warning(f"[FM5] zip of the export not written: {exc}")
         if created:
@@ -1307,9 +1328,6 @@ def _pack(report: OperationReport, staging: str, folder: str, stem: str) -> None
                 pass
         _discard(report, f"the zip could not be written ({exc.strerror or exc})")
         return
-
-    def inside(file_path: str) -> str:
-        return os.path.relpath(file_path, staging).replace(os.sep, "/")
 
     report.outputs = {label: inside(file_path) for label, file_path in report.outputs.items()}
     report.styles = {label: inside(file_path) for label, file_path in report.styles.items()}

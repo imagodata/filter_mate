@@ -178,25 +178,10 @@ def _report_value(value):
     return value
 
 
-def report_payload(record):
-    """The shareable details of a run. Project references and source fingerprints stay in its journal."""
-    fields = ("run_id", "algorithm_id", "name", "started", "qgis_version", "provider", "provider_version", "project_crs",
-              "status", "elapsed_ms", "error", "measures", "warnings", "messages", "omitted", "not_made", "model_steps",
-              "checks", "units", "enum_selections")
-    payload = {key: record[key] for key in fields if key in record}
-    payload["schema"] = SCHEMA
-    payload["inputs"] = [{key: row.get(key) for key in ("parameter", "name", "crs", "selected_only", "selected_count")}
-                         for row in record.get("inputs", ())]
-    payload["layers"] = [{key: row.get(key) for key in ("output", "name", "layer_kind")}
-                         for row in record.get("layers", ())]
-    bindings_by_parameter = {}
-    for row in payload["inputs"]:
-        bindings_by_parameter.setdefault(row["parameter"], []).append(row["name"])
-    for key in ("parameters", "defaults"):
-        payload[key] = {name: bindings_by_parameter.get(name, value) for name, value in record.get(key, {}).items()}
-    report = _report_value(payload)
+def report_sources(rows):
+    """Share the catalogue evidence without private locations or source fingerprints."""
     sources = []
-    for row in record.get("sources", ()):
+    for row in rows:
         clean = _report_value(row)
         page = source_metadata._catalogue_link(row.get("page"))
         if page:
@@ -217,7 +202,27 @@ def report_payload(record):
         else:
             clean.pop("catalogue_fallback", None)
         sources.append(clean)
-    if sources:
+    return sources
+
+
+def report_payload(record):
+    """The shareable details of a run. Project references and source fingerprints stay in its journal."""
+    fields = ("run_id", "algorithm_id", "name", "started", "qgis_version", "provider", "provider_version", "project_crs",
+              "status", "elapsed_ms", "error", "measures", "warnings", "messages", "omitted", "not_made", "model_steps",
+              "checks", "units", "enum_selections")
+    payload = {key: record[key] for key in fields if key in record}
+    payload["schema"] = SCHEMA
+    payload["inputs"] = [{key: row.get(key) for key in ("parameter", "name", "crs", "selected_only", "selected_count")}
+                         for row in record.get("inputs", ())]
+    payload["layers"] = [{key: row.get(key) for key in ("output", "name", "layer_kind")}
+                         for row in record.get("layers", ())]
+    bindings_by_parameter = {}
+    for row in payload["inputs"]:
+        bindings_by_parameter.setdefault(row["parameter"], []).append(row["name"])
+    for key in ("parameters", "defaults"):
+        payload[key] = {name: bindings_by_parameter.get(name, value) for name, value in record.get(key, {}).items()}
+    report = _report_value(payload)
+    if sources := report_sources(record.get("sources", ())):
         report["sources"] = sources
     references = []
     for row in record.get("references", ()):
