@@ -14517,6 +14517,116 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <source>Red band</source>
         <translation>Красный канал</translation>
     </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Перед расчётом NDVI выровняйте оба входных растра в одной системе координат и на одной сетке пикселей.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Охват анализа</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Вычисляет (NIR − красное) / (NIR + красное) по выровненным слоям отражательной способности одной съёмки. Необязательный охват обрезается по входным данным и выравнивается по их сетке пикселей. Пропущенные значения и деление на ноль дают NoData. Заданные масштаб и смещение перед расчётом преобразуют прочитанные QGIS значения в отражательную способность.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Выберите выходной растровый формат, поддерживаемый QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Выберите разные каналы для красного и ближнего инфракрасного диапазонов.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Выберите красный и ближний инфракрасный каналы одной сцены STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Выберите корректные красный и ближний инфракрасный растры.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI по отражательной способности в красном и ближнем инфракрасном диапазонах</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Канал ближнего инфракрасного диапазона</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Смещение отражательной способности в ближнем ИК-диапазоне</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Отражательная способность в ближнем ИК-диапазоне</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Масштаб отражательной способности в ближнем ИК-диапазоне</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Смещение отражательной способности в красном диапазоне</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Отражательная способность в красном диапазоне</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Масштаб отражательной способности в красном диапазоне</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Для отражательной способности требуются положительный конечный масштаб и конечное смещение.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Выберите канал отражательной способности в ближнем ИК-диапазоне, указанный для этой сцены STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Выберите канал отражательной способности в красном диапазоне, указанный для этой сцены STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>Не удалось выполнить растровый расчёт в QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Охват анализа не пересекается с входными растрами.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Выбранный канал отсутствует в одном из входных растров.</translation>
+    </message>
 </context>
 <context>
     <name>PublishFavoritesDialog</name>

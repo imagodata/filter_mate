@@ -14517,6 +14517,116 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <source>Red band</source>
         <translation>लाल बैंड</translation>
     </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>NDVI की गणना से पहले दोनों इनपुट को एक ही निर्देशांक प्रणाली और पिक्सेल ग्रिड पर संरेखित करें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>विश्लेषण की सीमा</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>एक ही अधिग्रहण की संरेखित परावर्तन परतों पर (NIR − लाल) / (NIR + लाल) की गणना करता है। वैकल्पिक सीमा को इनपुट तक काटकर उसकी पिक्सेल ग्रिड पर संरेखित किया जाता है। अनुपस्थित मान और शून्य से भाग देने पर NoData मिलता है। दिए गए स्केल और ऑफ़सेट गणना से पहले QGIS द्वारा पढ़े गए मानों को परावर्तन में बदलते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>QGIS द्वारा समर्थित आउटपुट रास्टर प्रारूप चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>लाल और निकट अवरक्त के लिए अलग-अलग बैंड चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>एक ही STAC दृश्य से लाल और निकट अवरक्त बैंड चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>मान्य लाल और निकट अवरक्त रास्टर चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>लाल और निकट अवरक्त परावर्तन से NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>निकट अवरक्त बैंड</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>निकट अवरक्त परावर्तन का ऑफ़सेट</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>निकट अवरक्त परावर्तन</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>निकट अवरक्त परावर्तन का स्केल</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>लाल परावर्तन का ऑफ़सेट</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>लाल परावर्तन</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>लाल परावर्तन का स्केल</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>परावर्तन के लिए धनात्मक परिमित स्केल और परिमित ऑफ़सेट आवश्यक हैं।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>इस STAC दृश्य के लिए घोषित निकट अवरक्त परावर्तन बैंड चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>इस STAC दृश्य के लिए घोषित लाल परावर्तन बैंड चुनें।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>QGIS रास्टर गणना विफल हुई।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>विश्लेषण की सीमा इनपुट रास्टरों से ओवरलैप नहीं करती।</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>चुना गया बैंड किसी एक इनपुट में नहीं है।</translation>
+    </message>
 </context>
 <context>
     <name>PublishFavoritesDialog</name>

@@ -14517,6 +14517,116 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <source>Red band</source>
         <translation>Κόκκινη ζώνη</translation>
     </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Ευθυγραμμίστε τις δύο εισόδους στο ίδιο σύστημα συντεταγμένων και πλέγμα εικονοστοιχείων πριν υπολογίσετε το NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Έκταση ανάλυσης</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Υπολογίζει (NIR − κόκκινο) / (NIR + κόκκινο) σε ευθυγραμμισμένα επίπεδα ανακλαστικότητας της ίδιας λήψης. Η προαιρετική έκταση περιορίζεται στις εισόδους και προσαρμόζεται στο πλέγμα εικονοστοιχείων τους. Οι ελλείπουσες τιμές και η διαίρεση με το μηδέν παράγουν NoData. Ο συντελεστής κλίμακας και η μετατόπιση, εφόσον δοθούν, μετατρέπουν τις τιμές που διαβάζει το QGIS σε ανακλαστικότητα πριν από τον υπολογισμό.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Επιλέξτε μορφότυπο ψηφιδωτού εξόδου που υποστηρίζει το QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Επιλέξτε διαφορετικές ζώνες για το κόκκινο και το εγγύς υπέρυθρο.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Επιλέξτε την κόκκινη ζώνη και τη ζώνη εγγύς υπερύθρου από την ίδια σκηνή STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Επιλέξτε έγκυρα ψηφιδωτά για το κόκκινο και το εγγύς υπέρυθρο.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI από ανακλαστικότητα στο κόκκινο και το εγγύς υπέρυθρο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Ζώνη εγγύς υπερύθρου</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Μετατόπιση ανακλαστικότητας στο εγγύς υπέρυθρο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Ανακλαστικότητα στο εγγύς υπέρυθρο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Συντελεστής ανακλαστικότητας στο εγγύς υπέρυθρο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Μετατόπιση ανακλαστικότητας στο κόκκινο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Ανακλαστικότητα στο κόκκινο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Συντελεστής ανακλαστικότητας στο κόκκινο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Η μετατροπή σε ανακλαστικότητα απαιτεί θετικό πεπερασμένο συντελεστή και πεπερασμένη μετατόπιση.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Επιλέξτε τη δηλωμένη ζώνη ανακλαστικότητας στο εγγύς υπέρυθρο για αυτή τη σκηνή STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Επιλέξτε τη δηλωμένη κόκκινη ζώνη ανακλαστικότητας για αυτή τη σκηνή STAC.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>Ο υπολογισμός ψηφιδωτού στο QGIS απέτυχε.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Η έκταση ανάλυσης δεν επικαλύπτεται με τα ψηφιδωτά εισόδου.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Η επιλεγμένη ζώνη λείπει από μία από τις εισόδους.</translation>
+    </message>
 </context>
 <context>
     <name>PublishFavoritesDialog</name>

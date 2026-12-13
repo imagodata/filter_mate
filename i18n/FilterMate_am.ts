@@ -14517,6 +14517,116 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <source>Red band</source>
         <translation>ቀይ ባንድ</translation>
     </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>NDVI ከማስላትዎ በፊት ሁለቱን ግብዓቶች በአንድ የመጋጠሚያ ሥርዓትና የፒክስል ፍርግርግ ላይ ያስተካክሉ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>የትንተና ወሰን</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>በአንድ ጊዜ በተገኙና በተሰለፉ የነጸብራቅ ንብርብሮች ላይ (NIR − ቀይ) / (NIR + ቀይ) ያሰላል። የአማራጭ ወሰኑ በግብዓቶቹ ወሰን ተቆርጦ ወደ ፒክስል ፍርግርጋቸው ይስተካከላል። የጎደሉ ዋጋዎችና በዜሮ ማካፈል NoData ይሰጣሉ። የተሰጡት ማባዣ እና ማካካሻ ከስሌቱ በፊት QGIS ያነበባቸውን ዋጋዎች ወደ ነጸብራቅ ይቀይራሉ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>QGIS የሚደግፈውን የውጤት ራስተር ቅርጸት ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>ለቀይ እና ለቅርብ ኢንፍራሬድ የተለያዩ ባንዶችን ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>የቀይ እና የቅርብ ኢንፍራሬድ ባንዶችን ከተመሳሳይ የSTAC ትዕይንት ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>ተቀባይነት ያላቸውን የቀይና የቅርብ ኢንፍራሬድ ራስተሮች ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI ከቀይና ከቅርብ ኢንፍራሬድ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>የቅርብ ኢንፍራሬድ ባንድ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ ማካካሻ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>የቅርብ ኢንፍራሬድ ነጸብራቅ ማባዣ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>የቀይ ነጸብራቅ ማካካሻ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>የቀይ ነጸብራቅ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>የቀይ ነጸብራቅ ማባዣ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>የነጸብራቅ ስሌት አዎንታዊና ውሱን ማባዣ እና ውሱን ማካካሻ ይፈልጋል።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>ለዚህ የSTAC ትዕይንት የተገለጸውን የቅርብ ኢንፍራሬድ ነጸብራቅ ባንድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>ለዚህ የSTAC ትዕይንት የተገለጸውን የቀይ ነጸብራቅ ባንድ ይምረጡ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>የQGIS ራስተር ስሌት አልተሳካም።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>የትንተናው ወሰን ከግብዓት ራስተሮቹ ጋር አይደራረብም።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>የተመረጠው ባንድ ከአንደኛው ግብዓት ጎድሏል።</translation>
+    </message>
 </context>
 <context>
     <name>PublishFavoritesDialog</name>
