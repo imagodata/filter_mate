@@ -11,10 +11,11 @@ from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
-from ...core.modules.widget_types import pick_criterion
+from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
+from ..widgets.row_controls import APPLY_DELAY_MS
 from ..widgets.section_rail import RAIL_HEIGHT
 
 logger = logging.getLogger("FilterMate.Modules")
@@ -70,6 +71,7 @@ class ModulesController(QObject):
         # pass, started once the controls are read and the operation under way is over (``_auto_apply``).
         self._auto = {}  # the panels whose pass is asked, in the order they asked it (keys only)
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
+        self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
         self._slow = {}  # panel id -> (target names, settings) of a choice not applied by itself: Filter applies it
         self._tries = {}  # panel id -> its automatic passes refused in a row (``AUTO_TRIES``)
         self._focus = None  # the field typed in when an automatic pass started: it has the focus back after it
@@ -281,6 +283,7 @@ class ModulesController(QObject):
         self._stages.pop(module_id, None)
         self._auto.pop(module_id, None)
         self._held.pop(module_id, None)
+        self._held_picks.pop(module_id, None)
         self._slow.pop(module_id, None)
         self._tries.pop(module_id, None)
         tab.blockSignals(True)
@@ -300,6 +303,7 @@ class ModulesController(QObject):
         self._auto_timer.stop()  # nothing asked of the old project is applied to the next one
         self._auto.clear()
         self._held.clear()
+        self._held_picks.clear()
         self._slow.clear()
         self._tries.clear()
         self._loading = True
@@ -356,6 +360,8 @@ class ModulesController(QObject):
                 tab.row_dropped.connect(lambda source, row_id, index, page=tab, token=generation:
                                         self.move_row(token, source, page, row_id, index))
                 tab.changed.connect(lambda row, token=generation, page=tab: self._row_changed(token, page, row))
+                tab.picks_changed.connect(lambda row_id, token=generation, page=tab:
+                                          self._pick_changed(token, page, row_id))
                 tab.validity_changed.connect(self.update_actions)
                 tab.shown.connect(lambda host=key: self._driver.host_shown(host))
                 tab.shown.connect(lambda host=key: self.section_opened(host))
@@ -640,6 +646,33 @@ class ModulesController(QObject):
             self._auto[module_id] = None
             self._auto_timer.start(0)
 
+    def _pick_changed(self, generation, tab, row_id):
+        """A bar clicked in a chart of a panel that applies by itself is a choice as any other: it asks for the pass,
+        after the pause of the other rows (clicks close together make one pass). Clicked again, no choice: the pass
+        takes its condition back. A chart whose choice stays a selection (``pick_refusal``) asks nothing, and a panel
+        without the option waits for Filter, as before.
+
+        During an operation, the chart keeps the choice it shows, over what the result draws, and the pass follows
+        it (``_apply_report``, ``_release``): the last gesture wins, as for a row.
+        """
+        if (self._closed or self._loading or self._drawing or generation != self._generation
+                or self._tabs.get(tab.module_id()) is not tab):
+            return
+        module_id = tab.module_id()
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        row = next((item for item in (module or {}).get("rows", ()) if item["id"] == row_id), None)
+        if module is None or not module.get("auto") or row is None or not row.get("on", True):
+            return
+        from ...adapters.modules.rows import pick_field_refusal
+        if pick_refusal(row, lambda item: pick_field_refusal(item, self._project)):
+            return  # its click selects
+        if self._feedback is not None:
+            self._held_picks.setdefault(module_id, set()).add(row_id)
+            return
+        self._tries.pop(module_id, None)
+        self._auto[module_id] = None
+        self._auto_timer.start(APPLY_DELAY_MS)
+
     def _auto_apply(self):
         """Start the pass of the panels that apply by themselves and asked for it, as Filter would.
 
@@ -665,8 +698,9 @@ class ModulesController(QObject):
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
             if any(self._panel_editing(host) for host in hosts):
                 continue
-            if module.get("applied_settings") == settings(module) and runner.state_of(module, self._project) == "applied":
-                continue  # changed and changed back meanwhile: a pass would write what is there
+            if (module.get("applied_settings") == settings(self._picked(module, self._tabs[module_id]))
+                    and runner.state_of(module, self._project) == "applied"):
+                continue  # changed and changed back meanwhile (a choice its charts show too): a pass would write it
             self.run(module_id, "filter", auto=True)
 
     def can_move_row(self, source, target, row_id):
@@ -817,10 +851,10 @@ class ModulesController(QObject):
             state = runner.state_of(module, self._project)
             if not tab._status.property("error"):
                 # A choice a chart shows and does not apply yet is a change to apply, as a list ticked
-                pending = ("applied_settings" in module
-                           and module["applied_settings"] != settings(self._picked(module, tab)))
+                shown = settings(self._picked(module, tab))
+                pending = "applied_settings" in module and module["applied_settings"] != shown
                 slow = self._slow.get(module["id"])
-                if slow is not None and slow[1] == settings(module):
+                if slow is not None and slow[1] == shown:
                     text = _tr("Slow on {names} · click Filter").format(names=", ".join(dict.fromkeys(slow[0])))
                 elif pending:
                     text = _tr("Changes to apply · click Filter")
@@ -866,7 +900,7 @@ class ModulesController(QObject):
             self._slow.pop(module_id, None)
             slow = [] if confirmed else self._slow_targets(module)
             if slow and auto:
-                self._slow[module_id] = (slow, settings(module))
+                self._slow[module_id] = (slow, settings(self._picked(module, tab)))
                 tab.set_status("", False)
                 self.refresh_status()
                 return None
@@ -937,6 +971,10 @@ class ModulesController(QObject):
                 pass
         if canceled:
             self._auto.clear()
+        for module_id in list(self._held_picks):  # charts clicked meanwhile that its own result did not take
+            del self._held_picks[module_id]
+            if not canceled and module_id in self._tabs:
+                self._auto[module_id] = None
         for module_id, rows in list(self._held.items()):  # those its own result did not take (``_apply_report``)
             del self._held[module_id]
             tab = self._tabs.get(module_id)
@@ -961,6 +999,8 @@ class ModulesController(QObject):
             if current is None:
                 return
             held, merged = self._held.get(module_id), False
+            # The charts clicked during the operation keep the choice they show: the result draws its own
+            clicked = {row_id: tab.picks().get(row_id) for row_id in self._held_picks.pop(module_id, ())}
             self._saving_result = True
             try:
                 updated = dict(current, applied=report.applied)
@@ -990,6 +1030,9 @@ class ModulesController(QObject):
                 self.save(modules)
             finally:
                 self._saving_result = False
+            if clicked:
+                tab.show_picks(clicked)
+                self._auto[module_id] = None  # its pass follows (``_release``), unless it would write what is there
             if merged:
                 del self._held[module_id]
                 saved = next((item for item in modules if item["id"] == module_id), None)

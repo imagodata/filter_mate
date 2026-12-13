@@ -10542,7 +10542,85 @@ def s_charts_filter():
     return None
 
 
-CHARTS_STEPS = [s_charts, s_charts_typed, s_charts_filter]
+def s_charts_filter_auto():
+    """In a panel that applies by itself, a bar clicked filters its layer without Filter, one step of history per
+    choice; Undo gives the layer and the chart the choice before, and no pass of its own follows."""
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    d, source = dock(), layer('zones')
+    controller, sections = d._fm_modules, d._fm_sections
+    previous = copy.deepcopy(controller.modules())
+    previous_open = [key for key in sections.top_rail.sections() + sections.bottom_rail.sections()
+                     if sections.is_open(key)]
+    previous_subset, previous_selection = source.subsetString(), source.selectedFeatureIds()
+    try:
+        module = model.make_module(previous, 'Chart applied by itself')
+        row_id = model.new_row_id(module)
+        base = dict(id=row_id, kind='chart', layer_id=source.id(), layer_name=source.name(), title='name',
+                    field='name')
+        module = model.with_row([module], module['id'], kinds.get('chart').make(base))[0]
+        controller.save(model.changed_module(previous + [module], module['id'], auto=True))
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        chart = tab.control(row_id).chart
+        undo = tab.buttons['undo']
+        if not check('charts auto: the chart reads its source', settles(lambda: len(chart.bars) == 5, 5.0),
+                     chart.bars):
+            return None
+        pump(200)
+
+        def choose(value):
+            index = next(i for i, bar in enumerate(chart.bars) if bar['value'] == value)
+            QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             chart.bar_rects()[index].center().toPoint())
+
+        def applied():
+            stored = next(item for item in controller.modules() if item['id'] == module['id'])['rows'][0]
+            return (stored.get('applied_pick') or {}).get('values')
+
+        def kept():
+            return controller._feedback is None and sorted(feature['name'] for feature in source.getFeatures())
+
+        def keeps(label, names):  # the names, not their count: the pass comes after the pause of the rows
+            check('charts auto: ' + label, settles(lambda: kept() == names, 5.0),
+                  (source.subsetString(), source.featureCount(), tab._status.text()))
+
+        check('charts auto: nothing to undo before a choice', not undo.isEnabled())
+        choose('east_a')
+        check('charts auto: not inside the click, after the pause of the rows',
+              source.subsetString() == previous_subset and applied() is None)
+        keeps('a bar clicked filters its layer without Filter', ['east_a'])
+        check('charts auto: the choice applied is kept with the panel', applied() == ['east_a'], applied())
+        check('charts auto: one step to undo', undo.isEnabled())
+        choose('east_b')
+        keeps('another bar clicked filters with it', ['east_b'])
+        check('charts auto: its choice is the one kept', applied() == ['east_b'], applied())
+        undo.click()
+        keeps('Undo gives the layer the first choice back', ['east_a'])
+        pump(800)
+        check('charts auto: and the chart and the panel that choice, with no pass of its own after it',
+              applied() == ['east_a'] and [chart.bars[i]['value'] for i in chart.highlighted()] == ['east_a']
+              and sorted(feature['name'] for feature in source.getFeatures()) == ['east_a'],
+              (applied(), chart.highlighted(), source.subsetString()))
+        undo.click()
+        check('charts auto: Undo of the first choice gives the layer back, one step per choice',
+              settles(lambda: source.featureCount() == 5 and controller._feedback is None, 5.0)
+              and source.subsetString() == previous_subset and applied() is None and not undo.isEnabled(),
+              (source.subsetString(), applied(), undo.isEnabled()))
+    finally:
+        controller.save(previous)
+        source.setSubsetString(previous_subset)
+        source.selectByIds(previous_selection)
+        for key in previous_open:
+            sections.open_section(key)
+        pump(100)
+        check('charts auto: previous panels, subset and selection restored', controller.modules() == previous
+              and source.subsetString() == previous_subset and set(source.selectedFeatureIds()) == set(previous_selection))
+    return None
+
+
+CHARTS_STEPS = [s_charts, s_charts_typed, s_charts_filter, s_charts_filter_auto]
 
 
 def s_chart_selection():

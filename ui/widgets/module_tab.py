@@ -199,6 +199,12 @@ class ModuleTab(QWidget):
                 if row.get("applied_pick") and filters_now(row):
                     control.chart.set_picked(row["applied_pick"])
 
+    def show_picks(self, picks):
+        """Show ``{row id: choice}`` on charts again, over what a result drew: choices made while it was saved."""
+        for row_id, picked in picks.items():
+            if row_id in self._views and self._rows.get(row_id, {}).get("kind") == "chart":
+                self.control(row_id).chart.set_picked(picked)
+
     def set_module(self, module):
         before = {row["id"]: row.get("applied_pick") for row in self._module.get("rows", ())
                   if row.get("kind") == "chart"}

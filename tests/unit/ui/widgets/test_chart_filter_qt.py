@@ -353,3 +353,178 @@ def test_undo_of_a_panel_that_applies_by_itself_gives_back_its_rows_with_the_cho
     assert tab.control("m1.w3").chart.highlighted() == [0]
     passes.ctrl.refresh_status()
     assert "Changes to apply" not in tab._status.text() and len(passes.made) == 2
+
+
+def automatic(passes, monkeypatch, **change):
+    """A panel of a chart that applies by itself; its layers hold what it applied (``runner.state_of``)."""
+    runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied" if module.get("applied") else "none")
+    tab = panel(passes, **change)
+    passes.ctrl.save(support.model.changed_module(passes.ctrl.modules(), "m1", auto=True))
+    return tab
+
+
+def pause():
+    """The pause of the rows of a panel that applies by itself, and a little more."""
+    QTest.qWait(support.controller_module.APPLY_DELAY_MS + 150)
+
+
+def finish(run, applied):
+    """The pass is done: what it applied, with the settings of the choices it took."""
+    settings = importlib.import_module(support.PKG + ".core.modules.apply_plan").settings
+    run.finish(applied=applied, settings=settings(run.module))
+
+
+def test_a_bar_clicked_in_a_panel_that_applies_by_itself_filters_after_the_pause(passes, layer, monkeypatch):
+    tab = automatic(passes, monkeypatch)
+    chart = tab.control("m1.w1").chart
+    click(chart, 0)
+    click(chart, 1, control=True)  # close together: one pass
+    support._APP.processEvents()
+    assert not passes.made  # after the pause of the other rows, not at once
+    pause()
+    (run,) = passes.made
+    assert run.module["rows"][0]["applied_pick"]["values"] == ["a", "b"]
+    finish(run, APPLIED_A)
+    pause()
+    assert len(passes.made) == 1 and passes.state.data[0]["rows"][0]["applied_pick"]["values"] == ["a", "b"]
+    click(chart, 1, control=True)
+    click(chart, 0, control=True)  # clicked again: no choice, the pass takes its condition back
+    pause()
+    assert len(passes.made) == 2 and "applied_pick" not in passes.made[1].module["rows"][0]
+    finish(passes.made[1], {})
+    assert "applied_pick" not in passes.state.data[0]["rows"][0] and passes.ctrl._feedback is None
+
+
+def test_a_click_back_to_what_is_applied_runs_nothing(passes, layer, monkeypatch):
+    tab = automatic(passes, monkeypatch)
+    chart = tab.control("m1.w1").chart
+    click(chart, 0)
+    pause()
+    finish(passes.made[0], APPLIED_A)
+    click(chart, 1)
+    click(chart, 0)  # back to the applied choice in the pause: nothing new for the layers
+    pause()
+    assert len(passes.made) == 1
+
+
+@pytest.mark.parametrize("change, layer_change", [
+    ({}, None), (dict(scope="extent"), {}), ({}, dict(origin=4)), ({}, dict(type=16)), ({}, dict(names=set())),
+])
+def test_a_click_that_selects_or_a_panel_without_the_option_runs_nothing(passes, layer, monkeypatch, change,
+                                                                          layer_change):
+    if layer_change is None:  # a panel without the option: Filter, as before
+        tab = panel(passes, **change)
+    else:
+        tab = automatic(passes, monkeypatch, **change)
+        for name, value in layer_change.items():
+            setattr(layer, name, value)
+    click(tab.control("m1.w1").chart, 1)
+    pause()
+    assert not passes.made and tab.picks()["m1.w1"]["values"] == ["b"]
+
+
+def chart_and_range(passes, monkeypatch):
+    """A panel that applies by itself, with a range (``m1.w2``) and a chart (``m1.w3``)."""
+    runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "state_of", lambda module, project=None: "applied" if module.get("applied") else "none")
+    settings = importlib.import_module(support.PKG + ".core.modules.apply_plan").settings
+    module = support.model.with_row([support.module()], "m1", chart_row(id="m1.w3"))[0]
+    passes.state.data = [dict(module, applied_settings=settings(dict(module, rows=[])), auto=True)]
+    passes.ctrl.reload()
+    tab = passes.ctrl.tab("m1")
+    tab.set_bars("m1.w3", BARS)
+    tab.resize(500, 600)
+    tab.show()
+    support._APP.processEvents()
+    return tab
+
+
+def test_the_pass_of_another_row_takes_the_choice_its_chart_shows(passes, layer, monkeypatch):
+    tab = chart_and_range(passes, monkeypatch)
+    click(tab.control("m1.w3").chart, 1)
+    tab.control("m1.w2").low.setValue(5)
+    tab.control("m1.w2").flush()
+    support._APP.processEvents()
+    (run,) = passes.made  # the range asks at once, with the choice of the chart
+    assert run.module["rows"][1]["low"] == 5 and run.module["rows"][2]["applied_pick"]["values"] == ["b"]
+    finish(run, APPLIED_B)
+    pause()
+    assert len(passes.made) == 1 and passes.state.data[0]["rows"][2]["applied_pick"]["values"] == ["b"]
+
+
+def test_a_bar_clicked_during_the_pass_stays_shown_and_its_pass_follows_once(passes, layer, monkeypatch):
+    tab = automatic(passes, monkeypatch)
+    chart = tab.control("m1.w1").chart
+    click(chart, 0)
+    pause()
+    (first,) = passes.made
+    assert not tab.values.isEnabled()  # its own panel is busy: clicked where it is placed (FILTERING, a tab)
+    chart._choose(dict(PICK_A, values=["b"]))  # during the pass: the last gesture
+    pause()
+    assert len(passes.made) == 1
+    finish(first, APPLIED_A)  # its result applied a: the chart still shows b
+    assert passes.state.data[0]["rows"][0]["applied_pick"]["values"] == ["a"] and chart.highlighted() == [1]
+    support._APP.processEvents()
+    assert len(passes.made) == 2 and passes.made[1].module["rows"][0]["applied_pick"]["values"] == ["b"]
+    finish(passes.made[1], APPLIED_B)
+    pause()
+    assert len(passes.made) == 2 and chart.highlighted() == [1]
+
+
+def test_a_bar_clicked_during_a_failed_pass_is_applied_after_it(passes, layer, monkeypatch):
+    panel_pass = importlib.import_module(support.PKG + ".adapters.modules.panel_pass")
+    tab = automatic(passes, monkeypatch)
+    chart = tab.control("m1.w1").chart
+    click(chart, 0)
+    pause()
+    chart._choose(dict(PICK_A, values=["b"]))  # during the pass, where it is placed
+    passes.made[0].finish(error="The project layers changed during filtering.", reason=(panel_pass.LAYERS_CHANGED,))
+    support._APP.processEvents()
+    assert len(passes.made) == 2 and passes.made[1].module["rows"][0]["applied_pick"]["values"] == ["b"]
+
+
+def test_a_bar_clicked_during_a_canceled_pass_waits_for_filter(passes, layer, monkeypatch):
+    panel_pass = importlib.import_module(support.PKG + ".adapters.modules.panel_pass")
+    tab = automatic(passes, monkeypatch)
+    chart = tab.control("m1.w1").chart
+    click(chart, 0)
+    pause()
+    chart._choose(dict(PICK_A, values=["b"]))  # during the pass, where it is placed
+    passes.made[0].finish(error=panel_pass.CANCELED, reason=(panel_pass.CANCELED,))
+    pause()
+    assert len(passes.made) == 1 and tab.picks()["m1.w1"]["values"] == ["b"]
+    assert "applied_pick" not in passes.state.data[0]["rows"][0]
+    tab.set_status("", False)
+    passes.ctrl.refresh_status()
+    assert tab._status.text() == "Changes to apply · click Filter"
+
+
+def test_a_bar_clicked_follows_the_rules_of_the_other_rows(passes, layer, monkeypatch):
+    """No pass during the editing session of the panel; after FILTERING is free; Filter for large targets."""
+    tab = automatic(passes, monkeypatch)
+    chart = tab.control("m1.w1").chart
+    ctrl = passes.ctrl
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: True)
+    click(chart, 0)
+    pause()
+    assert not passes.made
+    monkeypatch.setattr(ctrl, "_panel_editing", lambda host: False)
+    passes.dock._filtering_in_progress = True
+    click(chart, 1)
+    pause()
+    assert not passes.made and ctrl._auto_timer.isActive()
+    passes.dock._filtering_in_progress = False
+    monkeypatch.setattr(ctrl, "_slow_targets", lambda module: ["Roads"])
+    ctrl._auto_apply()
+    assert not passes.made and tab._status.text() == "Slow on Roads · click Filter"
+    ctrl.refresh_status()
+    assert tab._status.text() == "Slow on Roads · click Filter"
+    click(chart, 0)  # another choice: no longer the one that was slow
+    pause()
+    ctrl.refresh_status()
+    assert tab._status.text() == "Slow on Roads · click Filter"  # asked again, slow again
+    monkeypatch.setattr(ctrl, "_slow_targets", lambda module: [])
+    click(chart, 1)
+    pause()
+    assert len(passes.made) == 1 and passes.made[0].module["rows"][0]["applied_pick"]["values"] == ["b"]
