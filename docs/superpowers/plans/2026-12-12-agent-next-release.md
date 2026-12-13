@@ -410,4 +410,15 @@ La matrice complète qui suit réussit 21 scénarios sur 23 en 56 requêtes, don
 - Vérifier les résultats en trois passes. Le modèle scripté contrôle les contrats du dialogue. Le banc QGIS contrôle les artefacts et les valeurs de référence. Un essai avec un modèle local et un modèle hébergé mesure les choix de sources, de méthode et de paramètres sur le même corpus de référence.
 - Suivre la réussite métier, les résultats partiels, les actions nécessaires et le temps jusqu’au premier résultat exploitable. Mesurer séparément le coût des données en ligne et celui de l’analyse sur données préparées. Comparer les budgets de contexte et les temps du catalogue à ceux du point de départ.
 
+Les mesures suivantes comparent la première livraison du chantier (`70ceb566d`) et l’état courant (`45e0a5f42`). Sous QGIS 3.44.15, la même recherche retourne 12 entrées sur les 1 500 d’un fournisseur synthétique au sein d’un registre de 2 230 algorithmes. Les temps sont les médianes de neuf recherches après invalidation de l’index et de 31 recherches avec index en mémoire. Chaque version renvoie une page JSON de 2 639 octets.
+
+| Mesure | Première livraison | État courant |
+| --- | ---: | ---: |
+| Recherche avec reconstruction de l’index | 127,6 ms | 129,4 ms |
+| Recherche avec l’index en mémoire | 8,0 ms | 8,7 ms |
+| Caractères cumulés envoyés au modèle scripté | 11 202 303 | 11 498 903 |
+| Médiane des requêtes maximales par scénario | 27 694 caractères | 28 802 caractères |
+
+Les 171 scénarios dont la définition est identique dans les deux versions passent chacun des deux bancs avec les familles d’outils, en 394 requêtes par version. Le volume total de contexte augmente de 2,6 %. Les 688 contrôles de politique et de modes vérifiés séparément couvrent notamment les couches protégées, les permissions des connecteurs, les outils désactivés et les confirmations. [Matrice Agent](../../../scripts/agent_eval.py) · [Contrôles des modes](../../../tests/unit/agent/test_permissions_modes.py)
+
 Le numéro 5.2 est une proposition de travail. Les étapes A à C définissent la version visée. Les collections d’équipe, un index communautaire distant, les nouveaux solveurs et la génération de modèles pour des chaînes arbitraires restent des pistes pour la suite, avec l’usage observé des premières collections comme critère de priorité.
