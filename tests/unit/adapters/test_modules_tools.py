@@ -154,6 +154,88 @@ def test_a_widget_open_panel_full_is_refused_rather_than_sent_elsewhere(dock, ro
     assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
 
 
+def test_the_widgets_of_a_request_without_a_panel_go_to_one_panel(dock, rows):  # noqa: F811
+    """Review of 2026-12-13: the panel made was not open, and each create_widget of the request made one more, all of
+    the same title (module="communes" ambiguous then). The skill asks three or four widgets a request."""
+    dock._fm_modules.active_id.return_value = None
+    turn = {}
+    tools = lambda: modules_tools.ModuleTools(dock, MagicMock(), turn)  # noqa: E731 - one per call, as the chat
+    first = tools().run("create_widget", dict(RANGE, field="pop"))
+    second = tools().run("create_widget", dict(RANGE, field="area"))
+    third = tools().run("create_widget", dict(RANGE, field="density"))
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2"]
+    assert [row["id"] for row in dock.saved["modules"][1]["rows"]] == ["m2.w1", "m2.w2", "m2.w3"]
+    assert "new custom panel" in first["note"] and "(m2)" in first["note"]
+    assert all("communes (m2)" in made["note"] and "before in this request" in made["note"] for made in (second, third))
+
+
+def test_the_panel_of_the_request_wins_over_the_one_the_dock_shows_meanwhile(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    turn = {}
+    modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="pop"))
+    dock._fm_modules.active_id.return_value = "m1"  # the user opened another panel during the request
+    made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="area"))
+    assert made["module"]["id"] == "m2" and [row["id"] for row in dock.saved["modules"][0]["rows"]] == []
+
+
+def test_the_panel_open_at_the_first_widget_of_a_request_takes_the_next_ones(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    turn = {}
+    modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="pop"))
+    dock._fm_modules.active_id.return_value = None
+    made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", dict(RANGE, field="area"))
+    assert made["module"]["id"] == "m1" and [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
+
+
+def test_the_panel_of_the_request_removed_since_is_not_taken(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    turn = {"panel": "m5"}
+    made = modules_tools.ModuleTools(dock, MagicMock(), turn).run("create_widget", RANGE)
+    assert made["module"]["id"] == "m2" and "new custom panel" in made["note"] and turn == {"panel": "m2"}
+
+
+def test_requests_apart_keep_nothing_of_each_other(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    run(dock, "create_widget", **RANGE)
+    run(dock, "create_widget", **RANGE)
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2", "m3"]
+
+
+def test_the_panel_made_for_a_widget_is_opened_as_the_panels_of_a_card(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_sections = MagicMock()
+    run(dock, "create_widget", **RANGE)
+    dock._fm_sections.open_section.assert_called_once_with("module_m2")
+    dock._fm_modules.section_opened.assert_called_once_with("module_m2")
+    dock._fm_sections.reset_mock()
+    dock._fm_modules.active_id.return_value = "m2"
+    run(dock, "create_widget", **RANGE)  # to the panel open: nothing more is opened
+    dock._fm_sections.open_section.assert_not_called()
+
+
+def test_a_panel_that_does_not_open_is_no_failure_of_the_widget(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_sections = MagicMock()
+    dock._fm_sections.open_section.side_effect = RuntimeError("no dock")
+    made = run(dock, "create_widget", **RANGE)
+    assert made["widget"]["id"] == "m2.w1"
+
+
+def test_the_panels_full_without_one_open_the_refusal_says_to_name_one(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock.saved["modules"] = [dict(TAB_OF(n)) for n in range(1, model.MAX_MODULES + 1)]
+    with pytest.raises(ToolFailure, match=r"no custom panel is open: name one with module \(m1 \(Panel 1\), m2 \(Panel 2\)"):
+        run(dock, "create_widget", **RANGE)
+
+
+def test_the_panel_open_full_the_refusal_names_it_and_says_what_to_do(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    for _ in range(model.MAX_ROWS):
+        run(dock, "create_widget", module="m1", **RANGE)
+    with pytest.raises(ToolFailure, match=r"Zones \(m1\) holds 12 widgets already: name another panel with module"):
+        run(dock, "create_widget", **RANGE)
+
+
 def test_a_bare_widget_id_is_refused_with_the_scoped_form(dock, rows):  # noqa: F811
     with pytest.raises(ToolFailure, match=r"m1\.w1"):
         run(dock, "remove_widget", widget_id="w1")

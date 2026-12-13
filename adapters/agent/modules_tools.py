@@ -1,16 +1,26 @@
 """Agent tools create the same project descriptions the dock consumes."""
+import logging
+
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules import kinds, model, profile
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ..modules import rows, runner, store
 
+logger = logging.getLogger("FilterMate.agent")
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
                    "editing the layout. Nothing was changed; try again later.")
 NEWER_FORMAT = "This project uses a newer custom tab format."
-# Where create_widget without module put the widget, for the model to tell the user: the panel open, or a new one.
+# Where create_widget without module put the widget, for the model to tell the user: the panel open, the one the
+# widgets of this request went to, or a new one.
 WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
+                "turn": "Added to the custom panel {title} ({id}), with the widgets made before in this request.",
                 "new": "Added to a new custom panel, {title} ({id}), that applies each choice by itself."}
+# create_widget without module, where it cannot go: the panels full, or the panel it would go to.
+WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is open: name one with module ({panels}), "
+                      "or remove a panel first.")
+WIDGET_PANEL_FULL = ("The custom panel {title} ({id}) holds {count} widgets already: name another panel with module, "
+                     "or remove a widget first.")
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
 # The refusals of the panels proposed (create_proposed): the card says them in the words of the user.
 PROPOSALS_STALE = "The layers of the project changed since these panels were proposed: ask for them again."
@@ -40,8 +50,14 @@ def summary(modules, share_values=True):
 
 
 class ModuleTools:
-    def __init__(self, dock, protection):
+    def __init__(self, dock, protection, turn=None):
+        """
+        Args:
+            turn: What the tools keep from one call to the next of a request (the panel create_widget without module
+                went to), kept by the caller for the request; None: each call alone.
+        """
         self.dock, self.protection = dock, protection
+        self.turn = {} if turn is None else turn
 
     def _save(self, modules):
         controller = getattr(self.dock, "_fm_modules", None)
@@ -131,15 +147,39 @@ class ModuleTools:
         module_id = active() if callable(active) else None
         return module_id if isinstance(module_id, str) and any(tab["id"] == module_id for tab in modules) else None
 
+    def _show(self, module_id):
+        """A panel made for a widget, opened as the dock opens a panel it made (ModulesController.create), and as the
+        panels of a card are (ui/controllers/agent_panels.py)."""
+        sections, controller = getattr(self.dock, "_fm_sections", None), getattr(self.dock, "_fm_modules", None)
+        if sections is None or not hasattr(controller, "section_opened"):
+            return
+        key = model.section_key(module_id)
+        try:  # the widget is made: a panel that does not open is no failure of the tool
+            sections.open_section(key)
+            controller.section_opened(key)
+        except Exception:  # noqa: BLE001
+            logger.exception("Agent: the panel %s made for a widget could not be opened", module_id)
+
     def run(self, name, arguments, share_values=True):
         modules = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
-        new_panel = False
+        new_panel, place = False, ""
         if name == "create_widget" and not module_id:
-            # No panel named: the custom panel open, else a new one named after the layer that applies by itself
-            # (2026-12-13: the widgets live in the panels, the agent hosts none).
-            module_id = self._open_panel(modules)
+            # No panel named: the one the widgets of this request went to (whatever the dock shows meanwhile), else
+            # the custom panel open, else a new one named after the layer that applies by itself (2026-12-13: the
+            # widgets live in the panels, the agent hosts none).
+            module_id = self.turn.get("panel")
+            place = "turn" if any(tab["id"] == module_id for tab in modules) else ""
+            if not place:
+                module_id = self._open_panel(modules)
+                place = "open" if module_id is not None else "new"
             new_panel = module_id is None
+            if new_panel and len(modules) >= model.MAX_MODULES:
+                raise ToolFailure(WIDGET_PANELS_FULL.format(count=model.MAX_MODULES, panels=", ".join(
+                    f"{tab['id']} ({tab['title']})" for tab in modules)))
+            tab = next((tab for tab in modules if tab["id"] == module_id), None)
+            if tab is not None and len(tab["rows"]) >= model.MAX_ROWS:
+                raise ToolFailure(WIDGET_PANEL_FULL.format(title=tab["title"], id=tab["id"], count=model.MAX_ROWS))
         elif name in ("set_module", "remove_module", "create_widget"):
             module_id = self._panel(modules, module_id)
         if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
@@ -184,6 +224,9 @@ class ModuleTools:
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
-        if name == "create_widget" and not arguments.get("module_id", arguments.get("module")):
-            answer["note"] = WIDGET_PLACE["new" if new_panel else "open"].format(**answer["module"])
+        if place:
+            answer["note"] = WIDGET_PLACE[place].format(**answer["module"])
+            self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too
+            if new_panel:
+                self._show(module_id)
         return answer

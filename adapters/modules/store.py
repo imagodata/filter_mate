@@ -1,6 +1,7 @@
 """Own the FilterMate/modules project entry, independently of the agent's widget store."""
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, List, Sequence
 
 from qgis.core import QgsProject, QgsVectorLayer
@@ -40,6 +41,32 @@ def write_modules(modules: Sequence[Dict[str, Any]], project=None) -> bool:
         if modules:
             return bool(project.writeEntry(SCOPE, KEY, model.dumps(modules)))
         return bool(project.removeEntry(SCOPE, KEY))
+
+
+def add_module(module: Dict[str, Any], project=None) -> bool:
+    """Write ``module`` last of the panels of ``project``, the others as their entry holds them: a panel this version
+    cannot read, or a row of one, stays as it was written (``write_modules`` writes the panels it reads).
+
+    Returns:
+        Whether the panels read then are those read before and ``module``.
+    """
+    project = _project(project)
+    stored, _found = project.readEntry(SCOPE, KEY, "")
+    current, version = model.parse(stored)
+    if version > model.VERSION:
+        return False
+    wanted = model.with_module(current, module)
+    try:
+        value = json.loads(stored, parse_constant=model._invalid_constant) if version else None
+    except (ValueError, RecursionError):
+        value = None
+    with own_write():
+        if isinstance(value, dict) and isinstance(value.get("modules"), list):
+            written = project.writeEntry(SCOPE, KEY, json.dumps(dict(value, modules=value["modules"] + wanted[-1:]),
+                                                                ensure_ascii=False, sort_keys=True, allow_nan=False))
+        else:
+            written = project.writeEntry(SCOPE, KEY, model.dumps(wanted))
+    return bool(written) and _read(project)[0] == wanted
 
 
 def layer_of(row_or_target: Dict[str, Any], project=None):

@@ -26,6 +26,7 @@ STATUS_CUTS = 50000  # characters of a filter the state of a panel cuts at its A
 _ACTIVE = False  # a pass of a panel is under way (PanelPass); Unfilter, Undo and Redo run at once
 _METADATA = {}  # op_id -> (applied before, applied after); layer history lives in the dock service
 _SETTINGS = {}  # op_id -> (criteria before, criteria after)
+_FIRST_ROWS = {}  # panel id -> the rows it held before the first step of its history (``hold_first_rows``)
 # op_id -> (stages, replaced, rows) of the pass: what Undo and Redo hand back to the rows of the panel
 _PASSES = {}
 # op_id -> (charts before, charts after): the choice each chart of the panel applied (``applied_pick``), handed back to
@@ -293,8 +294,21 @@ def _replay(module_id, redo, project):
     return report
 
 
+def hold_first_rows(module_id, rows):
+    """The rows of a panel whose layers hold what it applied, its history empty: what Undo of the first step of its
+    history gives back to them (``undo``). Said by the panel before a choice changes them."""
+    _FIRST_ROWS[module_id] = model._copy(rows)
+
+
 def undo(module_id, project=None):
-    return _replay(module_id, False, project)
+    had_steps = can_undo(module_id)
+    report = _replay(module_id, False, project)
+    if (had_steps and not report.error and report.rows is None and not report.skipped
+            and not can_undo(module_id) and module_id in _FIRST_ROWS):
+        # The first step of the history undone: no pass before it to say the rows, those held before it (a project
+        # opened with its panel applied, a panel made). The panel takes them only when they say what is applied again.
+        report.rows = model._copy(_FIRST_ROWS[module_id])
+    return report
 
 
 def redo(module_id, project=None):
@@ -314,6 +328,7 @@ def forget(module_id):
     history, key = get_cross_filter_service().history, model.history_key(module_id)
     steps = history.undo_stack(key) + history.redo_stack(key)
     history.clear_source(key)
+    _FIRST_ROWS.pop(module_id, None)
     for step in steps:
         _METADATA.pop(step.op_id, None)
         _SETTINGS.pop(step.op_id, None)

@@ -100,7 +100,7 @@ def main():
     layer = project.mapLayersByName("communes")[0]
     check("the filter of the layer is kept in the file", layer.subsetString() == subset and count(layer) == shown,
           layer.subsetString())
-    check("it is converted once", dashboard.convert(project) is True)
+    check("it is converted once", dashboard.convert(project) is not None)
     panels = store.read_modules(project)
     panel = panels[0] if len(panels) == 1 else {}
     check("one panel, named after its layer, that applies by itself", panel.get("title") == "communes"
@@ -138,7 +138,7 @@ def main():
     project.clear()
     check("and read again", project.read(saved))
     layer = project.mapLayersByName("communes")[0]
-    check("read again, nothing is converted twice", dashboard.convert(project) is False
+    check("read again, nothing is converted twice", dashboard.convert(project) is None
           and len(store.read_modules(project)) == 1, store.read_modules(project))
     panel = store.read_modules(project)[0]
     check("the panel still reads applied", runner.state_of(panel, project) == "applied")

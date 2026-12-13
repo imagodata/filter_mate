@@ -330,15 +330,33 @@ class ModulesController(QObject):
 
     def _convert_dashboard(self):
         """The dashboard of AGENT a project of 5.1 kept becomes a custom panel (adapters/modules/dashboard.py). The
-        project is said changed once its signals are over: QGIS says a project it just read is unchanged."""
+        project is said changed, and the panel made said in the message bar, once its signals are over: QGIS says a
+        project it just read is unchanged. Not when another project was read meanwhile: it is not the one changed."""
         try:
             from ...adapters.modules.dashboard import convert
-            changed = convert(self._project)
+            converted = convert(self._project)
         except Exception:  # the panels of the project are read whatever happens to its dashboard
             logger.warning("The dashboard of this project was not made a custom panel", exc_info=True)
             return
-        if changed and callable(getattr(self._project, "setDirty", None)):
-            QTimer.singleShot(0, lambda project=self._project: project.setDirty(True))
+        if converted is None:
+            return
+        project, file_name = self._project, self._project.fileName()
+        self._converted = token = object()
+
+        def changed():
+            if self._closed or token is not self._converted or project.fileName() != file_name:
+                return
+            if callable(getattr(project, "setDirty", None)):
+                project.setDirty(True)
+            if converted.title:
+                from ...infrastructure.feedback import show_info
+                text = _tr("The dashboard of this project is now the panel “{title}”.").format(title=converted.title)
+                if converted.kept:
+                    text += " " + _tr("Some of its widgets stay as they were: their layer is unavailable, or this "
+                                      "version cannot read them.")
+                show_info(text)
+
+        QTimer.singleShot(0, changed)
 
     def _sync(self, modules):
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -635,6 +653,12 @@ class ModulesController(QObject):
             return
         if not result:
             self._held.get(module_id, {}).pop(row["id"], None)  # the last gesture on a row wins
+        if (not result and before is not None and before.get("auto") and self._handing_stages != module_id
+                and before.get("applied_settings") == settings(before)):
+            from ...adapters.modules import runner
+            if not runner.can_undo(module_id):
+                # What its layers hold, said by its rows before this choice: Undo of its first pass gives them back
+                runner.hold_first_rows(module_id, before["rows"])
         try:
             modules = model.replaced_row(self.modules(), row)
             if self._handing_stages == module_id:
