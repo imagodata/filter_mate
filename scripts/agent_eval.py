@@ -1182,9 +1182,20 @@ class SimulatedProject:
                 raise ToolFailure("There is no matching Processing run in this project.")
             return dict(found, report_export=PROCESSING_REPORT_NOTE)
 
+        def catalogue_detail(algorithm_id):
+            if algorithm_id in algorithms:
+                return dict(describe_algorithm({'algorithm_id': algorithm_id}), status='eligible')
+            if algorithm_id == 'native:exportlayersinformation':
+                return {'id': algorithm_id, 'status': 'unavailable', 'reason': 'This algorithm exposes layer source details.'}
+            provider, separator, _ = algorithm_id.partition(':')
+            result = {'id': algorithm_id, 'status': 'not_registered'}
+            if separator:
+                result['provider_registered'] = any(key.partition(':')[0] == provider for key in algorithms)
+            return result
+
         def processing_catalogue(args):
-            if args.get('algorithm_id'):
-                return {'id': args['algorithm_id'], 'status': 'eligible', 'outputs': []}
+            if algorithm_id := args.get('algorithm_id'):
+                return catalogue_detail(algorithm_id)
             service_area = {'id': 'native:serviceareafrompoint', 'name': 'Service area (from point)',
                             'provider': 'native', 'status': 'eligible', 'geometries': ['line', 'point']}
             registry = [dict(service_area, group='Network analysis', provider_name='QGIS', keywords=['isochrone'],
@@ -1214,8 +1225,8 @@ class SimulatedProject:
                 'providers': [{'id': 'native', 'active': True, 'algorithm_count': 300}],
                 'python_plugins': [{'id': 'processing', 'loaded': True}],
                 **({'plugin': {'id': args['plugin_id'], 'listed': False, 'loaded': False}} if args.get('plugin_id') else {}),
-                **({'algorithm': {'id': args['algorithm_id'], 'status': 'unavailable',
-                                  'reason': 'This algorithm exposes layer source details.'}}
+                **({'algorithm': {key: value for key, value in catalogue_detail(args['algorithm_id']).items()
+                                  if key in ('id', 'status', 'reason', 'provider_registered')}}
                    if args.get('algorithm_id') else {}),
             }, search_offered="search_processing_extensions" in self.offered),
             "ask_user": ask_user,

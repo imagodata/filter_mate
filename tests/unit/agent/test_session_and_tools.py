@@ -82,6 +82,18 @@ def test_processing_report_guidance_waits_for_the_record_reader_to_be_offered():
     assert not guidance_sent()
 
 
+def test_catalogue_guidance_requires_a_year_and_a_named_fallback_portal():
+    chat = session(tools=chat_tools())
+    request = "Cherche les transports de 2024 sur data.gouv.fr. Si ce millésime manque, vérifie OpenDataSoft au même endroit."
+    hint = "Start with one search_datasets call to the primary catalogue."
+    chat.add_user_text(request)
+    assert hint in json.loads(chat.next_request().body)["system"][0]["text"]
+    chat.add_user_text(request.replace("2024", "la dernière année"))
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+    chat.add_user_text(request.replace("OpenDataSoft", "un autre portail"))
+    assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
+
+
 @pytest.mark.parametrize("prompt, successful, other_tool, correction, reminder", [
     ("Filtre les communes et envoie-les en ZIP.", True, "", "", True),
     ("Filter the communes and export a ZIP.", True, "filter_and_export_zip", "", False),
@@ -190,6 +202,14 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
     ("processing_catalogue", {"query": "isochrone", "geometry": "polygon"}, {
         "algorithms": [], "total": 0, "requested_output_geometry": "polygon"},
      ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it")),
+    ("processing_catalogue", {"algorithm_id": "native:unlisted"}, {
+        "id": "native:unlisted", "status": "not_registered", "provider_registered": True},
+     ("no algorithm with the identifier supplied to this tool", "signature verified it")),
+    ("diagnose_processing", {"algorithm_id": "qneat3:unlisted"}, {"algorithm": {
+        "id": "qneat3:unlisted", "status": "not_registered", "provider_registered": False}},
+     ("no algorithm with the identifier supplied to this tool", "provider named by that identifier is absent")),
+    ("diagnose_processing", {"plugin_id": "QNEAT3"}, {"plugin": {"id": "QNEAT3", "listed": False, "loaded": False}},
+     ("absent from the local plugin list", "its algorithm signatures and output geometries unverified")),
 ])
 def test_result_findings_keep_the_observed_scope(tool, arguments, report, expected):
     chat = session(tools=chat_tools())

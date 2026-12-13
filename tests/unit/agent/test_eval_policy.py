@@ -204,6 +204,20 @@ def test_the_simulated_territorial_review_describes_intersection_and_clip(bench)
         handlers["propose_processing"]({"steps": [{"algorithm_id": "native:intersection"}, {"algorithm_id": "create_layout"}]})
 
 
+def test_simulated_registry_rejects_an_unknown_algorithm_in_catalogue_and_diagnostics(bench):
+    tools = bench.SimulatedProject().handlers()
+    catalogue = tools["processing_catalogue"]
+    for identifier, provider_registered in (("qneat3:unlisted", False), ("native:unlisted", True)):
+        args = {"algorithm_id": identifier}
+        expected = {"id": identifier, "status": "not_registered", "provider_registered": provider_registered}
+        assert catalogue(args) == tools["diagnose_processing"](args)["algorithm"] == expected
+
+    known = catalogue({"algorithm_id": "native:buffer"})
+    assert known["status"] == "eligible" and any(field["name"] == "DISTANCE" for field in known["parameters"])
+    blocked = catalogue({"algorithm_id": "native:exportlayersinformation"})
+    assert blocked["status"] == "unavailable" and "source details" in blocked["reason"]
+
+
 def test_wfs_exclusion_evaluation_distinguishes_the_full_response_from_the_requested_area(bench):
     case, = bench.load_cases(["open_data_explains_verified_wfs_bounds_exclusion"])
     facts = case["final_answer"]
@@ -226,6 +240,10 @@ def test_catalogue_year_evaluation_requires_both_evidence_limits(bench):
     assert not bench.answer_problem(expected, first + "Opendatasoft n’a pas pu être vérifié.")
     failed_lookup = first + "Opendatasoft. La recherche sur ce portail a échoué."
     assert not bench.answer_problem(expected, failed_lookup)
+    failed_catalogue = first + "Opendatasoft. La recherche dans ce catalogue a échoué."
+    assert not bench.answer_problem(expected, failed_catalogue)
+    assert "forbidden" in bench.answer_problem(expected, failed_catalogue +
+                                               " Ni data.gouv.fr ni Opendatasoft ne fournissent d’édition pour 2025.")
     assert "forbidden" in bench.answer_problem(expected, failed_lookup + " Aucun des deux catalogues ne fournit Dijon 2025.")
     assert bench.answer_problem(expected, first + "Aucune édition 2025 sur Opendatasoft.")
     assert bench.answer_problem(expected, "Data.gouv.fr n’a que 2023, pas 2025. Opendatasoft est indisponible.")

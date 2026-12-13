@@ -141,13 +141,31 @@ def local_catalogue_scope(result, *, geometry="", other_matches=()):
 
 
 def local_catalogue_findings(result):
-    """Keep an empty geometry search within the limits of the checked registry and filters."""
-    if not isinstance(result, dict) or type(result.get("total")) is not int or result["total"] != 0:
+    """Keep a negative lookup within the limits of the checked registry and filters."""
+    if not isinstance(result, dict):
+        return []
+    if result.get("status") == "not_registered":
+        lines = ["The local QGIS Processing registry has no algorithm with the identifier supplied to this tool."]
+        if result.get("provider_registered") is False:
+            lines.append("The provider named by that identifier is absent from the local registry.")
+        return lines
+    if type(result.get("total")) is not int or result["total"] != 0:
         return []
     geometry = result.get("requested_output_geometry")
     if not isinstance(geometry, str) or not geometry:
         return []
     return [f"No algorithm in the local QGIS Processing catalogue matches this search for {geometry} output."]
+
+
+def local_diagnosis_findings(result):
+    if not isinstance(result, dict):
+        return []
+    findings = local_catalogue_findings(result.get("algorithm"))
+    plugin = result.get("plugin")
+    if isinstance(plugin, dict) and plugin.get("listed") is False and plugin.get("loaded") is False:
+        findings.append("The requested plugin is absent from the local plugin list and is not loaded. "
+                        "This check left its algorithm signatures and output geometries unverified.")
+    return findings
 
 
 def local_plugin_diagnosis(result, *, search_offered):

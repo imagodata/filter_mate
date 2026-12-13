@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from .postures import PROPOSE, RESPOND
-from .tool_catalog import PROPOSE_PROCESSING_MAP, SHOW_SETTINGS_LINK
+from .tool_catalog import PROPOSE_PROCESSING_MAP, SEARCH_DATASETS, SHOW_SETTINGS_LINK
 
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
@@ -389,11 +389,17 @@ _SOURCE_SETTINGS_ONLY = re.compile(
     r"(?:only|just) (?:show|display)(?: me)? (?:the )?source settings|"
     r"(?:show|display)(?: me)? (?:only|just) (?:the )?source settings)\s*(?=$|[.!?;\n])"
 )
+_CATALOGUE_FALLBACK = re.compile(
+    r"\b(?:fallback|a defaut|en repli|si (?:ce millesime|cette edition|l'annee|le catalogue) "
+    r"(?:manque|ne repond pas|est indisponible)|if (?:the |that )?(?:year|edition|catalogue|catalog) "
+    r"(?:is missing|is unavailable|does not respond))\b"
+)
+_FILE_PORTAL_NAMES = re.compile(r"\b(data[ .]?gouv(?:\.fr)?|open ?data ?soft|ckan)\b")
 _COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
 
 
 def requested_read_tools(text: str) -> set[str]:
-    """Recognize an explicit navigation request or a question about a recorded output."""
+    """Recognize explicit navigation, a recorded output, or a dated search with a named fallback."""
     clean = plain(text[:MAX_TEXT])
     tools = set()
     if _SOURCE_SETTINGS_ONLY.search(clean):
@@ -401,6 +407,10 @@ def requested_read_tools(text: str) -> set[str]:
     output = re.search(r"\b(?:couche|layer|sortie|output|execution|run)\b", clean)
     if output and re.search(_PROCESSING_HISTORY_WORDS, clean):
         tools.add("processing_history")
+    if _CATALOGUE_FALLBACK.search(clean) and re.search(r"\b[1-9][0-9]{3}\b", clean):
+        portals = {re.sub(r"[ .]", "", name.removesuffix(".fr")) for name in _FILE_PORTAL_NAMES.findall(clean)}
+        if len(portals) == 2:
+            tools.add(SEARCH_DATASETS)
     return tools
 
 

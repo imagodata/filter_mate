@@ -20,7 +20,7 @@ from .messages import (
 )
 from .open_data import catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings, wfs_availability_findings
 from .preoffer import requested_read_tools, wants_filtered_zip
-from .processing_policy import local_catalogue_findings, zonal_result_findings
+from .processing_policy import local_catalogue_findings, local_diagnosis_findings, zonal_result_findings
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
@@ -51,7 +51,14 @@ _READ_GUIDANCE = {
     "processing_history": ("Read the recorded run for the named output with processing_history. Base the reply on its "
                            "checks and exact source IDs. For guidance on sharing, give the steps from Processing details "
                            "to Export report in the requested format."),
+    SEARCH_DATASETS: ("Start with one search_datasets call to the primary catalogue. Set fallback.platform to the "
+                      "requested alternative and fallback.year to the user's target year. The tool reuses the query "
+                      "for the alternative when needed and returns separate observations for each catalogue."),
 }
+
+_REGISTRY_SCOPE = ("For a local capability check, report the catalogue result and its scope. "
+                   "Name an exact algorithm ID only if a catalogue match or its signature verified it. "
+                   "When the user only asked for a local check, conclude with the local observations.")
 
 _RESULT_FINDINGS = {
     SEARCH_DATASETS: (catalogue_year_findings,
@@ -70,9 +77,8 @@ _RESULT_FINDINGS = {
     "run_algorithm": (zonal_result_findings,
                        "Report the created layer and recorded coverage. Name the mean field if the result has one. "
                        "When the user only asked for the calculation, finish with those facts."),
-    "processing_catalogue": (local_catalogue_findings,
-                             "For a local capability check, report the catalogue result and its scope. "
-                             "Name an exact algorithm ID only if a catalogue match or its signature verified it."),
+    "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
+    "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,
                                      "Cite the official QGIS link for each candidate you discuss. "
                                      "Report the observed local state. Treat repository entries as candidates. "
