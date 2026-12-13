@@ -712,11 +712,12 @@ def catalogue_file_check():
 def catalogue_fallback_check():
     import json
     from types import MethodType
+    from qgis.core import QgsCoordinateReferenceSystem, QgsRectangle
     from filter_mate.adapters.agent import processing_trace, source_metadata
     from filter_mate.adapters.agent.call_checks import CallChecks
-    from filter_mate.adapters.public_api import project_control
+    from filter_mate.adapters.public_api import project_control, wfs_catalog, work_area
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
-    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.messages import ToolCallPart, ToolResultPart
     from filter_mate.core.agent.open_data import RemoteFile, resolve_platform
     from filter_mate.core.agent.permissions import ASK, RUN, PermissionPolicy
     from filter_mate.core.agent.tool_catalog import chat_tools
@@ -744,14 +745,14 @@ def catalogue_fallback_check():
     reviewer = SimpleNamespace(_connector_labels={}, _reversibility_text=lambda _: '',
                                _add_layer_kind=lambda _: agent_card_texts.ENABLED_SOURCE,
                                _catalogue_sources=({'tram-reference': 'datagouv', 'service-copy': 'ign_wfs'}, ''))
-    reviewer._catalogue_comparison_text = MethodType(AgentChatController._catalogue_comparison_text, reviewer)
+    reviewer._source_confirmation_text = MethodType(AgentChatController._source_confirmation_text, reviewer)
     kind, base = resolve_platform('ign_wfs')
     source_metadata.remember('ign_wfs', base, kind, [{
         'id': 'fm:keyed', 'metadata': {'bbox': [4.8, 47.1, 5.2, 47.4]},
         'resources': [{'typename': 'fm:keyed', 'format': 'wfs'}]}])
     earlier_alias = dict(reference, platform='tram-reference')
     with patch.object(project_control, '_json_answer') as catalogue_query, \
-            patch.object(project_control, '_probe') as probe:
+            patch.object(project_control, '_probe') as probe, patch.object(wfs_catalog, 'open_layer') as open_layer:
         file_call = ToolCallPart('f', 'add_layer', {'source': replacement_url, 'fallback_from': earlier_alias})
         service_call = ToolCallPart('s', 'add_service_layer', {
             'platform': 'service-copy', 'typename': 'fm:keyed', 'fallback_from': earlier_alias,
@@ -766,6 +767,26 @@ def catalogue_fallback_check():
         check('service approval distinguishes request coordinates and filter from the comparison area',
               all(text in service_card for text in ('datagouv · old-stops → fm:keyed', 'Declared coverage',
                   'Comparison area (EPSG:4326) · 4.99', 'Service request area (EPSG:4326) · 5.0', 'Service filter · "num" < 100')))
+        plain = ToolCallPart('plain', 'add_service_layer', {
+            'platform': 'service-copy', 'typename': 'fm:keyed', 'area': [5, 47.2, 5.1, 47.3]})
+        check('an ordinary WFS approval shows explicit bounds without opening the service',
+              'Service request area (EPSG:4326) · 5.0, 47.2, 5.1, 47.3'
+              in AgentChatController._confirm_text_of(reviewer, plain) and not open_layer.called)
+        implied = ToolCallPart('view', 'add_service_layer', {'platform': 'service-copy', 'typename': 'fm:keyed'})
+        view = (QgsRectangle(4.5, 46, 5, 47), QgsCoordinateReferenceSystem('EPSG:4326'))
+        with patch.object(work_area, 'choice', return_value='view'), patch.object(work_area, 'view_extent', return_value=view):
+            check('a WFS approval resolves implicit bounds from the work area selected in the panel',
+                  'Service request area (EPSG:4326) · 4.5, 46.0, 5.0, 47.0'
+                  in AgentChatController._confirm_text_of(reviewer, implied) and not open_layer.called)
+        with patch.object(project_control, '_held_service_layer', return_value=object()):
+            check('a WFS layer already in the project has no new service request area',
+                  'Service request area' not in AgentChatController._confirm_text_of(reviewer, plain))
+        receipt = {'requested_bbox': [5.1, 47.2, 5.2, 47.3]}
+        check('the action keeps the bounds returned by the service tool for the new layer',
+              '5.1, 47.2, 5.2, 47.3' in AgentChatController._service_result_detail(
+                  ToolResultPart('plain', json.dumps(receipt)))
+              and not AgentChatController._service_result_detail(ToolResultPart(
+                  'plain', json.dumps(dict(receipt, existing=True)))))
         check_call = CallChecks(lambda: True, lambda: None, reviewer._catalogue_sources)
         tools = tuple(tool for tool in chat_tools() if tool.name in ('add_layer', 'add_service_layer'))
 

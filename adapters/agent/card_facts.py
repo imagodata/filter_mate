@@ -22,6 +22,28 @@ def default_of(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]]
     return (properties.get(name) or {}).get("default")
 
 
+def _wfs_request_bounds(kind, base, arguments):
+    from ...core.agent.open_data import KIND_WFS
+    from ..public_api.project_control import _held_service_layer, _service_zone
+
+    if kind != KIND_WFS or _held_service_layer(base, arguments["typename"]) is not None:
+        return None
+    zone = _service_zone(arguments.get("area"), "", "")
+    try:
+        return zone.degrees() if zone is not None else None
+    except ValueError:
+        return None
+
+
+def service_request_bounds(arguments, aliases, domains):
+    """Resolve the current WFS work area for the confirmation without contacting the service."""
+    from ...core.agent.open_data import resolve_platform
+
+    platform = arguments["platform"]
+    kind, base = resolve_platform(aliases.get(platform.lower(), platform), domains)
+    return _wfs_request_bounds(kind, base, arguments)
+
+
 def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases: Mapping[str, str],
                                 domains: str) -> Dict[str, Any]:
     """The declarations already in the project catalogue cache, before any acquisition."""
@@ -43,9 +65,10 @@ def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases
         key = arguments["source"]
     selected, comparison = prepare_catalogue_fallback(key, reference)
     metadata = dict(selected.get("metadata", {}))
-    if service_kind == KIND_WFS and arguments.get("area"):
-        from ..public_api.work_area import resolve
-        metadata["requested_bbox"] = resolve(area=arguments["area"]).degrees()
+    if service_kind == KIND_WFS:
+        metadata.pop("requested_bbox", None)
+        if bounds := _wfs_request_bounds(service_kind, base, arguments):
+            metadata["requested_bbox"] = bounds
     return dict(selected, metadata=metadata, catalogue_fallback=comparison)
 
 

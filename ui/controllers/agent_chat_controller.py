@@ -53,7 +53,7 @@ from ...core.agent.population import known as population_known
 from ...core.agent.open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC, KIND_XYZ, NO_DATA_KINDS,
     NO_FILE_KINDS,
-    SERVICE_KINDS, display_source,
+    SERVICE_KINDS, display_source, geographic_bounds,
     parse_extra_domains,
 )
 from ...core.agent.sources import (
@@ -175,6 +175,10 @@ MAX_LISTED = 20
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
+
+
+def _service_request_area_text(bbox):
+    return _tr("Service request area (EPSG:4326) · {}").format(", ".join(map(str, bbox)))
 
 
 def _toolbox_names(algorithm_ids) -> List[str]:
@@ -5236,6 +5240,8 @@ class AgentChatController(QObject):
                 # Why it failed, as the model was told: the card used to show the expression alone, and the cause
                 # was only in the log.
                 detail = one_line(result.content, MAX_DETAIL_CHARS) or detail
+            elif call.name == "add_service_layer":
+                detail = self._service_result_detail(result) or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -5384,7 +5390,10 @@ class AgentChatController(QObject):
     def _call_detail(self, call: ToolCallPart) -> str:
         """What a call does beyond its title, on one line, for the question that asks the user about it: what is
         written for its tool (``_run_detail``), else its arguments in words (``_call_words``)."""
-        return one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        detail = one_line(self._run_detail(call), 300) or one_line(self._call_words(call), 300)
+        if call.name == "add_service_layer" and (preview := self._source_confirmation_text(call)):
+            detail = one_line(f"{preview}{WORDS_SEPARATOR}{detail}", 300)
+        return detail
 
     def _call_words(self, call: ToolCallPart) -> str:
         """The arguments of a call in words, never as JSON (2026-11-29: the card of a cross filter read
@@ -5895,27 +5904,47 @@ class AgentChatController(QObject):
                 one_line(self._describe(call), 200), "")
             return text.replace("\n\n\n", "\n\n")
 
-    def _catalogue_comparison_text(self, call: ToolCallPart) -> str:
-        reference = call.arguments.get("fallback_from")
-        if not isinstance(reference, dict):
-            return ""
-        from .agent_processing import _catalogue_fallback_details
-
+    @staticmethod
+    def _service_result_detail(result):
         try:
-            aliases, domains = getattr(self, "_catalogue_sources", ({}, ""))
-            source = card_facts.catalogue_replacement_facts(call.name, call.arguments, aliases, domains)
-        except (ValueError, KeyError, TypeError, AttributeError, RuntimeError):
-            identifier = one_line(str(reference.get("id", "")), 200)
-            return _tr("Catalogue comparison unavailable for reference {}.").format(identifier)
-        bbox = source["metadata"].get("requested_bbox")
-        area = source["catalogue_fallback"].get("bbox")
-        lines = [one_line(line, 450) for line in _catalogue_fallback_details(
-            source, show_area=not bbox or (area is not None and area != bbox))]
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        if isinstance(data, dict) and not data.get("existing") and (bbox := geographic_bounds(data.get("requested_bbox"))):
+            return _service_request_area_text(bbox)
+        return ""
+
+    def _source_confirmation_text(self, call: ToolCallPart) -> str:
+        arguments = call.arguments
+        reference = arguments.get("fallback_from")
+        service = call.name == "add_service_layer"
+        aliases, domains = getattr(self, "_catalogue_sources", ({}, ""))
+        bbox, comparison = None, []
+        if isinstance(reference, dict):
+            from .agent_processing import _catalogue_fallback_details
+
+            try:
+                source = card_facts.catalogue_replacement_facts(call.name, arguments, aliases, domains)
+            except (ValueError, KeyError, TypeError, AttributeError, RuntimeError):
+                identifier = one_line(str(reference.get("id", "")), 200)
+                comparison = [_tr("Catalogue comparison unavailable for reference {}.").format(identifier)]
+            else:
+                bbox = source["metadata"].get("requested_bbox") if service else None
+                area = source["catalogue_fallback"].get("bbox")
+                comparison = [one_line(line, 450) for line in _catalogue_fallback_details(
+                    source, show_area=not bbox or (area is not None and area != bbox))]
+        elif service:
+            try:
+                bbox = card_facts.service_request_bounds(arguments, aliases, domains)
+            except (ValueError, KeyError, TypeError, AttributeError, RuntimeError):
+                pass  # The handler gives the diagnostic for an unreadable scope or service.
+
+        lines = []
         if bbox:
-            lines.append(_tr("Service request area (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
-        if call.name == "add_service_layer" and call.arguments.get("filter"):
-            lines.append(_tr("Service filter · {}").format(one_line(call.arguments["filter"], 300)))
-        return "\n".join(lines)
+            lines.append(_service_request_area_text(bbox))
+        if service and arguments.get("filter"):
+            lines.append(_tr("Service filter · {}").format(one_line(arguments["filter"], 300)))
+        return "\n".join(lines + comparison)
 
     def _confirm_text_of(self, call: ToolCallPart) -> str:
         names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]
@@ -5928,7 +5957,7 @@ class AgentChatController(QObject):
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
             shown = one_line(call.arguments.get("typename", ""), 200)
-            if comparison := self._catalogue_comparison_text(call):
+            if comparison := self._source_confirmation_text(call):
                 shown = f"{shown}\n{comparison}"
             text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nOver the work "
                        "area: the layer is copied to the temporary files when the server holds few features there, "
@@ -5951,7 +5980,7 @@ class AgentChatController(QObject):
                 shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
             except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
                 shown = card_texts.shorten(source, 600)
-            if comparison := self._catalogue_comparison_text(call):
+            if comparison := self._source_confirmation_text(call):
                 shown = f"{shown}\n{comparison}"
             text = card_texts.add_layer_body(kind, shown)
         elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
