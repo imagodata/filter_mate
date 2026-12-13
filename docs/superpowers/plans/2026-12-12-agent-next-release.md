@@ -205,6 +205,8 @@ Sur les essais locaux du scénario de remplacement, `copilot-agent` et `qwen3.5:
 
 Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 21 cas passent avec le modèle scripté et chacun a réussi au moins une fois avec `copilot-agent`, en incluant les rejeux ciblés. Un rejeu consolidé des 21 cas sur une même version a donné 13 résultats conformes en 75 requêtes. Les derniers rejeux du calcul zonal vérifient la création d’une seule couche. Deux réussissent sur trois. Le troisième a fourni une chaîne vide comme destination obligatoire. Le rapport WFS distingue les entités reçues, les entités dans l’emprise et celles copiées. Un rejeu sur trois explique correctement l’exclusion hors emprise et deux sur trois identifient la copie réellement incomplète. La reproductibilité de la matrice et l’essai avec un fournisseur hébergé restent à vérifier. [Banc Agent](../../../scripts/agent_eval.py)
 
+Sur les deux rejeux ciblés avec `qwen3.5:4b`, le modèle a expliqué correctement l’exclusion WFS. Pour le calcul zonal, il a choisi l’indice 3, qui désigne la médiane dans le registre simulé. Le banc exige la moyenne demandée. [Scénario zonal](../../../skills/analysis/evals.json) · [Scénario WFS](../../../skills/open-data/evals.json)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
