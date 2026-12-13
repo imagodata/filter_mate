@@ -113,6 +113,28 @@ def test_nested_service_area_is_normalized_only_when_both_layer_references_agree
         normalize_proposal({"parameters": {"input_layer": "roads_1"}})
 
 
+def test_repeated_service_area_inputs_preserve_exact_origin_and_distance():
+    service_area = {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"},
+                    "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}
+    look_up = {"Routes": "roads_1", "roads_1": "roads_1"}.get
+    repeated = {"minutes": 10, "input_layer": "roads_1", "origin_x": "700000", "origin_y": 6600000,
+                "speed_kmh": 4.5, "snap_tolerance_metres": 30}
+    proposal = {"algorithm_id": "native:serviceareafrompoint", "parameters": repeated, "service_area": service_area}
+    assert normalize_proposal(proposal, resolve_network=look_up) == {"service_area": service_area}
+    assert normalize_proposal(dict(proposal, parameters=dict(repeated, origin={"x": 700000})),
+                              resolve_network=look_up) == {"service_area": service_area}
+    with pytest.raises(ValueError, match="including the origin CRS"):
+        normalize_proposal(dict(proposal, service_area={}), resolve_network=look_up)
+    for fields, reason in (({"origin_y": 660000}, r"disagree on origin\.y"),
+                           ({"origin": {"crs": "EPSG:4326"}}, r"disagree on origin\.crs"),
+                           ({"snap_tolerance_m": 20}, "disagree on snap_metres"),
+                           ({"input_layer": "Another network"}, "same unique project layer"),
+                           ({"INPUT": "Routes"}, "Unknown service-area field INPUT"),
+                           ({"origin_y": True}, r"Invalid service-area field origin\.y")):
+        with pytest.raises(ValueError, match=reason):
+            normalize_proposal(dict(proposal, parameters=dict(repeated, **fields)), resolve_network=look_up)
+
+
 @pytest.mark.parametrize("provider", ["gdal", "grass", "saga", "pdal", "script", "model", "project", "filtermate"])
 def test_registered_providers_use_the_same_parameter_and_output_rules(provider):
     assert refusal(f"{provider}:x", provider, BUFFER) == ''

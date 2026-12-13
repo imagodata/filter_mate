@@ -1485,6 +1485,7 @@ def service_area_check():
     from filter_mate.adapters.public_api.processing_catalogue import catalogue
     from filter_mate.adapters.public_api.processing_proposals import revise
     from filter_mate.adapters.public_api.wfs_catalog import parse_capabilities
+    from filter_mate.core.agent.tool_executor import ToolFailure
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
     from filter_mate.ui.controllers.agent_processing import catalogue_tool, diagnose, propose
 
@@ -1556,6 +1557,21 @@ def service_area_check():
         check('nested service-area name and ID open a review with the layout and preserve the project before approval',
               answer['proposed'] and answer['outputs'] == plan['outputs'] and answer['layout_name'] == 'Pedestrian access'
               and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)
+        repeated = {'network': network.name(), 'origin_x': origin['x'], 'origin_y': origin['y'],
+                    'minutes': 10, 'speed_kmh': 4.5, 'snap_tolerance_metres': 25}
+        proposal = {'algorithm_id': plan['algorithm_id'], 'parameters': repeated, 'service_area': arguments}
+        answer = propose(chat, proposal)
+        check('equivalent flat and typed service-area values prepare the same reviewed output',
+              answer['proposed'] and answer['units'] == plan['units'] and answer['outputs'] == plan['outputs']
+              and set(project.mapLayers()) == before)
+        problem = ''
+        try:
+            propose(chat, dict(proposal, parameters=dict(repeated, origin_y=660000)))
+        except ToolFailure as failure:
+            problem = str(failure)
+        check('QGIS rejects a conflicting easting or northing before creating any layer or layout',
+              'origin.y' in problem and set(project.mapLayers()) == before
+              and set(project.layoutManager().layouts()) == before_layouts)
     finally:
         chat.shutdown()
         host.close()

@@ -160,6 +160,47 @@ def _single_step_proposal(arguments, step):
     return proposal
 
 
+def _service_area_inputs(sources, resolve_network):
+    fields = SERVICE_AREA_SCHEMA["properties"]
+    origin_fields = fields["origin"]["properties"]
+    inputs, origin = {}, {}
+
+    def merge(values, definitions, key, value, path=""):
+        if key not in definitions:
+            raise ValueError(f"Unknown service-area field {path}{key}. Put the service-area inputs in top-level "
+                             "service_area and remove parameters.")
+        value = coerced(value, definitions[key])
+        if errors := validate(value, definitions[key]):
+            raise ValueError(f"Invalid service-area field {path}{key}. {errors[0]}")
+        if key in values:
+            previous = values[key]
+            if key == "network":
+                same = previous == value
+                if resolve_network is not None:
+                    identity = resolve_network(previous)
+                    same = bool(identity and identity == resolve_network(value))
+                if not same:
+                    raise ValueError("input_layer and service_area.network must identify the same unique project layer. "
+                                     "Use the layer ID in top-level service_area.network and remove parameters.")
+            elif previous != value:
+                raise ValueError(f"The service-area inputs disagree on {path}{key}. Give one value in service_area.")
+        values[key] = value
+
+    aliases = {"input_layer": "network", "snap_tolerance_m": "snap_metres", "snap_tolerance_metres": "snap_metres"}
+    for source in sources:
+        for key, value in source.items():
+            if key in ("origin_x", "origin_y"):
+                merge(origin, origin_fields, key[-1], value, "origin.")
+            elif key == "origin" and isinstance(value, dict):
+                for axis, coordinate in value.items():
+                    merge(origin, origin_fields, axis, coordinate, "origin.")
+            else:
+                merge(inputs, fields, aliases.get(key, key), value)
+    if origin:
+        inputs["origin"] = origin
+    return inputs
+
+
 def normalize_proposal(arguments, *, resolve_network=None):
     """Validate the proposal envelope and normalize single steps and service areas."""
     if "steps" in arguments:
@@ -199,33 +240,14 @@ def normalize_proposal(arguments, *, resolve_network=None):
     if nested and (extra := sorted(set(parameters) - {"service_area", "input_layer"})):
         raise ValueError(f"Unknown fields beside service_area in parameters: {', '.join(extra)}. "
                          "Put service_area at the top level and remove parameters.")
-    inputs = parameters["service_area"] if nested else parameters
-    if not isinstance(inputs, dict):
+    given = parameters["service_area"] if nested else parameters
+    if not isinstance(given, dict):
         raise ValueError("Supply the service-area inputs as an object.")
-    inputs = dict(inputs)
-    if "snap_tolerance_m" in inputs:
-        tolerance = inputs.pop("snap_tolerance_m")
-        if inputs.setdefault("snap_metres", tolerance) != tolerance:
-            raise ValueError("The service-area snap tolerances disagree.")
-    inputs = coerced(inputs, SERVICE_AREA_SCHEMA)
-    explicit = coerced(service_area or {}, SERVICE_AREA_SCHEMA)
-    if any(key in inputs and inputs[key] != value for key, value in explicit.items()):
-        raise ValueError("The service-area inputs disagree between service_area and parameters.")
-    inputs.update(explicit)
+    companion = {"input_layer": parameters["input_layer"]} if nested and "input_layer" in parameters else {}
+    inputs = _service_area_inputs((companion, given, service_area or {}), resolve_network)
     if errors := validate(inputs, SERVICE_AREA_SCHEMA):
         raise ValueError(f"Supply a complete service_area, including the origin CRS. {errors[0]} "
-                         "Use network, origin {x, y, crs}, minutes, speed_kmh and snap_metres. "
-                         "For boundary points, use boundary. Native algorithm inputs belong in parameters.")
-    if nested and "input_layer" in parameters:
-        network = inputs["network"]
-        other = parameters["input_layer"]
-        if not isinstance(other, str) or not other.strip():
-            raise ValueError("input_layer must identify the same project layer as service_area.network.")
-        if resolve_network is not None:
-            network, other = resolve_network(network), resolve_network(other)
-        if not network or network != other:
-            raise ValueError("input_layer and service_area.network must identify the same unique project layer. "
-                             "Use the layer ID in top-level service_area.network and remove parameters.")
+                         "Use network, origin {x, y, crs}, minutes, speed_kmh and snap_metres.")
     proposal = dict(arguments)
     proposal.pop("algorithm_id", None)
     proposal.pop("parameters", None)

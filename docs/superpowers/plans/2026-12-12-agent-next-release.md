@@ -236,6 +236,8 @@ Après trois séries d’appels identiques terminées par les mêmes erreurs, l�
 
 Dans le nouvel essai ciblé avec `copilot-agent`, la chaîne tampon et centroïdes passe en quatre requêtes. La desserte échoue en huit requêtes. La coordonnée est correcte dans cet essai, mais le modèle ajoute puis modifie des paramètres invalides à côté de la structure `service_area`.
 
+La revue de desserte rapproche les champs répétés de `service_area` et de `parameters` lorsque leurs valeurs concordent. Les variantes enregistrées pour les coordonnées et la tolérance sont reconnues. Les cinq appels de l’essai précédent restituent les paramètres attendus au rejeu. Sous QGIS 3.22, 3.44 et 4.4, la revue accepte les valeurs équivalentes et refuse deux ordonnées contradictoires avant tout calcul. Avec `copilot-agent`, deux nouveaux essais sur trois passent en trois requêtes. Le troisième tronque encore l’ordonnée. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
