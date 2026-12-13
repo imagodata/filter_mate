@@ -145,6 +145,22 @@ def test_repeated_service_area_inputs_preserve_exact_origin_and_distance():
             normalize_proposal(dict(proposal, parameters=dict(repeated, **fields)), resolve_network=look_up)
 
 
+def test_service_area_uses_the_exact_point_from_the_current_request():
+    service_area = {"network": "Routes", "origin": "request_point", "minutes": 10, "speed_kmh": 4.5}
+    request = "Depuis +7.000001e5,6600000.25 [epsg:2154] sur le réseau Routes."
+    proposal = normalize_proposal({"service_area": service_area}, request_text=request)
+    assert proposal["service_area"]["origin"] == {"x": 700000.1, "y": 6600000.25, "crs": "EPSG:2154"}
+    assert service_area["origin"] == "request_point"
+
+
+@pytest.mark.parametrize("request_text", ["", "700000,6600000", "1, 2, 3, 4 [EPSG:2154]",
+                                          "700000,6600000 [EPSG:2154] ou 700000,6600001 [EPSG:2154]"])
+def test_service_area_does_not_infer_a_request_point_from_an_unspecified_or_ambiguous_request(request_text):
+    service_area = {"network": "Routes", "origin": "request_point", "minutes": 10, "speed_kmh": 4.5}
+    with pytest.raises(ValueError, match="one unambiguous"):
+        normalize_proposal({"service_area": service_area}, request_text=request_text)
+
+
 @pytest.mark.parametrize("provider", ["gdal", "grass", "saga", "pdal", "script", "model", "project", "filtermate"])
 def test_registered_providers_use_the_same_parameter_and_output_rules(provider):
     assert refusal(f"{provider}:x", provider, BUFFER) == ''

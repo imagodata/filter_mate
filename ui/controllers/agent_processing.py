@@ -228,7 +228,8 @@ def _network_identity(reference):
 
 def propose(chat, arguments, *, require_layout=False):
     try:
-        arguments = normalize_proposal(arguments, resolve_network=_network_identity)
+        arguments = normalize_proposal(arguments, resolve_network=_network_identity,
+                                      request_text=getattr(chat, "_last_request", ""))
         layout_name = arguments.get("layout_name", "")
         if "steps" in arguments:
             plan = prepare_chain(arguments["steps"], arguments.get("objective", ""), layout_name=layout_name)
@@ -247,6 +248,7 @@ def propose(chat, arguments, *, require_layout=False):
     result = {"proposed": True}
     if arguments.get("service_area"):
         result["optimized_for"] = "travel_time"
+        result["origin"] = arguments["service_area"]["origin"]
     if plan.get("layout_name"):
         result["layout_name"] = plan["layout_name"]
     if "steps" in plan:

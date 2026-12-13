@@ -19,6 +19,7 @@ accepted, not of what is refused:
 from __future__ import annotations
 
 import json
+import math
 import re
 from typing import Any, Dict, Iterable, Optional, Sequence, Tuple
 
@@ -66,6 +67,18 @@ SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
     'both': {'type': 'string', 'maxLength': 200, 'default': ''},
     'default_direction': {'type': 'string', 'enum': ['forward', 'backward', 'both'], 'default': 'both'}},
     'required': ['network', 'origin', 'minutes', 'speed_kmh'], 'additionalProperties': False}
+SERVICE_AREA_REQUEST_POINT = "request_point"
+SERVICE_AREA_REQUEST_SCHEMA = {**SERVICE_AREA_SCHEMA, 'properties': {
+    **SERVICE_AREA_SCHEMA['properties'],
+    'origin': {'anyOf': [SERVICE_AREA_SCHEMA['properties']['origin'],
+                         {'type': 'string', 'enum': [SERVICE_AREA_REQUEST_POINT]}],
+               'description': 'Use request_point for the single x,y [CRS] point in the current request, or give x, y and crs.'},
+}}
+_POINT_NUMBER = r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?"
+_REQUEST_POINT = re.compile(
+    rf"(?<![\w.,+-])({_POINT_NUMBER})[ \t]*,[ \t]*({_POINT_NUMBER})[ \t]*\[([A-Za-z]+:[A-Za-z0-9_.]+)\]"
+)
+_LONGER_POINT_LIST = re.compile(r"[0-9][ \t]*,[ \t]*$")
 
 
 def layer_destination_choice(value):
@@ -160,7 +173,25 @@ def _single_step_proposal(arguments, step):
     return proposal
 
 
-def _service_area_inputs(sources, resolve_network):
+def _origin_from_request(text):
+    candidates = set()
+    for match in _REQUEST_POINT.finditer(text):
+        if _LONGER_POINT_LIST.search(text[:match.start()]):
+            continue
+        x, y, crs = match.groups()
+        x, y = float(x), float(y)
+        if not math.isfinite(x) or not math.isfinite(y):
+            raise ValueError("request_point requires finite coordinates.")
+        authority, code = crs.split(":", 1)
+        candidates.add((x, y, f"{authority.upper()}:{code}"))
+    if len(candidates) != 1:
+        raise ValueError("request_point requires one unambiguous x,y [CRS] point in the current request. "
+                         "Give origin with x, y and crs if another point is needed.")
+    x, y, crs = candidates.pop()
+    return {"x": x, "y": y, "crs": crs}
+
+
+def _service_area_inputs(sources, resolve_network, request_text):
     fields = SERVICE_AREA_SCHEMA["properties"]
     origin_fields = fields["origin"]["properties"]
     inputs, origin = {}, {}
@@ -189,6 +220,8 @@ def _service_area_inputs(sources, resolve_network):
     aliases = {"input_layer": "network", "snap_tolerance_m": "snap_metres", "snap_tolerance_metres": "snap_metres"}
     for source in sources:
         for key, value in source.items():
+            if key == "origin" and value == SERVICE_AREA_REQUEST_POINT:
+                value = _origin_from_request(request_text)
             if key in ("origin_x", "origin_y"):
                 merge(origin, origin_fields, key[-1], value, "origin.")
             elif key == "origin" and isinstance(value, dict):
@@ -201,7 +234,7 @@ def _service_area_inputs(sources, resolve_network):
     return inputs
 
 
-def normalize_proposal(arguments, *, resolve_network=None):
+def normalize_proposal(arguments, *, resolve_network=None, request_text=""):
     """Validate the proposal envelope and normalize single steps and service areas."""
     if arguments.get("steps") == []:
         arguments = {key: value for key, value in arguments.items() if key != "steps"}
@@ -214,7 +247,8 @@ def normalize_proposal(arguments, *, resolve_network=None):
             raise ValueError("Set layout_name at the top level and remove the create_layout step. "
                              "For one algorithm and its map, use algorithm_id, parameters and layout_name without steps.")
         if isinstance(steps, list) and len(steps) == 1:
-            return normalize_proposal(_single_step_proposal(arguments, steps[0]), resolve_network=resolve_network)
+            return normalize_proposal(_single_step_proposal(arguments, steps[0]), resolve_network=resolve_network,
+                                      request_text=request_text)
         first = steps[0] if isinstance(steps, list) and steps and isinstance(steps[0], dict) else {}
         conflicts = [key for key, value in repeated.items() if first.get(key) != value]
         if arguments.get("service_area"):
@@ -246,7 +280,7 @@ def normalize_proposal(arguments, *, resolve_network=None):
     if not isinstance(given, dict):
         raise ValueError("Supply the service-area inputs as an object.")
     companion = {"input_layer": parameters["input_layer"]} if nested and "input_layer" in parameters else {}
-    inputs = _service_area_inputs((companion, given, service_area or {}), resolve_network)
+    inputs = _service_area_inputs((companion, given, service_area or {}), resolve_network, request_text)
     if errors := validate(inputs, SERVICE_AREA_SCHEMA):
         raise ValueError(f"Supply a complete service_area, including the origin CRS. {errors[0]} "
                          "Use network, origin {x, y, crs}, minutes, speed_kmh and snap_metres.")

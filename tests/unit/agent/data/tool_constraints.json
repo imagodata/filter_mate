@@ -3245,25 +3245,35 @@
       "type": "string"
      },
      "origin": {
-      "additionalProperties": false,
-      "properties": {
-       "crs": {
-        "maxLength": 64,
+      "anyOf": [
+       {
+        "additionalProperties": false,
+        "properties": {
+         "crs": {
+          "maxLength": 64,
+          "type": "string"
+         },
+         "x": {
+          "type": "number"
+         },
+         "y": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "x",
+         "y",
+         "crs"
+        ],
+        "type": "object"
+       },
+       {
+        "enum": [
+         "request_point"
+        ],
         "type": "string"
-       },
-       "x": {
-        "type": "number"
-       },
-       "y": {
-        "type": "number"
        }
-      },
-      "required": [
-       "x",
-       "y",
-       "crs"
-      ],
-      "type": "object"
+      ]
      },
      "snap_metres": {
       "default": 100,
@@ -3520,25 +3530,35 @@
     "type": "string"
    },
    "origin": {
-    "additionalProperties": false,
-    "properties": {
-     "crs": {
-      "maxLength": 64,
+    "anyOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "crs": {
+        "maxLength": 64,
+        "type": "string"
+       },
+       "x": {
+        "type": "number"
+       },
+       "y": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "x",
+       "y",
+       "crs"
+      ],
+      "type": "object"
+     },
+     {
+      "enum": [
+       "request_point"
+      ],
       "type": "string"
-     },
-     "x": {
-      "type": "number"
-     },
-     "y": {
-      "type": "number"
      }
-    },
-    "required": [
-     "x",
-     "y",
-     "crs"
-    ],
-    "type": "object"
+    ]
    },
    "snap_metres": {
     "default": 100,

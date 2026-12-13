@@ -3,7 +3,7 @@ name: network-analysis
 title: Prepare travel-time service areas
 description: Isochrones and reachable streets
 metadata:
-  version: 6
+  version: 7
   plugin_min: 5.1.5
   audience: chat
   tools: propose_service_area, processing_catalogue, diagnose_processing, describe_algorithm, describe_layer, agent_options, show_settings_link, ask_user, processing_history
@@ -17,9 +17,10 @@ metadata:
 ## Review timed reachable lines
 
 1. When the request supplies a known route layer, origin, minutes and speed, open the review with `propose_service_area`
-   immediately. Copy the layer name or ID, exact x, y and CRS, duration in minutes, speed in km/h and snap tolerance in
-   metres. The review resolves QGIS parameter names, optimizes travel time and checks the layer and snap distance.
-   Example: `{"network":"footpaths","origin":{"x":710000,"y":6610000,"crs":"EPSG:2154"},"minutes":15,"speed_kmh":4}`.
+   immediately. If the current request contains one point written as `x,y [CRS]`, use `"origin":"request_point"`.
+   This also works for a point inserted from the map. For another point, give `origin` with x, y and crs.
+   Copy the layer name or ID, minutes, speed in km/h and snap tolerance in metres. The review optimizes travel time and
+   checks the network and snap distance. Example: `{"network":"footpaths","origin":"request_point","minutes":15,"speed_kmh":4}`.
 2. Read layers with describe_layer when the network is unclear or the request invokes a speed or direction field.
    Choose a line network suited to the requested travel mode. Ask for the network or offer an available data source
    if that suitability is unknown. Explain an assumed speed when proposing one. The review card asks for approval to run.

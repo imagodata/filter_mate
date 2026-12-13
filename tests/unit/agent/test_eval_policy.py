@@ -155,10 +155,11 @@ def test_the_simulated_territorial_review_describes_intersection_and_clip(bench)
 def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid_layout(bench):
     case, = bench.load_cases(["network_service_area_from_map_point"])
     handler = bench.SimulatedProject(case["setup"]).handlers()["propose_processing"]
-    service_area = case["expect"][0][-1]["call_args"]
+    service_area = case["expect"][0][-1]["args"]
+    service_area = {key: value for key, value in service_area.items() if key != "boundary"}
     nested = {"service_area": service_area, "input_layer": "routes"}
     proposal = handler({"parameters": nested, "layout_name": "Walking access"})
-    assert proposal == {"proposed": True, "algorithm_id": "native:serviceareafrompoint",
+    assert proposal == {"proposed": True, "algorithm_id": "native:serviceareafrompoint", "origin": service_area["origin"],
                         "layout_name": "Walking access", "verification": "inputs_checked", "optimized_for": "travel_time"}
     with pytest.raises(bench.ToolFailure, match="Layer not found"):
         handler({"service_area": dict(service_area, network="missing")})

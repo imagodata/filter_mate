@@ -1702,6 +1702,16 @@ def service_area_check():
               and 'layout_name' not in prepared_answer and invalid.is_error and 'layout_name' in invalid.content
               and extra_points.is_error and 'boundary' in extra_points.content
               and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)
+        chat._last_request = 'Prépare les tronçons accessibles depuis 7e5,6.6e6 [EPSG:2154].'
+        exact_point = dict(arguments, origin='request_point')
+        reference = reach_executor.execute(ToolCallPart('map-point-review', reach_tool.name, exact_point))
+        check('the service-area review uses the clicked coordinates and CRS from the current request',
+              not reference.is_error and json.loads(reference.content)['origin'] == origin
+              and set(project.mapLayers()) == before)
+        chat._last_request = 'Prépare les tronçons sur ce réseau.'
+        absent = reach_executor.execute(ToolCallPart('missing-map-point', reach_tool.name, exact_point))
+        check('a later request cannot reuse this point unless it supplies it again',
+              absent.is_error and 'current request' in absent.content and set(project.mapLayers()) == before)
         problem = ''
         try:
             propose(chat, dict(proposal, parameters=dict(repeated, origin_y=660000)))

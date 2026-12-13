@@ -12,7 +12,7 @@
         {"tool": "propose_service_area",
          "args": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10,
            "speed_kmh": 4.5, "snap_metres": 30, "boundary": {"any_of": [null, false]}},
-         "call_args": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}
+         "call_args": {"network": "Routes", "origin": "request_point", "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}
       ], [
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "propose_processing",

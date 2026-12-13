@@ -23,7 +23,7 @@ else:
     from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
-from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_SCHEMA
+from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_REQUEST_SCHEMA
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
@@ -301,8 +301,8 @@ CHAT_ONLY = (
         'Open the review of reachable lines from an exact point on a project network. '
         'Use directly when the network and inputs are known. QGIS resolves the native algorithm and parameters. '
         'Give the origin coordinates and CRS, travel time in minutes, speed in km/h and snap distance in metres.',
-        {**SERVICE_AREA_SCHEMA, 'properties': {key: value for key, value in SERVICE_AREA_SCHEMA['properties'].items()
-                                              if key != 'boundary'}},
+        {**SERVICE_AREA_REQUEST_SCHEMA, 'properties': {
+            key: value for key, value in SERVICE_AREA_REQUEST_SCHEMA['properties'].items() if key != 'boundary'}},
         title='Prepare a service area', read_only=True, chat_only=True),
     ToolSpec(
         'propose_processing_chain',
@@ -327,11 +327,9 @@ CHAT_ONLY = (
         title='Prepare a Processing map', read_only=True, chat_only=True),
     ToolSpec(
         'propose_processing',
-        'Open an editable review. Give each chain step its own parameters and names. '
-        'Link parameters as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
-        'For one algorithm and its map, use algorithm_id, parameters and layout_name. '
-        'For a chain, layout_name maps the final step’s sole layer output. '
-        'Use top-level service_area for timed reachable lines and optional boundary points.',
+        'Review one algorithm, a chain or a timed service_area. Link chain inputs as '
+        '{"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
+        'layout_name maps the sole layer output of the final operation.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
             'objective': _PROPOSAL_OBJECTIVE,
@@ -340,7 +338,7 @@ CHAT_ONLY = (
                            'description': 'Native inputs for algorithm_id. Put service_area at the top level.'},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'steps': _PROPOSAL_STEPS,
-            'service_area': SERVICE_AREA_SCHEMA},
+            'service_area': SERVICE_AREA_REQUEST_SCHEMA},
          'additionalProperties': False},
         title='Prepare a Processing proposal', read_only=True, chat_only=True),
     ToolSpec(

@@ -138,10 +138,11 @@ class SimulatedProject:
     [recipe as stored, ...]}``.
     """
 
-    def __init__(self, setup: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(self, setup: Optional[Dict[str, Any]] = None, *, request_text: str = "") -> None:
         # A case can replace the sample project with its own domain schema. Copies keep changes in one run from
         # contaminating the next case, including installation/operating-state fields in infrastructure studies.
         setup = setup or {}
+        self.request_text = request_text
         self.layers: Dict[str, Dict[str, Any]] = copy.deepcopy(setup.get("layers", LAYERS))
         self.by_ref = {}
         for name, layer in self.layers.items():
@@ -1070,7 +1071,7 @@ class SimulatedProject:
             if require_layout and not args.get("layout_name", "").strip():
                 raise ToolFailure("Supply a non-blank print layout title.")
             try:
-                args = normalize_proposal(args, resolve_network=self.by_ref.get)
+                args = normalize_proposal(args, resolve_network=self.by_ref.get, request_text=self.request_text)
                 if service_area := args.get("service_area"):
                     _, network = self._layer(service_area["network"])
                     if network["kind"] != "vector" or "Line" not in network.get("geometry", ""):
@@ -1096,6 +1097,7 @@ class SimulatedProject:
             result = {'proposed': True}
             if args.get("service_area"):
                 result["optimized_for"] = "travel_time"
+                result["origin"] = args["service_area"]["origin"]
             if name := args.get('layout_name'):
                 result['layout_name'] = name
             if 'steps' in args:
@@ -1417,8 +1419,11 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
             def matches_call(call):
                 try:
                     arguments = call.arguments
-                    if call.name in ("propose_processing", "propose_processing_chain"):
-                        arguments = normalize_proposal(arguments, resolve_network=by_ref.get)
+                    if call.name == "propose_service_area":
+                        arguments = normalize_proposal({"service_area": arguments}, resolve_network=by_ref.get,
+                                                       request_text=case["prompt"])["service_area"]
+                    elif call.name in ("propose_processing", "propose_processing_chain"):
+                        arguments = normalize_proposal(arguments, resolve_network=by_ref.get, request_text=case["prompt"])
                     elif call.name == "run_algorithm" and arguments.get("algorithm_id") == ZONAL_STATISTICS:
                         parameters, names = named_layer_destinations(
                             arguments.get("parameters"), arguments.get("names"), ("OUTPUT",))
@@ -1726,7 +1731,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         prompt = haiku_optimization.SYSTEM_PROMPT
         families = True
     setup = case.get("setup") or {}
-    project = SimulatedProject(setup)
+    project = SimulatedProject(setup, request_text=case["prompt"])
     posture = policy_bench.posture_of(case, mode)
     own_mode = bool(case.get("mode"))  # else the mode of the run (--mode): the case is not written for it
     # A case with a mode of its own ticks the sources it says (none by default, as the settings); one a run forces a
