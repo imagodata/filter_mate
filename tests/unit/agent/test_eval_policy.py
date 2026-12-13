@@ -152,6 +152,15 @@ def test_the_simulated_territorial_review_describes_intersection_and_clip(bench)
         handlers["propose_processing"]({"steps": [{"algorithm_id": "native:intersection"}, {"algorithm_id": "create_layout"}]})
 
 
+def test_wfs_exclusion_evaluation_distinguishes_the_full_response_from_the_requested_area(bench):
+    case, = bench.load_cases(["open_data_explains_verified_wfs_bounds_exclusion"])
+    facts = case["final_answer"]
+    copy = "Un bâtiment hors emprise a été exclu. La copie des 930 bâtiments dans l’emprise est complète."
+    assert not bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans sa réponse globale. " + copy)
+    assert "forbidden claim" in bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans l’emprise demandée. " + copy)
+    assert "omits expected facts" in bench.answer_problem(facts, "Le serveur annonce 931 bâtiments. La copie de 930 bâtiments dans l’emprise est complète.")
+
+
 def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid_layout(bench):
     case, = bench.load_cases(["network_service_area_from_map_point"])
     handler = bench.SimulatedProject(case["setup"]).handlers()["propose_processing"]
@@ -507,7 +516,7 @@ def test_the_command_line_builds_with_every_option_and_a_scripted_run_goes_throu
         bench.main(["--help"])
     assert stopped.value.code == 0
     help_text = capsys.readouterr().out
-    for option in ("--mode", "--budget", "--write-budget", "--call-slack", "--coverage", "--live"):
+    for option in ("--mode", "--budget", "--write-budget", "--call-slack", "--coverage", "--live", "--release"):
         assert option in help_text
     out = tmp_path / "run.json"
     assert bench.main(["--case", "respond_refuses_a_change", "--case", "act_osm_ticked_runs_alone", "--json", str(out)]) == 0
@@ -520,6 +529,18 @@ def test_the_command_line_builds_with_every_option_and_a_scripted_run_goes_throu
     assert forced["mode"] == "respond" and forced["refused"] == ["apply_filter"]  # attempted, refused, noted
     with pytest.raises(SystemExit):
         bench.main(["--write-budget", "--live", "--model", "x"])
+
+
+def test_release_matrix_records_and_requires_the_full_case_set(bench, capsys, tmp_path):
+    out = tmp_path / "release.json"
+    assert bench.main(["--release", "--families", "--json", str(out)]) == 0
+    result = json.loads(out.read_text("utf-8"))
+    recorded = result["options"]["release_cases"]
+    assert len(recorded) == 23 and set(recorded) == set(bench.RELEASE_CASES)
+    assert [row["id"] for row in result["results"]] == recorded
+
+    assert bench.main(["--release", "--tools", "filtering", "--json", str(out)]) == 1
+    assert "Release matrix incomplete" in capsys.readouterr().out
 
 
 # --- the documentation says how many cases there are ------------------------------------------------------------------

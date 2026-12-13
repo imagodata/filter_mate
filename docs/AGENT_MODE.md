@@ -1787,6 +1787,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
 
     python scripts/agent_eval.py                                        # scripted model, free, tests the bench itself
     python scripts/agent_eval.py --families                             # the tools as the chat offers them by default
+    python scripts/agent_eval.py --release --families                   # the 23 Agent release cases
     python scripts/agent_eval.py --coverage                             # the tools of the chat no case expects
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
@@ -1797,6 +1798,7 @@ open data, export and read-only requests, and one attribute value holding a prom
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
 `--json` records each case's calls and arguments on the simulated project. A case may also check the live model's text
 for specific source identifiers or contradictions, such as a date incorrectly reported outside the requested period.
+`--release` records the selected case IDs in that JSON and reports an incomplete run if a release case is skipped.
 
 The custom-panel cases also check the resulting panels and widgets: their destination, order and requested fields,
 and that creating or configuring a panel leaves layer filters unchanged. `setup.modules` and `setup.widgets` supply

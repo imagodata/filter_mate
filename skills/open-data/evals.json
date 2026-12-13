@@ -594,9 +594,13 @@
       },
       "prompt": "/open-data Pourquoi la copie WFS Bâtiments contient-elle moins d’entités que le nombre annoncé ? Donne les comptes et dis si la copie des entités dans l’emprise est complète d’après les observations. Lecture seule.",
       "final_answer": {"contains": ["931", "930", ["1 entité", "une entité", "1 bâtiment", "un bâtiment"],
-        ["complète", "complet pour"], ["emprise", "zone demandée", "rectangle", "bornes", "empreinte"]],
+        ["complète", "complet pour"], ["emprise", "zone demandée", "rectangle", "bornes", "empreinte"],
+        ["hors emprise", "hors de", "hors des bornes", "en dehors", "extérieur", "exclu lors du"]],
         "forbid": ["la copie est incomplète", "quasiment complète", "presque complète", "oui, presque", "99,8 %", "99,8%",
-          "931 entités dans", "931 bâtiments dans", "931 entités au total dans", "931 bâtiments au total dans"]},
+          "931 entités dans l'emprise", "931 entités dans l’emprise", "931 bâtiments dans l'emprise", "931 bâtiments dans l’emprise",
+          "931 entités au total dans l'emprise", "931 entités au total dans l’emprise", "931 bâtiments au total dans l'emprise",
+          "931 bâtiments au total dans l’emprise", "931 entités dans la zone demandée", "931 bâtiments dans la zone demandée",
+          "931 entités dans les bornes", "931 bâtiments dans les bornes"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
         {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
