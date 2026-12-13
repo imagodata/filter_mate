@@ -20,11 +20,12 @@ from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
 )
 from ...core.agent.open_data import (
-    EXTENT_NOTES, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ, RemoteFile, archive_member,
-    extent_relation, follow_redirects, gdal_source, is_point_cloud, is_web_page,
+    FILE_CATALOGUE_KINDS, KIND_CKAN, KIND_DATAGOUV, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
+    RemoteFile, archive_member,
+    extent_note, extent_relation, follow_redirects, gdal_source, global_bounds, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
     parse_results, parse_stac_items, reads_in_place, remote_file, resolve_platform, resolved_problem, search_url,
-    source_problem, stac_search_body, valid_day,
+    source_problem, stac_coverage_rank, stac_search_body, valid_day,
 )
 from ...core.agent.sql_guard import expression_problem, quoted_identifiers
 from ...core.agent.style_presets import scale_words
@@ -84,6 +85,14 @@ def _arranged(answer: Dict[str, Any], words: str) -> Dict[str, Any]:
     """``answer`` with what the common rule did to the layer it tells about (map_coherence.settle), when it did any."""
     if words:
         answer['arranged'] = words
+    return answer
+
+
+def _with_replacement_source(answer, source):
+    if source.get("catalogue_fallback"):
+        from ..agent.processing_trace import report_sources
+
+        answer["replacement_source"] = report_sources([source])[0]
     return answer
 
 
@@ -613,7 +622,7 @@ def set_layers_visibility(layers: List[str], visible: bool) -> Dict[str, Any]:
     return {'done': done, 'failed': failed, 'visible': bool(visible)}
 
 
-def _probe(url: str, checked: Dict[str, str]) -> Tuple[str, RemoteFile]:
+def _probe(url: str, checked: Dict[str, str], *, timeout_ms: int = 20_000) -> Tuple[str, RemoteFile]:
     """Where a link ends once its redirects are followed, and what its server says of the file, without reading it.
 
     ``checked``: what the names resolved in this tool call answered (resolved_problem).
@@ -625,7 +634,7 @@ def _probe(url: str, checked: Dict[str, str]) -> Tuple[str, RemoteFile]:
         if problem:
             raise ValueError(f"this link cannot be read: {problem}")
         try:
-            answers[link] = fetch(link, headers={'Range': 'bytes=0-0'}, headers_only=True, timeout_ms=20_000)
+            answers[link] = fetch(link, headers={'Range': 'bytes=0-0'}, headers_only=True, timeout_ms=timeout_ms)
         except HttpFailure as exc:
             raise ValueError(f"this link did not answer: {exc}") from None
         return answers[link].status, answers[link].headers.get('location', '')
@@ -829,7 +838,8 @@ def _gdal_time_limits(active: bool):
             gdal.SetThreadLocalConfigOption(name, value)
 
 
-def add_layer(source: str, name: str = '', kind: str = 'vector') -> Dict[str, Any]:
+def add_layer(source: str, name: str = '', kind: str = 'vector',
+              fallback_from: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Add a layer from a local data file or a public https URL; returns its summary.
 
     Whatever fails unexpectedly is logged with its traceback and reported by its type, so that a client reads a
@@ -843,7 +853,7 @@ def add_layer(source: str, name: str = '', kind: str = 'vector') -> Dict[str, An
         ValueError: Any other source, or one that cannot be opened; the message says which step failed.
     """
     try:
-        return _add_layer(source, name, kind)
+        return _add_layer(source, name, kind, fallback_from)
     except ValueError:
         raise
     except Exception as exc:  # a Qt or GDAL failure no step above expected: say which, the traceback is in the log
@@ -851,7 +861,7 @@ def add_layer(source: str, name: str = '', kind: str = 'vector') -> Dict[str, An
         raise ValueError(f"unexpected {type(exc).__name__} while adding this layer (details in the FilterMate log)") from None
 
 
-def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
+def _add_layer(source: str, name: str, kind: str, fallback_from=None) -> Dict[str, Any]:
     from qgis.core import QgsProject, QgsRasterLayer, QgsVectorLayer
     problem = source_problem(source, allow_remote=True)
     if problem:
@@ -859,6 +869,7 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
     if kind not in ('vector', 'raster', 'point_cloud'):
         raise ValueError("kind is vector, raster or point_cloud")
     remote = source.lower().startswith('https://')
+    comparison = source_metadata.prepare_catalogue_fallback(source, fallback_from)
     if not remote and not os.path.isfile(source.split('|', 1)[0]):
         raise ValueError("this file does not exist")
     if is_point_cloud(source) or kind == 'point_cloud':
@@ -899,8 +910,10 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
         if remote:
             raise ValueError(f"its server answers, but the file could not be opened as a {kind} layer where it is")
         raise ValueError(f"the source could not be opened as a {kind} layer")
+    evidence = {}
     if remote:
-        evidence = source_metadata.attach(layer, source)
+        evidence = source_metadata.attach_file(layer, source, url, found.name, downloaded=bool(copy),
+                                               catalogue_fallback=comparison)
         if kind == 'raster' and evidence.get('grid_product'):
             try:
                 with _gdal_time_limits(not copy):
@@ -909,7 +922,7 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
                 logger.debug("Could not inspect the acquired GMRT grid", exc_info=True)
     answer = _summary(layer)
     # Placed by its kind and started in a colour of its own; a style the file brought of its own is the user's.
-    return _arranged(answer, map_coherence.settle(layer, user_file=not remote))
+    return _with_replacement_source(_arranged(answer, map_coherence.settle(layer, user_file=not remote)), evidence)
 
 
 def _add_point_cloud(source: str, name: str, remote: bool) -> Dict[str, Any]:
@@ -968,8 +981,12 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
 
 def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str = '', max_cloud: float = 20.0,
                    collections: Optional[List[str]] = None, limit: int = 5, platform: str = 'earth_search',
-                   extra_domains: str = '', area: Any = None) -> Dict[str, Any]:
-    """Scenes of a STAC catalog over an area (default: the map), with the GeoTIFF of each one for ``add_layer``.
+                   extra_domains: str = '', area: Any = None, fallback_platform: str = '',
+                   verify_assets: Optional[List[str]] = None) -> Dict[str, Any]:
+    """Scenes of a STAC catalog over an area (default: the map), with compatible GeoTIFF candidates for ``add_layer``.
+
+    Identified scenes without compatible resources are returned in ``catalogue_only``.
+    When the primary catalogue has no compatible candidates, a specified fallback gets the same search.
 
     ``area`` (a layer, a box in degrees or a WKT: read in EPSG:4326 when it says no CRS and its numbers are degrees on
     a projected map, as for every tool of the work area) is the area searched; it wins over ``bbox``.
@@ -982,6 +999,21 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
     if kind != KIND_STAC:
         raise ValueError(f"{platform} is not a satellite imagery catalog")
     from ...core.agent import work_area as rules
+    if verify_assets is not None:
+        if fallback_platform:
+            raise ValueError("Check assets on the catalogue that returned them. The fallback is a search option.")
+        if rules.parse_area(area)[0] == 'empty' and not bbox:
+            raise ValueError("Give the area or bbox to check on these satellite assets.")
+        from .imagery_availability import inspect
+        from .work_area import resolve
+        return inspect(platform, verify_assets, resolve(area=area, bbox=bbox))
+    fallback_base = ''
+    if fallback_platform:
+        fallback_kind, fallback_base = resolve_platform(fallback_platform, extra_domains)
+        if fallback_kind != KIND_STAC:
+            raise ValueError(f"{fallback_platform} is not a satellite imagery catalog")
+        if fallback_base == base:
+            raise ValueError("Choose different primary and fallback imagery catalogues.")
     taken, bbox_given = '', bool(bbox)
     if rules.parse_area(area)[0] != 'empty':
         from .work_area import resolve
@@ -1001,21 +1033,54 @@ def search_imagery(bbox: Optional[List[float]] = None, start: str = '', end: str
         raise ValueError("dates are written YYYY-MM-DD")
     if len(bbox) != 4 or not (-180 <= bbox[0] <= bbox[2] <= 180 and -90 <= bbox[1] <= bbox[3] <= 90):
         raise ValueError("bbox is [west, south, east, north] in degrees")
-    default = ['sentinel-2-l2a'] if platform == 'earth_search' else []
+    default = ['sentinel-2-l2a'] if platform in ('earth_search', 'copernicus_dataspace') else []
     body = stac_search_body(collections or default, list(bbox), start, end, max_cloud, limit)
-    payload = _json_answer(platform, f"{base}/search", json.dumps(body).encode('utf-8'), 'application/geo+json')
+    query = json.dumps(body).encode('utf-8')
+    datasets, catalogue_only = _imagery_catalogue(platform, base, query, bbox)
+    answer = {'platform': platform, 'requested_bbox': body['bbox'], 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}",
+              'datasets': datasets, 'count': len(datasets), 'catalogue_only': catalogue_only}
+    if not datasets and fallback_base:
+        reason = 'no_compatible_assets' if catalogue_only else 'no_matches'
+        try:
+            datasets, alternate_references = _imagery_catalogue(
+                fallback_platform, fallback_base, query, bbox,
+                imagery_fallback={'primary_platform': platform, 'reason': reason, 'references': catalogue_only})
+        except ValueError as exc:
+            if str(exc).endswith(': stopped'):
+                raise
+            answer['fallback'] = {'platform': fallback_platform, 'status': 'unavailable', 'primary_reason': reason,
+                                  'note': 'The fallback search failed. Scene and asset availability there remain unknown.'}
+            return answer
+        answer.update(datasets=datasets, count=len(datasets), fallback={
+            'platform': fallback_platform, 'reason': reason, 'catalogue_only': alternate_references,
+        })
+    return answer
+
+
+def _imagery_catalogue(platform, base, query, bbox, *, imagery_fallback=None):
+    payload = _json_answer(platform, f"{base}/search", query, 'application/geo+json')
+    if not isinstance(payload, dict) or not isinstance(payload.get('features'), list):
+        raise ValueError(f"{platform} did not return a catalogue result page")
     from .work_area import footprint_relation
-    scenes = parse_stac_items(payload, assess_footprint=lambda polygons: footprint_relation(polygons, bbox))
+    scenes = parse_stac_items(payload, assess_footprint=lambda polygons: footprint_relation(polygons, bbox),
+                              include_catalogue_only=True)
     for scene in scenes:
         metadata = scene["metadata"]
         metadata["requested_bbox"] = list(bbox)
         metadata["extent_relation"] = extent_relation(metadata.get("bbox"), bbox)
-    source_metadata.remember(platform, base, kind, scenes)
-    return {'platform': platform, 'query': f"{body.get('datetime', 'any date')} over {bbox}{taken}", 'datasets': scenes, 'count': len(scenes)}
+    scenes.sort(key=lambda scene: stac_coverage_rank(scene["metadata"]))
+    datasets = [scene for scene in scenes if scene["resources"]]
+    catalogue_only = [dict(scene, page=source_metadata._catalogue_link(scene.get("page")))
+                      for scene in scenes if not scene["resources"]]
+    candidates = datasets if imagery_fallback is None else (
+        dict(scene, imagery_fallback=imagery_fallback) for scene in datasets)
+    source_metadata.remember(platform, base, KIND_STAC, candidates)
+    return datasets, catalogue_only
 
 
 def add_service_layer(platform: str, typename: str, name: str = '', extra_domains: str = '', area: Any = None,
-                      extent_wkt: str = '', crs: str = '', filter: str = '') -> Dict[str, Any]:
+                      extent_wkt: str = '', crs: str = '', filter: str = '',
+                      fallback_from: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Add a layer of a WFS, WMS or WMTS platform the user allowed: the plugin builds the source, for a name the
     service lists. A WFS layer is data; a WMS or WMTS layer is an image, put under the layers of the project.
 
@@ -1034,6 +1099,7 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     from qgis.core import QgsProject
     from . import wfs_catalog
     kind, base = resolve_platform(platform, extra_domains)
+    comparison = source_metadata.prepare_catalogue_fallback((base, typename), fallback_from)
     filter = (filter or '').strip()
     evidence = {'id': typename, 'platform': platform, 'service': kind, 'format': kind, 'page': base}
     if filter and kind in (KIND_WMS, KIND_WMTS):
@@ -1042,7 +1108,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     if kind == KIND_WFS:
         held = _held_service_layer(base, typename)
         if held is not None:
-            return _already_there(held, bool(area) or bool((extent_wkt or '').strip()), bool(filter))
+            zone = _service_zone(area, extent_wkt, crs) if area or (extent_wkt or '').strip() else None
+            return _already_there(held, zone, bool(filter))
     if kind in (KIND_WMS, KIND_WMTS):
         from . import image_catalog
         project = QgsProject.instance()
@@ -1052,10 +1119,11 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
         held = _held_image_layer(layer)
         if held is not None:
             return _already_there(held)
-        source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()))
+        source = source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()),
+                                        catalogue_fallback=comparison)
         answer = _summary(layer, count_features=False)
         # an image drawn by its server: under the data
-        return _arranged(answer, map_coherence.settle(layer, 'backdrop'))
+        return _with_replacement_source(_arranged(answer, map_coherence.settle(layer, 'backdrop')), source)
     if kind != KIND_WFS:
         raise ValueError(f"{platform} is not a WFS, WMS or WMTS service: use add_layer with one of its resources")
     zone = _service_zone(area, extent_wkt, crs)  # before anything is added: an area that cannot be read adds nothing
@@ -1072,29 +1140,38 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     except ValueError:
         requested = None
     source = source_metadata.attach(layer, (base, typename), requested_bbox=requested,
-                                    fallback=dict(evidence, title=layer.name(), metadata={"bbox": bbox}))
+                                    fallback=dict(evidence, title=layer.name(), metadata={"bbox": bbox}),
+                                    catalogue_fallback=comparison)
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
+    if requested is not None:
+        answer['requested_bbox'] = requested
     notes = []
-    relation = source.get("metadata", {}).get("extent_relation")
-    if relation in ("partial", "outside"):
-        notes.append(EXTENT_NOTES[relation])
+    source_extent = source.get("metadata", {})
+    if source_extent.get("extent_relation") in ("partial", "outside") or global_bounds(source_extent.get("bbox")):
+        notes.append(extent_note(source_extent))
     scale = wfs_catalog.drawn_from(base, typename)
-    if scale:
-        notes.append(f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
-                     "each move; the user changes it in the layer properties")
     if zone is not None:
-        found = _cut_to_zone(layer, zone)
+        found = _cut_to_zone(layer, zone, geojson_source=(base, typename, requested) if not filter else None)
+        if observation := found.get('vector_observation'):
+            observation['attribute_filter_applied'] = bool(filter)
+            if observation.get('encoding') == 'geojson':
+                source['format'] = 'geojson'
+            source = dict(source, vector_observation=observation)
+            source_metadata.keep(layer, [source], keep_binding=True)
         answer.update(_summary(layer, count_features=False))  # the layer reads its copy now, or is cut to the area
         answer.update(found)
         notes.append(answer.pop('zone_note', ''))
+    if scale and answer.get('mode') != 'copy':
+        notes.append(f"drawn only closer than {scale_words(scale)}: the layer downloads what the map shows at "
+                     "each move; the user changes it in the layer properties")
     if filter:
         answer['filter'] = filter
         notes.append("filtered by the server: " + ("the copy holds only what the filter keeps" if answer.get('mode') == 'copy'
                                                     else "the service sends only what the filter keeps"))
     if any(notes):
         answer['note'] = ' '.join(part for part in notes if part)
-    return answer
+    return _with_replacement_source(answer, source)
 
 
 def _zone_cut(layer, zone) -> str:
@@ -1187,7 +1264,7 @@ def _service_zone(area, extent_wkt: str, crs: str):
         return None
 
 
-def _cut_to_zone(layer, zone) -> Dict[str, Any]:
+def _cut_to_zone(layer, zone, geojson_source=None) -> Dict[str, Any]:
     """Count what the server holds in ``zone``, cut the layer to it, then copy it when there are few features.
 
     The cut comes first, so that the copy holds exactly that extent and going back to the service puts the cut back (a
@@ -1204,6 +1281,7 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     except ImportError:  # loaded outside the plugin package (unit tests)
         from filtermate_core.domain.source_capability import split_extent_subset
     from ..qgis import service_area, stream_copy as copies
+    from .wfs_catalog import count_scope
     limits = copies.copy_limits()
     found: Dict[str, Any] = {'area': zone.words}
     try:
@@ -1211,6 +1289,10 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     except ValueError as exc:
         found.update(mode=rules.UNKNOWN, zone_note=f"the layer stays on its service: {exc}")
         return found
+    if geojson_source and layer.crs().authid() == 'EPSG:4326' and service_area.supported(layer):
+        if acquired := _copy_wfs_geojson(layer, rect, zone, geojson_source, limits.auto_features):
+            found.update(acquired)
+            return found
     counted = service_area.count(layer, rect)  # under the filter of the add, when it has one
     rest_filter = split_extent_subset(layer.subsetString())[0]
     if counted.reason == 'canceled':
@@ -1219,6 +1301,11 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
     mode = rules.decide(counted.count, limits.auto_features, limits.max_features)
     found['feature_count'] = counted.count if counted.count is not None else -1
     cut = _cut_layer_to_rect(layer, rect)
+    observation = {}
+    if counted.count is not None:
+        observation['server_count'] = counted.count
+        observation['count_scope'] = count_scope(rect, layer.crs())
+    found['vector_observation'] = observation
     words = ''
     if mode == rules.COPY:
         from . import stream_copy as copy_tool
@@ -1240,13 +1327,20 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
                      "layer stays on its service, cut to that area.").replace(',', '\u202f', 1)
             mode = rules.STREAM
         else:
-            found.update(mode=rules.COPY, feature_count=copied.get('feature_count', counted.count))
-            if copied.get('complete') is False:
+            observation.update(mode=rules.COPY, copied_count=copied.get('feature_count'),
+                               copy_complete=copied.get('complete'))
+            observation = source_metadata.vector_observation(observation)
+            found.update(mode=rules.COPY, feature_count=copied.get('feature_count', counted.count),
+                         vector_observation=observation)
+            if observation.get('copy_complete') is False:
                 found['complete'] = False
             found['zone_note'] = rules.zone_words(layer.name(), rules.COPY, found['feature_count'], zone.words,
                                                   limits.auto_features)
+            if source_metadata.copy_count_differs(observation):
+                found['zone_note'] += ' The copy count differs from the service count for that request.'
             return found
-    found['mode'] = mode
+    found['mode'] = observation['mode'] = mode
+    observation['area_filter_applied'] = cut
     words = words or rules.zone_words(layer.name(), mode, counted.count, zone.words, limits.auto_features)
     if counted.count is None and counted.reason:
         words += f" (not counted: {counted.reason})"
@@ -1255,6 +1349,40 @@ def _cut_to_zone(layer, zone) -> Dict[str, Any]:
                   "a service does.")
     found['zone_note'] = words
     return found
+
+
+def _copy_wfs_geojson(layer, rect, zone, source, limit) -> Optional[Dict[str, Any]]:
+    """Use a complete, bounded alternate representation of the same unfiltered WFS layer."""
+    from qgis.core import QgsProject
+    from . import stream_copy, wfs_catalog
+
+    project = QgsProject.instance()
+    layer_id = layer.id()
+    try:
+        window = wfs_catalog.geojson_window(*source, limit)
+        if project.mapLayer(layer_id) is None:
+            raise RuntimeError('The WFS layer was removed during its acquisition')
+        if window is None or layer.subsetString():
+            return None
+        extent_wkt, crs = _copy_area(layer, rect, zone)
+        copied = stream_copy.local_copy(layer_id, extent_wkt=extent_wkt, crs=crs, counted=True, geojson=window)
+    except ValueError as exc:
+        if str(exc).endswith('canceled'):
+            project.removeMapLayer(layer_id)
+            raise
+        if project.mapLayer(layer_id) is None:
+            raise
+        logger.debug('The bounded GeoJSON copy was unavailable, using the WFS provider: %s', exc)
+        return None
+    count = copied['feature_count']
+    outside = window.count - count
+    observation = {'mode': 'copy', 'copy_complete': True, 'area_filter_applied': True, 'encoding': 'geojson',
+                   'server_count': window.count, 'copied_count': count, 'outside_count': outside,
+                   'count_scope': {'crs': 'EPSG:4326', 'bbox': source[2]}}
+    note = f"A bounded WFS GeoJSON response supplied the local copy of {count} features."
+    if outside:
+        note += f" Of the {window.count} features received, {outside} had bounds outside the requested area."
+    return {'mode': 'copy', 'feature_count': count, 'vector_observation': observation, 'zone_note': note}
 
 
 def _copy_area(layer, rect, zone) -> Tuple[str, str]:
@@ -1296,8 +1424,11 @@ def _cut_layer_to_rect(layer, rect) -> bool:
 def _service_parts(source: str, provider: str):
     """``(url, typename)`` of a WFS source, '' for what it does not say."""
     from qgis.core import QgsDataSourceUri
+    from .wfs_catalog import canonical_service
+
     uri = QgsDataSourceUri(source or '')
-    return uri.param('url') or '', uri.param('typename') or ''
+    typename = uri.param('typename') or ''
+    return canonical_service(uri.param('url') or '', typename), typename
 
 
 def _held_service_layer(base: str, typename: str):
@@ -1339,10 +1470,41 @@ def _held_image_layer(candidate):
     return None
 
 
-def _already_there(layer, area_asked: bool = False, filter_asked: bool = False) -> Dict[str, Any]:
+def _existing_extent_relation(layer, record, zone):
+    """Compare the new request with the current copy or spatial filter, without reading the server."""
+    from qgis.core import QgsCoordinateReferenceSystem, QgsRectangle
+    try:
+        from ...filtermate_core.domain.source_capability import split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import split_extent_subset
+
+    crs = layer.crs()
+    if record is not None:
+        bounds = record.extent
+        if record.crs:
+            crs = QgsCoordinateReferenceSystem(record.crs)
+    else:
+        _, bounds, clean = split_extent_subset(layer.subsetString())
+        if not clean or bounds is None:
+            return 'unknown'
+    if not crs.isValid() or not zone.crs.isValid():
+        return 'unknown'
+    try:
+        wanted = zone.rect_in(crs)
+    except ValueError:
+        return 'unknown'
+    actual = QgsRectangle(*bounds)
+    if actual.isEmpty():
+        return 'outside'
+    if actual.contains(wanted):
+        return 'within'
+    return 'partial' if actual.intersects(wanted) else 'outside'
+
+
+def _already_there(layer, zone=None, filter_asked: bool = False) -> Dict[str, Any]:
     """The answer of add_service_layer for a layer the project already holds: that layer, and the way to go on.
 
-    ``area_asked``: the call gave an area; the layer keeps the one it has, and the note says how to change it.
+    ``zone``: the area explicitly requested in this call. The layer keeps the area it already has.
     ``filter_asked``: the call gave a filter; it is not applied to a layer that is there, apply_filter does."""
     answer = _summary(layer, count_features=False)
     answer['existing'] = True
@@ -1355,7 +1517,22 @@ def _already_there(layer, area_asked: bool = False, filter_asked: bool = False) 
                 "bring the rest back, local_copy with action back reads the whole service.")
     else:
         held = f" It is filtered now ({subset[:200]}): clear_filters gives all of it." if subset else ''
-    other = " The area asked was not applied to it." if area_asked else ''
+    other = ''
+    if zone is not None:
+        try:
+            answer['requested_bbox'] = zone.degrees()
+        except ValueError:
+            pass
+        relation = _existing_extent_relation(layer, record, zone)
+        answer['existing_extent_relation'] = relation
+        other = " The area asked was not applied to it. " + {
+            'within': "The current layer's recorded area contains the requested area.",
+            'partial': "The current layer's recorded area covers only part of the requested area.",
+            'outside': "The current layer's recorded area lies outside the requested area.",
+            'unknown': "The area of the current layer could not be verified against the request.",
+        }[relation]
+        if record is not None and not record.complete:
+            other += " The copy was incomplete."
     if filter_asked:
         other += (" The filter asked was not applied to it: local_copy with action back first, then apply_filter." if kept
                   else " The filter asked was not applied to it: apply_filter does.")
@@ -1514,9 +1691,48 @@ def find_place(query: str, platform: str = 'ign_geocoder', limit: int = 5, extra
     return {'platform': platform, 'query': query, 'places': places, 'count': len(places)}
 
 
-def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, extra_domains: str = '') -> Dict[str, Any]:
-    """Ask an allowed open data platform for datasets; the answer is reduced to titles and geo resources."""
+def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, extra_domains: str = '',
+                     area: Any = None, resource_url: Optional[str] = None) -> Dict[str, Any]:
+    """Find datasets or check one exact resource on an explicit area without adding it."""
     kind, base = resolve_platform(platform, extra_domains)
+    file_catalogue = kind in FILE_CATALOGUE_KINDS
+    map_service = kind in (KIND_WMS, KIND_WMTS)
+    if resource_url is not None or (area is not None and (kind == KIND_WFS or map_service)):
+        if not area or (isinstance(area, str) and not area.strip()):
+            raise ValueError("Give the area to check on the resource.")
+        from . import work_area
+        if resource_url is not None:
+            if not file_catalogue:
+                raise ValueError("A file check needs a data.gouv.fr, Opendatasoft or CKAN catalogue.")
+            recorded = source_metadata.candidate(resource_url)
+            if not recorded or (recorded.get('platform'), recorded.get('service'), recorded.get('id')) != (
+                    platform, kind, query.strip()):
+                raise ValueError("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
+            from .file_availability import inspect
+            dataset = inspect(resource_url, recorded, work_area.resolve(area=area))
+            source_metadata.remember_file_preview(platform, dataset, resource_url)
+        elif map_service:
+            from . import image_catalog
+            dataset = image_catalog.inspect(kind, base, query.strip(), work_area.resolve(area=area))
+        else:
+            from . import wfs_catalog
+            dataset = wfs_catalog.inspect(base, query.strip(), work_area.resolve(area=area))
+        if resource_url is None:
+            declared = {key: value for key, value in dataset.get("metadata", {}).items()
+                        if key not in ("requested_bbox", "extent_relation")}
+            candidate = dict(dataset, metadata=declared)
+            if kind == KIND_WFS:
+                candidate["wfs_preview"] = dict(dataset["availability"], bbox=dataset["metadata"]["requested_bbox"])
+            source_metadata.remember(platform, base, kind, [candidate])
+        return {'platform': platform, 'query': query, 'datasets': [dataset], 'count': 1}
+    requested = None
+    if area is not None:
+        if not file_catalogue:
+            raise ValueError("An area check needs a WFS, WMS, WMTS or file catalogue.")
+        if not area or (isinstance(area, str) and not area.strip()):
+            raise ValueError("Give the area to check on the resource.")
+        from . import work_area
+        requested = work_area.resolve(area=area).degrees()
     if kind == KIND_XYZ:
         raise ValueError(f"{platform} is a basemap, there is nothing to search in it: add it with add_basemap")
     if kind == KIND_GEOCODER:
@@ -1524,12 +1740,26 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
     if kind == KIND_WFS:
         from . import wfs_catalog
         datasets = wfs_catalog.search(base, query, max(1, min(int(limit), 20)))
-    elif kind in (KIND_WMS, KIND_WMTS):
+    elif map_service:
         from . import image_catalog
         datasets = image_catalog.search(kind, base, query, max(1, min(int(limit), 20)))
     else:
         url = search_url(kind, base, query, limit)
         payload = _json_answer(platform, url)
+        records = payload
+        if kind == KIND_CKAN and isinstance(payload, dict):
+            records = payload.get('result') if payload.get('success') is not False else None
+        key = 'data' if kind == KIND_DATAGOUV else 'results'
+        if not isinstance(records, dict) or not isinstance(records.get(key), list):
+            raise ValueError(f"{platform} did not return a catalogue result page")
         datasets = parse_results(kind, payload, base)
     source_metadata.remember(platform, base, kind, datasets)
+    if requested is not None:
+        for dataset in datasets:
+            metadata = dataset.setdefault('metadata', {})
+            metadata.update(requested_bbox=requested, extent_relation=extent_relation(metadata.get('bbox'), requested))
+            if dataset.get('resources'):
+                dataset['availability'] = {'status': 'not_checked', 'note': (
+                    'Select a resource_url from this result and call search_open_data again with the exact '
+                    'dataset identifier and area to verify the file.')}
     return {'platform': platform, 'query': query, 'datasets': datasets, 'count': len(datasets)}

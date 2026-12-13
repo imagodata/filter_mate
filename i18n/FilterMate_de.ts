@@ -1726,6 +1726,26 @@ Seine Werkzeuge sehen von Ihrem Projekt nur das, was der Agent ihnen sendet, und
         <translation>Erlaubnis</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Angefragter Rasterausschnitt (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>{} filtern und als ZIP exportieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Ausschnitt der Kartenvorschau ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Die Kartengrenzen decken einen Teil des angefragten Gebiets ab</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Heute zu viele neue Konten von dieser Adresse: Versuchen Sie es morgen erneut oder geben Sie Ihren eigenen API-Schlüssel ein.</translation>
@@ -3098,6 +3118,113 @@ Stimmen Sie allen zu? Bei Nein wird keine ausgeführt.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Katalogvergleich für die Referenz {} nicht verfügbar.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Katalog nicht verfügbar, Jahr {} nicht geprüft</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Prüfen Sie, ob der konfigurierte Server und das Modell Werkzeugaufrufe unterstützen.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Angegebene Datierungen in {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Ersatzkatalog {} nicht verfügbar</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Von QGIS gelesene Objekte ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Vom Dienst gemeldete Objekte ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Die Ausdehnung der Datei deckt einen Teil des Gebiets ab</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Vollständige Abdeckung nicht geprüft</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Erzeugte Layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Referenz im Projekt anheften</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Verarbeitung abgeschlossen. Rückgängig entfernt die Ausgaben.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Angefragtes Gebiet (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Dasselbe Gebiet an Ersatzkatalog {} übermittelt</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Objekte in der Stichprobe ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Pixel in der Stichprobe ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Suche in {} nach {} mit {} als Ersatz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Dienstfilter · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>An den Dienst übermitteltes Gebiet (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Die Berechtigungen des Agenten haben sich geändert. Prüfen Sie den Verarbeitungsvorschlag erneut.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Das lokale Modell hat ohne gültigen Testaufruf eines Werkzeugs geantwortet.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Das lokale Modell hat den Testaufruf des Werkzeugs zurückgegeben.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Der Anbieter hat die Werkzeuganfrage des Agenten abgelehnt.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Jahr {} fehlt in den erhaltenen Ergebnissen</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Jahr {} anhand der Katalogmetadaten nicht bestätigt</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -3232,11 +3359,6 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <location filename="../ui/widgets/agent_panel.py" line="285"/>
         <source>The layers as they were before this step of the last request</source>
         <translation>Die Ebenen so, wie sie vor diesem Schritt der letzten Anfrage waren</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_panels.py" line="100"/>
-        <source>Dismiss</source>
-        <translation>Schließen</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="35"/>
@@ -3467,6 +3589,71 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Hinzufügen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Das Vektorschema der Ersatzdatei konnte nicht überprüft werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Vektorgeometrie · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Vektorfelder · hinzugefügt {} · entfernt {} · Typ geändert {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Die Werte der Objekte wurden nicht verglichen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Dateiprüfungen vor dem Laden · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>Ausdehnung</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>Als Rezept speichern</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>Nur ausgewählte Objekte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
@@ -4189,6 +4376,11 @@ MCP-Server einschalten?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Sources</source>
         <translation>Quellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Für {} ist kein Verarbeitungslauf aufgezeichnet.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
@@ -6273,6 +6465,1883 @@ MCP-Server einschalten?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Gebäude</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Punktwolke</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>Algorithmus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>Koordinatensystem</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>Datenquellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>Datei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>Geometrie</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>Linien</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>Netz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>Leerwerte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>Zahl</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>Parameter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>Punkte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>Polygone</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>Vorheriges</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>Herausgeber</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>Referenz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>Referenzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>Tabelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>Unbekannt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>Vektorobjekte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>Agentenbibliothek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>Sammlungen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>Sammlung exportieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>Sammlung, Skill oder Quelle finden</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>Sammlung importieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>Bibliothek durchsuchen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Referenz im Chat suchen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Suche einen aktuellen öffentlichen Link zu dieser Referenz und nenne die möglichen Treffer mit Quellenangabe: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>Skills</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Hilf mir, die Bevölkerungszahlen von Arlon und Luxemburg anhand der NUTS-Polygone von 2024 und der Eurostat-CSV von 2024 aus der Bibliothek zu vergleichen. Prüfe zuerst, ob beide Dateien im Projekt vorhanden sind. Prüfe, ob es genau eine Tabellenzeile je Code gibt, bevor du eine Verknüpfung von NUTS_ID mit geo und dem Wertfeld OBS_VALUE vorschlägst. Nenne die Codes ohne Entsprechung und zitiere beide Quellen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Vergleiche die Bathymetriedaten für mein Arbeitsgebiet. Prüfe das vertikale Bezugssystem, die Auflösung, die Vorzeichen und die Einheiten. Füge die Dokumentation zum am besten geeigneten numerischen Raster bei.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Suche eine geeignete Sentinel-2-Szene für mein Arbeitsgebiet und meinen Zeitraum. Prüfe das rote und das nahinfrarote Band, das Raster und den Skalierungsfaktor der Reflexionswerte. Bereite dann eine NDVI-Berechnung zur Prüfung vor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Bereite ein zu Fuß in zehn Minuten erreichbares Gebiet ab dem von mir angegebenen Punkt vor. Prüfe das Wegenetz, die Einrasttoleranz und die Ausgabegeometrie. Zeige mir die Parameter zur Prüfung.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1. Januar 2024 im Beispiel</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 Bogenminute</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>10 m für das beim NDVI verwendete rote und nahinfrarote Band.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 Bogensekunden</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10.000.000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>Ausgabe 2014</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Gebietsgrenzen von 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>Ausgabe 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>Ausgabe 2026</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Zugriffsmethode</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Abrufdatum · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>Das Aufnahmedatum hängt von der Szene ab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Referenz hinzufügen …</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Standardwert des Algorithmus</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Algorithmusdetails</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Alle Verfügbarkeitsstatus</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Alle Ausgaben</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Alle Anbieter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Alle Ressourcen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Eine Projektreferenz zuordnen</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>Mindestens ein gültiger Pixel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Verfügbarkeit</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Für den Agenten verfügbar</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>Gebäude aus BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>Straßenabschnitte aus BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Gebäudegrundrisse für die Verschneidung. Prüfe den Datenstand und die räumliche Abdeckung.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Gebäude- und Nutzungszonenanalyse</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Aus den aufgezeichneten Ein- und Ausgaben der Verarbeitung erstellt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Abgebrochen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Mögliche Netzgrundlage für Frankreich. Prüfe vor der Routenberechnung, welche Wege zu Fuß nutzbar und miteinander verbunden sind.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>Mögliche Referenz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Mögliche Version · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Katalogwechsel · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Katalogaktualisierung</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>Prüfe das numerische Raster mit LAT-Bezug und seine Auflösung im angefragten Gebiet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>Prüfe die Ausdehnung des angefragten WFS-Layers und den Datenstand für dein Gebiet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>Prüfe nach einer Änderung der QGIS-Installation den installierten Anbieter und den Algorithmus.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Prüfe vor der Verwendung des Küstenhöhenmodells die Kachelausdehnung und ihren Höhenbezug.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Prüfe die folgenden Datensätze für mein Gebiet und meinen Zweck: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Diesen Datensatz im Chat prüfen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Prüfe vor dem Hinzufügen, ob {} / {} für mein Gebiet und meinen Zweck geeignet ist. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Geprüfte Ausdehnung (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Wähle „Vorschlagen“, „Handeln“ oder „Auto“, um den Verarbeitungsvorschlag auszuführen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Layer auswählen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Projektlayer auswählen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Wähle eine Szene, deren beide Reflexionsbänder im Arbeitsgebiet lesbar sind.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>Wähle auf der GEBCO-Downloadseite einen Ausschnitt oder das zugehörige Raster der Quelldatentypen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Wähle eine Kachel im Archivkatalog des Shom.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Eingabelayer auswählen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Küstenbathymetrie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Stand der Sammlung · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>Vergleichbare WFS-Objektzahlen konnten nicht überprüft werden.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>Vergleichbare Pixelabmessungen konnten nicht überprüft werden.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Vergleiche die Bevölkerungszahlen europäischer Regionen anhand der GISCO-Grenzen von 2024 und der Eurostat-Zahlen für 2024.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Vergleiche gerenderte Seekarten, numerische Raster und Vermessungsdaten für ein Küstengebiet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Vergleiche das geladene Raster mit der erforderlichen Auflösung und prüfe die Quellen des Hintergrundrasters.</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Vergleichsgebiet (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>Zusammenhängende Linien je Startpunkt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>Konnektivität der erreichten Linien</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Mit der Ausführung fortfahren</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Nutzungsbedingungen für Copernicus-Sentinel-Daten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>QGIS-Befehl kopieren</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Abdeckung der festgestellten Rasterausdehnung · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Datenprodukt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Datenprodukte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>Angegebene QGIS-Kompatibilität unbekannt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>Angegebene QGIS-Kompatibilität · {} bis {}</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Angegebene Ausdehnung (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>Angegebene Abdeckung</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Angegebene Abdeckung · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>Angegebene Abhängigkeiten · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Angegebenes Enddatum</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>Angegebene Lizenz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Angegebene Rastermetadaten · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Angegebene Auflösung (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Angegebene Auflösung · {} m</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Angegebenes Startdatum</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>Angegebener Höhenbezug</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Standardwerte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Abweichung</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Verwerfen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>Dokumentation</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Lade eine gefilterte CSV-Datei herunter und öffne sie als Tabelle ohne Geometrie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Lade die GISCO-GeoJSON-Datei herunter und öffne sie als Vektorlayer.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Lade das Archiv von der öffentlichen Datensatzseite herunter.</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Heruntergeladene Datei</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>EMODnet Bathymetry Consortium</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Frühere WFS-Objektzahl · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Frühere Rasterpixelabmessungen · {} × {} {} · geprüft am {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Datenstand oder Aufnahmedatum</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Geeignet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Europäische Meere und die Karibik-Kachel.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>Eurostat-CSV von 2024 für Arlon und Luxemburg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Eurostat-Bevölkerung nach NUTS-3-Region</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Weiterverwendung statistischer Daten von Eurostat mit Quellenangabe.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Erwartet: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Verarbeitungsbericht exportieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Bericht exportieren …</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Exportieren …</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Erweiterung geprüft</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Fehlgeschlagen</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Nach Prüfung der angefragten Ausdehnung ausgeschlossene Objekte · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Objekte in der abgerufenen Kopie · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Objekte in der Antwort innerhalb der angefragten Ausdehnung · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Vor Prüfung der angefragten Ausdehnung empfangene Objekte · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>Vom Dienst für die Anfrage gemeldete Objekte · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Datei von einer entfernten Quelle geöffnet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Suche eine Satellitenszene und bereite den NDVI aus den Reflexionsbändern für Rot und Nahinfrarot vor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Suche Gebäude und Nutzungszonen, verschneide die Layer und bereite eine Karte mit Quellen und Einheiten vor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Umringe der Hochwasserschutzpläne</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Hochwasserzonen in Perrigny-lès-Dijon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>GISCO-Grenzen der NUTS-3-Regionen 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>Nutzungsbedingungen für GISCO-Gebietsgrenzen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>GMRT-Höhenraster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>GMRT-Raster · {} · Höhen in Metern · Höhenbezug unbekannt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>Meeresvermessungsdaten in GMRT</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Meere und Landflächen weltweit.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Globaler Datensatz mit einem Hintergrundraster für Gebiete ohne höher aufgelöste Daten.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>Die Rasterweite hängt von der Anfrage ab. Ermittle die ursprüngliche Pixelgröße am geladenen Raster.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer liefert ein GeoTIFF für den angefragten Längen- und Breitengradbereich.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Hilf mir, Gebäude und Nutzungszonen in meinem Arbeitsgebiet zu untersuchen. Prüfe vor der Auswahl der Eingabedaten die Abdeckung, die Datenstände und die angegebenen Lizenzen. Prüfe die Verschneidung und hilf mir, die Karte und den Bericht vorzubereiten.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>IGN69 für das französische Festland. Prüfe die Metadaten der ausgewählten Kachel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Identische Geometrien</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Alternativer Bilddatenkatalog · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Importierte Datei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Importieren …</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Ausgeblendete und veraltete Algorithmen einbeziehen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Unvollständige Kopie beim Abruf</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Die Eingabelayer oder ihre Auswahl haben sich seit diesem Lauf geändert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>Quelle, Filter oder Auswahl der Eingabe geändert: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Eingabe in diesem Projekt nicht verfügbar: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>Prüflimit erreicht</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Letzte Referenzprüfung in QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>Erzeugte Layer</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Lizenz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Lizenzreferenz · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Lizenz unbekannt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Lokales Beispiel der DDT Côte-d’Or. Es gilt für Perrigny-lès-Dijon und den am 31. Dezember 2009 genehmigten Plan.</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>Lokale Polygon-Isochronen in QGIS 3</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>Lokale Polygon-Isochronen in QGIS 4</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Ermittle die Umringe der Pläne. Prüfe für die Zonierung einen Zonenlayer für das genannte Gebiet und Datum.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Niedrigster astronomischer Gezeitenwasserstand (LAT) für das Standard-Geländemodell.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>Als geprüft markieren</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>Der mittlere Meeresspiegel wird als Bezug angenommen. Einige Flachwasserdaten verwenden einen anderen Bezug.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>Die gemessenen Pixelabmessungen haben sich geändert.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>Die gemessenen Pixelabmessungen stimmen überein.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Metadatenreferenzen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Lagegenauigkeit im Meterbereich</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Fehlende Felder · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Modellname</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI aus deckungsgleichen Reflexionsbändern</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>NUTS 3 als GeoJSON 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>Statistische Regionen der NUTS-Ebene 3. Prüfe die ausgewählten Codes vor der Verknüpfung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Name für die Karte mit der Verarbeitungsausgabe</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>Ursprüngliche Pixelabmessungen · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Reflexion im Nahinfrarot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Keine kompatiblen Dateien im primären Katalog</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>Nicht mehr in QGIS registriert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Keine passenden Szenen im primären Katalog</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>GISCO-Bedingungen für die nicht kommerzielle Nutzung. Nenne © EuroGeographics als Quelle der Verwaltungsgrenzen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Nicht registriert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Nicht geprüft</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Numerisches Höhenraster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>Beobachteter Wertebereich · {} bis {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Veraltet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Beitrag aus Meeresvermessungen. Datenlücken bleiben als NoData gekennzeichnet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Eine Bevölkerungszahl je NUTS-3-Code und ausgewähltem Stichtag.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>QGIS-Erweiterungsverwaltung öffnen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Dokumentation öffnen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Modellentwurf öffnen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Rezept öffnen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Referenz öffnen …</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Prüfungen der Ausgabe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Ausgabegeometrie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Ausgabeprüfung</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Name des Ausgabelayers</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Außerhalb der Ausdehnung</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>Außerhalb des angegebenen QGIS-Versionsbereichs</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>Ein Teil des angefragten Gebiets liegt außerhalb der angegebenen Katalogausdehnung.</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Teilweise Überlappung</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. Prüfe die veröffentlichte Ausdehnung für das angefragte Gebiet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Hefte eine Referenz aus der Suche des Agenten an, damit sie hier erscheint.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Referenz im Projekt anheften</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Pixelgröße in KBS-Einheiten</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Plan am 31.12.2009 genehmigt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Erweiterung noch nicht geladen · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Erweiterung installiert</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Erweiterung geladen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Erweiterung geladen · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Erweiterung fehlt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>Verarbeitungsvorschlag für {} vorbereiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Wiederverwendbares Modell vorbereiten</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Bereite ein zu Fuß in zehn Minuten erreichbares Gebiet ab einem Kartenpunkt auf einem begehbaren Netz vor.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Im Agenten vorbereiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Verarbeitung vorbereiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Referenz der primären Szene · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Verarbeitung</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Verarbeitungskatalog</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Verarbeitungskatalog aktualisiert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>Verarbeitungskette</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Verarbeitung abgeschlossen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Verarbeitung abgeschlossen. Beim Rückgängigmachen werden die Ausgaben entfernt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Verarbeitungsdetails</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Verarbeitungserweiterung</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Verarbeitungsverlauf</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Die Prüfung von Verarbeitungsmodellen ist mit den aktuellen Agenteneinstellungen nicht verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Verarbeitungsmodelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Verarbeitungsvorschlag</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Verarbeitungsvorschlag verworfen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Verarbeitungsbericht</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Bei der Verarbeitung wurde eine Abweichung festgestellt. Öffne die Verarbeitungsdetails, um den Befund zu sehen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Anforderungen für die Verarbeitung</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Verarbeitungslauf</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Verarbeitungsschritte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Verarbeitung · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Profilmodell</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Skill im Profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Projektmodell</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Projektrezept</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Projektreferenz</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Projektreferenzen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Projektreferenzen …</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Skill im Projekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Anbieter aktiv</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Anbieter inaktiv oder nicht vorhanden</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>Gemeinfrei, mit Quellenangabe gemäß den GEBCO-Bedingungen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>Veröffentlichung</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Herausgeber · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · 2 Zonenobjekte aus dem WFS der DDT gelesen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · 3.465 von 3.520 gültigen Pixeln in einem 0,03° großen Ausschnitt im Atlantik.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 409 Straßenabschnitte bei Perrigny-lès-Dijon gelesen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 7 Planumringe bei Perrigny-lès-Dijon gelesen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 931 Gebäude bei Perrigny-lès-Dijon gelesen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · Beide Bänder geöffnet und den NDVI für S2A_31TCJ_20210614_0_L2A geprüft.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · Raster geöffnet, mit 0 von 3.520 gültigen Pixeln im selben Atlantikausschnitt.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · Einen NetCDF-Ausschnitt mit 3 × 3 Zellen bei Brest geöffnet. In QGIS war dem Ausschnitt kein KBS zugewiesen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · Ein numerisches GeoTIFF mit 10 × 9 Zellen bei Brest geöffnet. Der Wertebereich lag zwischen 5,06 und 78,60.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · Polygone für BE341 und LU000 in EPSG:3035 geöffnet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · Den Testpunkt der Kachel 0141_6831 bei einer Auflösung von 1 m nach Zuweisung des veröffentlichten Lambert-93-KBS ausgelesen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · Die Tabelle von 2024 ordnete BE341 66.355 und LU000 672.050 Einwohner zu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>QGIS-Profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS prüft den Lauf und seine temporären Eingaben vor der Berechnung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Rasterergebnisse je Zone</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Erreichbare Linien ab einem Startpunkt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>Erreichte Netzpunkte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>Lesbare Ausgabe</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Verfügbarkeit der Verarbeitung erneut prüfen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Reflexion im roten Spektralbereich</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Bevölkerung europäischer Regionen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Vorhandenen Bericht ersetzen?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Diese Sammlung ersetzen?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>Gemeldete Bevölkerungszahlen für NUTS-3-Regionen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Fordere das maskierte Raster an, wenn die Analyse die hochauflösenden GMRT-Daten erfordert.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>Gebietsfilter der Anfrage unbestätigt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>Angefragte Ausdehnung (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>Angefragte Rasterausdehnung</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Erforderliche Felder · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Auflösung oder Maßstab</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Ressourcentyp</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>Prüfen</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Nicht mehr verfügbare Verarbeitungsoptionen prüfen · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Prüfen und bearbeiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Referenz prüfen …</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Prüfe die in dieser Sammlung angezeigte Verfügbarkeit der Verarbeitung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>Manuell geprüft am {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Mit anderen Eingaben erneut ausführen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>Per STAC nach Gebiet und Aufnahmedatum suchen und das gewählte Band öffnen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Satellitenraster mit Reflexionswerten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Kopie des Rezepts speichern</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Gespeicherte Rezepte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Algorithmen nach Name, Zweck oder ID suchen</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Ausgewählte Verarbeitungsoptionen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Sentinel-2-L2A-Szenen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 und NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Sitzungsmodell</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>Software</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Einige Parameter wurden im Protokoll ausgelassen. Prüfe die Eingaben vor der Ausführung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Quellensammlung · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Datenstand der Quelle unbekannt: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Quellennachweise in diesem Projekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>Startpunkte ohne berechenbaren Weg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Polygone der statistischen Regionen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Statistische Tabelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Summe der planaren Flächen (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Vermessene Küstengebiete des Finistère.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Die Berechtigungen des Agenten haben sich geändert. Prüfe den Verarbeitungsvorschlag erneut.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>Der Verarbeitungsalgorithmus, die Projektlayer, die Auswahl oder die Quelleninformationen haben sich geändert. Prüfe den Vorschlag erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>Der Verarbeitungsvorschlag ist während eines laufenden Vorgangs im Projekt oder im Agenten nicht verfügbar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>Der Verarbeitungsanbieter hat sich geändert. Prüfe den aktualisierten Vorschlag.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>Die WFS-Objektzahlen wurden mit unterschiedlichen Verfahren ermittelt.</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>Die WFS-Objektzahlen beziehen sich auf unterschiedliche Gebiete.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>Der WFS gibt eine weltweite Ausdehnung an. Prüfe die Abdeckung vor Ort und entnimm die rechtsverbindlichen Zonen dem örtlichen Plan.</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Die Objektzahl der abgerufenen Kopie weicht von der Objektzahl innerhalb der angefragten Ausdehnung ab.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>Für das angefragte Gebiet konnte die Katalogausdehnung nicht ermittelt werden.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Der Katalog gibt eine weltweite Ausdehnung an. Die Abdeckung des angefragten Gebiets ist ungeprüft.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Die Objektzahl der Kopie weicht von der für diese Anfrage gemeldeten Objektzahl des Dienstes ab.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Die Objektzahl der Kopie stimmt mit der für diese Anfrage gemeldeten Objektzahl des Dienstes überein.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>Der aktuelle Algorithmus hat eine andere Parametersignatur.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>Die Beispiel-CSV enthält die Gesamtbevölkerung am 1. Januar 2024 für BE341 und LU000. Verknüpfe über das Feld geo.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Die Raster verwenden unterschiedliche Koordinatenbezugssysteme oder Einheiten.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>Die Pixelgröße des geladenen Rasters weicht von der Katalogauflösung ab.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>Die Ausdehnung des geladenen Rasters umfasst das angefragte Gebiet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>Die Ausdehnung des geladenen Rasters konnte nicht mit dem angefragten Gebiet verglichen werden.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>Die Ausdehnung des geladenen Rasters umfasst nur einen Teil des angefragten Gebiets.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>Die Ausdehnung des geladenen Rasters liegt außerhalb des angefragten Gebiets.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>Der Netzwerklayer stellt die für die gewählte Fortbewegungsart zugelassenen Wege dar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Das Projekt oder der Agentenmodus hat sich geändert. Prüfe den Verarbeitungsvorschlag erneut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Das Projekt oder der Agentenmodus hat sich geändert. Führe das Rezept zur erneuten Prüfung aus.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Die Ersatzobjektzahl des WFS berücksichtigt einen Attributfilter.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>Das angefragte Gebiet liegt innerhalb der angegebenen Katalogausdehnung.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>Das angefragte Gebiet liegt außerhalb der angegebenen Katalogausdehnung.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>Die Szenenausdehnung deckt nur einen Teil des Suchgebiets ab.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>Die Szenenausdehnung deckt das Suchgebiet ab.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>Die Szenenausdehnung liegt außerhalb des Suchgebiets.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>Anschließend ein Drucklayout erstellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>Anschließend ein Drucklayout für die Ausgabe erstellen: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>Für diesen Kandidaten wird ein anderer QGIS-Versionsbereich angegeben.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>Die Bibliothek hat die maximale Anzahl an Sammlungen erreicht.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>Zu prüfen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Nicht verfügbar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Für den Agenten nicht verfügbar</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Verwende Bänder derselben Aufnahme. Wende auf die von QGIS gelesenen Werte nur die noch erforderliche Skalierung und den noch erforderlichen Offset an.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Im Chat verwenden</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Verwende das numerische Raster und das zugehörige Raster der Quelldatentypen, um die Daten vor Ort zu beurteilen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Verwende die veröffentlichte Szenenausdehnung. Prüfe Wolkenbedeckung und nutzbare Pixel getrennt.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Verwende für regionale Vergleiche die statistischen Regionen im Maßstab 1:10.000.000. Prüfe die GISCO-Nutzungsbedingungen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>Gültige Pixel des Vegetationsindex</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Geprüft</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Für die angefragte Ausdehnung als vollständig bestätigt</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>WCS-GetCoverage für emodnet__mean in der gewählten Ausdehnung.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>Ausdehnung für die WFS-Objektzahl ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>WFS-Objektzahlen im Vergleichsgebiet · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Erreichbarkeit zu Fuß</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Innerhalb der Ausdehnung</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Nutzungszonen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} Algorithmen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>{} Gebiete geprüft, {} nicht zusammenhängend, {} leer</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>Im Layer {} „{}“ fehlen Pflichtfelder · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>{} weitere Quellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} von {} geprüften Zonen ohne Rasterergebnis</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} von {} Pixeln sind gültig</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>{} von {} geprüften Pixeln sind gültig, bei insgesamt {} Pixeln im Raster</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} benötigt einen Layer mit der erwarteten Geometrie ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
     </message>
 </context>
 <context>
@@ -14424,6 +16493,126 @@ Das Raster wird wie in der Karte gezeichnet, mit seinem Stil. SAM wird einmalig 
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="178"/>
         <source>Canceled while the objects were read</source>
         <translation>Beim Lesen der Objekte abgebrochen</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>Rasteranalyse</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>Roter Kanal</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Richten Sie vor der NDVI-Berechnung beide Eingaben am selben Koordinatensystem und Pixelraster aus.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Analyseausdehnung</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Berechnet (NIR − Rot) / (NIR + Rot) aus ausgerichteten Reflexionsgradrastern derselben Aufnahme. Die optionale Ausdehnung wird auf die Eingaben zugeschnitten und an ihrem Pixelraster ausgerichtet. Fehlende Werte und Divisionen durch null ergeben NoData. Ein angegebener Faktor und Versatz wandeln die von QGIS gelesenen Werte vor der Berechnung in Reflexionsgrade um.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Wählen Sie ein von QGIS unterstütztes Rasterausgabeformat.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Wählen Sie unterschiedliche Bänder für Rot und das nahe Infrarot.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Wählen Sie das rote und das Nahinfrarotband derselben STAC-Szene.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Wählen Sie gültige Raster für Rot und das nahe Infrarot.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI aus der Reflexion im roten und nahinfraroten Spektralbereich</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Nahinfrarotband</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Versatz der Nahinfrarotreflexion</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Nahinfrarotreflexion</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Faktor der Nahinfrarotreflexion</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Versatz der Rotreflexion</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Rotreflexion</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Faktor der Rotreflexion</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Für den Reflexionsgrad sind ein endlicher positiver Faktor und ein endlicher Versatz erforderlich.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Wählen Sie das für diese STAC-Szene deklarierte Nahinfrarot-Reflexionsband.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Wählen Sie das für diese STAC-Szene deklarierte rote Reflexionsband.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>Die Rasterberechnung in QGIS ist fehlgeschlagen.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Die Analyseausdehnung überschneidet sich nicht mit den Eingaberastern.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Das gewählte Band fehlt in einer der Eingaben.</translation>
     </message>
 </context>
 <context>

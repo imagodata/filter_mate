@@ -2797,6 +2797,13 @@ def bottom_header(page):
     return d._fm_sections.bottom_rail.chip(key)
 
 
+def saved_bottom_order():
+    from filter_mate.adapters.modules import layout_store
+
+    layout, _version = layout_store.read()
+    return layout['rails']['bottom']
+
+
 def s_section_rail():
     """A chip dragged along its rail puts the sections in another order, kept for the next time; the pages of the
     tool box keep their indexes. (QDrag.exec is modal: ``drop`` is what the drop event of the rail calls.)"""
@@ -2820,9 +2827,8 @@ def s_section_rail():
           and bottom.current() == 'filtering' and bottom.chip('filtering').isChecked()
           and [toolbox.indexOf(page) for page in (d.FILTERING, d.EXPORTING, d.CONFIGURATION)] == [0, 1, 2]
           and d.tabTools_current_index == 0, str(d.tabTools_current_index))
-    check('rail: the order is kept for the next time',
-          QSettings().value('FilterMate/sections/bottom_order') == 'configuration,filtering,exporting',
-          str(QSettings().value('FilterMate/sections/bottom_order')))
+    saved = saved_bottom_order()
+    check('rail: the order is saved in the project', saved == ['configuration', 'filtering', 'exporting'], str(saved))
     check('rail: a chip of the other stack is refused', not bottom.takes('agent', top) and not top.takes('filtering', bottom)
           and not bottom.drop('exploring', 5, top) and bottom.sections() == ['configuration', 'filtering', 'exporting'])
     bottom.drop('configuration', bottom.width() - 2, bottom)
@@ -3542,7 +3548,8 @@ def s_section_group():
     has_agent = 'agent' in sections._headers
     menu = panels.build_menu('filtering', d)
     check('group: in the dock, a section is offered its own panel, alone or with the others',
-          menu_names(menu) == ['action_section_detach', 'action_section_detach_all'], str(menu_names(menu)))
+          menu_names(menu) == ['action_section_edit_layout', 'action_section_detach', 'action_section_detach_all'],
+          str(menu_names(menu)))
     menu_action(menu, 'action_section_detach_all').trigger()
     QApplication.processEvents()
     lower = ('filtering', 'exporting', 'configuration')
@@ -3556,7 +3563,8 @@ def s_section_group():
           and not d.CONFIGURATION.isVisible(), f"current={stack.current()}")
     menu = panels.build_menu('exporting', stack)
     check('group: a section that shares a panel is offered its own, the other panels, and to merge back',
-          menu_names(menu) == ['action_section_detach'] + (['action_section_group_agent'] if has_agent else [])
+          menu_names(menu) == ['action_section_edit_layout', 'action_section_detach']
+          + (['action_section_group_agent'] if has_agent else [])
           + ['action_section_attach', 'action_section_attach_all'], str(menu_names(menu)))
     menu_action(menu, 'action_section_detach').trigger()
     QApplication.processEvents()
@@ -3689,7 +3697,8 @@ def s_section_group():
           not [popup for popup in stack.findChildren(QMenu) if popup.isVisible()])
     menu = panels.build_menu('filtering', d)
     check('group: a section of the dock is offered the panel of its stack first, then its own',
-          menu_names(menu)[:2] == ['action_section_group_configuration', 'action_section_detach'], str(menu_names(menu)))
+          menu_names(menu)[:3] == ['action_section_edit_layout', 'action_section_group_configuration', 'action_section_detach'],
+          str(menu_names(menu)))
     menu_action(menu, 'action_section_attach_all').trigger()
     QApplication.processEvents()
     for key in ('FilterMate/sections/top_order', 'FilterMate/sections/bottom_order'):
@@ -4739,7 +4748,7 @@ def s_headers_stacked_check():
     menus = [menu for menu in d.findChildren(QMenu) if menu.isVisible()]
     names = [action.objectName() for menu in menus for action in menu.actions() if not action.isSeparator()]
     check('headers: a right click on a header opens the menu of its section',
-          names == ['action_section_detach', 'action_section_detach_all'], str(names))
+          names == ['action_section_edit_layout', 'action_section_detach', 'action_section_detach_all'], str(names))
     for menu in menus:
         menu.hide()
     toolbox.setCurrentWidget(d.FILTERING)
@@ -4838,8 +4847,9 @@ def s_explo_detach():
           mirror is None or mirror.isHidden())
     names = menu_names(panels.build_menu('exploring', d))
     editor = getattr(d, '_fm_layout_editor', None)
-    expected_menu = (['action_section_edit_layout'] if editor is not None and not editor.editing else
-                     ['action_section_detach', 'action_section_detach_all'])
+    expected_menu = (['action_section_edit_layout', 'action_section_exploring_tools']
+                     if editor is not None and not editor.editing else [])
+    expected_menu += ['action_section_detach', 'action_section_detach_all']
     check('explo: its section menu exposes the layout commands',
           names == expected_menu, str(names))
     grab_window('explo_0_dock')
@@ -4994,13 +5004,10 @@ def s_explo_all():
     left = panels.detach_all()
     QApplication.processEvents()
     names = menu_names(panels.build_menu('configuration', d))
-    editor = getattr(d, '_fm_layout_editor', None)
-    expected_menu = (['action_section_edit_layout'] if editor is not None and not editor.editing else
-                     ['action_section_attach_all'])
     check('explo: with EXPLORING apart, every section out leaves the last one in the dock',
           panels.in_dock() == ('configuration',) and 'configuration' not in left
           and not panels.can_detach('configuration') and not panels.detach('configuration') and d.isVisible()
-          and d.isAncestorOf(d.CONFIGURATION) and names == expected_menu,
+          and d.isAncestorOf(d.CONFIGURATION) and names == ['action_section_attach_all'],
           f"left={left} in dock={panels.in_dock()} menu={names}")
     chip = d._fm_sections.bottom_rail.chip('configuration')
     chip.click()
@@ -5337,10 +5344,10 @@ def s_mouse_reorder_check():
     d = dock()
     bottom = d._fm_sections.bottom_rail
     order = MOUSE['order']
+    saved = saved_bottom_order()
     check('mouse: a chip dragged along its rail goes where it is dropped, and the order is kept',
-          bottom.sections() == [order[-1]] + order[:-1]
-          and QSettings().value('FilterMate/sections/bottom_order') == ','.join(bottom.sections())
-          and d._fm_panels.detached() == (), f"{bottom.sections()} kept={QSettings().value('FilterMate/sections/bottom_order')!r}")
+          bottom.sections() == [order[-1]] + order[:-1] and saved == bottom.sections() and d._fm_panels.detached() == (),
+          f"{bottom.sections()} kept={saved!r}")
     bottom.drop(order[-1], bottom.width() - 1, bottom)  # the usual order again
     QApplication.processEvents()
     QSettings().remove('FilterMate/sections/bottom_order')

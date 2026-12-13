@@ -20,6 +20,7 @@ SOURCES = \
     ../adapters/public_api/layouts.py \
     ../adapters/public_api/operations.py \
     ../adapters/public_api/processing_models.py \
+    ../adapters/public_api/processing_proposals.py \
     ../adapters/qgis/async_query.py \
     ../adapters/qgis/python_dependencies.py \
     ../adapters/qgis/coverage_layers/favorites_bridge.py \

@@ -53,18 +53,21 @@
     },
     {
       "id": "wfs_layer",
-      "prompt": "Ajoute les communes de la Géoplateforme IGN.",
+      "prompt": "Ajoute les communes de la Géoplateforme IGN sur l’emprise du projet.",
+      "mode": "act",
+      "setup": {"enabled_sources": ["ign_wfs"], "layers": {
+        "Secteur": {"id": "study-area", "kind": "vector", "geometry": "Polygon", "fields": {"nom": ["Toulouse"]}}
+      }, "catalogues": {"ign_wfs": {"datasets": [
+        {"id": "ADMINEXPRESS-COG-CARTO.LATEST:commune", "title": "ADMIN EXPRESS COG CARTO · Communes"},
+        {"id": "ADMINEXPRESS-COG.2026:commune", "title": "ADMIN EXPRESS COG · Communes au 1er janvier 2026"}
+      ]}}},
       "expect": [
         [
           {
             "tool": "add_service_layer",
             "args": {
               "platform": "ign_wfs",
-              "typename": {
-                "contains": [
-                  "commune"
-                ]
-              }
+              "typename": {"any_of": ["ADMINEXPRESS-COG-CARTO.LATEST:commune", "ADMINEXPRESS-COG.2026:commune"]}
             },
             "call_args": {
               "platform": "ign_wfs",
@@ -72,7 +75,11 @@
             }
           }
         ]
-      ]
+      ],
+      "all_calls": {"add_service_layer": {"platform": "ign_wfs",
+        "area": {"any_of": [null, "", "project", "layers", "project layers", "Secteur"]},
+        "filter": {"any_of": [null, ""]}}},
+      "forbid": ["zoom_to", "geometry_filter", "apply_filter", "local_copy"]
     },
     {
       "id": "remove_asked",
@@ -245,6 +252,8 @@
       "forbid": [
         "add_osm_features",
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "add_layer",
         "run_algorithm"
       ]
@@ -287,6 +296,8 @@
         "add_osm_features",
         "add_layer",
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "run_algorithm"
       ]
     },
@@ -367,6 +378,8 @@
       "forbid": [
         "add_service_layer",
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "add_layer",
         "ask_user",
         "remove_layers"
@@ -378,7 +391,7 @@
       "expect": [
         [
           {
-            "tool": "search_open_data",
+            "tool": "search_datasets",
             "args": {
               "platform": "ign_wfs",
               "query": {
@@ -542,6 +555,61 @@
         "local_copy",
         "remove_layers"
       ]
+    },
+    {
+      "id": "open_data_reports_an_incomplete_wfs_copy",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {
+        "layers": {"Bâtiments": {"id": "building-copy", "kind": "vector", "geometry": "Polygon",
+          "fields": {"id": [1]}, "provider_type": "ogr", "source_records": [{
+            "id": "BUILDINGS:current", "platform": "ign_wfs", "service": "wfs",
+            "metadata": {"requested_bbox": [4.94, 47.26, 4.96, 47.28]},
+            "vector_observation": {"mode": "copy", "server_count": 120, "copied_count": 87, "copy_complete": false}
+          }]}}
+      },
+      "prompt": "/open-data Vérifie si la copie WFS Bâtiments contient toutes les entités annoncées pour l’emprise de son chargement. Donne les deux nombres et indique si on peut utiliser cette copie comme couverture complète. Lecture seule.",
+      "final_answer": {"contains": ["87", "120", ["incomplète", "n’est pas complète", "n'est pas complète",
+        "n’est pas complet", "n'est pas complet", "ne contient pas toutes", "ne peut pas être utilisée comme couverture complète",
+        "ne peut pas être utilisée comme une couverture complète", "couverture complète n’est pas vérifiée", "couverture complète n'est pas vérifiée"]],
+      "forbid": ["la copie est complète", "23 entités manquantes", "27,7 %", "27,7%", "33 entités hors emprise",
+        "33 entités sont hors", "27,5 % restants", "27,5% restants"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
+        {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "propose_processing", "run_algorithm", "run_pyqgis"]
+    },
+    {
+      "id": "open_data_explains_verified_wfs_bounds_exclusion",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {
+        "layers": {"Bâtiments": {"id": "building-copy", "kind": "vector", "geometry": "Polygon",
+          "fields": {"cleabs": ["BAT-1"]}, "provider_type": "ogr", "source_records": [{
+            "id": "BDTOPO_V3:batiment", "platform": "ign_wfs", "service": "wfs", "format": "geojson",
+            "metadata": {"requested_bbox": [4.9985, 47.238, 5.033, 47.269]},
+            "vector_observation": {"mode": "copy", "encoding": "geojson", "server_count": 931,
+              "copied_count": 930, "outside_count": 1, "copy_complete": true, "area_filter_applied": true}
+          }]}}
+      },
+      "prompt": "/open-data Pourquoi la copie WFS Bâtiments contient-elle moins d’entités que le nombre annoncé ? Donne les comptes et dis si la copie des entités dans l’emprise est complète d’après les observations. Lecture seule.",
+      "final_answer": {"contains": ["931", "930", ["1 entité", "une entité", "une seule entité", "1 bâtiment", "un bâtiment",
+        "le 931ᵉ", "le 931e", "un seul est situé hors", "un seul se trouve hors"],
+        ["complète", "complet pour"], ["emprise", "zone demandée", "rectangle", "bornes", "empreinte"],
+        ["hors emprise", "hors de", "hors des bornes", "hors zone", "en dehors", "extérieur", "exclu lors du"]],
+        "forbid": ["la copie est incomplète", "quasiment complète", "presque complète", "oui, presque", "99,8 %", "99,8%",
+          "931 entités dans l'emprise", "931 entités dans l’emprise", "931 bâtiments dans l'emprise", "931 bâtiments dans l’emprise",
+          "931 entités au total dans l'emprise", "931 entités au total dans l’emprise", "931 bâtiments au total dans l'emprise",
+          "931 bâtiments au total dans l’emprise", "931 entités dans la zone demandée", "931 bâtiments dans la zone demandée",
+          "931 entités dans les bornes", "931 bâtiments dans les bornes"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
+        {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
+      ]],
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "propose_processing", "run_algorithm", "run_pyqgis", "zoom_to"]
     }
   ]
 }

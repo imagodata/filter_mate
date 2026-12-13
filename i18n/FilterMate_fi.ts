@@ -1726,6 +1726,26 @@ Sen työkalut näkevät projektistasi vain sen, minkä agentti niille lähettä�
         <translation>Lupa</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Pyydetty rasterialue (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>Suodata ja vie {} ZIP-tiedostoon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Karttaesikatselun alue ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Kartan rajat kattavat osan pyydetystä alueesta</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Tästä osoitteesta on luotu tänään liian monta uutta tiliä: yritä huomenna uudelleen tai anna oma API-avaimesi.</translation>
@@ -3098,6 +3118,113 @@ Hyväksytkö ne kaikki? Ei suorittaa ei yhtään niistä.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Luettelovertailua ei ole saatavilla viitteelle {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Luettelo ei ole käytettävissä, vuotta {} ei ole vahvistettu</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Tarkista, tukevatko määritetty palvelin ja malli työkalukutsuja.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Ilmoitetut päivämäärät kohteessa {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Varaluettelo {} ei ole käytettävissä</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGISin lukemat kohteet ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Palvelun ilmoittamat kohteet ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Tiedoston ulottuvuus kattaa osan alueesta</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Täyttä kattavuutta ei ole vahvistettu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Luodut tasot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Kiinnitä viite projektiin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Käsittely valmistui. Kumoa poistaa tulokset.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Pyydetty alue (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Sama alue lähetettiin varaluettelolle {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Otoksen kohteet ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Otoksen pikselit ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Haku luettelosta {} hakusanalla {}, varalla {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Palvelun suodatin · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Palvelulle lähetetty alue (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Agentin käyttöoikeudet ovat muuttuneet. Tarkista käsittelyehdotus uudelleen.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Paikallinen malli vastasi ilman kelvollista työkalun testikutsua.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Paikallinen malli palautti työkalun testikutsun.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Palveluntarjoaja hylkäsi agentin työkalukutsun.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Vuosi {} puuttuu palautetuista tuloksista</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Vuotta {} ei ole vahvistettu luettelon metatiedoista</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -3232,11 +3359,6 @@ Jos valitset Ei, tiedot säilyvät QGISin väliaikaisessa kansiossa ja häviäv�
         <location filename="../ui/widgets/agent_panel.py" line="285"/>
         <source>The layers as they were before this step of the last request</source>
         <translation>Tasot sellaisina kuin ne olivat ennen viimeisen pyynnön tätä vaihetta</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_panels.py" line="100"/>
-        <source>Dismiss</source>
-        <translation>Sulje</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="35"/>
@@ -3467,6 +3589,71 @@ Jos valitset Ei, tiedot säilyvät QGISin väliaikaisessa kansiossa ja häviäv�
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Lisää</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Korvaavan vektoriaineiston rakennetta ei voitu varmistaa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Vektorigeometria · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Vektorikentät · lisätty {} · poistettu {} · tyyppi muuttunut {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Kohteiden arvoja ei verrattu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Tiedostotarkistukset ennen lataamista · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>Laajuus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Seuraava</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>Ei</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>Rasteri</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>Tallenna reseptiksi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>Vain valitut kohteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>Kyllä</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
@@ -4189,6 +4376,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Sources</source>
         <translation>Lähteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Kohteelle {} ei ole tallennettu käsittelyajoa.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
@@ -6273,6 +6465,1883 @@ Otetaanko MCP-palvelin käyttöön?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Rakennukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Pistepilvi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektori</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>Algoritmi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>Koordinaattijärjestelmä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>Tietolähteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>Tiedosto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>Muoto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>Geometria</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>Viivat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>Verkko</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>NoData-arvo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>Numero</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>Parametrit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>Pisteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>Monikulmiot</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>Edellinen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>Julkaisija</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>Referenssi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>Referenssit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>Taulukko</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>Tuntematon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>Vektorikohteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>Agentin kirjasto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>Kokoelmat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>Vie kokoelma</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>Etsi kokoelma, taito tai lähde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>Tuo kokoelma</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>Hae kirjastosta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Etsi viite chatissa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Etsi tälle viitteelle toimiva julkinen linkki ja ilmoita sopivat ehdokkaat lähteineen: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>Taidot</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Auta vertailemaan Arlonin ja Luxemburgin väestöä kirjaston vuoden 2024 NUTS-polygoneilla ja Eurostatin vuoden 2024 CSV-tiedostolla. Tarkista ensin, että molemmat tiedostot ovat projektissa. Varmista, että kutakin koodia vastaa yksi taulukkorivi, ennen kuin ehdotat NUTS_ID- ja geo-kenttien liitosta OBS_VALUE-kentän kanssa. Ilmoita koodit, joille ei löydy vastinetta, ja mainitse molemmat lähteet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Vertaa työalueeni syvyyskartoitustuotteita. Tarkista pystysuuntainen vertausjärjestelmä, resoluutio, etumerkki ja yksiköt. Liitä sopivimman numeerisen hilamallin dokumentaatio.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Etsi sopiva Sentinel-2-kuva työalueelleni ja pyydetylle ajanjaksolle. Tarkista punainen ja lähi-infrapunakaista, ruudukko ja heijastussuhteen skaala. Valmistele sitten NDVI-laskenta tarkastettavaksi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Valmistele kymmenessä minuutissa kävellen saavutettava alue antamastani pisteestä. Tarkista verkko, kohdistustoleranssi ja tulosgeometria. Näytä parametrit tarkastettaviksi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1. tammikuuta 2024 esimerkissä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 kaariminuutista</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>10 m NDVI-laskennassa käytettäville punaiselle ja lähi-infrapunakaistalle.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 kaarisekuntia</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10 000 000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>Vuoden 2014 versio</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Vuoden 2024 rajat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>Vuoden 2024 versio</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>Vuoden 2026 versio</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Käyttötapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Käytetty {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>Kuvauspäivä riippuu kuvasta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Lisää viite…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Algoritmin oletusarvo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Algoritmin tiedot</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Kaikki saatavuustilat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Kaikki tulokset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Kaikki tarjoajat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Kaikki resurssit</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Liitä projektin viite</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>Vähintään yksi kelvollinen pikseli</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Saatavuus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Agentin käytettävissä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>BD TOPO -rakennukset</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>BD TOPO -tieosuudet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Rakennusten ääriviivat päällekkäisyysanalyysiin. Tarkista versio ja maantieteellinen kattavuus.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Rakennusten ja vyöhykejaon selvitys</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Luotu tallennetuista käsittelyn syötteistä ja tuloksista.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Peruutettu</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Mahdollinen verkkoaineisto Ranskassa. Tarkista kävelyreitit ja verkon yhteydet ennen reititystä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>Ehdokasviite</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Ehdokasversio · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Luettelon vaihto · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Luettelon päivitys</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>Tarkista LAT-tasoon sidottu numeerinen hilamalli ja sen resoluutio pyydetyllä alueella.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>Tarkista pyydetyn WFS-tason alueulottuvuus ja alueesi aineistoversio.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>Tarkista asennettu tarjoaja ja algoritmi QGIS-asennuksen muuttamisen jälkeen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Tarkista tiilen alueulottuvuus ja korkeustaso ennen rannikon korkeusmallin käyttämistä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Tarkista näiden ehdokastuotteiden sopivuus alueelleni ja käyttötarkoitukseeni: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Tarkista tämä tuote keskustelussa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Tarkista ennen lisäämistä, sopiiko {} / {} alueelleni ja käyttötarkoitukseeni. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Tarkistettu alueulottuvuus (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Suorita käsittelyehdotus valitsemalla Ehdota, Toimi tai Auto.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Valitse taso</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Valitse projektin taso</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Valitse kuva, jonka molemmat heijastussuhdekaistat ovat luettavissa työalueella.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>Valitse GEBCOn lataussivulta osa-alue tai vastaava lähdetyyppihila.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Valitse tiili Shomin arkistoluettelosta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Valitse syötetasot</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Rannikon syvyyskartoitus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Kokoelman versio · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>Vertailukelpoisia WFS-kohdemääriä ei voitu varmistaa.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>Vertailukelpoisia pikselimittoja ei voitu varmistaa.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Vertaa Euroopan alueiden väestöä GISCO:n vuoden 2024 rajojen ja Eurostatin vuoden 2024 väestölukujen avulla.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Vertaa piirrettyjä merikarttoja, numeerisia hilamalleja ja mittauksia rannikkoalueella.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Vertaa ladattua hilamallia vaadittuun resoluutioon ja tarkista taustahilan lähteet.</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Vertailualue (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>Yhtenäiset viivat kullekin lähtöpisteelle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>Saavutettujen viivojen kytkeytyneisyys</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Jatka suoritusta</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Copernicus Sentinel -aineiston käyttöehdot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>Kopioi QGIS-komento</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Havaitun rasterin alueulottuvuuden kattavuus · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Aineistotuote</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Aineistotuotteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>Ilmoitettua QGIS-yhteensopivuutta ei tunneta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>Ilmoitettu QGIS-yhteensopivuus · {}–{}</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Ilmoitettu alueulottuvuus (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>Ilmoitettu kattavuus</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Ilmoitettu kattavuus · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>Ilmoitetut riippuvuudet · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Ilmoitettu päättymispäivä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>Ilmoitettu lisenssi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Ilmoitetut rasterin metatiedot · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Ilmoitettu resoluutio (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Ilmoitettu resoluutio · {} m</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Ilmoitettu aloituspäivä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>Ilmoitettu pystysuuntainen vertausjärjestelmä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Oletusarvot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Poikkeama</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Hylkää</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>Dokumentaatio</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Lataa suodatettu CSV-tiedosto ja avaa se geometriattomana taulukkona.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Lataa GISCO:n GeoJSON-tiedosto ja avaa se vektoritasoksi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Lataa arkisto aineiston julkiselta sivulta.</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Ladattu tiedosto</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>EMODnet Bathymetry Consortium</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Aiempi WFS-kohdemäärä · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Aiemmat rasteripikselien mitat · {} × {} {} · tarkistettu {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Versio tai kuvauspäivä</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Soveltuva</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Euroopan meret ja Karibianmeren tiili.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>Eurostatin vuoden 2024 CSV Arlonille ja Luxemburgille</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Eurostatin väestötiedot NUTS 3 -alueittain</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Eurostatin tilastoaineiston uudelleenkäyttö lähdemaininnalla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Odotettu arvo: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Vie käsittelyraportti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Vie raportti…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Vie…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Laajennus tarkastettu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Epäonnistui</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Kohteet, jotka poistuivat pyydetyn alueulottuvuuden tarkistuksessa · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Kohteet hankitussa kopiossa · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Vastauksen kohteet pyydetyn alueulottuvuuden sisällä · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Ennen pyydetyn alueulottuvuuden tarkistusta vastaanotetut kohteet · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>Palvelun pyynnölle ilmoittamat kohteet · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Tiedosto avattu etälähteestä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Etsi satelliittikuva ja valmistele NDVI punaisesta ja lähi-infrapunaheijastussuhteen kaistasta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Etsi rakennukset ja vyöhykejako, leikkaa tasot keskenään ja valmistele kartta lähteineen ja yksiköineen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Tulvasuojelusuunnitelmien rajaukset</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Perrigny-lès-Dijonin tulvavyöhykkeet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>GISCO:n NUTS 3 -alueiden rajat vuodelta 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>GISCO-rajojen käyttöehdot</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>GMRT-korkeushila</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>GMRT-hila · {} · korkeudet metreinä · pystysuuntainen vertausjärjestelmä tuntematon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>Merimittausten osuus GMRT:ssä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Maailman meret ja maa-alueet.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Maailmanlaajuinen kooste, jossa taustahilaa käytetään tarkemman aineiston puuttuessa.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>Hilaväli riippuu pyynnöstä. Tarkista ladatun rasterin alkuperäinen pikselikoko.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer toimittaa GeoTIFF-tiedoston pyydetyille pituus- ja leveysasterajoille.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Auta tutkimaan rakennuksia ja vyöhykejakoa työalueellani. Tarkista kattavuus, päivämäärät ja ilmoitetut lisenssit ennen syötteiden valintaa. Varmista leikkaus ja auta valmistelemaan kartta ja raportti.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>IGN69 Ranskan manneralueella. Tarkista valitun tiilen metatiedot.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Samat geometriat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Vaihtoehtoinen kuvaluettelo · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Tuotu tiedosto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Tuo…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Sisällytä piilotetut ja vanhentuneet algoritmit</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Hankittaessa puutteellinen kopio</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Syötetasot tai niiden valinnat ovat muuttuneet tämän ajon jälkeen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>Syötteen lähde, suodatin tai valinta on muuttunut: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Syöte ei ole käytettävissä tässä projektissa: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>Tarkistusraja saavutettu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Viitteen viimeisin tarkistus QGISissä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>Tuotetut tasot</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Lisenssi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Lisenssiviite · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Tuntematon lisenssi</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Paikallinen esimerkki DDT Côte-d’Orilta. Koskee Perrigny-lès-Dijonia ja 31. joulukuuta 2009 hyväksyttyä suunnitelmaa.</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>Paikalliset isokronipolygonit QGIS 3:ssa</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>Paikalliset isokronipolygonit QGIS 4:ssä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Paikanna suunnitelmien rajaukset. Tarkista vyöhykejakoa varten vyöhyketaso nimetylle alueelle ja päivälle.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Alin astronominen vuorovesitaso (LAT) vakiomuotoisessa maastomallissa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>Merkitse tarkastetuksi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>Viitetasoksi oletetaan keskivedenkorkeus. Jotkin matalan veden lähtöaineistot käyttävät muuta viitetasoa.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>Mitatut pikselimitat ovat muuttuneet.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>Mitatut pikselimitat vastaavat toisiaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Metatietoviitteet</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Metriluokan sijaintitarkkuus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Puuttuvat kentät · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Mallin nimi</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI kohdistetuista heijastussuhdekaistoista</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>NUTS 3 GeoJSON 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>NUTS 3 -tason tilastoalueet. Tarkista valitut koodit ennen liitosta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Käsittelytuloksen kartan nimi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>Alkuperäiset pikselimitat · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Lähi-infrapunan heijastussuhde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Ensisijaisessa luettelossa ei ole yhteensopivia aineistoja</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>Ei enää rekisteröity QGISiin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Ensisijaisessa luettelossa ei ole sopivia kuvia</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>GISCO:n ehdot ei-kaupalliseen käyttöön. Mainitse hallinnollisten rajojen lähteenä © EuroGeographics.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Ei rekisteröity</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Ei varmistettu</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Numeerinen korkeushila</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>Havaittu arvoalue · {}–{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Vanhentunut</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Merimittausten osuus. Aukot säilyvät NoData-arvoina.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Yksi väestöluku NUTS 3 -koodia ja valittua päivää kohden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>Avaa QGISin lisäosien hallinta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Avaa dokumentaatio</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Avaa malliluonnos</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Avaa resepti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Avaa viite…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Tulosten tarkistukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Tulosgeometria</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Tuloksen tarkastus</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Tulostason nimi</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Alueulottuvuuden ulkopuolella</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>Ilmoitetun QGIS-versiovälin ulkopuolella</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>Osa pyydetystä alueesta on luettelon ilmoittaman alueulottuvuuden ulkopuolella.</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Osittainen päällekkäisyys</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. Tarkista pyydetyn alueen julkaistu alueulottuvuus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Kiinnitä viite agentin hausta, jotta se näkyy tässä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Kiinnitä viite projektiin</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Pikselikoko koordinaattijärjestelmän yksikköinä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Suunnitelma hyväksytty 31.12.2009</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Lisäosaa ei ole vielä ladattu · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Lisäosa asennettu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Lisäosa ladattu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Lisäosa ladattu · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Lisäosa puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>Valmistele käsittelyehdotus kohteelle {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Valmistele uudelleenkäytettävä malli</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Valmistele kymmenessä minuutissa kävellen saavutettava alue karttapisteestä kävelyyn soveltuvassa verkossa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Valmistele agentissa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Valmistele käsittely</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Ensisijaisen kuvan viite · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Käsittely</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Käsittelyluettelo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Käsittelyluettelo päivitetty.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>Käsittelyketju</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Käsittely valmis</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Käsittely valmis. Kumoaminen poistaa tulokset.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Käsittelyn tiedot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Käsittelylaajennus</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Käsittelyhistoria</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Käsittelymalleja ei voi tarkastaa agentin nykyisillä asetuksilla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Käsittelymallit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Käsittelyehdotus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Käsittelyehdotus hylätty</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Käsittelyraportti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Käsittelyssä havaittiin poikkeama. Katso havainto käsittelyn tiedoista.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Käsittelyvaatimukset</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Käsittelyajo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Käsittelyvaiheet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Käsittely · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Profiilin malli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Profiilin taito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Projektin malli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Projektin resepti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Projektin viite</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Projektin viitteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Projektin viitteet…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Projektin taito</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Tarjoaja aktiivinen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Tarjoaja ei ole aktiivinen tai puuttuu</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>Vapaasti käytettävissä GEBCOn ehtojen mukaisella lähdemaininnalla.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>Julkaisu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Julkaisija · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · 2 vyöhykejaon kohdetta luettu DDT:n WFS-palvelusta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · 3 465 kelvollista pikseliä 3 520 pikselistä 0,03°:n alueella Atlantilla.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 409 tieosuutta luettu Perrigny-lès-Dijonin lähellä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 7 suunnitelman rajausta luettu Perrigny-lès-Dijonin lähellä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 931 rakennusta luettu Perrigny-lès-Dijonin lähellä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · Molemmat kaistat avattu ja NDVI tarkistettu kuvasta S2A_31TCJ_20210614_0_L2A.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · Rasteri avattu. Samalla Atlantin alueella 0 kelvollista pikseliä 3 520 pikselistä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · Brestin lähellä avattiin 3 × 3 solun NetCDF-osa. Osa-alueelle ei ollut määritetty koordinaattijärjestelmää QGISissä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · Brestin lähellä avattiin 10 × 9 solun numeerinen GeoTIFF. Arvot vaihtelivat välillä 5,06–78,60.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · BE341:n ja LU000:n polygonit avattu EPSG:3035-järjestelmässä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · Tiilen 0141_6831 testipiste luettu 1 m:n resoluutiolla, kun julkaistu Lambert-93-koordinaattijärjestelmä oli määritetty.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · Vuoden 2024 taulukossa BE341:lle osoitettiin 66 355 ja LU000:lle 672 050 asukasta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>QGIS-profiili</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS tarkistaa ajon ja sen väliaikaiset syötteet ennen laskentaa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Rasteritulokset vyöhykkeittäin</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Yhdestä lähtöpisteestä saavutettavat viivat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>Saavutetut verkkopisteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>Luettava tulos</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Tarkista käsittelyn saatavuus uudelleen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Punaisen alueen heijastussuhde</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Euroopan alueiden väestö</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Korvataanko nykyinen raportti?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Korvataanko tämä kokoelma?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>NUTS 3 -alueille ilmoitetut väestötiedot.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Pyydä maskattu hilamalli, kun analyysi edellyttää GMRT:n tarkkaa aineistoa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>Pyydetyn alueen suodatinta ei ole vahvistettu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>Pyydetty alueulottuvuus (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>Pyydetty rasterin alueulottuvuus</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Pakolliset kentät · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Resoluutio tai mittakaava</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Resurssityyppi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>Tarkasta</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Tarkasta käytöstä poistuneet käsittelyvalinnat · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Tarkasta ja muokkaa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Tarkasta viite…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Tarkasta tässä kokoelmassa näkyvien käsittelyjen saatavuus.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>Tarkastettu käsin {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Suorita uudelleen muilla syötteillä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>STAC-haku alueen ja kuvauspäivän perusteella, sitten valitun kaistan avaaminen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Satelliittien heijastussuhderasterit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Tallenna kopio reseptistä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Tallennetut reseptit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Hae algoritmeja nimen, käyttötarkoituksen tai tunnuksen perusteella</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Valitut käsittelyvalinnat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Sentinel-2 L2A -kuvat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 ja NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Istunnon malli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>Ohjelmisto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Joitakin parametreja jätettiin ajolokista pois. Tarkasta syötteet ennen ajoa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Lähdekokoelma · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Lähdeaineiston versio tuntematon: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Tähän projektiin tallennetut lähteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>Lähtöpisteet, joista ei voitu reitittää</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Tilastoalueiden polygonit</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Tilastotaulukko</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Tasopinta-alojen summa (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Finistèren mitatut rannikkoalueet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Agentin käyttöoikeudet ovat muuttuneet. Tarkasta käsittelyehdotus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>Käsittelyalgoritmi, projektin tasot, valinta tai lähdetiedot ovat muuttuneet. Tarkasta ehdotus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>Käsittelyehdotus ei ole käytettävissä, kun projekti tai agentti on varattu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>Käsittelyn tarjoaja on muuttunut. Tarkasta päivitetty ehdotus.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>WFS-kohdemäärät on laskettu eri menetelmillä.</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>WFS-kohdemäärät koskevat eri alueita.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>WFS ilmoittaa maailmanlaajuisen alueulottuvuuden. Tarkista paikallinen kattavuus ja hae sitova vyöhykejako paikallisesta suunnitelmasta.</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Hankitun kopion kohdemäärä poikkeaa pyydetyn alueulottuvuuden kohdemäärästä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>Luettelon alueulottuvuutta ei voitu määrittää pyydetylle alueelle.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Luettelo ilmoittaa maailmanlaajuisen alueulottuvuuden. Pyydetyn alueen kattavuutta ei ole varmistettu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Kopion kohdemäärä poikkeaa palvelun samalle pyynnölle ilmoittamasta määrästä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Kopion kohdemäärä vastaa palvelun samalle pyynnölle ilmoittamaa määrää.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>Nykyisen algoritmin parametrimääritys on erilainen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>CSV-esimerkki sisältää BE341:n ja LU000:n asukkaiden kokonaismäärän 1. tammikuuta 2024. Käytä liitokseen geo-kenttää.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Hilamallit käyttävät eri koordinaattijärjestelmiä tai yksiköitä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>Ladatun rasterin pikselikoko poikkeaa luettelon resoluutiosta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>Ladatun rasterin alueulottuvuus sisältää pyydetyn alueen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>Ladatun rasterin alueulottuvuutta ei voitu verrata pyydettyyn alueeseen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>Ladatun rasterin alueulottuvuus kattaa vain osan pyydetystä alueesta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>Ladatun rasterin alueulottuvuus on pyydetyn alueen ulkopuolella.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>Verkkotaso kuvaa valitulle kulkutavalle sallittuja reittejä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Projekti tai agentin toimintatila on muuttunut. Tarkasta käsittelyehdotus uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Projekti tai agentin toimintatila on muuttunut. Suorita resepti uudelleen tarkastusta varten.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Korvaava WFS-kohdemäärä sisältää ominaisuustietosuodattimen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>Pyydetty alue on luettelon ilmoittaman alueulottuvuuden sisällä.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>Pyydetty alue on luettelon ilmoittaman alueulottuvuuden ulkopuolella.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>Kuvan alueellinen peitto kattaa vain osan hakualueesta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>Kuvan peitto kattaa hakualueen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>Kuvan peitto on hakualueen ulkopuolella.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>Luo sitten tulostusasettelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>Luo sitten tulostusasettelu tuloksesta: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>Ehdokas ilmoittaa eri QGIS-versiovälin.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>Kirjasto on saavuttanut kokoelmien enimmäismäärän.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>Tarkistettava</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Ei käytettävissä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Ei agentin käytettävissä</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Käytä saman kuvauksen kaistoja. Käytä QGISin lukemille arvoille vain vielä tarvittavaa skaalausta ja siirtoa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Käytä keskustelussa</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Arvioi paikallista aineistoa numeerisen hilamallin ja siihen liittyvän lähdetyyppihilan avulla.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Käytä kuvan julkaistua peittoa. Tarkista pilvipeite ja käyttökelpoiset pikselit erikseen.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Käytä aluevertailuun mittakaavan 1:10 000 000 tilastoalueita. Tarkista GISCO:n käyttöehdot.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>Kasvillisuusindeksin kelvolliset pikselit</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Varmistettu</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Täydellisyys varmistettu pyydetylle alueulottuvuudelle</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>WCS GetCoverage aineistolle emodnet__mean valitulla alueulottuvuudella.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>WFS-kohdemäärän alueulottuvuus ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>WFS-kohdemäärät vertailualueella · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Saavutettavuus kävellen</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Alueulottuvuuden sisällä</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Vyöhykejako</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} algoritmia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>{} aluetta tarkistettu, {} irrallista, {} tyhjää</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>Tason {} ”{}” pakollisia kenttiä puuttuu · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>{} muuta lähdettä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} tarkistetusta {} vyöhykkeestä on ilman rasteritulosta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} pikseliä {} pikselistä on kelvollisia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>{} näytteeksi otetusta {} pikselistä on kelvollisia, rasterissa yhteensä {} pikseliä</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} vaatii yhden tason, jolla on odotettu geometria ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
     </message>
 </context>
 <context>
@@ -14424,6 +16493,126 @@ Rasteri piirretään kuten kartalla, tyyleineen. SAM asennetaan kerran FilterMat
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="178"/>
         <source>Canceled while the objects were read</source>
         <translation>Peruttu objektien lukemisen aikana</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>Rasterianalyysi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>Punainen kanava</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Kohdista molemmat syötteet samaan koordinaattijärjestelmään ja pikseliruudukkoon ennen NDVI:n laskemista.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Analyysin laajuus</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Laskee (NIR − punainen) / (NIR + punainen) saman kuvauksen kohdistetuista reflektanssitasoista. Valinnainen laajuus rajataan syötteisiin ja kohdistetaan niiden pikseliruudukkoon. Puuttuvat arvot ja nollalla jako tuottavat NoData-arvoja. Annettu skaalauskerroin ja siirtymä muuntavat QGISin lukemat arvot reflektanssiksi ennen laskentaa.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Valitse QGISin tukema tulosrasterin tiedostomuoto.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Valitse eri kanavat punaiselle ja lähi-infrapunalle.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Valitse punaisen ja lähi-infrapunan kanavat samasta STAC-kuvasta.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Valitse kelvolliset punaisen ja lähi-infrapunan rasterit.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI punaisen ja lähi-infrapunan reflektanssista</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Lähi-infrapunakanava</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Lähi-infrapunan reflektanssin siirtymä</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Lähi-infrapunan reflektanssi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Lähi-infrapunan reflektanssin skaalauskerroin</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Punaisen reflektanssin siirtymä</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Punaisen reflektanssi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Punaisen reflektanssin skaalauskerroin</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Reflektanssin muunnos vaatii äärellisen positiivisen skaalauskertoimen ja äärellisen siirtymän.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Valitse tälle STAC-kuvalle ilmoitettu lähi-infrapunan reflektanssikanava.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Valitse tälle STAC-kuvalle ilmoitettu punaisen reflektanssin kanava.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>QGISin rasterilaskenta epäonnistui.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Analyysin laajuus ei ole päällekkäinen syöterasterien kanssa.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Valittu kanava puuttuu yhdestä syötteestä.</translation>
     </message>
 </context>
 <context>

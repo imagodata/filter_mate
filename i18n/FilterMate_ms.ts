@@ -1726,6 +1726,26 @@ Alatnya hanya akan melihat daripada projek anda apa yang dihantar ejen kepadanya
         <translation>Kebenaran</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="183"/>
+        <source>Requested raster area (EPSG:4326) · {}</source>
+        <translation>Kawasan raster yang diminta (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4755"/>
+        <source>Filter and export a ZIP for {}</source>
+        <translation>Tapis dan eksport {} ke ZIP</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6013"/>
+        <source>Map preview area ({}) · {}</source>
+        <translation>Kawasan pratonton peta ({}) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="6015"/>
+        <source>Map bounds cover part of the requested area</source>
+        <translation>Sempadan peta meliputi sebahagian kawasan yang diminta</translation>
+    </message>
+    <message>
         <location filename="../adapters/agent/free_quota.py" line="46"/>
         <source>Too many new accounts from this address today: try again tomorrow, or enter your own API key.</source>
         <translation>Terlalu banyak akaun baharu dari alamat ini hari ini: cuba lagi esok, atau masukkan kunci API anda sendiri.</translation>
@@ -3098,6 +3118,113 @@ Adakah anda bersetuju dengan semuanya? Tidak bermaksud tiada yang dijalankan.</t
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Perbandingan katalog tidak tersedia untuk rujukan {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Katalog tidak tersedia, tahun {} belum disahkan</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Semak sama ada pelayan dan model yang dikonfigurasi menyokong panggilan alat.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Tarikh yang dinyatakan dalam {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Katalog sandaran {} tidak tersedia</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Fitur yang dibaca oleh QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Fitur yang dilaporkan oleh perkhidmatan ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Jangkauan fail meliputi sebahagian kawasan</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Liputan penuh belum disahkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Lapisan yang dihasilkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Sematkan rujukan pada projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Pemprosesan selesai. Buat asal akan membuang output.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Kawasan yang diminta (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Kawasan yang sama dihantar ke katalog sandaran {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Fitur dalam sampel ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Piksel dalam sampel ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Carian dalam {} untuk {}, dengan {} sebagai sandaran</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Penapis perkhidmatan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Kawasan yang dihantar kepada perkhidmatan (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Kebenaran ejen telah berubah. Semak semula cadangan pemprosesan.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Model setempat menjawab tanpa panggilan ujian alat yang sah.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Model setempat mengembalikan panggilan ujian alat.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Pembekal menolak permintaan panggilan alat daripada ejen.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Tahun {} tiada dalam hasil yang diterima</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Tahun {} belum disahkan melalui metadata katalog</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -3232,11 +3359,6 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <location filename="../ui/widgets/agent_panel.py" line="285"/>
         <source>The layers as they were before this step of the last request</source>
         <translation>Lapisan seperti sebelum langkah ini bagi permintaan terakhir</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/agent_panels.py" line="100"/>
-        <source>Dismiss</source>
-        <translation>Tutup</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_panels.py" line="35"/>
@@ -3467,6 +3589,71 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <location filename="../ui/widgets/agent_panel.py" line="945"/>
         <source>Add</source>
         <translation>Tambah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Skema vektor pengganti tidak dapat disahkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Geometri vektor · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Medan vektor · ditambah {} · dibuang {} · jenis berubah {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Nilai fitur tidak dibandingkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Pemeriksaan fail sebelum pemerolehan · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="565"/>
+        <source>Extent</source>
+        <translation>Liputan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="382"/>
+        <source>FilterMate</source>
+        <translation>FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="83"/>
+        <source>Next</source>
+        <translation>Seterusnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="380"/>
+        <source>No</source>
+        <translation>Tidak</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>Raster</source>
+        <translation>Raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="844"/>
+        <source>Save as a recipe</source>
+        <translation>Simpan sebagai resipi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="361"/>
+        <source>Selected features only</source>
+        <translation>Ciri terpilih sahaja</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="378"/>
+        <source>Yes</source>
+        <translation>Ya</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
@@ -4189,6 +4376,11 @@ Hidupkan pelayan MCP?</translation>
         <location filename="../ui/widgets/agent_panel.py" line="798"/>
         <source>Sources</source>
         <translation>Sumber</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Tiada pelaksanaan pemprosesan yang direkodkan untuk {}.</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
@@ -6273,6 +6465,1883 @@ Hidupkan pelayan MCP?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Bangunan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Awan titik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="66"/>
+        <source>Algorithm</source>
+        <translation>Algoritma</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Coordinate system</source>
+        <translation>Sistem koordinat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>Data sources</source>
+        <translation>Sumber data</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>File</source>
+        <translation>Fail</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Geometry</source>
+        <translation>Geometri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Lines</source>
+        <translation>Garisan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Mesh</source>
+        <translation>Jejaring</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>NoData value</source>
+        <translation>Nilai NoData</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Number</source>
+        <translation>Nombor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="307"/>
+        <source>Parameters</source>
+        <translation>Parameter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Points</source>
+        <translation>Titik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Polygons</source>
+        <translation>Poligon</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="82"/>
+        <source>Previous</source>
+        <translation>Sebelumnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Publisher</source>
+        <translation>Penerbit</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Reference</source>
+        <translation>Rujukan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="76"/>
+        <source>References</source>
+        <translation>Rujukan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Table</source>
+        <translation>Jadual</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="108"/>
+        <source>Unknown</source>
+        <translation>Tidak diketahui</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="13"/>
+        <source>Vector features</source>
+        <translation>Fitur vektor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="2715"/>
+        <source>Agent library</source>
+        <translation>Pustaka ejen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>Collections</source>
+        <translation>Koleksi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="283"/>
+        <source>Export collection</source>
+        <translation>Eksport koleksi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="157"/>
+        <source>Find a collection, skill or source</source>
+        <translation>Cari koleksi, kemahiran atau sumber</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="258"/>
+        <source>Import collection</source>
+        <translation>Import koleksi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="257"/>
+        <source>Search the library</source>
+        <translation>Cari dalam pustaka</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="539"/>
+        <source>Find reference in chat</source>
+        <translation>Cari rujukan dalam sembang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="553"/>
+        <source>Find a current public link for this reference and cite the candidates: {}</source>
+        <translation>Cari pautan awam terkini bagi rujukan ini dan petik sumber yang mungkin sepadan: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="62"/>
+        <source>Skills</source>
+        <translation>Kemahiran</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Bantu saya membandingkan penduduk Arlon dan Luxembourg menggunakan poligon NUTS 2024 dan fail CSV Eurostat 2024 dari pustaka. Semak dahulu sama ada kedua-dua fail berada dalam projek. Pastikan terdapat satu baris jadual bagi setiap kod sebelum mencadangkan cantuman NUTS_ID dengan geo menggunakan medan OBS_VALUE. Laporkan kod yang tiada padanan dan nyatakan kedua-dua sumber.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="136"/>
+        <source>/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign and units. Include the documentation for the best numerical grid.</source>
+        <translation>/bathymetry Bandingkan produk batimetri bagi kawasan kerja saya. Semak datum menegak, resolusi, tanda nilai dan unit. Sertakan dokumentasi grid berangka yang paling sesuai.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="144"/>
+        <source>/imagery-analysis Find a suitable Sentinel-2 scene for my work area and date range. Check the red and near-infrared bands, grid and reflectance scale, then prepare a reviewed NDVI calculation.</source>
+        <translation>/imagery-analysis Cari imej Sentinel-2 yang sesuai untuk kawasan kerja dan julat tarikh saya. Semak jalur merah dan inframerah dekat, grid dan skala pantulan. Kemudian sediakan pengiraan NDVI untuk disemak.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="113"/>
+        <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
+        <translation>/network-analysis Sediakan kawasan yang boleh dicapai dengan berjalan kaki dalam masa sepuluh minit dari titik yang saya berikan. Semak rangkaian, toleransi lekapan dan geometri output. Tunjukkan parameter untuk disemak.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1 Januari 2024 dalam contoh</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>1/16 arc-minute</source>
+        <translation>1/16 minit arka</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="38"/>
+        <source>10 m for the red and near-infrared bands used for NDVI.</source>
+        <translation>10 m bagi jalur merah dan inframerah dekat yang digunakan untuk NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>15 arc-seconds</source>
+        <translation>15 saat arka</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10,000,000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>2014 edition</source>
+        <translation>Edisi 2014</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Sempadan 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>2024 edition</source>
+        <translation>Edisi 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="57"/>
+        <source>2026 edition</source>
+        <translation>Edisi 2026</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Access method</source>
+        <translation>Kaedah capaian</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="545"/>
+        <source>Accessed {}</source>
+        <translation>Dicapai pada {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="36"/>
+        <source>Acquisition date depends on the scene.</source>
+        <translation>Tarikh pemerolehan bergantung pada imej.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="434"/>
+        <source>Add reference…</source>
+        <translation>Tambah rujukan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="261"/>
+        <source>Algorithm default</source>
+        <translation>Nilai lalai algoritma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="75"/>
+        <source>Algorithm details</source>
+        <translation>Butiran algoritma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="55"/>
+        <source>All availability states</source>
+        <translation>Semua status ketersediaan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="50"/>
+        <source>All outputs</source>
+        <translation>Semua output</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="122"/>
+        <source>All providers</source>
+        <translation>Semua pembekal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="260"/>
+        <source>All resources</source>
+        <translation>Semua sumber</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="423"/>
+        <source>Associate a project reference</source>
+        <translation>Kaitkan rujukan projek</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="154"/>
+        <source>At least one valid pixel</source>
+        <translation>Sekurang-kurangnya satu piksel sah</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="54"/>
+        <source>Availability</source>
+        <translation>Ketersediaan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Available to the Agent</source>
+        <translation>Tersedia untuk ejen</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="124"/>
+        <source>BD TOPO buildings</source>
+        <translation>Bangunan BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="116"/>
+        <source>BD TOPO road segments</source>
+        <translation>Segmen jalan BD TOPO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="125"/>
+        <source>Building footprints for overlay. Check the edition and geographic coverage.</source>
+        <translation>Jejak bangunan untuk tindanan. Semak edisi dan liputan geografi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="119"/>
+        <source>Buildings and zoning study</source>
+        <translation>Kajian bangunan dan pengezonan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="455"/>
+        <source>Built from the recorded Processing inputs and outputs.</source>
+        <translation>Dibina daripada input dan output pemprosesan yang direkodkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Cancelled</source>
+        <translation>Dibatalkan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="117"/>
+        <source>Candidate network input in France. Check access on foot and connectivity before routing.</source>
+        <translation>Calon data rangkaian untuk Perancis. Semak laluan pejalan kaki dan kesalinghubungan sebelum mengira laluan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Candidate reference</source>
+        <translation>Calon rujukan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="86"/>
+        <source>Candidate version · {}</source>
+        <translation>Calon versi · {}</translation>
+    </message>
+    <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Penggantian katalog · {} → {}</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Kemas kini katalog</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>Check the LAT numerical grid and its resolution over the requested area.</source>
+        <translation>Semak grid berangka dengan rujukan LAT dan resolusinya di kawasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="16"/>
+        <source>Check the bounds of the requested WFS layer and the edition for your area.</source>
+        <translation>Semak sempadan liputan lapisan WFS yang diminta dan edisi untuk kawasan anda.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="122"/>
+        <source>Check the installed provider and algorithm after changing your QGIS setup.</source>
+        <translation>Semak pembekal dan algoritma yang dipasang selepas mengubah konfigurasi QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Check the tile extent and its vertical reference before using the coastal elevation model.</source>
+        <translation>Semak keluasan jubin dan rujukan menegaknya sebelum menggunakan model ketinggian pesisir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="218"/>
+        <source>Check these candidate products against my area and purpose: {}</source>
+        <translation>Semak kesesuaian produk calon ini untuk kawasan dan tujuan saya: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Check this product in chat</source>
+        <translation>Semak produk ini dalam sembang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="392"/>
+        <source>Check whether {} / {} fits my area and intended use before adding it. {}</source>
+        <translation>Sebelum menambah {} / {}, semak sama ada ia sesuai dengan kawasan dan tujuan penggunaan saya. {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Sempadan liputan yang disemak (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="207"/>
+        <source>Choose Propose, Act or Auto to run this Processing proposal.</source>
+        <translation>Pilih Cadangkan, Laksana atau Auto untuk menjalankan cadangan pemprosesan ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="123"/>
+        <source>Choose a layer</source>
+        <translation>Pilih lapisan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="243"/>
+        <source>Choose a project layer</source>
+        <translation>Pilih lapisan projek</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="151"/>
+        <source>Choose a scene with both readable reflectance assets over the work area.</source>
+        <translation>Pilih imej dengan kedua-dua jalur pantulan yang boleh dibaca dalam kawasan kerja.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="59"/>
+        <source>Choose a subset or the corresponding source-type grid on the GEBCO download page.</source>
+        <translation>Pilih subset atau grid jenis sumber yang sepadan pada halaman muat turun GEBCO.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Choose a tile in the Shom archive catalogue.</source>
+        <translation>Pilih jubin dalam katalog arkib Shom.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Choose input layers</source>
+        <translation>Pilih lapisan input</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="134"/>
+        <source>Coastal bathymetry</source>
+        <translation>Batimetri pesisir</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="63"/>
+        <source>Collection revision · {}</source>
+        <translation>Semakan koleksi · {}</translation>
+    </message>
+    <message>
+        <source>Comparable WFS counts could not be verified.</source>
+        <translation>Bilangan objek WFS yang boleh dibandingkan tidak dapat disahkan.</translation>
+    </message>
+    <message>
+        <source>Comparable pixel dimensions could not be verified.</source>
+        <translation>Dimensi piksel yang boleh dibandingkan tidak dapat disahkan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Bandingkan penduduk wilayah Eropah menggunakan sempadan GISCO 2024 dan angka Eurostat bagi tahun 2024.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="135"/>
+        <source>Compare rendered charts, numerical grids and surveys for a coastal area.</source>
+        <translation>Bandingkan carta nautika paparan, grid berangka dan tinjauan bagi suatu kawasan pesisir.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="155"/>
+        <source>Compare the loaded grid with the required resolution and the sources of the background grid.</source>
+        <translation>Bandingkan grid yang dimuatkan dengan resolusi yang diperlukan dan semak sumber grid latar belakang.</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Kawasan perbandingan (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/processing_trace.py" line="139"/>
+        <source>Connected lines for each start point</source>
+        <translation>Garisan bersambung bagi setiap titik mula</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Connectivity of reached lines</source>
+        <translation>Kesalinghubungan garisan yang dicapai</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="233"/>
+        <source>Continue to run</source>
+        <translation>Teruskan pelaksanaan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="39"/>
+        <source>Copernicus Sentinel data terms</source>
+        <translation>Terma data Copernicus Sentinel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="438"/>
+        <source>Copy QGIS command</source>
+        <translation>Salin arahan QGIS</translation>
+    </message>
+    <message>
+        <source>Coverage of the observed raster bounds · {} → {}</source>
+        <translation>Liputan keluasan raster yang diperhatikan · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="317"/>
+        <source>Data product</source>
+        <translation>Produk data</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="262"/>
+        <source>Data products</source>
+        <translation>Produk data</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="90"/>
+        <source>Declared QGIS compatibility unknown</source>
+        <translation>Keserasian QGIS yang diisytiharkan tidak diketahui</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="88"/>
+        <source>Declared QGIS compatibility · {} to {}</source>
+        <translation>Keserasian QGIS yang diisytiharkan · {} hingga {}</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Keluasan yang diisytiharkan (EPSG:4326)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Declared coverage</source>
+        <translation>Liputan yang diisytiharkan</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Liputan yang diisytiharkan · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="92"/>
+        <source>Declared dependencies · {}</source>
+        <translation>Kebergantungan yang diisytiharkan · {}</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Tarikh tamat yang diisytiharkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="106"/>
+        <source>Declared licence</source>
+        <translation>Lesen yang diisytiharkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Declared raster metadata · {}</source>
+        <translation>Metadata raster yang diisytiharkan · {}</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Resolusi yang diisytiharkan (m)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="436"/>
+        <source>Declared resolution · {} m</source>
+        <translation>Resolusi yang diisytiharkan · {} m</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Tarikh mula yang diisytiharkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="149"/>
+        <source>Declared vertical reference</source>
+        <translation>Rujukan menegak yang diisytiharkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="308"/>
+        <source>Defaults</source>
+        <translation>Nilai lalai</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Discrepancy</source>
+        <translation>Percanggahan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Dismiss</source>
+        <translation>Tolak</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Documentation</source>
+        <translation>Dokumentasi</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Muat turun CSV yang ditapis dan buka sebagai jadual tanpa geometri.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Muat turun GeoJSON GISCO dan buka sebagai lapisan vektor.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="31"/>
+        <source>Download the archive from the public dataset page.</source>
+        <translation>Muat turun arkib dari halaman awam set data.</translation>
+    </message>
+    <message>
+        <source>Downloaded file</source>
+        <translation>Fail yang dimuat turun</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>EMODnet Bathymetry Consortium</source>
+        <translation>EMODnet Bathymetry Consortium</translation>
+    </message>
+    <message>
+        <source>Earlier WFS count · {} · EPSG:4326 {}</source>
+        <translation>Kiraan WFS terdahulu · {} · EPSG:4326 {}</translation>
+    </message>
+    <message>
+        <source>Earlier raster pixel dimensions · {} × {} {} · checked {}</source>
+        <translation>Dimensi piksel raster terdahulu · {} × {} {} · disemak pada {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Edition or acquisition date</source>
+        <translation>Edisi atau tarikh pemerolehan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Eligible</source>
+        <translation>Layak</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>European seas and the Caribbean tile.</source>
+        <translation>Perairan Eropah dan jubin Caribbean.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>CSV Eurostat 2024 untuk Arlon dan Luxembourg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Penduduk Eurostat mengikut wilayah NUTS 3</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Penggunaan semula data statistik Eurostat dengan menyatakan sumber.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="288"/>
+        <source>Expected {}</source>
+        <translation>Nilai dijangka: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="367"/>
+        <source>Export Processing report</source>
+        <translation>Eksport laporan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="409"/>
+        <source>Export report…</source>
+        <translation>Eksport laporan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="169"/>
+        <source>Export…</source>
+        <translation>Eksport…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Extension reviewed</source>
+        <translation>Sambungan telah disemak</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="292"/>
+        <source>Failed</source>
+        <translation>Gagal</translation>
+    </message>
+    <message>
+        <source>Features excluded after checking the requested bounds · {}</source>
+        <translation>Objek yang dikecualikan selepas menyemak keluasan yang diminta · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="350"/>
+        <source>Features in the acquired copy · {}</source>
+        <translation>Objek dalam salinan yang diperoleh · {}</translation>
+    </message>
+    <message>
+        <source>Features in the response within the requested bounds · {}</source>
+        <translation>Objek dalam respons di dalam keluasan yang diminta · {}</translation>
+    </message>
+    <message>
+        <source>Features received before checking the requested bounds · {}</source>
+        <translation>Objek diterima sebelum menyemak keluasan yang diminta · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="347"/>
+        <source>Features reported by the service for the request · {}</source>
+        <translation>Objek dilaporkan oleh perkhidmatan untuk permintaan ini · {}</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Fail dibuka dari jauh</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="143"/>
+        <source>Find a satellite scene and prepare NDVI from the red and near-infrared reflectance bands.</source>
+        <translation>Cari imej satelit dan sediakan NDVI daripada jalur pantulan merah dan inframerah dekat.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="120"/>
+        <source>Find buildings and zoning, intersect the layers and prepare a map with sources and units.</source>
+        <translation>Cari lapisan bangunan dan zon, persilangkan lapisan, kemudian sediakan peta dengan sumber dan unit.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="126"/>
+        <source>Flood prevention plan perimeters</source>
+        <translation>Sempadan pelan pencegahan banjir</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="128"/>
+        <source>Flood zoning in Perrigny-lès-Dijon</source>
+        <translation>Pengezonan banjir di Perrigny-lès-Dijon</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>Sempadan NUTS 3 GISCO 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>Terma penggunaan sempadan GISCO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="154"/>
+        <source>GMRT elevation grid</source>
+        <translation>Grid ketinggian GMRT</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="324"/>
+        <source>GMRT grid · {} · elevations in metres · vertical datum unknown</source>
+        <translation>Grid GMRT · {} · ketinggian dalam meter · datum menegak tidak diketahui</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="156"/>
+        <source>GMRT ocean survey contribution</source>
+        <translation>Sumbangan tinjauan laut kepada GMRT</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>Global ocean and land.</source>
+        <translation>Lautan dan daratan di seluruh dunia.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="41"/>
+        <source>Global synthesis with a background grid where higher-resolution data are absent.</source>
+        <translation>Sintesis global dengan grid latar belakang bagi kawasan tanpa data beresolusi lebih tinggi.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="19"/>
+        <source>Grid spacing depends on the request. Read the loaded raster for its native pixel size.</source>
+        <translation>Jarak grid bergantung pada permintaan. Baca raster yang dimuatkan untuk mendapatkan saiz piksel asalnya.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="18"/>
+        <source>GridServer sends a GeoTIFF for the requested longitude and latitude bounds.</source>
+        <translation>GridServer menghantar GeoTIFF bagi sempadan longitud dan latitud yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="121"/>
+        <source>Help me prepare a buildings and zoning study for my work area. Check the coverage, dates and declared licences before choosing the inputs. Verify the intersection and help me prepare the map and report.</source>
+        <translation>Bantu saya menyediakan kajian bangunan dan pengezonan untuk kawasan kerja saya. Semak liputan, tarikh dan lesen yang diisytiharkan sebelum memilih input. Sahkan persilangan dan bantu saya menyediakan peta dan laporan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>IGN69 for mainland France. Verify the selected tile metadata.</source>
+        <translation>IGN69 untuk tanah besar Perancis. Sahkan metadata jubin terpilih.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Identical geometries</source>
+        <translation>Geometri seiras</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="431"/>
+        <source>Imagery fallback · {} → {} · {}</source>
+        <translation>Katalog imej alternatif · {} → {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="265"/>
+        <source>Imported file</source>
+        <translation>Fail yang diimport</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="177"/>
+        <source>Import…</source>
+        <translation>Import…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="59"/>
+        <source>Include hidden and obsolete algorithms</source>
+        <translation>Sertakan algoritma tersembunyi dan lapuk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="352"/>
+        <source>Incomplete copy at acquisition</source>
+        <translation>Salinan tidak lengkap semasa pemerolehan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="351"/>
+        <source>Input layers or their selections changed since this run.</source>
+        <translation>Lapisan input atau pilihannya telah berubah sejak pelaksanaan ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="304"/>
+        <source>Input source, filter or selection changed: {}</source>
+        <translation>Sumber, penapis atau pilihan input berubah: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="302"/>
+        <source>Input unavailable in this project: {}</source>
+        <translation>Input tidak tersedia dalam projek ini: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="360"/>
+        <source>Inspection limit reached</source>
+        <translation>Had pemeriksaan dicapai</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>JSON (*.json)</source>
+        <translation>JSON (*.json)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="114"/>
+        <source>Last reference check in QGIS</source>
+        <translation>Semakan rujukan terkini dalam QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3476"/>
+        <source>Layers produced</source>
+        <translation>Lapisan yang dihasilkan</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Lesen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="433"/>
+        <source>Licence reference · {}</source>
+        <translation>Rujukan lesen · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="332"/>
+        <source>Licence unknown</source>
+        <translation>Lesen tidak diketahui</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Local example from DDT Côte-d’Or. Applies to Perrigny-lès-Dijon and the plan approved on 31 December 2009.</source>
+        <translation>Contoh setempat daripada DDT Côte-d’Or. Terpakai bagi Perrigny-lès-Dijon dan pelan yang diluluskan pada 31 Disember 2009.</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="11"/>
+        <source>Local polygon isochrones on QGIS 3</source>
+        <translation>Isokron poligon setempat dalam QGIS 3</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="19"/>
+        <source>Local polygon isochrones on QGIS 4</source>
+        <translation>Isokron poligon setempat dalam QGIS 4</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="127"/>
+        <source>Locate plan perimeters. For zoning, check a zoning layer for the named territory and date.</source>
+        <translation>Cari sempadan pelan. Untuk pengezonan, semak lapisan zon bagi kawasan dan tarikh yang dinyatakan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Lowest Astronomical Tide (LAT) for the standard DTM.</source>
+        <translation>Pasang surut astronomi terendah (LAT) untuk model rupa bumi digital piawai.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="315"/>
+        <source>Mark as reviewed</source>
+        <translation>Tandakan sudah disemak</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="366"/>
+        <source>Markdown (*.md)</source>
+        <translation>Markdown (*.md)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="58"/>
+        <source>Mean Sea Level assumed. Some shallow-water inputs use a different reference.</source>
+        <translation>Aras purata laut digunakan sebagai rujukan andaian. Sesetengah data air cetek menggunakan rujukan lain.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions changed.</source>
+        <translation>Dimensi piksel yang diukur telah berubah.</translation>
+    </message>
+    <message>
+        <source>Measured pixel dimensions match.</source>
+        <translation>Dimensi piksel yang diukur sepadan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="111"/>
+        <source>Metadata references</source>
+        <translation>Rujukan metadata</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="14"/>
+        <source>Metre-level positional accuracy</source>
+        <translation>Ketepatan kedudukan pada aras meter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="216"/>
+        <source>Missing fields · {}</source>
+        <translation>Medan yang tiada · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Model name</source>
+        <translation>Nama model</translation>
+    </message>
+    <message>
+        <location filename="../skills/imagery-analysis/requirements.json" line="5"/>
+        <source>NDVI from aligned reflectance bands</source>
+        <translation>NDVI daripada jalur pantulan yang dijajarkan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>NUTS 3 GeoJSON 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>Wilayah statistik tahap NUTS 3. Semak kod terpilih sebelum cantuman.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="236"/>
+        <source>Name for the map of the Processing output</source>
+        <translation>Nama peta untuk output pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="330"/>
+        <source>Native pixel dimensions · {} × {} {}</source>
+        <translation>Dimensi piksel asal · {} × {} {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Pantulan inframerah dekat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>No compatible assets in the primary catalogue</source>
+        <translation>Tiada aset serasi dalam katalog utama</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="85"/>
+        <source>No longer registered in QGIS</source>
+        <translation>Tidak lagi berdaftar dalam QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="430"/>
+        <source>No matching scenes in the primary catalogue</source>
+        <translation>Tiada imej sepadan dalam katalog utama</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>Terma GISCO bagi penggunaan bukan komersial. Nyatakan © EuroGeographics sebagai sumber sempadan pentadbiran.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="21"/>
+        <source>Not registered</source>
+        <translation>Tidak berdaftar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Not verified</source>
+        <translation>Belum disahkan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="17"/>
+        <source>Numerical elevation grid</source>
+        <translation>Grid ketinggian berangka</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="336"/>
+        <source>Observed value range · {} to {}</source>
+        <translation>Julat nilai yang diperhatikan · {} hingga {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Obsolete</source>
+        <translation>Lapuk</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>Ocean survey contribution. Gaps remain NoData.</source>
+        <translation>Sumbangan tinjauan laut. Jurang data kekal sebagai NoData.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Satu bilangan penduduk bagi setiap kod NUTS 3 dan tarikh terpilih.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Open QGIS Plugin Manager</source>
+        <translation>Buka Pengurus Pemalam QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="120"/>
+        <source>Open documentation</source>
+        <translation>Buka dokumentasi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="352"/>
+        <source>Open model draft</source>
+        <translation>Buka draf model</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="246"/>
+        <source>Open recipe</source>
+        <translation>Buka resipi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="168"/>
+        <source>Open reference…</source>
+        <translation>Buka rujukan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>Output checks</source>
+        <translation>Semakan output</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="49"/>
+        <source>Output geometry</source>
+        <translation>Geometri output</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="278"/>
+        <source>Output inspection</source>
+        <translation>Pemeriksaan output</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="225"/>
+        <source>Output layer name</source>
+        <translation>Nama lapisan output</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Di luar keluasan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Outside the declared QGIS range</source>
+        <translation>Di luar julat versi QGIS yang diisytiharkan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="308"/>
+        <source>Part of the requested area lies outside the declared catalogue bounds.</source>
+        <translation>Sebahagian kawasan yang diminta berada di luar keluasan yang diisytiharkan oleh katalog.</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Pertindihan separa</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="29"/>
+        <source>Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.</source>
+        <translation>Perrigny-lès-Dijon, Côte-d’Or. Semak keluasan yang diterbitkan bagi kawasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="251"/>
+        <source>Pin a reference from an Agent search to see it here.</source>
+        <translation>Sematkan rujukan daripada carian ejen untuk melihatnya di sini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="102"/>
+        <source>Pin reference to project</source>
+        <translation>Sematkan rujukan pada projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="286"/>
+        <source>Pixel size in CRS units</source>
+        <translation>Saiz piksel dalam unit sistem rujukan koordinat</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="30"/>
+        <source>Plan approved on 2009-12-31</source>
+        <translation>Pelan diluluskan pada 31/12/2009</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="113"/>
+        <source>Plugin has yet to load · {}</source>
+        <translation>Pemalam belum dimuatkan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin installed</source>
+        <translation>Pemalam dipasang</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="126"/>
+        <source>Plugin loaded</source>
+        <translation>Pemalam dimuatkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="112"/>
+        <source>Plugin loaded · {}</source>
+        <translation>Pemalam dimuatkan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="128"/>
+        <source>Plugin missing</source>
+        <translation>Pemalam tiada</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="157"/>
+        <source>Prepare a Processing proposal for {}</source>
+        <translation>Sediakan cadangan pemprosesan untuk {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="449"/>
+        <source>Prepare a reusable model</source>
+        <translation>Sediakan model yang boleh digunakan semula</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="112"/>
+        <source>Prepare a ten-minute service area from a map point on a walkable network.</source>
+        <translation>Sediakan kawasan yang boleh dicapai dalam masa sepuluh minit dari titik pada peta melalui rangkaian pejalan kaki.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="86"/>
+        <source>Prepare in Agent</source>
+        <translation>Sediakan dalam ejen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="167"/>
+        <source>Prepare treatment</source>
+        <translation>Sediakan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="439"/>
+        <source>Primary scene reference · {}</source>
+        <translation>Rujukan imej utama · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="69"/>
+        <source>Processing</source>
+        <translation>Pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="37"/>
+        <source>Processing catalogue</source>
+        <translation>Katalog pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="115"/>
+        <source>Processing catalogue refreshed.</source>
+        <translation>Katalog pemprosesan dikemas kini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="187"/>
+        <source>Processing chain</source>
+        <translation>Rantaian pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="170"/>
+        <source>Processing completed</source>
+        <translation>Pemprosesan selesai</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3437"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Pemprosesan selesai. Buat asal akan membuang output.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="400"/>
+        <source>Processing details</source>
+        <translation>Butiran pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="119"/>
+        <source>Processing extension</source>
+        <translation>Sambungan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="85"/>
+        <source>Processing history</source>
+        <translation>Sejarah pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="447"/>
+        <source>Processing model review is unavailable in the current Agent settings.</source>
+        <translation>Semakan model pemprosesan tidak tersedia dengan tetapan ejen semasa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Processing models</source>
+        <translation>Model pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="186"/>
+        <source>Processing proposal</source>
+        <translation>Cadangan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="171"/>
+        <source>Processing proposal dismissed</source>
+        <translation>Cadangan pemprosesan ditolak</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="382"/>
+        <source>Processing report</source>
+        <translation>Laporan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="273"/>
+        <source>Processing reported a discrepancy. Open Processing details to see what was observed.</source>
+        <translation>Pemprosesan mengesan percanggahan. Buka butiran pemprosesan untuk melihat pemerhatian.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="112"/>
+        <source>Processing requirements</source>
+        <translation>Keperluan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="469"/>
+        <source>Processing run</source>
+        <translation>Pelaksanaan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="90"/>
+        <source>Processing steps</source>
+        <translation>Langkah pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="235"/>
+        <source>Processing · {}</source>
+        <translation>Pemprosesan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Profile model</source>
+        <translation>Model profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Profile skill</source>
+        <translation>Kemahiran profil</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="331"/>
+        <source>Project model</source>
+        <translation>Model projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="229"/>
+        <source>Project recipe</source>
+        <translation>Resipi projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="338"/>
+        <source>Project reference</source>
+        <translation>Rujukan projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="253"/>
+        <source>Project references</source>
+        <translation>Rujukan projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="176"/>
+        <source>Project references…</source>
+        <translation>Rujukan projek…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="234"/>
+        <source>Project skill</source>
+        <translation>Kemahiran projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider active</source>
+        <translation>Pembekal aktif</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="122"/>
+        <source>Provider inactive or missing</source>
+        <translation>Pembekal tidak aktif atau tiada</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="60"/>
+        <source>Public domain with attribution under the GEBCO terms.</source>
+        <translation>Domain awam dengan penyataan sumber mengikut terma GEBCO.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Publication</source>
+        <translation>Penerbitan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="84"/>
+        <source>Publisher · {}</source>
+        <translation>Penerbit · {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>QGIS 3.44 · 2 zoning features read from the DDT WFS.</source>
+        <translation>QGIS 3.44 · 2 objek pengezonan dibaca daripada WFS DDT.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="55"/>
+        <source>QGIS 3.44 · 3,465 of 3,520 valid pixels on a 0.03° Atlantic extent.</source>
+        <translation>QGIS 3.44 · 3,465 daripada 3,520 piksel sah dalam kawasan Atlantik seluas 0.03°.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 409 segmen jalan dibaca berhampiran Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 7 sempadan pelan dibaca berhampiran Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.</source>
+        <translation>QGIS 3.44 · 931 bangunan dibaca berhampiran Perrigny-lès-Dijon.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="54"/>
+        <source>QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.</source>
+        <translation>QGIS 3.44 · Kedua-dua jalur dibuka dan NDVI disemak pada S2A_31TCJ_20210614_0_L2A.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="56"/>
+        <source>QGIS 3.44 · the raster opened, with 0 of 3,520 valid pixels on the same Atlantic extent.</source>
+        <translation>QGIS 3.44 · Raster dibuka dengan 0 piksel sah daripada 3,520 dalam kawasan Atlantik yang sama.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="86"/>
+        <source>QGIS 4.4 · opened a 3 × 3 NetCDF subset near Brest. The subset had no CRS assigned in QGIS.</source>
+        <translation>QGIS 4.4 · Subset NetCDF 3 × 3 sel dibuka berhampiran Brest. Subset itu tidak diberikan sistem rujukan koordinat dalam QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="81"/>
+        <source>QGIS 4.4 · opened a numerical 10 × 9 GeoTIFF near Brest. Values ranged from 5.06 to 78.60.</source>
+        <translation>QGIS 4.4 · GeoTIFF berangka 10 × 9 sel dibuka berhampiran Brest. Julat nilainya 5.06 hingga 78.60.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · Poligon EPSG:3035 bagi BE341 dan LU000 dibuka.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="89"/>
+        <source>QGIS 4.4 · read the test point on tile 0141_6831 at 1 m resolution after assigning the published Lambert-93 CRS.</source>
+        <translation>QGIS 4.4 · Titik ujian pada jubin 0141_6831 dibaca pada resolusi 1 m selepas sistem rujukan Lambert-93 yang diterbitkan ditetapkan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · Jadual 2024 memadankan 66,355 penduduk dengan BE341 dan 672,050 dengan LU000.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="188"/>
+        <source>QGIS profile</source>
+        <translation>Profil QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="193"/>
+        <source>QGIS validates the run and its temporary inputs before calculation.</source>
+        <translation>QGIS mengesahkan pelaksanaan dan input sementara sebelum pengiraan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="489"/>
+        <source>Raster results by zone</source>
+        <translation>Hasil raster mengikut zon</translation>
+    </message>
+    <message>
+        <location filename="../skills/network-analysis/requirements.json" line="5"/>
+        <source>Reachable lines from one origin</source>
+        <translation>Garisan yang boleh dicapai dari satu titik asal</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="348"/>
+        <source>Reached network points</source>
+        <translation>Titik rangkaian yang dicapai</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="277"/>
+        <source>Readable output</source>
+        <translation>Output boleh dibaca</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="136"/>
+        <source>Recheck Processing availability</source>
+        <translation>Semak semula ketersediaan pemprosesan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="1"/>
+        <source>Red reflectance</source>
+        <translation>Pantulan jalur merah</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Penduduk wilayah Eropah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="376"/>
+        <source>Replace the existing report?</source>
+        <translation>Gantikan laporan sedia ada?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="271"/>
+        <source>Replace this collection?</source>
+        <translation>Gantikan koleksi ini?</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>Penduduk yang dilaporkan bagi wilayah NUTS 3.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="157"/>
+        <source>Request the masked grid when the analysis requires the GMRT high-resolution contribution.</source>
+        <translation>Minta grid bertopeng jika analisis memerlukan data GMRT beresolusi tinggi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>Requested area filter unconfirmed</source>
+        <translation>Penapis kawasan yang diminta belum disahkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="140"/>
+        <source>Requested bounds (EPSG:4326) · {}</source>
+        <translation>Keluasan yang diminta (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Requested raster extent</source>
+        <translation>Keluasan raster yang diminta</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="88"/>
+        <source>Required fields · {}</source>
+        <translation>Medan yang diperlukan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="105"/>
+        <source>Resolution or scale</source>
+        <translation>Resolusi atau skala</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="104"/>
+        <source>Resource type</source>
+        <translation>Jenis sumber</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="185"/>
+        <source>Review</source>
+        <translation>Semak</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Semak pilihan pemprosesan yang tidak lagi tersedia · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="169"/>
+        <source>Review and edit</source>
+        <translation>Semak dan sunting</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="353"/>
+        <source>Review reference…</source>
+        <translation>Semak rujukan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="227"/>
+        <source>Review the Processing availability shown in this collection.</source>
+        <translation>Semak ketersediaan pemprosesan yang dipaparkan dalam koleksi ini.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="28"/>
+        <source>Reviewed by hand on {}</source>
+        <translation>Disemak secara manual pada {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>Run again with other inputs</source>
+        <translation>Jalankan semula dengan input lain</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="35"/>
+        <source>STAC search by area and acquisition date, then open the chosen band.</source>
+        <translation>Carian STAC mengikut kawasan dan tarikh pemerolehan, diikuti pembukaan jalur yang dipilih.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="34"/>
+        <source>Satellite reflectance rasters</source>
+        <translation>Raster pantulan satelit</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="228"/>
+        <source>Save a recipe copy</source>
+        <translation>Simpan salinan resipi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="261"/>
+        <source>Saved recipes</source>
+        <translation>Resipi tersimpan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="41"/>
+        <source>Search algorithms by name, purpose or ID</source>
+        <translation>Cari algoritma mengikut nama, tujuan atau ID</translation>
+    </message>
+    <message>
+        <source>Selected Processing options</source>
+        <translation>Pilihan pemprosesan yang dipilih</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="150"/>
+        <source>Sentinel-2 L2A scenes</source>
+        <translation>Imej Sentinel-2 L2A</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="142"/>
+        <source>Sentinel-2 and NDVI</source>
+        <translation>Sentinel-2 dan NDVI</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="332"/>
+        <source>Session model</source>
+        <translation>Model sesi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="429"/>
+        <source>Software</source>
+        <translation>Perisian</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="346"/>
+        <source>Some parameters were omitted from the trace. Review the inputs before running.</source>
+        <translation>Sesetengah parameter tidak tercatat dalam log. Semak input sebelum melaksanakannya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="343"/>
+        <source>Source collection · {} · {}</source>
+        <translation>Koleksi sumber · {} · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="306"/>
+        <source>Source data revision unknown: {}</source>
+        <translation>Semakan data sumber tidak diketahui: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="118"/>
+        <source>Source records in this project</source>
+        <translation>Sumber yang direkodkan dalam projek ini</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="349"/>
+        <source>Start points that could not be routed</source>
+        <translation>Titik mula yang laluannya tidak dapat dikira</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Poligon wilayah statistik</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Jadual statistik</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="283"/>
+        <source>Sum of planar areas (m²)</source>
+        <translation>Jumlah luas satah (m²)</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>Surveyed coastal areas of Finistère.</source>
+        <translation>Kawasan pesisir Finistère yang telah ditinjau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3383"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Keizinan ejen telah berubah. Semak semula cadangan pemprosesan.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="348"/>
+        <source>The Processing algorithm, project layers, selection or source information changed. Review the proposal again.</source>
+        <translation>Algoritma pemprosesan, lapisan projek, pilihan atau maklumat sumber telah berubah. Semak semula cadangan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="203"/>
+        <source>The Processing proposal is unavailable while the project or Agent is busy.</source>
+        <translation>Cadangan pemprosesan tidak tersedia semasa projek atau ejen sedang sibuk.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="256"/>
+        <source>The Processing provider changed. Review the updated proposal.</source>
+        <translation>Pembekal pemprosesan telah berubah. Semak cadangan yang dikemas kini.</translation>
+    </message>
+    <message>
+        <source>The WFS counts come from different methods.</source>
+        <translation>Kiraan WFS diperoleh melalui kaedah yang berbeza.</translation>
+    </message>
+    <message>
+        <source>The WFS counts cover different areas.</source>
+        <translation>Kiraan WFS meliputi kawasan yang berbeza.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="26"/>
+        <source>The WFS declares global bounds. Check coverage locally and obtain the regulatory zoning from the local plan.</source>
+        <translation>WFS mengisytiharkan keluasan global. Semak liputan tempatan dan dapatkan pengezonan berkanun daripada pelan tempatan.</translation>
+    </message>
+    <message>
+        <source>The acquired copy count differs from the count within the requested bounds.</source>
+        <translation>Bilangan objek dalam salinan yang diperoleh berbeza daripada bilangan di dalam keluasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="310"/>
+        <source>The catalogue bounds could not be established for the requested area.</source>
+        <translation>Keluasan katalog untuk kawasan yang diminta tidak dapat dikenal pasti.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="317"/>
+        <source>The catalogue declares global bounds. Coverage of the requested area is unverified.</source>
+        <translation>Katalog mengisytiharkan keluasan global. Liputan kawasan yang diminta belum disahkan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="355"/>
+        <source>The copy count differs from the service count for that request.</source>
+        <translation>Bilangan objek dalam salinan berbeza daripada bilangan yang dilaporkan oleh perkhidmatan untuk permintaan itu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="354"/>
+        <source>The copy count matches the service count for that request.</source>
+        <translation>Bilangan objek dalam salinan sepadan dengan bilangan yang dilaporkan perkhidmatan untuk permintaan itu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="344"/>
+        <source>The current algorithm has a different parameter signature.</source>
+        <translation>Algoritma semasa mempunyai tandatangan parameter yang berbeza.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>CSV contoh memilih jumlah penduduk pada 1 Januari 2024 untuk BE341 dan LU000. Gunakan medan geo untuk cantuman.</translation>
+    </message>
+    <message>
+        <source>The grids use different coordinate systems or units.</source>
+        <translation>Grid menggunakan sistem koordinat atau unit yang berbeza.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="324"/>
+        <source>The loaded pixel size differs from the catalogue resolution.</source>
+        <translation>Saiz piksel raster yang dimuatkan berbeza daripada resolusi katalog.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="319"/>
+        <source>The loaded raster bounds contain the requested area.</source>
+        <translation>Keluasan raster yang dimuatkan merangkumi kawasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="322"/>
+        <source>The loaded raster bounds could not be compared with the requested area.</source>
+        <translation>Keluasan raster yang dimuatkan tidak dapat dibandingkan dengan kawasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="320"/>
+        <source>The loaded raster bounds cover only part of the requested area.</source>
+        <translation>Keluasan raster yang dimuatkan hanya meliputi sebahagian kawasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="321"/>
+        <source>The loaded raster bounds lie outside the requested area.</source>
+        <translation>Keluasan raster yang dimuatkan berada di luar kawasan yang diminta.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>The network layer represents the routes allowed for the selected travel mode.</source>
+        <translation>Lapisan rangkaian menunjukkan laluan yang dibenarkan untuk mod perjalanan yang dipilih.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="228"/>
+        <source>The project or Agent mode changed. Review the Processing proposal again.</source>
+        <translation>Projek atau mod ejen telah berubah. Semak semula cadangan pemprosesan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="295"/>
+        <source>The project or Agent mode changed. Run the recipe again to review it.</source>
+        <translation>Projek atau mod ejen telah berubah. Jalankan resipi sekali lagi untuk menyemaknya.</translation>
+    </message>
+    <message>
+        <source>The replacement WFS count includes an attribute filter.</source>
+        <translation>Kiraan WFS gantian merangkumi penapis atribut.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="307"/>
+        <source>The requested area fits within the declared catalogue bounds.</source>
+        <translation>Kawasan yang diminta berada di dalam keluasan katalog yang diisytiharkan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="309"/>
+        <source>The requested area lies outside the declared catalogue bounds.</source>
+        <translation>Kawasan yang diminta berada di luar keluasan katalog yang diisytiharkan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="314"/>
+        <source>The scene footprint covers only part of the search area.</source>
+        <translation>Liputan imej hanya meliputi sebahagian kawasan carian.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="313"/>
+        <source>The scene footprint covers the search area.</source>
+        <translation>Liputan imej meliputi kawasan carian.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/open_data.py" line="315"/>
+        <source>The scene footprint lies outside the search area.</source>
+        <translation>Liputan imej berada di luar kawasan carian.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="237"/>
+        <source>Then create a print layout</source>
+        <translation>Kemudian cipta susun atur cetakan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="74"/>
+        <source>Then create a print layout of the output: {}</source>
+        <translation>Kemudian cipta susun atur cetakan daripada output: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="123"/>
+        <source>This candidate declares a different QGIS version range.</source>
+        <translation>Calon ini mengisytiharkan julat versi QGIS yang berbeza.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="50"/>
+        <source>This library has reached its collection limit.</source>
+        <translation>Pustaka ini telah mencapai had koleksi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>To check</source>
+        <translation>Untuk disemak</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="20"/>
+        <source>Unavailable</source>
+        <translation>Tidak tersedia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="84"/>
+        <source>Unavailable to the Agent</source>
+        <translation>Tidak tersedia untuk ejen</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="15"/>
+        <source>Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads.</source>
+        <translation>Gunakan jalur daripada pemerolehan yang sama. Pada nilai yang dibaca QGIS, gunakan skala dan ofset yang masih diperlukan sahaja.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="166"/>
+        <source>Use in chat</source>
+        <translation>Guna dalam sembang</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>Use the numerical grid and its source-type companion to assess the local data.</source>
+        <translation>Gunakan grid berangka dan grid jenis sumber yang sepadan untuk menilai data tempatan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="37"/>
+        <source>Use the published scene footprint. Check cloud cover and usable pixels separately.</source>
+        <translation>Gunakan liputan imej yang diterbitkan. Semak litupan awan dan piksel yang boleh digunakan secara berasingan.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Gunakan wilayah statistik pada skala 1:10,000,000 untuk membandingkan wilayah. Semak terma penggunaan GISCO.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="345"/>
+        <source>Valid vegetation index pixels</source>
+        <translation>Piksel indeks vegetasi yang sah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="279"/>
+        <source>Verified</source>
+        <translation>Disahkan</translation>
+    </message>
+    <message>
+        <source>Verified complete for the requested bounds</source>
+        <translation>Disahkan lengkap untuk keluasan yang diminta</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="48"/>
+        <source>WCS GetCoverage of emodnet__mean on the chosen extent.</source>
+        <translation>GetCoverage WCS bagi emodnet__mean dalam keluasan yang dipilih.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="432"/>
+        <source>WFS count bounds ({}) · {}</source>
+        <translation>Keluasan untuk kiraan WFS ({}) · {}</translation>
+    </message>
+    <message>
+        <source>WFS counts in the compared area · {} → {}</source>
+        <translation>Kiraan WFS dalam kawasan perbandingan · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="111"/>
+        <source>Walking accessibility</source>
+        <translation>Kebolehcapaian dengan berjalan kaki</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Di dalam keluasan</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="130"/>
+        <source>Zoning</source>
+        <translation>Pengezonan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="155"/>
+        <source>{} algorithms</source>
+        <translation>{} algoritma</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="358"/>
+        <source>{} areas checked, {} disconnected, {} empty</source>
+        <translation>{} kawasan disemak, {} tidak bersambung, {} kosong</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="101"/>
+        <source>{} layer '{}' is missing required fields · {}</source>
+        <translation>Lapisan {} «{}» tiada medan yang diperlukan · {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/layouts.py" line="130"/>
+        <source>{} more sources</source>
+        <translation>{} lagi sumber</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="501"/>
+        <source>{} of {} checked zones have no raster result</source>
+        <translation>{} daripada {} zon yang disemak tiada hasil raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="317"/>
+        <source>{} of {} pixels are valid</source>
+        <translation>{} daripada {} piksel adalah sah</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="315"/>
+        <source>{} of {} sampled pixels are valid, out of {} pixels in the raster</source>
+        <translation>{} daripada {} piksel sampel adalah sah, daripada keseluruhan {} piksel dalam raster</translation>
+    </message>
+    <message>
+        <location filename="../adapters/public_api/processing_proposals.py" line="97"/>
+        <source>{} requires one layer of the expected geometry ({}).</source>
+        <translation>{} memerlukan satu lapisan dengan geometri yang dijangka ({}).</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="164"/>
+        <source>{} · {}</source>
+        <translation>{} · {}</translation>
     </message>
 </context>
 <context>
@@ -14424,6 +16493,126 @@ Raster dilukis seperti pada peta, dengan gayanya. SAM dipasang sekali daripada k
         <location filename="../processing/algorithms/cross_filter_algorithm.py" line="178"/>
         <source>Canceled while the objects were read</source>
         <translation>Dibatalkan semasa membaca objek</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="26"/>
+        <source>Raster analysis</source>
+        <translation>Analisis raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red band</source>
+        <translation>Jalur merah</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="59"/>
+        <source>Align both inputs to the same coordinate system and pixel grid before calculating NDVI.</source>
+        <translation>Jajarkan kedua-dua input kepada sistem koordinat dan grid piksel yang sama sebelum mengira NDVI.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="47"/>
+        <source>Analysis extent</source>
+        <translation>Jangkauan analisis</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="35"/>
+        <source>Calculate (NIR − red) / (NIR + red) on aligned reflectance layers from the same acquisition. The optional extent is clipped to the input and snapped to its pixel grid. Missing values and division by zero produce NoData. Any supplied scale and offset convert the values QGIS reads to reflectance before the calculation.</source>
+        <translation>Mengira (NIR − merah) / (NIR + merah) pada lapisan pantulan yang dijajarkan daripada pemerolehan yang sama. Jangkauan pilihan dipotong mengikut input dan dijajarkan pada grid pikselnya. Nilai yang tiada dan pembahagian dengan sifar menghasilkan NoData. Skala dan ofset yang diberikan menukarkan nilai yang dibaca oleh QGIS kepada pantulan sebelum pengiraan.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="86"/>
+        <source>Choose an output raster format supported by QGIS.</source>
+        <translation>Pilih format raster output yang disokong oleh QGIS.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="82"/>
+        <source>Choose distinct red and near-infrared bands.</source>
+        <translation>Pilih jalur berbeza untuk merah dan inframerah dekat.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="103"/>
+        <source>Choose red and near-infrared bands from the same STAC scene.</source>
+        <translation>Pilih jalur merah dan inframerah dekat daripada babak STAC yang sama.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="54"/>
+        <source>Choose valid red and near-infrared rasters.</source>
+        <translation>Pilih raster merah dan inframerah dekat yang sah.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="1"/>
+        <source>NDVI</source>
+        <translation>NDVI</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="23"/>
+        <source>NDVI from red and near-infrared reflectance</source>
+        <translation>NDVI daripada pantulan merah dan inframerah dekat</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared band</source>
+        <translation>Jalur inframerah dekat</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared offset</source>
+        <translation>Ofset pantulan inframerah dekat</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="44"/>
+        <source>Near-infrared reflectance</source>
+        <translation>Pantulan inframerah dekat</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="48"/>
+        <source>Near-infrared scale</source>
+        <translation>Skala pantulan inframerah dekat</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red offset</source>
+        <translation>Ofset pantulan merah</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="43"/>
+        <source>Red reflectance</source>
+        <translation>Pantulan merah</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="46"/>
+        <source>Red scale</source>
+        <translation>Skala pantulan merah</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="95"/>
+        <source>Reflectance requires a positive finite scale and a finite offset.</source>
+        <translation>Pantulan memerlukan skala positif terhingga dan ofset terhingga.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="99"/>
+        <source>Select the near-infrared reflectance band declared for this STAC scene.</source>
+        <translation>Pilih jalur pantulan inframerah dekat yang dinyatakan untuk babak STAC ini.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="97"/>
+        <source>Select the red reflectance band declared for this STAC scene.</source>
+        <translation>Pilih jalur pantulan merah yang dinyatakan untuk babak STAC ini.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="93"/>
+        <source>The QGIS raster calculation failed.</source>
+        <translation>Pengiraan raster QGIS gagal.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="63"/>
+        <source>The analysis extent does not overlap the input rasters.</source>
+        <translation>Jangkauan analisis tidak bertindih dengan raster input.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
+        <source>The selected band is missing from one of the inputs.</source>
+        <translation>Jalur yang dipilih tiada dalam salah satu input.</translation>
     </message>
 </context>
 <context>

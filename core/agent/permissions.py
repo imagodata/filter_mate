@@ -44,6 +44,7 @@ from .open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
 )
 from .skills import CONNECTOR_PREFIX
+from .tool_catalog import CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, PROPOSE_PROCESSING_MAP, SEARCH_DATASETS
 
 CONNECTOR_TOOL_PREFIX = "mcp_"  # the names of the tools of the external connectors (mcp_client.PREFIX)
 
@@ -131,7 +132,8 @@ SETTINGS_TOOLS = frozenset({"change_settings", "apply_settings_profile", "turn_o
 # before and after (a card, applied by the user). Each is asked alone, in its own words, as code is.
 ASKED_ALONE = CODE_TOOLS | SETTINGS_TOOLS | frozenset({
     "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
-    "add_database_table", "delete_features", "export_layout", "local_copy", "export_chart", "export_infographic"})
+    "add_database_table", "delete_features", "export_layout", "local_copy", "export_chart", "export_infographic",
+    FILTER_AND_EXPORT_ZIP})
 
 # The tools of the plugin that bring data from the network into the project, each from one place it names. In Auto
 # they run alone, wherever that place is; in Act, only from a source the user enabled (SOURCE_KINDS). Never a connector
@@ -370,6 +372,11 @@ def risk_of(spec) -> int:
     return PROJECT
 
 
+def respond_tool(spec) -> bool:
+    """Tools with an allowed use in Respond, including scoped memory proposals."""
+    return spec.read_only or spec.name in ("ask_user", "add_project_note", "remove_project_note")
+
+
 class PermissionPolicy:
     """The level of the chat and what the user allowed for the conversation under way.
 
@@ -407,8 +414,21 @@ class PermissionPolicy:
             self.end_rest()
         self.posture = posture
 
+    def _tool_rule(self, name: str) -> Optional[str]:
+        if name in ("propose_service_area", "propose_processing_chain", PROPOSE_PROCESSING_MAP) and name not in self.rules:
+            return self.rules.get("propose_processing")
+        if name in (SEARCH_DATASETS, CHECK_DATASET_FILE) and name not in self.rules:
+            return self.rules.get("search_open_data")
+        return self.rules.get(name)
+
     def turned_off(self, name: str) -> bool:
-        return self.rules.get(name) == RULE_NEVER
+        if name == FILTER_AND_EXPORT_ZIP and RULE_NEVER in (self._tool_rule("apply_filter"), self._tool_rule("export_layers")):
+            return True
+        return self._tool_rule(name) == RULE_NEVER
+
+    def offers_tool(self, spec) -> bool:
+        """Whether to advertise a tool in the current mode. Calls still use verdict with their arguments."""
+        return not self.turned_off(spec.name) and (self.posture != "respond" or respond_tool(spec))
 
     def refusal_text(self, name: str, arguments: Dict[str, Any]) -> str:
         """What the model is told of a call that is not run: a connector declined, a protected layer, a tool turned
@@ -480,7 +500,7 @@ class PermissionPolicy:
             if spec.name != "ask_user" and self.level == ADVISOR:
                 return ASK
             return RUN
-        rule = self.rules.get(spec.name)
+        rule = self._tool_rule(spec.name)
         if rule == RULE_NEVER:
             return TURNED_OFF
         if spec.name in SETTINGS_TOOLS:
@@ -564,7 +584,7 @@ class PermissionPolicy:
         tool of a connector at the advisor level among them, a script the agent wrote when ``arguments`` run one)."""
         return (spec.name not in CODE_TOOLS and spec.name not in SETTINGS_TOOLS
                 and self.posture != "propose"
-                and self.rules.get(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name)
+                and self._tool_rule(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name)
                 and not self.runs_agent_script(spec.name, arguments))
 
     def _chat_tool(self, spec) -> bool:

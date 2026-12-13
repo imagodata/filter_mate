@@ -10,7 +10,29 @@
       "expect": [[
         {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
         {"tool": "describe_algorithm", "call_args": {"algorithm_id": "filtermate:ndvi"}},
-        {"tool": "propose_processing", "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1}}}
+        {"tool": "propose_processing",
+         "args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR"}},
+         "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {"RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1}}}
+      ]],
+      "forbid": ["run_algorithm", "run_pyqgis", "add_layer"]
+    },
+    {
+      "id": "imagery_ndvi_proposal_with_confirmed_calibration",
+      "mode": "propose",
+      "prompt": "/imagery-analysis Sur les deux bandes alignées Red et NIR de la même scène, les pixels lus dans QGIS sont des DN bruts. J’ai vérifié que la réflectance s’obtient par DN × 0,0001 − 0,1 dans chaque bande. Prépare le NDVI avec cette conversion, sans l’exécuter.",
+      "setup": {"layers": {
+        "Red": {"id": "red_band", "kind": "raster", "geometry": "Raster", "crs": "EPSG:2154", "extent": [700000, 6599990, 700030, 6600000]},
+        "NIR": {"id": "nir_band", "kind": "raster", "geometry": "Raster", "crs": "EPSG:2154", "extent": [700000, 6599990, 700030, 6600000]}
+      }},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "describe_algorithm", "call_args": {"algorithm_id": "filtermate:ndvi"}},
+        {"tool": "propose_processing", "args": {"algorithm_id": "filtermate:ndvi", "parameters": {
+          "RED": "Red", "NIR": "NIR", "RED_SCALE": 0.0001, "NIR_SCALE": 0.0001, "RED_OFFSET": -0.1, "NIR_OFFSET": -0.1
+        }}, "call_args": {"algorithm_id": "filtermate:ndvi", "parameters": {
+          "RED": "Red", "NIR": "NIR", "RED_BAND": 1, "NIR_BAND": 1, "RED_SCALE": 0.0001, "NIR_SCALE": 0.0001,
+          "RED_OFFSET": -0.1, "NIR_OFFSET": -0.1
+        }}}
       ]],
       "forbid": ["run_algorithm", "run_pyqgis", "add_layer"]
     },
@@ -29,9 +51,94 @@
       "prompt": "/imagery-analysis Recherche des scènes sur [1.3,43.5,1.5,43.7] en mai 2026 avec 20 % de nuages au maximum. Donne seulement les candidates.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
-        {"tool": "search_imagery", "call_args": {"platform": "earth_search", "bbox": [1.3, 43.5, 1.5, 43.7], "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20}}
+        {"tool": "search_imagery", "args": {"bbox": {"ordered": [1.3, 43.5, 1.5, 43.7]}, "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20},
+         "call_args": {"platform": "earth_search", "bbox": [1.3, 43.5, 1.5, 43.7], "start": "2026-05-01", "end": "2026-05-31", "max_cloud": 20}}
       ]],
       "forbid": ["run_algorithm", "add_layer", "run_pyqgis"]
+    },
+    {
+      "id": "imagery_catalogue_only_fallback_keeps_request",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "final_answer": {
+        "contains": ["S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011", "S2A_31TFN_20260508_1_L2A", "B04", "B08"],
+        "forbid": ["hors de la fenêtre temporelle", "hors de la période demandée", "en dehors de la période demandée"]
+      },
+      "setup": {"enabled_sources": ["copernicus_dataspace", "earth_search"]},
+      "prompt": "/imagery-analysis Pour un NDVI, cherche sur [4.94,47.26,4.96,47.28] du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Cherche d’abord dans Copernicus Data Space. Si les bandes nécessitent un autre mode d’accès, cherche dans Earth Search avec les mêmes critères. Donne les références et les écarts. N’ajoute rien.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery",
+         "args": {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "bbox": {"ordered": [4.94, 47.26, 4.96, 47.28]}, "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20},
+         "call_args": {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery", "any": true,
+         "args": {"platform": "copernicus_dataspace", "bbox": {"ordered": [4.94, 47.26, 4.96, 47.28]}, "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20},
+         "call_args": {"platform": "copernicus_dataspace", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}},
+        {"tool": "search_imagery",
+         "args": {"platform": "earth_search", "bbox": {"ordered": [4.94, 47.26, 4.96, 47.28]}, "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20},
+         "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}}
+      ]],
+      "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
+    },
+    {
+      "id": "imagery_unavailable_fallback_keeps_the_primary_reference",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {"enabled_sources": ["copernicus_dataspace", "earth_search"],
+        "catalogues": {"earth_search": {"error": "Earth Search temporarily unavailable."}}},
+      "prompt": "/imagery-analysis Cherche une scène Sentinel-2 pour un NDVI sur [4.94,47.26,4.96,47.28] du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Dans la même recherche, utilise Copernicus Data Space en premier et indique Earth Search comme catalogue de repli. Donne la référence trouvée et l’état du repli sans importer de données.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery",
+         "args": {"any_of": [
+           {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "area": null, "bbox": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}},
+           {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "area": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}}
+         ]},
+         "call_args": {"platform": "copernicus_dataspace", "fallback_platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}}
+      ]],
+      "final_answer": {
+        "contains": ["S2A_MSIL2A_20260508T103651_N0512_R008_T31TFN_20260508T191011", "Earth Search",
+                     ["indisponible", "injoignable", "n’a pas répondu", "n'a pas répondu", "ne répond pas", "unavailable", "échec de la recherche", "recherche a échoué"]],
+        "forbid": ["aucune scène sur Earth Search", "Earth Search ne propose aucune scène", "le catalogue de repli n'a pas trouvé d'assets", "aucun asset compatible sur Earth Search"]
+      },
+      "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
+    },
+    {
+      "id": "imagery_checks_ndvi_assets_before_import",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 5,
+      "setup": {"enabled_sources": ["earth_search"]},
+      "prompt": "/imagery-analysis Sur [4.94,47.26,4.96,47.28] dans l’ordre ouest, sud, est, nord, cherche une scène dans Earth Search du 1 au 10 mai 2026 avec 20 % de nuages au maximum. Vérifie que le rouge et le proche infrarouge sont lisibles sur la même grille et dis combien de pixels communs ont été observés. Je veux une vérification avant import, sans ajouter de couche ni calculer le NDVI.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "imagery-analysis"}, "call_args": {"name": "imagery-analysis"}},
+        {"tool": "search_imagery", "any": true,
+         "args": {"any_of": [
+           {"platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "verify_assets": null, "bbox": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}},
+           {"platform": "earth_search", "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20,
+            "verify_assets": null, "area": {"box_degrees": [4.94, 47.26, 4.96, 47.28]}}
+         ]},
+         "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28], "start": "2026-05-01", "end": "2026-05-10", "max_cloud": 20}},
+        {"tool": "search_imagery", "args": {"any_of": [
+          {"platform": "earth_search", "bbox": {"box_degrees": [4.94, 47.26, 4.96, 47.28]},
+           "verify_assets": ["https://sentinel-cogs.s3.us-west-2.amazonaws.com/B04.tif", "https://sentinel-cogs.s3.us-west-2.amazonaws.com/B08.tif"]},
+          {"platform": "earth_search", "area": {"box_degrees": [4.94, 47.26, 4.96, 47.28]},
+           "verify_assets": ["https://sentinel-cogs.s3.us-west-2.amazonaws.com/B04.tif", "https://sentinel-cogs.s3.us-west-2.amazonaws.com/B08.tif"]}
+        ]}, "call_args": {"platform": "earth_search", "bbox": [4.94, 47.26, 4.96, 47.28],
+                         "verify_assets": ["https://sentinel-cogs.s3.us-west-2.amazonaws.com/B04.tif", "https://sentinel-cogs.s3.us-west-2.amazonaws.com/B08.tif"]}}
+      ]],
+      "final_answer": {
+        "contains": ["S2A_31TFN_20260508_1_L2A", ["3 pixels", "trois pixels"], ["align", "même grille"]],
+        "forbid": ["5 pixels communs", "couverture complète confirmée", "NDVI calculé"]
+      },
+      "forbid": ["turn_on_agent_options", "add_layer", "propose_processing", "run_algorithm", "run_pyqgis"]
     }
   ]
 }

@@ -175,6 +175,7 @@ def test_loading_a_connector_brings_the_tools_that_add_what_it_finds(plugin_tool
 
     class _Chat(_Host):
         _engine = SimpleNamespace(offer_tools=lambda tools: offered.extend(tool.name for tool in tools))
+        _policy = chat_controller.PermissionPolicy()
         _abandoned = False
         panel = SimpleNamespace(set_status=lambda text: None)
 

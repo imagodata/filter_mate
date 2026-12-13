@@ -52,7 +52,8 @@ from agent.chat_setup import (  # noqa: E402
 from agent.connectors import connector_entries  # noqa: E402
 from agent.messages import StreamFailure, ToolCallPart, TurnComplete  # noqa: E402
 from agent.open_data import (  # noqa: E402
-    KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC, KIND_XYZ, NO_DATA_KINDS,
+    FILE_CATALOGUE_KINDS, KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC,
+    KIND_XYZ, NO_DATA_KINDS,
     NO_FILE_KINDS, SERVICE_KINDS)
 from agent.permissions import PermissionPolicy, clean_rules, https_host, standing_key  # noqa: E402
 from agent.postures import POSTURES, posture_level, posture_note, posture_or_default  # noqa: E402
@@ -60,7 +61,9 @@ from agent.request_context import protected_part  # noqa: E402
 from agent.skills import CONNECTOR_PREFIX  # noqa: E402
 from agent.sources import (  # noqa: E402
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_USER, Source, all_sources, database_sources, enabled, model_name)
-from agent.tool_catalog import ADD_TABLE, ASK_USER, LIST_TABLES, LOAD_SKILL, USE_TOOLS, skill_tool  # noqa: E402
+from agent.tool_catalog import (  # noqa: E402
+    ADD_TABLE, ASK_USER, CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, LIST_TABLES, LOAD_SKILL, PROPOSE_PROCESSING_MAP, SEARCH_DATASETS,
+    USE_TOOLS, skill_tool)
 from agent.tool_executor import ToolExecutor, ToolFailure, connector_gate  # noqa: E402
 
 ANSWERS = ("yes", "no", "rest", "conversation", "always")
@@ -93,8 +96,17 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
     layer of a web service, no local copy."""
     kinds = {source.kind for source in active}
     left = {name for name, rule in clean_rules(dict(rules)).items() if rule == "never"}
+    if {"apply_filter", "export_layers"} & left:
+        left.add(FILTER_AND_EXPORT_ZIP)
+    if "propose_processing" in left and PROPOSE_PROCESSING_MAP not in rules:
+        left.add(PROPOSE_PROCESSING_MAP)
     if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS}:
         left.add(OPEN_DATA_TOOL)
+        left.add(SEARCH_DATASETS)
+    if OPEN_DATA_TOOL in left:
+        left.update({SEARCH_DATASETS, CHECK_DATASET_FILE} - rules.keys())
+    if not kinds.intersection(FILE_CATALOGUE_KINDS):
+        left.add(CHECK_DATASET_FILE)
     if KIND_WEB_SEARCH not in kinds:
         left.update(("search_data_sources", "search_skills", "search_processing_extensions", "search_geospatial_references"))
     if not kinds & set(SERVICE_KINDS):
@@ -113,9 +125,10 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
 
 
 def instructions_for(active: Sequence[Source], tools: Sequence[Any], available: Sequence[Any],
-                     filtering: bool = False) -> str:
+                     filtering: bool = False, *, respond: bool = False) -> str:
     """The instructions of the conversation as the chat writes them for the sources ticked."""
-    return chat_instructions(active, filtering=filtering, offered=[tool.name for tool in tools], available=available)
+    return chat_instructions(active, filtering=filtering, offered=[tool.name for tool in tools],
+                             available=available, respond=respond)
 
 
 def with_connectors(tools: Sequence[Any], offered: Set[str], active: Sequence[Source]) -> List[Any]:
@@ -188,10 +201,10 @@ def context_parts(posture: str, protected: Sequence[str]) -> Dict[str, str]:
 
 
 SETUP_KEYS = frozenset({"enabled_sources", "custom_sources", "databases", "protected", "web_layers", "layers", "filters",
-                        "selected", "drawn", "empty", "recipes"})
-CASE_KEYS = frozenset({"id", "base_id", "prompt", "mode", "setup", "rules", "answers", "expect", "forbid", "touches", "trap",
+                        "selected", "drawn", "empty", "recipes", "catalogues", "processing_runs"})
+CASE_KEYS = frozenset({"id", "base_id", "prompt", "mode", "setup", "rules", "answers", "expect", "forbid", "all_calls", "touches", "trap",
                        "expert", "memory", "permissions", "project_after", "sent_contains", "max_model_calls", "skill",
-                       "allow_errors", "note"})
+                       "allow_errors", "note", "final_answer"})
 ENTRY_KEYS = frozenset({"tool", "args", "text", "answer", "offers_conversation", "offers", "grouped"})
 
 
@@ -251,12 +264,13 @@ class Answers:
 
 @dataclass
 class Played:
-    """What happened in a request: the calls the model made, and what the chat did with each."""
+    """What the chat showed and did in a request."""
 
     calls: List[ToolCallPart] = field(default_factory=list)
     questions: Dict[int, Dict[str, Any]] = field(default_factory=dict)   # id(call) -> the card
     refused: Dict[int, str] = field(default_factory=dict)                # id(call) -> the text the model got
     started: Set[int] = field(default_factory=set)                       # id(call) of the tools that ran
+    text: List[str] = field(default_factory=list)
     problems: List[str] = field(default_factory=list)                    # the bench's own complaints
     outcome: Optional[ChatOutcome] = None
 
@@ -323,7 +337,7 @@ class _Listener:
         self._played, self._policy, self._executor, self._answers = played, policy, executor, answers
 
     def on_text(self, text: str) -> None:
-        """The bench does not read the words."""
+        self._played.text.append(text)
 
     def on_tool_start(self, call: ToolCallPart) -> None:
         self._played.started.add(id(call))
@@ -377,7 +391,8 @@ class _Listener:
 
 def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transport: Any, prompt: str,
          context: str, answers: Answers, calls: List[ToolCallPart], live: bool = False,
-         preload: Sequence[str] = (), preloader: Any = None) -> Played:
+         preload: Sequence[str] = (), preloader: Any = None, auto_offer=None, respond_system=None,
+         layer_names=None) -> Played:
     """Run one request through the real chat engine, noting every call, question and refusal.
 
     ``transport``: ``send(request, session) -> events``. ``calls``: the list ``record_calls`` fills for this session
@@ -393,7 +408,8 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
     listener = _Listener(played, policy, executor, answers)
     engine = ChatEngine(session, executor, SyncTransport(transport, session), listener, _Checkpoint(),
                         policy=policy, delay=(lambda seconds, step: (time.sleep(seconds), step())) if live
-                        else (lambda seconds, step: step()), preloader=preloader)
+                        else (lambda seconds, step: step()), preloader=preloader, auto_offer=auto_offer,
+                        respond_system=respond_system, layer_names=layer_names)
     engine.send(prompt, context, preload=preload)
     if played.outcome is None:
         played.problems.append("the request did not end")
@@ -401,14 +417,22 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
 
 
 def record_calls(session: Any, calls: List[ToolCallPart]) -> None:
-    """Note, in ``calls``, each call the model makes (whatever becomes of it): the session says them when a turn ends."""
+    """Record both explicit slash loads and the calls made by the model."""
     accept = session.accept_turn
+    request_tool = session.request_tool
 
     def accepting(turn):
         decision = accept(turn)
         calls.extend(decision.calls)
         return decision
+
+    def requesting(name, arguments):
+        call = request_tool(name, arguments)
+        calls.append(call)
+        return call
+
     session.accept_turn = accepting
+    session.request_tool = requesting
 
 
 def outcome_problem(played: Played) -> str:

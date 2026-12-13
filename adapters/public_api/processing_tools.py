@@ -20,8 +20,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
-    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES,
-    forced_values, matches, outside_value_problem, refusal, runs_outside,
+    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
+    enum_parameter_details, forced_values, layer_destination_choice, layer_destination_problem, matches, named_layer_destinations,
+    outside_value_problem, refusal, restore_enum_parameters, runs_outside, unknown_parameter_problem, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 try:
@@ -348,17 +349,24 @@ def find_algorithms(query: str, limit: int = 20) -> Dict[str, Any]:
     return answer
 
 
+def python_plugin_registry():
+    """Python packages listed and loaded in the current QGIS session."""
+    from qgis.utils import active_plugins, available_plugins
+
+    loaded = set(active_plugins)
+    return loaded | set(available_plugins), loaded
+
+
 def diagnose_processing(algorithm_id: str = '', plugin_id: str = '') -> Dict[str, Any]:
     """Inspect the Processing registry and known Python plugins in this QGIS session."""
     from qgis.core import Qgis
-    from qgis.utils import active_plugins, available_plugins, pluginMetadata
+    from qgis.utils import pluginMetadata
 
     from .processing_catalogue import catalogue
 
     index = catalogue()
     registered, algorithm_count = index.overview()
-    loaded = set(active_plugins)
-    known = loaded | set(available_plugins)
+    known, loaded = python_plugin_registry()
     answer: Dict[str, Any] = {
         'qgis_version': Qgis.QGIS_VERSION, 'python_version': platform.python_version(),
         'platform': platform.system(),
@@ -412,8 +420,8 @@ def _parameter(definition) -> Dict[str, Any]:
     row: Dict[str, Any] = {'name': definition.name(), 'type': kind, 'description': definition.description(),
                            'optional': _optional(definition)}
     if kind in LAYER_DESTINATIONS:
-        row['destination'] = ('FilterMate chooses its storage and adds the layer to the project; pass false to skip '
-                              'it when it is optional')
+        row['destination'] = ('FilterMate chooses its storage. Pass false to skip this optional layer.'
+                              if row['optional'] else REQUIRED_LAYER_DESTINATION_NOTE)
         row['created_by_default'] = bool(definition.createByDefault())
         return row
     default = _json(definition.defaultValue())
@@ -421,8 +429,10 @@ def _parameter(definition) -> Dict[str, Any]:
         row['default'] = default
     options = getattr(definition, 'options', None)
     if kind == 'enum' and callable(options):
-        row['options'] = list(options())[:MAX_OPTIONS]
-        row['multiple'] = bool(definition.allowMultiple())
+        labels = list(options())
+        row.update(enum_parameter_details(labels[:MAX_OPTIONS], bool(definition.allowMultiple())))
+        if len(labels) > MAX_OPTIONS:
+            row['options_truncated'] = True
     for name, key in (('parentLayerParameterName', 'parent'), ('allowMultiple', 'multiple')):
         getter = getattr(definition, name, None)
         if callable(getter) and key not in row:
@@ -446,7 +456,7 @@ def _parameter(definition) -> Dict[str, Any]:
         row['value'] = ('[xmin, ymin, xmax, ymax] in the project CRS, "xmin,xmax,ymin,ymax [EPSG:2154]" (note the '
                         'order of the text), or a layer of the project')
     elif kind == 'point':
-        row['value'] = '"x,y [EPSG:2154]"'
+        row['value'] = '"x,y [EPSG:2154]" or {"x": number, "y": number, "crs": "EPSG:2154"}'
     elif kind == 'crs':
         row['value'] = '"EPSG:2154", or a layer of the project for its CRS'
     elif kind == 'expression':
@@ -571,6 +581,16 @@ def _enum_value(definition, value: Any) -> Any:
     return [one(item) for item in value] if isinstance(value, list) else one(value)
 
 
+def replay_parameters(algorithm, record):
+    values = {**record.get("defaults", {}), **record.get("parameters", {})}
+    selections = record.get("enum_selections", {})
+    if not selections:
+        return values, []
+    enums = {item.name(): (item.options(), item.allowMultiple())
+             for item in algorithm.parameterDefinitions() if item.type() == "enum"}
+    return restore_enum_parameters(values, selections, enums)
+
+
 def _value(definition, value: Any, outside: bool = False) -> Any:
     """What QGIS takes for ``value`` of this parameter.
 
@@ -595,13 +615,30 @@ def _numbers(name: str, items: List[Any], what: str) -> List[Any]:
     return items
 
 
+def point_text(point: Dict[str, Any]) -> str:
+    from qgis.core import QgsCoordinateReferenceSystem
+
+    if set(point) != {"x", "y", "crs"}:
+        raise ValueError("A point object takes x, y and a CRS identifier.")
+    x, y, crs = point["x"], point["y"], point["crs"]
+    try:
+        finite = all(type(number) in (float, int) and math.isfinite(number) for number in (x, y))
+    except OverflowError:
+        finite = False
+    if not finite or not isinstance(crs, str) or not _AUTHID.fullmatch(crs):
+        raise ValueError("Provide finite coordinates and a QGIS CRS identifier.")
+    if not QgsCoordinateReferenceSystem(crs).isValid():
+        raise ValueError(f"Unknown CRS {crs}.")
+    return f"{x},{y} [{crs}]"
+
+
 def _converted(definition, value: Any) -> Any:
     from qgis.core import QgsProcessingFeatureSourceDefinition
     kind, name = definition.type(), definition.name()
     if kind not in GIVEN_TYPES:  # a file, a connection, a PROJ operation, a type not known here
         raise ValueError(f"{name} ({kind}) cannot be given: it stays unset")
-    if isinstance(value, dict) and kind != 'source':
-        raise ValueError(f"{name}: an object is only taken by a source layer, as {{\"layer\": ..., \"selected_only\": true}}")
+    if isinstance(value, dict) and kind not in ('source', 'point'):
+        raise ValueError(f"{name}: an object is only taken by a source layer or a point")
     if kind == 'source' and isinstance(value, dict):
         unknown = set(value) - {'layer', 'selected_only'}
         if unknown:
@@ -626,6 +663,8 @@ def _converted(definition, value: Any) -> Any:
             return value
         return _project_layer(value, name).id()
     if kind == 'point':
+        if isinstance(value, dict):
+            return point_text(value)
         if isinstance(value, list) and len(value) == 2:
             x, y = _numbers(name, value, 'a point is [x, y], two numbers')
             return f"{x},{y}"
@@ -667,6 +706,11 @@ def _destination_path(definition, disk=False) -> str:
     return new_path(f"{name}.{extension}")
 
 
+def _named_outputs(algorithm, parameters, names):
+    keys = (item.name() for item in algorithm.parameterDefinitions() if item.type() in LAYER_DESTINATIONS)
+    return named_layer_destinations(parameters, names, keys)
+
+
 def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tuple[Dict[str, Any], List[Any]]:
     """Resolve and validate values without allocating output destinations.
 
@@ -674,21 +718,19 @@ def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tup
         ValueError: An unknown parameter, or a value that cannot be given.
     """
     definitions = {item.name(): item for item in algorithm.parameterDefinitions()}
-    unknown = sorted(set(given) - set(definitions))
-    if unknown:
-        raise ValueError(f"unknown parameter(s) {', '.join(unknown)}: describe_algorithm lists them")
+    if problem := unknown_parameter_problem(given, definitions):
+        raise ValueError(problem)
     values: Dict[str, Any] = {}
     made: List[Any] = []
     outside = _runs_outside(algorithm)
     for name, definition in definitions.items():
         kind = definition.type()
         if kind in LAYER_DESTINATIONS:
-            wanted = given.get(name)
-            if wanted is not None and not isinstance(wanted, bool):
-                raise ValueError(f"{name} is an output: FilterMate stores it in the temporary folder of QGIS; pass true or false")
-            if wanted is False and not _optional(definition):
-                raise ValueError(f"{name} is a required output: it cannot be skipped")
-            if wanted is True or (wanted is None and (not _optional(definition) or definition.createByDefault())):
+            wanted = layer_destination_choice(given.get(name))
+            optional = _optional(definition)
+            if problem := layer_destination_problem(name, wanted, optional=optional):
+                raise ValueError(problem)
+            if wanted is True or (wanted is None and (not optional or definition.createByDefault())):
                 # Models rebuild destination definitions when children change or run. Keep an owned copy, not
                 # a borrowed C++ pointer (a dangling definition can crash older QGIS after a nested model).
                 made.append(definition.clone())
@@ -717,7 +759,13 @@ def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tup
             if isinstance(default, _PLAIN_VALUES) and outside_value_problem(default):
                 raise ValueError(f"{name}: its default cannot be used by a step that runs outside QGIS; give a "
                                  "number, true or false, or a simple name")
-    values.update(forced_values(algorithm.id()))  # whatever was given: see processing_policy.FORCED
+    algorithm_id = algorithm.id()
+    if algorithm_id == ZONAL_STATISTICS and values.get("INPUT_RASTER"):
+        from ..qgis.stream_copy import is_rendered_map_copy
+        raster = _project_layer(values["INPUT_RASTER"], "INPUT_RASTER")
+        if problem := zonal_raster_problem(raster.providerType(), rendered_map_copy=is_rendered_map_copy(raster)):
+            raise ValueError(f"INPUT_RASTER: {problem}")
+    values.update(forced_values(algorithm_id))  # whatever was given: see processing_policy.FORCED
     return values, made
 
 
@@ -1133,7 +1181,7 @@ def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
     algorithm = _algorithm(algorithm_id).create()
     if attempt is not None:
         attempt.identify(algorithm)
-    given = dict(parameters or {})
+    given, names = _named_outputs(algorithm, parameters, names)
     context = QgsProcessingContext()
     context.setProject(QgsProject.instance())
     disk = _needs_disk(algorithm)
@@ -1208,6 +1256,8 @@ def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
     if attempt is not None:
         attempt.finish(answer, feedback.messages)
         answer['trace_id'] = attempt.id
+        if attempt.record.get('enum_selections'):
+            answer['enum_selections'] = attempt.record['enum_selections']
         discrepancies = [check for check in attempt.record['checks'] if check['status'] == 'mismatch']
         if discrepancies:
             answer['output_discrepancies'] = discrepancies

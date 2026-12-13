@@ -22,6 +22,71 @@ def default_of(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]]
     return (properties.get(name) or {}).get("default")
 
 
+def _wfs_request_bounds(kind, base, arguments):
+    from ...core.agent.open_data import KIND_WFS
+    from ..public_api.project_control import _held_service_layer, _service_zone
+
+    if kind != KIND_WFS or _held_service_layer(base, arguments["typename"]) is not None:
+        return None
+    zone = _service_zone(arguments.get("area"), "", "")
+    try:
+        return zone.degrees() if zone is not None else None
+    except ValueError:
+        return None
+
+
+def service_request_bounds(arguments, aliases, domains):
+    """Resolve the current WFS work area for the confirmation without contacting the service."""
+    from ...core.agent.open_data import resolve_platform
+
+    platform = arguments["platform"]
+    kind, base = resolve_platform(aliases.get(platform.lower(), platform), domains)
+    return _wfs_request_bounds(kind, base, arguments)
+
+
+def work_area_bounds(arguments):
+    """Use the acquisition tools' work area resolver before a request is sent."""
+    from ..public_api.terrain import _area_in_degrees
+
+    try:
+        return _area_in_degrees(arguments.get('extent_wkt') or '', arguments.get('crs') or '', arguments.get('area'))
+    except (ValueError, TypeError):
+        return None  # The acquisition gives the validation error if run.
+
+
+def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases: Mapping[str, str],
+                                domains: str) -> Dict[str, Any]:
+    """Catalogue declarations and file inspections available before any acquisition."""
+    from ...core.agent.open_data import KIND_WFS, resolve_platform
+    from .source_metadata import catalogue_file_preview, prepare_catalogue_fallback
+
+    reference = arguments["fallback_from"]
+    earlier = reference.get("platform", "")
+    reference = dict(reference, platform=aliases.get(earlier.lower(), earlier))
+    service_kind = None
+    if tool == "add_service_layer":
+        platform = arguments["platform"]
+        try:
+            service_kind, base = resolve_platform(aliases.get(platform.lower(), platform), domains)
+        except ValueError:
+            raise ValueError("Choose a known service platform for the replacement.") from None
+        key = (base, arguments["typename"])
+    else:
+        key = arguments["source"]
+    selected, comparison = prepare_catalogue_fallback(key, reference)
+    metadata = dict(selected.get("metadata", {}))
+    if service_kind == KIND_WFS:
+        metadata.pop("requested_bbox", None)
+        if bounds := _wfs_request_bounds(service_kind, base, arguments):
+            metadata["requested_bbox"] = bounds
+    facts = dict(selected, metadata=metadata, catalogue_fallback=comparison)
+    if tool == "add_layer":
+        preview = catalogue_file_preview(selected, key, arguments.get("kind") or "vector")
+        if preview:
+            facts["replacement_preview"] = preview
+    return facts
+
+
 def removal_facts(references: Sequence[Any]) -> Tuple[List[str], List[str], int]:
     """``(layers held in memory only, layers with unsaved edits, layers that will be removed)`` for a removal.
 

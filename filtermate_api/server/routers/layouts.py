@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import replace
 from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -63,9 +64,8 @@ def export_layout(payload: LayoutExportRequest, request: Request) -> LayoutExpor
     written = request.app.state.accessor.export_layout(payload.name, str(folder), file_format=payload.format,
                                                        dpi=payload.dpi, georeference=payload.georeference,
                                                        atlas=payload.atlas, single_file=payload.single_file)
-    return LayoutExport(name=written.name, format=written.format, dpi=written.dpi,
-                        path=os.path.relpath(written.path, str(folder)), bytes=written.bytes, files=written.files,
-                        pages=written.pages, atlas=written.atlas)
+    sources_file = os.path.relpath(written.sources_file, str(folder)) if written.sources_file else ""
+    return replace(written, path=os.path.relpath(written.path, str(folder)), sources_file=sources_file)
 
 
 @router.get("/details")

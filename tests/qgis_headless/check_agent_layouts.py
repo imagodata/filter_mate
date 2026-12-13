@@ -6,9 +6,12 @@ SVG and TIFF (georeferenced or not), the atlas over a filtered layer and its exp
 
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
+import json
+import math
 import os
 import sys
 import tempfile
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -53,6 +56,81 @@ def make_layer(path):
     options = QgsVectorFileWriter.SaveVectorOptions()
     options.driverName = "GPKG"
     QgsVectorFileWriter.writeAsVectorFormatV2(memory, path, QgsProject.instance().transformContext(), options)
+
+
+def check_layout_sources(work, original_path):
+    from qgis.core import QgsLayoutItemMap, QgsLayoutObject, QgsProperty
+    from filter_mate.adapters.agent import source_metadata
+    from filter_mate.adapters.public_api import layouts
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
+
+    project = QgsProject.instance()
+    accessed = '2026-12-13T04:30:00+00:00'
+
+    def sourced(name):
+        layer = QgsVectorLayer(original_path, name, 'ogr')
+        project.addMapLayer(layer)
+        source_metadata.keep(layer, [{'id': name, 'accessed': accessed, 'service': 'ckan', 'platform': 'test',
+                                      'page': f'https://example.org/{name}?session=private', 'source': original_path,
+                                      'metadata': {'licence': 'CC-BY-4.0', 'requested_bbox': [1, 43, 2, 44]}}])
+        return layer
+
+    old, red, blue, data, cover = [sourced(name) for name in ('old', 'atlas-red', 'atlas-blue', 'table-data', 'coverage')]
+    output = Path(work) / 'source-exports' / 'maps'
+    output.mkdir(parents=True)
+    layouts.create_layout('Sourced map', layers=[old.id()], legend=False)
+    layout = project.layoutManager().layoutByName('Sourced map')
+    main_map = next(item for item in layout.items() if isinstance(item, QgsLayoutItemMap))
+    main_map.setLayers([red])
+    main_map.setKeepLayerSet(True)
+    hidden = QgsLayoutItemMap(layout)
+    layout.addLayoutItem(hidden)
+    hidden.setLayers([old])
+    hidden.setKeepLayerSet(True)
+    hidden.setExcludeFromExports(True)
+    layouts.edit_layout('Sourced map', [{'do': 'add_table', 'layer': data.id(), 'columns': ['nom'], 'max_rows': 3}])
+
+    reserved = output / 'Sourced map.pdf.sources.json'
+    reserved.write_text('existing manifest', encoding='utf-8')
+    accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
+    executor = ToolExecutor(chat_tools(), build_handlers(accessor, output.parent))
+    result = executor.execute(ToolCallPart('sources', 'export_layout', {
+        'name': 'Sourced map', 'subfolder': 'maps', 'format': 'pdf', 'dpi': 72}))
+    check('tool: the map export returns its companion file', not result.is_error, result.content)
+    answer = json.loads(result.content)
+    sidecar = output / answer['sources_file']
+    text = sidecar.read_text(encoding='utf-8')
+    manifest = json.loads(text)
+    sources = {row['layer']: row for row in manifest['layers']}
+    source, = sources['atlas-red']['sources']
+    check('layout export: effective map and table sources, without excluded or replaced layers',
+          {name: row['roles'] for name, row in sources.items()} == {'atlas-red': ['map'], 'table-data': ['attribute_table']}
+          and source['id'] == 'atlas-red' and source['accessed'] == accessed
+          and source['metadata']['licence'] == 'CC-BY-4.0' and source['metadata']['requested_bbox'] == [1, 43, 2, 44]
+          and source['page'] == 'https://example.org/atlas-red' and 'session=private' not in text
+          and json.dumps(work)[1:-1] not in text and 'note' not in answer, manifest)
+    check('layout export: portable companion names and a pre-existing companion stays intact',
+          answer['path'] == 'Sourced map_2.pdf' and answer['sources_file'] == 'Sourced map_2.pdf.sources.json'
+          and manifest['files'] == [answer['path']] and (output / answer['path']).read_bytes().startswith(b'%PDF')
+          and reserved.read_text(encoding='utf-8') == 'existing manifest', answer)
+
+    layouts.set_atlas('Sourced map', cover.id(), filter_expression='"pop" IN (100, 800)')
+    layout.atlas().setHideCoverage(True)
+    prop = getattr(QgsLayoutObject, 'DataDefinedProperty', QgsLayoutObject).MapLayers
+    main_map.dataDefinedProperties().setProperty(prop, QgsProperty.fromExpression(
+        'if("dept" = \'31\', \'atlas-red\', \'atlas-blue\')'))
+    atlas = layouts.export_layout('Sourced map', str(output), 'pdf', dpi=72, atlas=True, single_file=False)
+    rows = json.loads(Path(atlas['sources_file']).read_text(encoding='utf-8'))
+    check('atlas: the manifest follows per-feature map layers and identifies the hidden coverage role',
+          {row['layer']: row['roles'] for row in rows['layers']} == {
+              'atlas-red': ['map'], 'atlas-blue': ['map'], 'table-data': ['attribute_table'], 'coverage': ['atlas_coverage']}
+          and rows['files'] == sorted(path.name for path in Path(atlas['path']).glob('*.pdf'))
+          and atlas['pages'] == atlas['files'] == 2 and 'note' not in atlas, (atlas, rows))
 
 
 def main():
@@ -230,12 +308,14 @@ def main():
     # --- 2026-11-22 review: names and expressions of the model stay where they belong
     escape = os.path.join(work, "escape")
     os.makedirs(escape)
-    layouts.set_atlas("Carte", "communes", file_name=f"'{escape}/evil_' || @atlas_featurenumber")
+    escape_expression = Path(escape).as_posix().replace("'", "''")
+    filename_expression = f"'{escape_expression}/evil_' || @atlas_featurenumber"
+    layouts.set_atlas("Carte", "communes", file_name=filename_expression)
     sandboxed = layouts.export_layout("Carte", folder, "png", dpi=72, atlas=True)
     check("atlas: a file name with a path stays in the folder of the atlas",
           not os.listdir(escape) and sandboxed["files"] >= 1, (os.listdir(escape), sandboxed))
     check("atlas: the export leaves the file name of the layout as it was",
-          project.layoutManager().layoutByName("Carte").atlas().filenameExpression().startswith("'" + escape))
+          project.layoutManager().layoutByName("Carte").atlas().filenameExpression() == filename_expression)
     for call, label in ((lambda: layouts.set_atlas("Carte", "communes", filter_expression="env('HOME') <> ''"),
                          "env() in a filter"),
                         (lambda: layouts.set_atlas("Carte", "communes", page_name="eval('1')"), "eval() in a name"),
@@ -278,6 +358,9 @@ def main():
     recorder = EffectsRecorder()
     recorder.before_call(ToolCallPart("n1", "create_layout", {"layout": "Brouillon"}))
     layouts.create_layout("Brouillon", title="Brouillon", extent_layer="communes")
+    outline = layouts._map_of(project.layoutManager().layoutByName("Brouillon")).extent()
+    check("a new layout has a valid map extent even after atlas exports",
+          math.isfinite(outline.width()) and math.isfinite(outline.height()) and outline.contains(layer.extent()), outline)
     effects = recorder.finish()
     check("a created layout is an effect of the turn", [effect[0] for effect in effects] == ["layout"],
           [effect[0] for effect in effects])
@@ -289,7 +372,16 @@ def main():
           project.layoutManager().layoutByName("Brouillon") is not None)
     from qgis.core import QgsLayoutItemLabel
     touched = project.layoutManager().layoutByName("Brouillon")
-    next(item for item in touched.items() if isinstance(item, QgsLayoutItemLabel)).setText("retouché en atelier")
+    heading = next(item for item in touched.items() if isinstance(item, QgsLayoutItemLabel))
+    layouts.edit_layout("Brouillon", [{"do": "set_text", "ref": layouts.item_ref(heading),
+                                       "text": "Brouillon", "font_size": 14}])
+    done, left = apply_effects(effects, undo=True)
+    check("undo: a font changed by the user protects the layout even with the same label text",
+          not done and left == ["Brouillon"] and project.layoutManager().layoutByName("Brouillon") is not None, (done, left))
+    heading = next(item for item in project.layoutManager().layoutByName("Brouillon").items()
+                   if isinstance(item, QgsLayoutItemLabel))
+    layouts.edit_layout("Brouillon", [{"do": "set_text", "ref": layouts.item_ref(heading),
+                                       "text": "retouché en atelier", "font_size": 20}])
     done, left = apply_effects(effects, undo=True)
     check("undo: a layout the user retouched stays, and is said",
           left == ["Brouillon"] and project.layoutManager().layoutByName("Brouillon") is not None, (done, left))
@@ -313,6 +405,7 @@ def main():
     stored = html_label.text()
     check("set_text on an HTML label: scripts show literally, expressions still evaluate",
           "<script" not in stored and '[% "nom" %]' in stored, stored[:160])
+    check_layout_sources(work, path)
 
 
 if __name__ == "__main__":

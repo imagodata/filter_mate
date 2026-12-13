@@ -32,8 +32,9 @@ AUTO = "auto"
 POSTURES = (RESPOND, PROPOSE, ACT, AUTO)
 DEFAULT_POSTURE = ACT
 
-PROPOSE_NOTE = ("Mode chosen by the user for this request: Propose. Read what the request needs, describe each "
-                "change before calling its tool, and let the confirmation card ask the user for each action. "
+PROPOSE_NOTE = ("Mode chosen by the user for this request: Propose. Read what the request needs, then call the tool "
+                "to open its confirmation card. Use propose_processing to open the editable review of a Processing "
+                "algorithm or chain. The card asks for approval. A question in your answer cannot open it. "
                 "A refusal changes nothing: respect it and do not try another tool to do the same thing. "
                 "Do not wait for a separate Go: each change is approved separately before it runs.")
 ACT_NOTE = ("Mode chosen by the user for this request: Act. Make the requested changes and use enabled data sources. "

@@ -320,7 +320,12 @@ class _Inline:
                         self._label_inline = _Inline((), self._colors, self._breakable, allow_links=False)
                     out.append(self._anchor(target, self._label_inline.render(label)))
                 else:
-                    out.append(f"{html.escape(self._breakable(label))} ({html.escape(self._breakable(target))})")
+                    shown = html.escape(self._breakable(label))
+                    scheme, separator, identifier = target.partition(":")
+                    if separator and scheme.casefold() in ("source", "source_id") and identifier == label.strip("`"):
+                        out.append(html.escape(self._breakable(identifier)))
+                    else:
+                        out.append(f"{shown} ({html.escape(self._breakable(target))})")
             elif match.group("strong") is not None:
                 out.append(f"<b>{self._marks(match.group('strong'), depth + 1)}</b>")
             elif match.group('strike') is not None:

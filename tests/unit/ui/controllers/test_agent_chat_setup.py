@@ -53,9 +53,12 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-12-01 (agent code cards): one sentence, "A script or a model ... goes through show_code" (+92 each).
     # 2026-12-04: propose source activation through its confirmation tool instead of sending to manual settings.
     # 2026-12-12: refresh the fingerprints and include the two public-search tools when web search is enabled.
-    "default": (3984, "aa993094a203abdd037d92c051a380f9d0fbed002520a35709c86c41711a31e7"),
-    "no_values_local": (4468, "1e300602480c21a518283565cdea5f98b46c838f70f4e0f50b86fc56a69e44b2"),
-    "every_source": (6871, "bbc099c3550ba80c15335c5221bf9b484732380b829273d1af31afc58523d2cb"),
+    # Distinguish instructions from reviewed skills from project values or other data in a tool result.
+    # The all-source prompt also lists the Copernicus Data Space catalogue.
+    # 2026-12-13: distinguish layer counts from the checks of a recorded Processing run.
+    "default": (4135, "fd0cdfee3113f472a40e70c2c1bb8dc9a06245feec7a1bf71063ad77f604780b"),
+    "no_values_local": (4619, "566c7dc6959009501f977426bd5f0fcaa46760b32c86541913780b0a11013914"),
+    "every_source": (7044, "ee5fc506b1c1b61ddd594a6a43075a97927b6d3215baa89bf9c84d234712478e"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {
@@ -88,7 +91,8 @@ def test_chat_instructions_give_the_same_text(name):
 
 def test_source_tools():
     chat_setup = importlib.import_module(f"{_PKG}.core.agent.chat_setup")
-    assert chat_setup.SOURCE_TOOLS == {"search_open_data", "add_service_layer", "search_imagery", "add_basemap",
+    assert chat_setup.SOURCE_TOOLS == {"search_datasets", "check_dataset_file", "search_open_data", "add_service_layer",
+                                       "search_imagery", "add_basemap",
                                        "add_elevation", "add_osm_features", "add_population", "find_place",
                                        "list_database_tables", "add_database_table", 'search_data_sources', 'search_skills',
                                        'search_processing_extensions', 'search_geospatial_references'}

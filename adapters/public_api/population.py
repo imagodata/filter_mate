@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 from ...core.agent.elevation import quiet_message
 from ...core.agent.open_data import KIND_POPULATION, megabytes, resolve_platform
-from ..agent import data_store
+from ..agent import data_store, source_metadata
 from ...core.agent.population import (
     MAX_VRT_BYTES, NOT_COVERED, PopulationSource, area_problem, covered_share, exact_total_fits,
     extent_note, grid_for, grid_url, known, on_the_grid, resolution_label, snapped, verify_vrt, vrt_geotransform,
@@ -251,6 +251,15 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
         metadata = layer.metadata()
         metadata.setRights([source.attribution])
         layer.setMetadata(metadata)
+        record = source_metadata.acquired({
+            'platform': source.id, 'id': 'hrsl_general-latest', 'title': 'High Resolution Settlement Layer',
+            'publisher': 'CIESIN and Data for Good at Meta', 'service': KIND_POPULATION, 'format': 'GeoTIFF',
+            'page': 'https://registry.opendata.aws/dataforgood-fb-hrsl/',
+            'metadata': {'requested_bbox': list(bbox), 'licence': 'CC BY 4.0',
+                         'licence_reference': 'https://creativecommons.org/licenses/by/4.0/'},
+            'grid_observation': source_metadata.grid_observation(layer, include_bounds=True),
+        })
+        source_metadata.keep_acquisition(layer, record)
         arranged = map_coherence.settle(layer, 'population')  # over the images, under the data, as a ramp
         kept = True
     except OSError:
@@ -263,7 +272,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
             'resolution': shown, 'width': read['width'], 'height': read['height'],
             'total': int(round(read['total'])), 'maximum': round(read['maximum'], 1),
             'size': megabytes(data_store.size(path)), 'arranged': arranged,
-            'summed_bounds': [round(value, 6) for value in summed],
+            'requested_bbox': list(bbox), 'summed_bounds': [round(value, 6) for value in summed],
             'summed_km2': round(area_km2(summed), 2), 'asked_km2': round(area_km2(bbox), 2),
             'attribution': source.attribution,
             'note': '; '.join(note for note in (f"area: {bbox.words}" if getattr(bbox, 'words', '') else '', coarser, extent_note(source, bbox, bounds, factor, counted if read['exact'] else None),

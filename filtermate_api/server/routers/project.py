@@ -7,12 +7,18 @@ from typing import Any, Dict, List, Literal, Optional, Union
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8 in QGIS 3.22
+    from typing_extensions import Annotated
+
 from ...accessors import (
     ContourResult, ElevationResult, LocalCopyResult, OsmResult, PopulationResult,
-    AddedServiceLayer, Bookmarks, FieldAdded, FilterRejected, JoinAdded, LayerRename, LayerSummary, LayerTreeChange,
+    AddedCatalogueLayer, AddedServiceLayer, Bookmarks, FieldAdded, FilterRejected, JoinAdded, LayerRename, LayerSummary, LayerTreeChange,
     MapThemes, OpenDataResult, OperationResult, PlacesResult, ProjectCrs, SegmentResult, SelectionResult,
     SimilarResult, ViewState,
 )
+from ...catalogue_reference import CatalogueReference
 from ...export_root import ExportRootError, resolve_exported_file
 from ...source_gate import open_data_refusal
 from .filters import LayerName
@@ -201,9 +207,10 @@ class AddLayerBody(BaseModel):
     source: str = Field(..., min_length=1, max_length=2000, description="Local data file or public https URL")
     name: str = Field(default="", max_length=200)
     kind: Literal["vector", "raster", "point_cloud"] = "vector"
+    fallback_from: Optional[CatalogueReference] = None
 
 
-@router.post("/layers/add", response_model=LayerSummary)
+@router.post("/layers/add", response_model=Union[AddedCatalogueLayer, LayerSummary], response_model_exclude_none=True)
 def add_layer(payload: AddLayerBody, request: Request) -> LayerSummary:
     """Add a layer to the project; a relative source is a file ``POST /export`` wrote below the export root."""
     try:
@@ -213,7 +220,8 @@ def add_layer(payload: AddLayerBody, request: Request) -> LayerSummary:
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
     try:
-        return _accessor(request).add_layer(source, name=payload.name or title, kind=payload.kind)
+        comparison = {"fallback_from": payload.fallback_from.model_dump(exclude_none=True)} if payload.fallback_from else {}
+        return _accessor(request).add_layer(source, name=payload.name or title, kind=payload.kind, **comparison)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -225,14 +233,16 @@ class AddServiceLayerBody(BaseModel):
     area: Optional[str] = Field(default=None, max_length=100_000, description=(
         "Layer name, WKT or box [west, south, east, north] bounding what is asked of the service"))
     filter: str = Field(default="", max_length=10_000, description="Plain filter the server applies (WFS only)")
+    fallback_from: Optional[CatalogueReference] = None
 
 
 @router.post("/layers/add-service", response_model=AddedServiceLayer)
 def add_service_layer(payload: AddServiceLayerBody, request: Request) -> AddedServiceLayer:
     """Add a layer of a WFS platform the user allowed."""
     try:
+        comparison = {"fallback_from": payload.fallback_from.model_dump(exclude_none=True)} if payload.fallback_from else {}
         return _accessor(request).add_service_layer(payload.platform, payload.typename, name=payload.name,
-                                                      area=payload.area, filter=payload.filter)
+                                                     area=payload.area, filter=payload.filter, **comparison)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -657,13 +667,17 @@ class OpenDataBody(BaseModel):
     query: str = Field(..., min_length=1, max_length=200)
     platform: str = Field(default="datagouv", min_length=1, max_length=200)
     limit: int = Field(default=10, ge=1, le=20)
+    area: Optional[Union[Annotated[str, Field(min_length=1, max_length=100_000)],
+                         Annotated[List[float], Field(min_length=4, max_length=4)]]] = None
+    resource_url: Optional[str] = Field(default=None, min_length=1, max_length=2000)
 
 
 @router.post("/open-data/search", response_model=OpenDataResult)
 def search_open_data(payload: OpenDataBody, request: Request) -> OpenDataResult:
     """Datasets of an allowed open data platform. A POST: a web page must not be able to trigger it."""
     try:
-        return _accessor(request).search_open_data(payload.query, platform=payload.platform, limit=payload.limit)
+        check = {key: getattr(payload, key) for key in ("area", "resource_url") if getattr(payload, key) is not None}
+        return _accessor(request).search_open_data(payload.query, platform=payload.platform, limit=payload.limit, **check)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -691,6 +705,9 @@ class ImageryBody(BaseModel):
     collections: Optional[List[str]] = Field(default=None, max_length=5)
     limit: int = Field(default=5, ge=1, le=20)
     platform: str = Field(default="earth_search", max_length=200)
+    fallback_platform: str = Field(default="", max_length=200)
+    verify_assets: Optional[List[Annotated[str, Field(min_length=1, max_length=2000)]]] = Field(default=None,
+                                                                                               min_length=1, max_length=2)
     area: Optional[str] = Field(default=None, max_length=100_000, description=(
         "A layer of the project (its name), a box [west, south, east, north] in degrees or a WKT; wins over bbox"))
 
@@ -701,6 +718,10 @@ def search_imagery(payload: ImageryBody, request: Request) -> OpenDataResult:
     try:
         return _accessor(request).search_imagery(bbox=payload.bbox, start=payload.start, end=payload.end,
                                                  max_cloud=payload.max_cloud, collections=payload.collections,
-                                                 limit=payload.limit, platform=payload.platform, area=payload.area)
+                                                 limit=payload.limit, platform=payload.platform, area=payload.area,
+                                                 **({"fallback_platform": payload.fallback_platform}
+                                                    if payload.fallback_platform else {}),
+                                                 **({"verify_assets": payload.verify_assets}
+                                                    if payload.verify_assets is not None else {}))
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None

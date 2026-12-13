@@ -218,6 +218,12 @@ def is_local_copy(layer) -> bool:
     return record_of(layer) is not None
 
 
+def is_rendered_map_copy(layer) -> bool:
+    """Whether the current raster comes from a rendered web map, including a clipped copy."""
+    record = saved_record(layer)
+    return record is not None and record.kind == rules.KIND_IMAGE
+
+
 # --- the plan: what will be read ------------------------------------------------------------------------------
 
 @dataclass
@@ -244,6 +250,7 @@ class CopyPlan:
     server_filter: bool = False  # the filter of the layer is asked of the server: the copy holds what it keeps only
     wkb_type: Any = None
     fields: Any = None
+    geojson: Any = None  # verified GetFeature response for a small WFS extent
     # 2026-11-30: what the server counted in the area when it is more than ``limits.auto_features``: the chat copies it
     # in pieces (0: one read).
     pieces_total: int = 0
@@ -477,6 +484,8 @@ class StreamCopyTask(QgsTask):
         try:
             if self.plan.kind == rules.KIND_IMAGE:
                 self.result.record = self._copy_image()
+            elif self.plan.geojson is not None:
+                self.result.record = self._copy_geojson()
             else:
                 self.result.record = self._copy_features()
             return self.result.record is not None
@@ -516,6 +525,27 @@ class StreamCopyTask(QgsTask):
         notes = (_tr("{0} request(s) of the service were not answered: the image may have holes.").format(unread),) \
             if unread else ()
         return self._record(complete=not unread, resolution=plan.resolution, holes=unread, notes=notes)
+
+    def _copy_geojson(self) -> rules.LocalCopy:
+        from qgis.core import QgsCoordinateTransformContext, QgsVectorFileWriter, QgsVectorLayer
+        plan = self.plan
+        snapshot = geojson_snapshot(plan.geojson, plan.layer_name, plan.area, plan.crs, plan.wkb_type,
+                                    canceled=self._canceled)
+        count = snapshot.featureCount()
+        if not count:
+            raise ValueError('No feature from the WFS response intersects the requested bounds')
+        options = QgsVectorFileWriter.SaveVectorOptions()
+        options.driverName = 'GPKG'
+        options.layerName = os.path.splitext(os.path.basename(plan.path))[0]
+        options.layerOptions = ['FID=fm_fid', 'GEOMETRY_NAME=fm_geom']
+        status, *_ = QgsVectorFileWriter.writeAsVectorFormatV3(snapshot, plan.path, QgsCoordinateTransformContext(),
+                                                               options)
+        if status != QgsVectorFileWriter.WriterError.NoError:
+            raise RuntimeError(_tr("the local copy could not be written (the disk may be full): nothing was kept"))
+        stored = QgsVectorLayer(plan.path, plan.layer_name, 'ogr')
+        if not stored.isValid() or stored.featureCount() != count:
+            raise ValueError('The GeoPackage does not contain every verified feature')
+        return self._record(complete=True, features=count)
 
     def _copy_features(self) -> rules.LocalCopy:
         from qgis.core import (QgsCoordinateTransformContext, QgsFeatureRequest, QgsFields, QgsVectorFileWriter,
@@ -747,6 +777,45 @@ class StreamCopyTask(QgsTask):
             self.callback(self)
         except Exception:
             logger.exception("FilterMate local copy: the end of the copy was not handled")
+
+
+def geojson_snapshot(window, name, area, crs, wkb_type, *, canceled=None):
+    """Open a bounded WFS response in QGIS and retain the features whose bounds match the request."""
+    from uuid import uuid4
+    from osgeo import gdal
+    from qgis.core import QgsFeatureRequest, QgsVectorLayer, QgsWkbTypes
+
+    # OGR can keep an input file locked on Windows after QGIS releases the layer.
+    incoming = f'/vsimem/filtermate_wfs_{uuid4().hex}.geojson'
+    gdal.FileFromMemBuffer(incoming, window.content)
+    source = None
+    try:
+        source = QgsVectorLayer(incoming, name, 'ogr')
+        if not source.isValid():
+            raise ValueError('QGIS could not open the WFS GeoJSON response')
+        count = source.featureCount()
+        if (source.crs() != crs or count != window.count
+                or QgsWkbTypes.geometryType(source.wkbType()) != QgsWkbTypes.geometryType(wkb_type)):
+            logger.debug('WFS GeoJSON check: CRS=%s/%s, count=%s/%s, geometry=%s/%s',
+                         source.crs().authid(), crs.authid(), count,
+                         window.count, source.wkbType(), wkb_type)
+            raise ValueError('QGIS could not verify the geometry, coordinate system and count of the WFS response')
+        inside = []
+        for feature in source.getFeatures():
+            if canceled is not None and canceled():
+                raise RuntimeError(_tr("the copy was canceled"))
+            geometry = feature.geometry()
+            if geometry.isEmpty():
+                raise ValueError('The WFS response contains a feature without geometry')
+            if geometry.boundingBox().intersects(area):
+                inside.append(feature.id())
+        snapshot = source.materialize(QgsFeatureRequest().setFilterFids(inside))
+    finally:
+        del source
+        gdal.Unlink(incoming)
+    if not snapshot.isValid() or snapshot.featureCount() != len(inside):
+        raise ValueError('QGIS could not verify the subset for the requested bounds')
+    return snapshot
 
 
 class _OutOfTime(Exception):
@@ -1166,6 +1235,8 @@ def reattach_project(project=None) -> Tuple[int, List[str]]:
             continue
         record = stored.with_path(project.pathResolver().readPath(stored.path))
         if rules.is_copy_of(layer.source(), record):
+            if record.path != stored.path:
+                layer.setCustomProperty(rules.PROPERTY, record.to_json())
             continue  # already on it
         if layer.providerType().lower() != record.stream_provider.lower():
             # The user changed its source since. (Its text alone proves nothing: QGIS 4 writes the source of a WMS

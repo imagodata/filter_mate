@@ -3,23 +3,21 @@ name: workflows
 title: Chain the steps of a request
 description: Multi-step tasks and recipes
 metadata:
-  version: 11
+  version: 15
   plugin_min: 5.1.1
   audience: chat, mcp
-  tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing
+  tools: list_layers, describe_layer, field_values, layer_statistics, sample_features, map_context, preview_filter, apply_filter, cross_filter, geometry_filter, clear_filters, select_features, zoom_to, set_layers_visibility, export_layers, save_favorite, find_place, search_datasets, search_open_data, add_layer, add_service_layer, add_osm_features, add_population, set_layer_style, add_field, set_labels, create_layout, export_layout, run_algorithm, describe_algorithm, propose_processing_map, propose_processing, propose_processing_chain, processing_history, run_recipe
   risk: change
   trust: builtin
 ---
 
 # Workflows
 
-A request of several steps is done in one turn, each step with the tool made for it. Take the chain below that fits;
-leave out the steps the project already answers.
+Use the tools for each required step. Reuse answers and outputs from the project.
 
 ## Fewer calls
 
-- Read once: what list_layers, describe_layer or map_context answered in this conversation holds until you or the
-  user change it. Readings that do not depend on each other go in the same turn.
+- Reuse layer and map readings until the project changes. Request independent readings together.
 - A distance, an area or a relation between layers is a cross_filter or a geometry_filter, which make no layer.
   run_algorithm is for what the user wants to keep as a layer (a buffer zone drawn on the map, a dissolve, a clip).
 - One call for several layers: target_layers of cross_filter and geometry_filter, layers of clear_filters,
@@ -27,13 +25,26 @@ leave out the steps the project already answers.
 - preview_filter only for an expression you wrote; not for a condition already tested here, nor a spatial filter.
 - Report once, at the end: what was kept on each layer, with the numbers the tools answered.
 
+## Review one Processing result and its print layout
+
+In the chat, open one analysis and its print layout with `propose_processing_map`. For a known intersection:
+`{"algorithm_id":"native:intersection","parameters":{"INPUT":"Parcels","OVERLAY":"Flood zones"},"layout_name":"Exposed parcels"}`.
+Copy the exact layer names and title. In the chat, `propose_processing` accepts the same arguments.
+
+Intersection keeps shared geometries and both schemas. Clip keeps the input schema. Extraction keeps whole features.
+
 ## Review a Processing chain
 
-In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
-and output names, then `propose_processing` with `steps`. Give each step an `id` and `algorithm_id`. In a downstream layer
-parameter, use `{"step":"buffer","output":"OUTPUT"}` to bind the named output of an earlier step. Give separate output
-layer names when they help identify results. The card presents the steps and editable parameters for approval.
-Report which layers were actually created if the user declines a later step or a provider or input changes.
+When the user asks only to prepare a chain for review, use reads to check inputs and open the proposal. Keep the
+project's selection and filters as they are, use the named layers directly, and include a print layout only if requested.
+Check parameter and output names with `describe_algorithm`. In the chat, open `propose_processing_chain` with `steps`, each with
+an `id` and `algorithm_id`. In the chat, use `propose_processing` with `steps` and `layout_name` for a chain with a print layout.
+Bind outputs as `{"step":"buffer","output":"OUTPUT"}`. Check named inputs and required fields. Identify missing roles.
+Report which layers were made if an input or provider changes or the user declines a later step.
+In the chat, read recorded checks with processing_history. In the chat, use run_recipe to replay a saved recipe with the active mode's review.
+
+For example, to review centroids of buffers along rivers, pass
+`{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.
 
 ## What lies near, inside or along
 
@@ -81,7 +92,7 @@ counts what the layer shows now: filter first when the question is about a part 
    a rate or a density, circles (proportional) for a count (inhabitants, jobs), or colors when the user asks for
    colors, with one sentence that circles or a density read better; rules for thresholds the user gives.
 3. set_labels when names are asked.
-4. create_layout once the map looks right, with a title that says what it shows; export_layout only when the user asks
+4. For map layers already in the project, use create_layout with a clear title. Use export_layout if the user asks
    for a file.
 
 ## A relief map
@@ -93,7 +104,7 @@ the values to choose when the user gives none.
 
 "Add the cycle paths of Toulouse and keep those over 2 km."
 
-1. search_open_data on an enabled platform, then add_layer (the user confirms it unless the chat is in Auto) or
+1. In the chat, search_datasets on an enabled platform. In MCP, use search_open_data. Then add_layer (the user confirms it unless the chat is in Auto) or
    add_service_layer.
 2. describe_layer on the new layer: its fields and values are not those you expect. Then filter it as any layer.
 

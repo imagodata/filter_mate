@@ -100,6 +100,14 @@ def test_a_server_error_of_ollama_quotes_what_it_says_and_offers_a_smaller_model
     assert (answer.action, answer.settings_too) == (texts.RETRY, True)
 
 
+def test_a_provider_that_rejects_tools_points_to_the_server_and_model_settings():
+    error = base.error_from_response(500, b'{"error":{"message":"tools param requires --jinja flag"}}')
+    assert error.reason == messages.REASON_TOOL_SUPPORT
+    answer = words(error, ollama=True)
+    assert answer.action == texts.SETTINGS
+    assert "rejected the Agent tool request" in answer.title and "support tool calls" in answer.advice
+
+
 @pytest.mark.parametrize("reason, title", ((messages.REASON_CUT, "The answer was cut before its end."),
                                            (messages.REASON_EMPTY, "The model sent an empty answer."),
                                            (messages.REASON_UNREADABLE, "The answer of the provider could not be read.")))

@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -31,7 +32,7 @@ from qgis.core import (  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 from qgis.PyQt.QtWidgets import (  # noqa: E402
-    QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
+    QFileDialog, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
 )
 
 
@@ -656,6 +657,20 @@ def check_families(chat, provider, settings, ask):
     check("families off: every tool, no use_tools, no index",
           provider.requests and "use_tools" not in names(0) and "sample_features" in names(0)
           and "One tool more: use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+
+    settings(posture="respond", tool_families=True, enabled_sources=("emodnet_bathymetry",))
+    provider.reset((200, {}, text_turn("Je peux vérifier cet aperçu.")))
+    check("families in Respond: the slash skill brings map inspection tools only",
+          ask("/bathymetry Vérifie un aperçu cartographique") and len(provider.requests) == 1
+          and "search_open_data" in names(0) and "add_service_layer" not in names(0) and "apply_filter" not in names(0)
+          and "\n- add_service_layer: " not in provider.requests[0]["body"]["system"][0]["text"])
+    engine = chat._engine
+    chat.panel.set_mode("propose")
+    chat._on_posture_changed("propose")
+    provider.reset((200, {}, text_turn("Je peux préparer l’ajout.")))
+    check("families in Propose: the same conversation offers the tool to add the map",
+          ask("/bathymetry Prépare l’ajout du fond") and chat._engine is engine
+          and "search_open_data" in names(0) and "add_service_layer" in names(0) and "apply_filter" in names(0))
     settings()
 
 
@@ -1332,9 +1347,81 @@ def check_chat(provider, layer, authcfg, work):
     check("its layer is added", len(made) == 1 and not result.get("is_error"), result)
     check("its card names the algorithm and its parameters", "Processing: native:buffer" in panel.thread.toPlainText()
           and "DISTANCE=10" in panel.thread.toPlainText(), panel.thread.toPlainText()[-300:])
+    output = QgsProject.instance().mapLayer(next(iter(made)))
+    provider.reset((200, {}, text_turn("La trace est disponible.")))
+    check("a named Processing report can be read in the chat", ask(
+        f'Donne les contrôles du rapport Markdown du traitement de la couche "{output.name()}".'))
+    report_request = provider.requests[0]["body"]["messages"]
+    check("the reported layer is read before the first model response", len(provider.requests) == 1 and any(
+        part.get("name") == "processing_history" and part.get("input", {}).get("layer") == output.id()
+        for message in report_request for part in message["content"] if isinstance(part, dict)))
     chat._on_undo()
     check("undoing the turn removes its layer", not set(QgsProject.instance().mapLayers()) - layers_before,
           set(QgsProject.instance().mapLayers()) - layers_before)
+
+    from unittest.mock import patch
+    from filter_mate.adapters.agent import processing_trace
+
+    project = QgsProject.instance()
+    report_layer = QgsVectorLayer("Polygon?crs=epsg:2154", "Altitudes contrôlées", "memory")
+    project.addMapLayer(report_layer)
+    run_id = "1" * 32
+    processing_trace._append(project, {
+        "run_id": run_id, "algorithm_id": "native:zonalstatisticsfb", "name": "Altitudes contrôlées",
+        "status": "succeeded", "sources": [{"id": "test-elevation-2024"}, {"id": "/private/source.tif"}],
+        "checks": [{"output": "OUTPUT", "rule": "zonal_raster_coverage", "status": "mismatch", "expected": 0,
+                    "observed": {"zones_checked": 4, "zones_without_values": 2, "complete": True}}],
+    })
+    report_layer.setCustomProperty(processing_trace.LAYER_PROPERTY, run_id)
+    links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
+    provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
+    with patch.object(QFileDialog, "getSaveFileName", return_value=("", "")) as save:
+        check("the chat reads a Processing record whose observations the model omits",
+              ask('Lis le rapport du traitement de la couche "Altitudes contrôlées".'))
+        check("reading a Processing report does not open a save dialog", not save.called)
+    report_note = next((item["text"] for item in reversed(chat._transcript)
+                        if item.get("kind") == "note" and "Processing report" in item.get("text", "")), "")
+    check("the report cites the exact source and observed coverage in the thread and transcript",
+          "Sources · test-elevation-2024" in report_note and "Discrepancy" in report_note
+          and "2 of 4 checked zones have no raster result" in report_note
+          and "/private/source.tif" not in report_note and report_note in panel.thread.toPlainText(), report_note)
+    new_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    report_links = {button.text(): button for button in new_links}
+    check("the report offers details and export", set(report_links) == {"Processing details", "Export report…"})
+    with patch("filter_mate.ui.controllers.agent_processing.open_trace") as opened:
+        report_links["Processing details"].click()
+    check("the report button opens the exact recorded run",
+          opened.call_count == 1 and opened.call_args.args[1] == run_id)
+    export_link = report_links["Export report…"]
+    with tempfile.TemporaryDirectory() as destination:
+        directory = Path(destination)
+        report_path = directory / "observations.md"
+        with patch.object(QFileDialog, "getSaveFileName", side_effect=[("", ""), (str(report_path), "Markdown (*.md)")]):
+            export_link.click()
+            check("cancelling the chat report export leaves the directory empty", not list(directory.iterdir()))
+            export_link.click()
+        report_text = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
+        check("the chat saves the exact recorded report to the chosen Markdown path",
+              run_id in report_text and "test-elevation-2024" in report_text
+              and '"zones_without_values": 2' in report_text and "/private/source.tif" not in report_text)
+        with patch.object(chat, "_memory_generation", chat._memory_generation + 1), patch.object(
+                QFileDialog, "getSaveFileName", return_value=("", "")) as save:
+            export_link.click()
+        check("a report link from an earlier project cannot open an export", not save.called)
+    project.removeMapLayer(report_layer.id())
+
+    links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
+    provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
+    check("a known layer without a recorded run gets a factual notice",
+          ask('Lis le rapport du traitement de la couche "communes".')
+          and "No recorded Processing run for communes." in panel.thread.toPlainText())
+    next_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    with patch("filter_mate.ui.controllers.agent_processing.open_history") as history:
+        for button in next_links:
+            button.click()
+    check("a missing report links to available Processing runs",
+          [button.text() for button in next_links] == ["Processing history"]
+          and history.call_count == 1 and history.call_args.args[0] is panel)
 
     renderer_before = layer.renderer().type()
     provider.reset((200, {}, tool_turn("set_layer_style", {"layer": "communes", "mode": "graduated", "field": "pop",
@@ -3146,7 +3233,7 @@ def check_history_in_the_chat(chat, provider, settings, ask, layer):
                                                               for button in row_buttons),
           [(button.objectName(), button.geometry().getRect()) for button in row_buttons])
     check("row: the mode in words", panel.mode_button.text().startswith("Act"), panel.mode_button.text())
-    texts = [action.text() for action in panel.more_button.menu().actions() if not action.isSeparator()]
+    texts = [action.text() for action in panel.more_button.menu().actions() if action.isVisible() and not action.isSeparator()]
     # The work area is the third entry (5.1.4: it replaces a chip on the row): its title says the area, so it is read as such.
     check("menu: the entries, the work area after the model",
           len(texts) == 6 and texts[2].startswith("Area: ") and texts[:2] + texts[3:] == [

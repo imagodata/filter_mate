@@ -5,8 +5,8 @@ The plugin checks every call against the whole schema of the catalog and takes i
 (``tool_executor``): what only guards an argument tells the model nothing and goes. A bound that guides a call stays
 (review of lot 2): a length of 100 at most (the 12 characters of a header of ask_user, a name of 60), a number of
 items when there are 20 at most (two to four options) and not merely the size of an enum, the schema of the values
-of a map. An optional value (``anyOf`` a
-type or null) is written as its type: a null still passes the check of the plugin. Ollama sent this form since
+of a map. Optional alternatives are shown without the null branch when another type is available. A null still
+passes the check of the plugin. Ollama sent this form since
 2026-11 (``providers/ollama_chat.wire_schema``); every provider sends it now.
 """
 from __future__ import annotations
@@ -73,8 +73,10 @@ def for_model(node: Any, names: bool = False) -> Any:
             continue
         light[key] = value if key in _VALUES else for_model(value, names=key in _NAMED)
     options = light.get("anyOf")
-    if isinstance(options, list) and len(options) == 2 and {"type": "null"} in options:
-        other = next((option for option in options if option != {"type": "null"}), None)
-        if isinstance(other, dict):
-            return {**other, **{key: value for key, value in light.items() if key != "anyOf"}}
+    if isinstance(options, list) and {"type": "null"} in options:
+        alternatives = [option for option in options if option != {"type": "null"}]
+        if len(alternatives) == 1 and isinstance(alternatives[0], dict):
+            return {**alternatives[0], **{key: value for key, value in light.items() if key != "anyOf"}}
+        if alternatives:
+            light["anyOf"] = alternatives
     return light

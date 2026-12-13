@@ -331,13 +331,18 @@ def _bring_back(project: QgsProject, layer_id: str, definition: str, place: Plac
     # After an explicit save, a redo uses the durable source. Old virtual files stay available until
     # the project closes, for snapshots of filters that still refer to them.
     from .data_store import store_for
+    from .source_metadata import relocate_source_binding
     store = store_for(project)
+    rewritten = {}
     sources = document.elementsByTagName("datasource")
     for index in range(sources.count()):
         node = sources.at(index).toElement()
         source = node.text()
         resolved = store.resolve(source)
         if resolved != source:
+            element = node.parentNode().toElement()
+            if element.tagName() == "maplayer":
+                rewritten[element.firstChildElement("id").text()] = source
             while not node.firstChild().isNull():
                 node.removeChild(node.firstChild())
             node.appendChild(document.createTextNode(resolved))
@@ -346,6 +351,8 @@ def _bring_back(project: QgsProject, layer_id: str, definition: str, place: Plac
     layer = project.mapLayer(layer_id)
     if not loaded or layer is None:
         return False
+    if layer_id in rewritten:
+        relocate_source_binding(layer, rewritten[layer_id], project.fileName())
     path, index = place
     node = project.layerTreeRoot().findLayer(layer_id)
     group = _group(project, path)

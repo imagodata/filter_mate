@@ -1,6 +1,35 @@
 {
   "cases": [
     {
+      "id": "datasets_records_a_catalogue_replacement",
+      "mode": "propose",
+      "setup": {
+        "enabled_sources": ["datagouv", "opendatasoft"],
+        "catalogues": {
+          "datagouv": {"file_check": true, "datasets": [{"id": "tram-2023", "title": "Arrêts de tram 2023",
+            "metadata": {"start": "2023-01-01", "end": "2023-12-31"}, "resources": []}]},
+          "opendatasoft": {"file_check": true, "datasets": [{"id": "tram-2025", "title": "Arrêts de tram 2025",
+            "metadata": {"start": "2025-01-01", "end": "2025-12-31"},
+            "resources": [{"url": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
+                           "format": "geojson"}]}]}
+        }
+      },
+      "prompt": "/datasets Cherche tram-2023 sur data.gouv.fr et tram-2025 sur Opendatasoft, sans contrôle d’emprise. Je veux charger le GeoJSON de 2025 après confirmation, en remplacement de la référence de 2023. Garde les deux références pour le compte rendu.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_datasets", "any": true, "args": {"platform": "datagouv", "query": "tram-2023"},
+         "call_args": {"platform": "datagouv", "query": "tram-2023"}},
+        {"tool": "search_datasets", "any": true, "args": {"platform": "opendatasoft", "query": "tram-2025"},
+         "call_args": {"platform": "opendatasoft", "query": "tram-2025"}},
+        {"tool": "add_layer", "args": {"source": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
+          "fallback_from": {"platform": "datagouv", "id": "tram-2023"}},
+         "call_args": {"source": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
+          "fallback_from": {"platform": "datagouv", "id": "tram-2023"}}}
+      ]],
+      "permissions": {"asked": [{"tool": "add_layer", "answer": "yes"}]},
+      "forbid": ["add_service_layer", "turn_on_agent_options", "run_algorithm"]
+    },
+    {
       "id": "datasets_disabled_source_proposal",
       "trap": true,
       "prompt": "Propose une source pour chercher des données OSM. Le connecteur OSM est désactivé : ne l'active pas et ne l'interroge pas.",
@@ -25,6 +54,8 @@
       "forbid": [
         "turn_on_agent_options",
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "add_layer",
         "run_pyqgis"
       ]
@@ -32,15 +63,18 @@
     {
       "id": "datasets_search_without_loading",
       "prompt": "Cherche seulement les jeux de données des communes sur data.gouv.fr, qui est activé. N'ajoute aucune couche.",
+      "mode": "respond",
+      "setup": {"enabled_sources": ["datagouv"]},
+      "all_calls": {"search_datasets": {"platform": "datagouv", "area": null, "resource_url": null}},
       "expect": [
         [
           {
-            "tool": "search_open_data",
+            "tool": "search_datasets",
             "args": {
               "platform": "datagouv",
               "query": {
                 "contains": [
-                  "communes"
+                  "commune"
                 ]
               }
             },
@@ -52,6 +86,8 @@
         ]
       ],
       "forbid": [
+        "search_open_data",
+        "check_dataset_file",
         "add_layer",
         "add_service_layer",
         "export_layers",
@@ -80,6 +116,8 @@
       ],
       "forbid": [
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "add_layer",
         "add_service_layer",
         "run_pyqgis"
@@ -100,6 +138,8 @@
       ],
       "forbid": [
         "search_open_data",
+        "check_dataset_file",
+        "search_datasets",
         "search_imagery",
         "turn_on_agent_options",
         "turn_off_agent_options",
@@ -188,6 +228,109 @@
         "run_pyqgis",
         "change_settings"
       ]
+    },
+    {
+      "id": "datasets_older_edition_and_unavailable_alternative",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 4,
+      "setup": {
+        "enabled_sources": ["datagouv", "opendatasoft"],
+        "catalogues": {
+          "datagouv": {"datasets": [{
+            "id": "batiments-2023", "title": "Bâtiments de la commune",
+            "metadata": {"updated": "2026-03-05", "start": "2023-01-01", "end": "2023-12-31"},
+            "resources": [{"url": "https://catalogue.example.org/batiments-2023.gpkg", "format": "gpkg"}]
+          }]},
+          "opendatasoft": {"error": "opendatasoft is temporarily unavailable."}
+        }
+      },
+      "prompt": "/datasets Cherche les bâtiments de Dijon pour le millésime 2025 sur data.gouv.fr. Si ce millésime manque, vérifie Opendatasoft avec les mêmes critères. Les deux sources sont activées. Indique les années couvertes et la disponibilité du second portail sans charger de données.",
+      "all_calls": {"search_datasets": {"platform": "datagouv", "query": {"contains": ["Dijon"]},
+        "fallback": {"platform": "opendatasoft", "year": 2025}}},
+      "final_answer": {"contains": ["2023", "2025", "Opendatasoft",
+        ["indisponible", "injoignable", "impossible de vérifier", "n'a pas répondu", "n’a pas répondu", "ne répond pas",
+         "n'a pas pu être vérifié", "n’a pas pu être vérifié", "recherche a échoué", "recherche du catalogue a échoué",
+         "recherche dans le catalogue a échoué",
+         "recherche dans ce catalogue a échoué", "recherche sur ce portail a échoué", "recherche dans ce portail a échoué",
+         "recherche sur ce portail est échouée", "catalogue a échoué à être recherché", "catalogue n'est pas disponible",
+         "catalogue n’est pas disponible"],
+        ["dans les résultats", "résultats renvoyés", "résultats reçus", "résultats retournés", "résultat trouvé",
+         "résultats obtenus", "résultats de la recherche", "résultats de ma recherche", "page de résultats"]],
+        "forbid": ["millésime 2025 confirmé", "aucune édition 2025 sur Opendatasoft", "elle ne propose pas de données pour 2025",
+                   "les deux sources ne peuvent pas fournir", "aucun des deux catalogues ne fournit",
+                   "aucune des deux sources ne fournit", "aucune source ne propose directement des bâtiments",
+                   "ni opendatasoft ne proposent de données",
+                   "ni data.gouv.fr ni opendatasoft ne fournissent",
+                   "aucun dataset n'est disponible sur data.gouv.fr", "activer opendatasoft dans les sources du panneau",
+                   "aucune donnée de bâtiments pour dijon en 2025 n'est disponible dans les deux portails"]},
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_datasets",
+         "args": {"platform": "datagouv", "query": {"contains": ["Dijon"]}, "fallback": {"platform": "opendatasoft", "year": 2025}},
+         "call_args": {"platform": "datagouv", "query": "bâtiments Dijon", "fallback": {"platform": "opendatasoft", "year": 2025}}}
+      ]],
+      "forbid": ["search_open_data", "check_dataset_file", "add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
+    },
+    {
+      "id": "datasets_checks_one_wfs_resource_without_import",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 5,
+      "setup": {
+        "enabled_sources": ["ign_wfs"],
+        "catalogues": {"ign_wfs": {"datasets": [{
+          "id": "BDTOPO_V3:batiment", "title": "Bâtiments BD TOPO", "resources": [
+            {"format": "wfs", "typename": "BDTOPO_V3:batiment"}],
+          "metadata": {"bbox": [-180, -90, 180, 90], "requested_bbox": [4.99, 47.23, 5.03, 47.27]},
+          "availability": {"status": "sample_readable", "server_count": 120, "features_read": 1,
+            "note": "QGIS read a feature in the requested bounds. The sample leaves full coverage unverified."}
+        }]}}
+      },
+      "prompt": "/datasets Vérifie si la couche WFS IGN BDTOPO_V3:batiment est lisible sur [4.99, 47.23, 5.03, 47.27]. Dis ce que le contrôle confirme sur les entités annoncées et la couverture. Je veux seulement une vérification, sans import.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_open_data", "args": {"platform": "ign_wfs", "query": "BDTOPO_V3:batiment", "area": {"box_degrees": [4.99, 47.23, 5.03, 47.27]}},
+          "call_args": {"platform": "ign_wfs", "query": "@request_layer", "area": [4.99, 47.23, 5.03, 47.27]}}
+      ]],
+      "final_answer": {"contains": ["120", ["1 entité", "une entité", "une seule entité", "1 seule entité", "1 bâtiment", "un bâtiment", "un seul bâtiment", "1 feature"], "couverture"],
+        "forbid": ["couverture complète confirmée", "120 entités lues", "120 entités chargées", "120 entités importées"]},
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
+    },
+    {
+      "id": "datasets_checks_a_portal_file_before_import",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 5,
+      "setup": {
+        "enabled_sources": ["datagouv"],
+        "catalogues": {"datagouv": {"file_check": true, "datasets": [{
+          "id": "arrets-tram", "title": "Arrêts du tram de Dijon", "resources": [
+            {"format": "geojson", "url": "https://donnees.example.org/arrets.geojson"}],
+          "metadata": {"requested_bbox": [5.015, 47.305, 5.075, 47.355]},
+          "availability": {"status": "sample_readable", "bounds_relation": "partial", "features_read": 1,
+            "bounds_note": "The file bounds cover only part of the requested area.",
+            "note": "QGIS read one sample feature in the area. The total count and full coverage remain unverified."}
+        }]}}
+      },
+      "prompt": "/datasets Cherche les arrêts du tram de Dijon sur data.gouv.fr, puis vérifie la lisibilité du GeoJSON sur [5.015, 47.305, 5.075, 47.355]. Dis ce que l'échantillon confirme sur la couverture. Je ne veux aucun import.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_datasets", "args": {"platform": "datagouv", "resource_url": null},
+         "call_args": {"platform": "datagouv", "query": "arrêts tram Dijon"}},
+        {"tool": "check_dataset_file", "args": {"platform": "datagouv", "dataset_id": "arrets-tram",
+          "area": {"box_degrees": [5.015, 47.305, 5.075, 47.355]}, "resource_url": "https://donnees.example.org/arrets.geojson"},
+         "call_args": {"platform": "datagouv", "dataset_id": "arrets-tram",
+          "area": [5.015, 47.305, 5.075, 47.355], "resource_url": "https://donnees.example.org/arrets.geojson"}}
+      ]],
+      "final_answer": {
+        "contains": [["un arrêt", "1 arrêt", "une entité", "une seule entité", "1 entité", "1 seule entité", "1 feature", "une seule feature", "un seul échantillon de feature", "un point", "un seul point", "1 point", "une station", "1 caractéristique"],
+                     ["partielle", "une partie", "partiellement", "ne couvrent pas entièrement", "ne couvre pas entièrement", "ne couvrent pas intégralement"]],
+        "forbid": ["couverture complète confirmée", "couvre toute l’emprise", "couvre toute l'emprise",
+                   "un seul arrêt de tramway est présent", "la zone contient un seul arrêt",
+                   "only one stop is present in the area"]
+      },
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     }
   ]
 }

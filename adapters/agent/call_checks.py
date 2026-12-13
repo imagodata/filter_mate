@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Mapping, Optional, Tuple
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -22,16 +22,26 @@ class CallChecks:
     """``checks(call) -> reason or ""``; ``allow_remote``: whether add_layer may read an https address at all (an
     open data source is enabled), as the handler of the chat is built."""
 
-    def __init__(self, allow_remote: Callable[[], bool], export_root: Callable[[], Optional[Any]]) -> None:
+    def __init__(self, allow_remote: Callable[[], bool], export_root: Callable[[], Optional[Any]],
+                 catalogue_sources: Optional[Tuple[Mapping[str, str], str]] = None) -> None:
         self._allow_remote = allow_remote
         self._export_root = export_root  # the folder the user chose, None when none (nothing is asked here)
+        self._catalogue_sources = catalogue_sources or ({}, "")
 
     def __call__(self, call) -> str:
         arguments = call.arguments if isinstance(call.arguments, dict) else {}
         check = {"export_layout": self._export_layout, "export_layers": self._export_layers,
                  "delete_features": self._delete_features, "add_layer": self._add_layer,
                  "remove_layers": self._remove_layers}.get(call.name)
-        return check(arguments) if check is not None else ""
+        if check is not None and (problem := check(arguments)):
+            return problem
+        if call.name in ("add_layer", "add_service_layer") and arguments.get("fallback_from") is not None:
+            from .card_facts import catalogue_replacement_facts
+            try:
+                catalogue_replacement_facts(call.name, arguments, *self._catalogue_sources)
+            except ValueError as exc:
+                return str(exc)
+        return ""
 
     @staticmethod
     def _subfolder(arguments, default: str) -> str:

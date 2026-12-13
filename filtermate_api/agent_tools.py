@@ -32,12 +32,22 @@ from .accessors.main_thread import QGISBusy
 
 try:
     from ..core.agent.field_rows import field_row
-    from ..core.agent.open_data import source_problem
+    from ..core.agent.open_data import (
+        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
+        request_wfs_correction, request_wfs_typename, resolve_platform, source_problem, sources_with_copy_assessments,
+        wfs_identifier_error,
+    )
+    from ..core.agent.processing_policy import zonal_raster_problem
     from ..core.agent.sql_guard import filter_problem
     from ..core.agent.tool_executor import ToolFailure
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
-    from core.agent.open_data import source_problem
+    from core.agent.open_data import (
+        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
+        request_wfs_correction, request_wfs_typename, resolve_platform, source_problem, sources_with_copy_assessments,
+        wfs_identifier_error,
+    )
+    from core.agent.processing_policy import zonal_raster_problem
     from core.agent.sql_guard import filter_problem
     from core.agent.tool_executor import ToolFailure
 
@@ -180,7 +190,7 @@ def _one_layer_per_name(accessor: FilterMateAccessor, handler: Handler) -> Handl
 def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callable[[], Path]], allow_remote_sources: bool = False,
                    platforms: Sequence[str] = (), extra_domains: str = "", share_values: bool = True,
                    platform_aliases: Optional[Mapping[str, str]] = None,
-                   follow_panel: bool = False) -> Dict[str, Handler]:
+                   follow_panel: bool = False, request_text: Optional[Callable[[], str]] = None) -> Dict[str, Handler]:
     """One handler per tool of the chat (see ``core.agent.tool_catalog.chat_tools``).
 
     ``allow_remote_sources`` False: no layer is read over the network. ``platforms``: the only ones that can be
@@ -190,6 +200,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     ``follow_panel``: a cross filter is then shown in FilterMate's panel (its source, its options): for a request the
     user typed in the chat only, never for what runs by itself under the user's hands (a recipe, live or not, another
     application through the MCP server).
+    ``request_text`` resolves request-scoped references in the chat.
     """
     enabled_platforms = {name.lower() for name in platforms}
 
@@ -234,8 +245,14 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         # Compact only what the model reads; accessor and REST clients retain the complete field rows.
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
                                        row.get("filterable", True)) for row in details.get("fields") or ()]
-        if not details.get("source_records"):
+        if sources := details.get("source_records"):
+            details["source_records"] = sources_with_copy_assessments(sources)
+        else:
             details.pop("source_records", None)
+        rendered_copy = details.pop("rendered_map_copy")
+        if details["layer_kind"] == "raster":
+            if problem := zonal_raster_problem(details["provider_type"], rendered_map_copy=rendered_copy):
+                details["zonal_statistics_limit"] = problem
         return details
 
     def field_values(args: Dict[str, Any]) -> Dict[str, Any]:
@@ -284,7 +301,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         counts = [row.get("feature_count") for row in answer["layers"]]
         if len(counts) == 1 and isinstance(counts[0], int):
             answer["feature_count"] = counts[0]  # what the card of the chat shows
-        for key in ("measures", "warnings", "trace_id", "output_discrepancies"):
+        for key in ("measures", "warnings", "trace_id", "output_discrepancies", "enum_selections"):
             if not answer.get(key):
                 answer.pop(key, None)
         return answer
@@ -358,7 +375,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         target, name, total, applied, replaced = _resolved_layer(args["layer_name"], expression, args.get("operator"))
         if not accessor.apply_filter(target, applied, SOURCE):
             raise ToolFailure(_not_applied(target))
-        answer = {"success": True, "layer_name": name, "expression": applied, "active_filters": _active_after_change()}
+        answer = {"success": True, "layer_id": target, "layer_name": name, "expression": applied,
+                  "active_filters": _active_after_change()}
         if replaced and replaced != applied:
             answer["replaced_filter"] = replaced  # the model sees a filter it may have meant to keep
         try:
@@ -514,8 +532,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                                                atlas=bool(args.get("atlas")),
                                                single_file=args.get("single_file", True)))
         answer["path"] = os.path.relpath(answer["path"], str(folder))  # the paths of this machine are not sent
+        if answer.get("sources_file"):
+            answer["sources_file"] = os.path.relpath(answer["sources_file"], str(folder))
         # What a single file of one page does not need to say.
-        return {key: value for key, value in answer.items() if value or key not in ("files", "pages", "atlas")}
+        return {key: value for key, value in answer.items()
+                if value or key not in ("files", "pages", "atlas", "sources_file", "note")}
 
     def edit_layout(args: Dict[str, Any]) -> Dict[str, Any]:
         return accessor.edit_layout(args["layout"], [dict(change) for change in args["changes"]])
@@ -627,6 +648,14 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             name=args["name"]))
         return {key: value for key, value in answer.items() if value is not None}
 
+    def fallback_arguments(args):
+        reference = args.get("fallback_from")
+        if reference is None:
+            return {}
+        named = reference["platform"]
+        # Looking up earlier catalogue evidence does not make another request to the original source.
+        return {"fallback_from": dict(reference, platform=(platform_aliases or {}).get(named.lower(), named))}
+
     def add_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         problem = source_problem(args["source"], allow_remote_sources)
         if problem:
@@ -638,27 +667,109 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             raise ToolFailure("The export folder is not available.") from None
         except ValueError as exc:
             raise ToolFailure(f"This layer cannot be added: {exc}.") from None
-        return asdict(accessor.add_layer(source, name=args["name"] or title, kind=args["kind"]))
+        return asdict(accessor.add_layer(source, name=args["name"] or title, kind=args["kind"],
+                                         **fallback_arguments(args)))
 
     def remove_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         return _report("Remove", accessor.remove_layers(args["layers"]))
 
     def search_open_data(args: Dict[str, Any]) -> Dict[str, Any]:
-        return _asked(args, lambda platform: asdict(accessor.search_open_data(
-            args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains)))
+        check = {key: args[key] for key in ("area", "resource_url") if args.get(key) is not None}
+
+        def search(platform):
+            query = args["query"]
+            if query == REQUEST_WFS_LAYER:
+                try:
+                    kind, _ = resolve_platform(platform, extra_domains)
+                except ValueError:
+                    kind = None
+                if request_text is None or kind != KIND_WFS or not check.get("area") or "resource_url" in check:
+                    raise ToolFailure("@request_layer is for checking a WFS layer on an area from the current chat request.")
+                try:
+                    query = request_wfs_typename(request_text())
+                except ValueError as exc:
+                    raise ToolFailure(str(exc)) from None
+
+            def lookup(identifier):
+                return asdict(accessor.search_open_data(identifier, platform=platform, limit=args["limit"],
+                                                        extra_domains=extra_domains, **check))
+
+            try:
+                return lookup(query)
+            except FilterRejected as exc:
+                if request_text is not None and str(exc) == WFS_LAYER_ID_REQUIRED:
+                    text = request_text()
+                    if corrected := request_wfs_correction(query, text):
+                        return {**lookup(corrected), "query_corrected_from": query}
+                    raise FilterRejected(wfs_identifier_error(query, text)) from None
+                raise
+
+        return _asked(args, search)
+
+    def search_datasets(args: Dict[str, Any]) -> Dict[str, Any]:
+        fallback = args.get("fallback")
+        if fallback is None:
+            return search_open_data({key: args[key] for key in ("query", "platform", "limit")})
+
+        primary = _allowed_platform(args["platform"])
+        secondary = _allowed_platform(fallback["platform"])
+        try:
+            first = resolve_platform(primary, extra_domains)
+            second = resolve_platform(secondary, extra_domains)
+        except ValueError:
+            raise ToolFailure("The two catalogues must be configured open data portals.") from None
+        if first[0] not in FILE_CATALOGUE_KINDS or second[0] not in FILE_CATALOGUE_KINDS:
+            raise ToolFailure("A year fallback needs two data.gouv.fr, Opendatasoft or CKAN catalogues.")
+        if first == second:
+            raise ToolFailure("Choose two different catalogues for the year search.")
+
+        def lookup(platform, query):
+            try:
+                return search_open_data({"platform": platform, "query": query, "limit": args["limit"]})
+            except FilterRejected as exc:
+                if not str(exc).endswith(": stopped"):
+                    return None
+                raise
+
+        return catalogue_year_search(lookup, query=args["query"], platform=args["platform"], fallback=fallback)
+
+    def check_dataset_file(args: Dict[str, Any]) -> Dict[str, Any]:
+        return search_open_data({"query": args["dataset_id"], "platform": args["platform"], "limit": 1,
+                                 "resource_url": args["resource_url"], "area": args["area"]})
 
     def search_imagery(args: Dict[str, Any]) -> Dict[str, Any]:
-        return _asked(args, lambda platform: asdict(accessor.search_imagery(
-            bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
-            collections=args.get("collections"), limit=args["limit"], platform=platform,
-            extra_domains=extra_domains, area=args.get("area") or None)))
+        named_fallback = args.get("fallback_platform", "")
+        fallback = _allowed_platform(named_fallback) if named_fallback else ""
+
+        def search(platform):
+            try:
+                answer = asdict(accessor.search_imagery(
+                    bbox=args.get("bbox"), start=args["start"], end=args["end"], max_cloud=args["max_cloud"],
+                    collections=args.get("collections"), limit=args["limit"], platform=platform,
+                    extra_domains=extra_domains, area=args.get("area") or None,
+                    **({"fallback_platform": fallback} if fallback else {}),
+                    **({"verify_assets": args["verify_assets"]} if args.get("verify_assets") is not None else {})))
+            except FilterRejected as exc:
+                if fallback and fallback != platform:
+                    raise FilterRejected(_renamed(str(exc), fallback, named_fallback)) from None
+                raise
+            if answer.get("fallback"):
+                answer["fallback"]["platform"] = named_fallback
+            if answer.get("requested_bbox") is None:
+                answer.pop("requested_bbox", None)
+            return answer
+
+        return _asked(args, search)
 
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
             platform, args["typename"], name=args["name"], extra_domains=extra_domains,
-            area=args.get("area") or None, filter=args.get("filter") or "")))
+            area=args.get("area") or None, filter=args.get("filter") or "", **fallback_arguments(args))))
         for key in ("existing", "mode", "area", "complete", "note", "filter"):  # said only when there is something to say
             if answer.get(key) in ("", None, False) and not (key == "complete" and answer.get(key) is False):
+                answer.pop(key, None)
+        for key in ("vector_observation", "replacement_source"):
+            if not answer.get(key):
                 answer.pop(key, None)
         return answer
 
@@ -711,6 +822,17 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def export_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         if not valid_subfolder(args["subfolder"]):  # before the export folder is asked for or made
             raise ToolFailure("Invalid subfolder.")
+        layers = args["layers"]
+        expected = args.get("expected_subset")
+        if expected is not None and (not isinstance(expected, str) or not expected or len(layers) != 1):
+            raise ToolFailure("An expected filter requires one vector layer and a non-empty expression.")
+        raster_format = args["raster_format"]
+        if raster_format == "none":
+            details = [accessor.describe_layer(layer) for layer in layers]
+            if any(layer is None or layer.layer_kind != "vector" for layer in details):
+                raise ToolFailure("raster_format 'none' requires vector layers only. For rasters use COG or GTiff.")
+            layers = [layer.layer_id for layer in details]
+            raster_format = "COG"  # ignored by the exporter for these vector layers
         try:
             folder = resolve_export_folder(prepare_export_root(export_root), args["subfolder"])
         except ExportRootError as exc:
@@ -718,9 +840,13 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             raise ToolFailure("The export folder is not available.") from None
         except ValueError:
             raise ToolFailure("Invalid subfolder.") from None
+        if expected is not None:
+            current = accessor.describe_layer(layers[0])
+            if current is None or current.layer_kind != "vector" or current.subset != expected:
+                raise ToolFailure("The filter changed before export. No files were written.")
         answer = _report("Export", accessor.export_layers(
-            layers=args["layers"], folder=str(folder), vector_format=args["vector_format"],
-            raster_format=args["raster_format"], point_cloud_format=args["point_cloud_format"],
+            layers=layers, folder=str(folder), vector_format=args["vector_format"],
+            raster_format=raster_format, point_cloud_format=args["point_cloud_format"],
             crs=args.get("crs"), styles=args.get("styles") or "none", single_file=bool(args.get("single_file")),
             zip_archive=bool(args.get("zip")), package_name=args.get("package_name") or "export"))
 
@@ -772,6 +898,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         "export_layers": export_layers,
         "zoom_to": zoom_to, "select_features": select_features, "set_layers_visibility": set_layers_visibility,
         "add_layer": add_layer, "remove_layers": remove_layers, "search_open_data": search_open_data,
+        "search_datasets": search_datasets,
+        "check_dataset_file": check_dataset_file,
         "add_service_layer": add_service_layer, "add_basemap": add_basemap, "find_place": find_place, "search_imagery": search_imagery,
         "add_elevation": add_elevation, "contour_lines": contour_lines, "duplicate_layer": duplicate_layer,
         "local_copy": local_copy,

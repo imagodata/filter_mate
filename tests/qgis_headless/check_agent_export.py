@@ -210,13 +210,31 @@ def main():
               "no Parquet driver" in report.error and not os.listdir(folder), (report, os.listdir(folder)))
 
     # --- through the tool of the agent: paths from the sub-folder only
+    from filter_mate.adapters.agent import source_metadata
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.core.agent.filtered_zip import filtered_zip
     from filter_mate.core.agent.messages import ToolCallPart
-    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_catalog import FILTER_AND_EXPORT_ZIP, chat_tools
     from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     root = os.path.join(work, "exports")
-    executor = ToolExecutor(chat_tools(), build_handlers(QGISFilterMateAccessor(None, None), root))
+    accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
+    executor = ToolExecutor(chat_tools(), build_handlers(accessor, root))
+    accessed = "2026-12-13T10:00:00+00:00"
+    source_metadata.keep(communes, [{
+        "id": "communes-2025", "title": "Communes", "service": "ckan", "platform": "example", "accessed": accessed,
+        "page": "https://data.example.org/datasets/communes?session=hidden", "source": communes.source(),
+        "metadata": {"licence": "CC-BY-4.0", "start": "2025-01-01", "requested_bbox": [1, 43, 2, 44]},
+        "catalogue_fallback": {"reference": {
+            "id": "communes-2024", "platform": "old.example.org", "metadata": {"start": "2024-01-01"}}},
+    }])
+    communes.setSubsetString("\"dept\" = '32'")
+    filtered = executor.execute(ToolCallPart("filter-delivery", "apply_filter", {
+        "layer_name": communes.id(), "expression": "\"dept\" = '31'", "operator": ""}))
+    check("tool: an empty operator replaces the previous filter before the ZIP export",
+          not filtered.is_error and json.loads(filtered.content).get("replaced_filter") == "\"dept\" = '32'"
+          and communes.featureCount() == 7, filtered.content)
     result = executor.execute(ToolCallPart("c", "export_layers", {
         "layers": ["communes", "mnt"], "subfolder": "envoi", "styles": "qml", "zip": True, "package_name": "envoi"}))
     answer = json.loads(result.content) if not result.is_error else {}
@@ -224,9 +242,92 @@ def main():
           answer.get("package") == "envoi.zip" and answer.get("outputs") == {"communes": "communes.gpkg",
                                                                              "mnt": "mnt.tif"}
           and work not in result.content and os.path.isfile(os.path.join(root, "envoi", "envoi.zip")), result.content)
+    if not result.is_error:
+        with zipfile.ZipFile(os.path.join(root, "envoi", "envoi.zip")) as archive:
+            copied = archive.extract("communes.gpkg", os.path.join(work, "reopen"))
+            archive.extract("communes.qml", os.path.join(work, "reopen"))
+            raw_manifest = archive.read("filtermate-sources.json").decode("utf-8")
+        manifest = json.loads(raw_manifest)
+        [entry] = manifest["layers"]
+        [source] = entry["sources"]
+        check("tool: sources, date, licence, scope and catalogue replacement ship with the exported file",
+              entry["file"] == "communes.gpkg" and "table" not in entry and source["id"] == "communes-2025"
+              and source["page"] == "https://data.example.org/datasets/communes" and source["accessed"] == accessed
+              and source["metadata"]["licence"] == "CC-BY-4.0"
+              and source["metadata"]["requested_bbox"] == [1, 43, 2, 44]
+              and source["catalogue_fallback"]["differences"]["start"] == {
+                  "reference": "2024-01-01", "acquired": "2025-01-01"}
+              and work not in raw_manifest and "session=hidden" not in raw_manifest, manifest)
+        delivered = QgsVectorLayer(copied, "delivered", "ogr")
+        check("tool: the ZIP reopens with the seven selected-department features and their QGIS style",
+              delivered.isValid() and delivered.featureCount() == 7
+              and {feature["dept"] for feature in delivered.getFeatures()} == {"31"}
+              and symbol_color(delivered) == RED)
+    folder, report = export("zip_sources", [communes, twin, "missing"], single_file=True, zip_archive=True,
+                            package_name="livraison")
+    with zipfile.ZipFile(report.package) as archive:
+        [entry] = json.loads(archive.read("filtermate-sources.json"))["layers"]
+        package = archive.extract("livraison.gpkg", folder)
+    check("zip + single_file: provenance follows the exact exported table, among homonyms and skipped layers",
+          entry["file"] == "livraison.gpkg" and entry["table"] == report.tables["communes"]
+          and QgsVectorLayer(f"{package}|layername={entry['table']}", "delivery", "ogr").featureCount() == 7
+          and report.tables["COMMUNES"] != entry["table"] and "missing" in report.skipped, entry)
     result = executor.execute(ToolCallPart("c", "export_layers", {"layers": ["routes"], "subfolder": "plain"}))
     check("tool: a plain export answers as before", not result.is_error and json.loads(result.content).get("outputs")
           == {"routes": "routes.gpkg"} and "package" not in json.loads(result.content), result.content)
+    vector_zip = {"layers": ["communes"], "raster_format": "none", "styles": "qml",
+                  "zip": True, "subfolder": "vector_only"}
+    rejected = executor.execute(ToolCallPart("zip-mixed", "export_layers", dict(vector_zip, layers=["communes", "mnt"])))
+    check("tool: a mixed export requires a raster format before creating the destination",
+          rejected.is_error and "use COG or GTiff" in rejected.content
+          and not os.path.exists(os.path.join(root, "vector_only")), rejected.content)
+    vector_delivery = executor.execute(ToolCallPart("zip-vector", "export_layers", vector_zip))
+    if not vector_delivery.is_error:
+        with zipfile.ZipFile(os.path.join(root, "vector_only", "export.zip")) as archive:
+            contents = set(archive.namelist())
+    else:
+        contents = set()
+    check("tool: a vector ZIP accepts no raster format and includes the GeoPackage and QGIS style",
+          {"communes.gpkg", "communes.qml"} <= contents, vector_delivery.content)
+
+    expression = "\"dept\" = '31'"
+    delivery = ToolCallPart("zip-flow", FILTER_AND_EXPORT_ZIP, {
+        "layer_name": communes.id(), "expression": expression, "styles": "qml",
+        "subfolder": "combined", "package_name": "communes_31",
+    })
+    communes.setSubsetString("\"dept\" = '32'")
+    combined = executor.execute(delivery, handler=lambda args: filtered_zip(delivery.call_id, args, executor.execute))
+    archive_path = os.path.join(root, "combined", "communes_31.zip")
+    check("combined tool: the filter succeeds and the archive is written in one call",
+          not combined.is_error and json.loads(combined.content).get("exported") and os.path.isfile(archive_path)
+          and communes.subsetString() == expression, combined.content)
+    if os.path.isfile(archive_path):
+        with zipfile.ZipFile(archive_path) as archive:
+            copied = archive.extract("communes.gpkg", os.path.join(work, "reopen_combined"))
+            archive.extract("communes.qml", os.path.join(work, "reopen_combined"))
+            [entry] = json.loads(archive.read("filtermate-sources.json"))["layers"]
+        data = QgsVectorLayer(copied, "combined delivery", "ogr")
+        check("combined tool: the archive contains exactly the filtered features, their style and their sources",
+              data.isValid() and data.featureCount() == 7 and {row["dept"] for row in data.getFeatures()} == {"31"}
+              and symbol_color(data) == RED and entry["sources"][0]["id"] == "communes-2025")
+
+    def choose_folder_after_filter_changed():
+        communes.setSubsetString("\"dept\" = '32'")
+        return root
+
+    guarded = ToolExecutor(chat_tools(), build_handlers(accessor, choose_folder_after_filter_changed))
+    stale = guarded.execute(delivery, handler=lambda args: filtered_zip(delivery.call_id, args, guarded.execute))
+    receipt = json.loads(stale.content) if not stale.is_error else {}
+    check("combined tool: a changed filter during the folder choice stops the export",
+          receipt.get("exported") is False and receipt["filter"]["expression"] == expression
+          and "filter changed" in receipt["export_error"] and os.listdir(os.path.dirname(archive_path)) == ["communes_31.zip"],
+          stale.content)
+    invalid = ToolCallPart("zip-invalid", FILTER_AND_EXPORT_ZIP,
+                           dict(delivery.arguments, expression="\"dept\" ="))
+    rejected = executor.execute(invalid, handler=lambda args: filtered_zip(invalid.call_id, args, executor.execute))
+    check("combined tool: a rejected filter leaves the previous subset and does not create an archive",
+          rejected.is_error and communes.subsetString() == "\"dept\" = '32'"
+          and os.listdir(os.path.dirname(archive_path)) == ["communes_31.zip"], rejected.content)
 
 
 if __name__ == "__main__":

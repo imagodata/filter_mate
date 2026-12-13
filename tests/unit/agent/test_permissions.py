@@ -469,6 +469,15 @@ class TestToolRules:
         assert PermissionPolicy(ADVISOR, rules={"apply_filter": "ask"}).verdict(filter_tool) == REFUSE
         assert PermissionPolicy(ADVISOR, rules={"list_layers": "ask"}).verdict(self.names()["list_layers"]) == ASK
 
+    @pytest.mark.parametrize("name", ["search_datasets", "check_dataset_file"])
+    def test_catalogue_tools_inherit_the_existing_rule(self, name):
+        search = self.names()[name]
+        assert not PermissionPolicy(rules={"search_open_data": "never"}).offers_tool(search)
+        policy = PermissionPolicy(rules={"search_open_data": "ask"})
+        policy.set_posture("respond")
+        assert policy.verdict(search) == ASK and not policy.answers_offered(search)
+        assert PermissionPolicy(rules={"search_open_data": "never", name: "allow"}).verdict(search) == RUN
+
     def test_allow_runs_without_asking_but_not_over_advisor_nor_for_code(self):
         export = self.names()["export_layers"]
         assert PermissionPolicy(STANDARD).verdict(export) == ASK

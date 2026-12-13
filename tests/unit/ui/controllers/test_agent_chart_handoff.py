@@ -21,8 +21,8 @@ def test_standard_charts_remain_available_without_webengine(ctrl_module, control
     catalogue = ctrl_module.chat_tools
     tool_spec = sys.modules[f"{_PKG}.core.agent.tool_catalog"].ToolSpec
 
-    def with_gui_tools():
-        tools = list(catalogue())
+    def with_gui_tools(**kwargs):
+        tools = list(catalogue(**kwargs))
         names = {tool.name for tool in tools}
         return tools + [tool_spec(name, "GUI action", {"type": "object"}) for name in gui_names if name not in names]
 

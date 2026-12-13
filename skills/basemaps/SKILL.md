@@ -3,10 +3,10 @@ name: basemaps
 title: Find a basemap for this place
 description: regional and offline basemaps
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.3
   audience: chat, mcp
-  tools: list_layers, describe_layer, map_context, find_place, zoom_to, add_basemap, search_open_data, add_service_layer, add_layer, set_layers_visibility, local_copy, view_map, show_settings_link, agent_options, turn_on_agent_options
+  tools: list_layers, describe_layer, map_context, find_place, zoom_to, add_basemap, search_datasets, search_open_data, add_service_layer, add_layer, set_layers_visibility, local_copy, view_map, show_settings_link, agent_options, turn_on_agent_options
   risk: change
   trust: builtin
 ---
@@ -55,9 +55,10 @@ Elsewhere, say which source to enable. A source listed by this skill alone is ne
 
 ## Another local authority or a survey year
 
-1. search_open_data on an enabled portal with the place, producer and purpose (a commune or region plus orthophoto,
-   fond de plan, WMS or WMTS). Prefer the producer's catalog over an unofficial tile list.
-2. For an enabled WMS or WMTS, search_open_data lists its layers; add_service_layer takes a layer id it returned.
+1. In the chat, use search_datasets with the place, producer and purpose (a commune or region plus orthophoto,
+   fond de plan, WMS or WMTS). In MCP, use search_open_data for the catalogue search.
+   Prefer the producer's catalogue over an unofficial tile list.
+2. For an enabled WMS or WMTS, use a returned layer ID in add_service_layer.
    Check coverage, date, attribution and the advertised CRS or tile matrix: a Web Mercator XYZ template needs that
    pyramid, not a regional Lambert or national grid.
 3. An external application with web search can look at official geoportals (GéoBretagne and regional French

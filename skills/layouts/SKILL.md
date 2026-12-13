@@ -44,6 +44,7 @@ chat only, never to external MCP clients.
 6. Export only when the user asks for a file (they confirm it, except in Auto): export_layout as pdf for paper (georeferenced by
    default), png or jpg for slides, tif (a world file beside a page with a map; georeference false leaves it out)
    or svg (to edit). An image or an SVG is one file per page. dpi 150 by default; 300 for print.
+   When the export includes a source manifest, `sources_file` names its companion JSON for the map or atlas.
 
 ## Page design
 

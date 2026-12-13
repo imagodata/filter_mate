@@ -94,10 +94,10 @@ def test_fingerprint_ignores_the_tree_and_a_driven_extent():
 
 
 def test_fingerprint_sees_mode_and_font_of_a_text():
-    font = SimpleNamespace(family=lambda: "Arial", pointSizeF=lambda: 12.0, bold=lambda: True,
+    font = SimpleNamespace(family=lambda: "Arial", pointSizeF=lambda: 12.0, pixelSize=lambda: -1, bold=lambda: True,
                            italic=lambda: False, underline=lambda: False)
-    assert FUNCS['_finger_text'](SimpleNamespace(mode=lambda: 1, font=lambda: font)) == [1, ["Arial", 12.0, True,
-                                                                                            False, False]]
+    assert FUNCS['_finger_text'](SimpleNamespace(mode=lambda: 1, font=lambda: font)) == [
+        1, ["Arial", [12.0, -1], True, False, False]]
 
 
 def test_reserved_windows_names_get_a_suffix():

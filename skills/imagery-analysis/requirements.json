@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "resources": [
+    {
+      "capability": "NDVI from aligned reflectance bands",
+      "algorithms": ["filtermate:ndvi"],
+      "providers": ["filtermate"],
+      "documentation": "https://github.com/imagodata/filter_mate/blob/main/docs/AGENT_MODE.md#agent-library"
+    }
+  ]
+}

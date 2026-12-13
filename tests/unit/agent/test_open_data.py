@@ -3,11 +3,22 @@
 import pytest
 
 from core.agent.open_data import (
-    base_url, display_source, extent_relation, parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url,
-    source_problem, sweep_empty_data_dirs,
+    base_url, catalogue_year_findings, catalogue_year_search, display_source, extent_note, extent_relation,
+    parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url, source_problem,
+    sweep_empty_data_dirs,
 )
 
 pytestmark = pytest.mark.unit
+
+
+def test_catalogue_year_findings_keep_the_edition_found_in_the_fallback():
+    findings = catalogue_year_findings({
+        "platform": "datagouv", "requested_year": 2025, "primary": {"status": "unavailable"},
+        "fallback": {"platform": "opendatasoft", "status": "declared_year", "returned_periods": ["2025"]},
+    })
+    assert len(findings) == 2
+    assert "datagouv: The catalogue was unavailable" in findings[0]
+    assert "opendatasoft: The returned results include a dataset whose declared period is in 2025" in findings[1]
 
 
 @pytest.mark.parametrize("declared, requested, relation", [
@@ -20,6 +31,12 @@ pytestmark = pytest.mark.unit
 ])
 def test_catalogue_extent_comparison_accepts_wrapped_longitudes(declared, requested, relation):
     assert extent_relation(declared, requested) == relation
+
+
+def test_global_catalogue_bounds_leave_local_coverage_unverified_when_there_is_no_footprint():
+    metadata = {"bbox": [-180, -90, 180, 90], "extent_relation": "within"}
+    assert "Coverage of the requested area is unverified" in extent_note(metadata)
+    assert "scene footprint covers" in extent_note(dict(metadata, footprint_relation="within"))
 
 
 class TestAllowList:
@@ -109,6 +126,34 @@ class TestAnswers:
                                            "resources": [{"name": "zip", "format": "SHP", "url": "https://d.org/p.zip"}]}]}}
         found = parse_results("ckan", payload, "https://d.org")
         assert found[0]["page"] == "https://d.org/dataset/parcs" and found[0]["resources"][0]["format"] == "shp"
+
+    @pytest.mark.parametrize("fields, expected, periods", [
+        ({"temporal_coverage": [{"start": "2025-02", "end": "2025-10"}]}, "declared_year", ["2025"]),
+        ({"temporal_coverage": [{"start": "2025", "end": "2025"}]}, "declared_year", ["2025"]),
+        ({"temporal_start": "2025-01-01", "temporal_end": "2025-12-31"}, "declared_year", ["2025"]),
+        ({"extras": [{"key": "temporal_start", "value": "2025-01-01"},
+                     {"key": "temporal_end", "value": "2025-12-31"}]}, "declared_year", ["2025"]),
+        ({"temporal_coverage": [{"start": "2023", "end": "2023"}, {"start": "2026", "end": "2026"}]},
+         "no_match_in_results", ["2023", "2026"]),
+        ({"temporal_coverage": [{"start": "2023", "end": "2023"}, {"start": "2025", "end": "2025"}]},
+         "year_unverified", ["2023", "2025"]),
+        ({"temporal_coverage": [{"start": "2025-02", "end": "2025-02"}, {"start": "2025-12", "end": "2025-12"}]},
+         "declared_year", ["2025"]),
+        ({"temporal_coverage": [{"start": "2023", "end": "2023"}, {"start": "2024"}]},
+         "year_unverified", ["2023"]),
+        ({"temporal_coverage": [{"start": "2025-10", "end": "2025-02"}]}, "year_unverified", []),
+        ({"temporal_coverage": [{"start": "2023", "end": "2023"}] * 24 + [{"start": "2025", "end": "2025"}]},
+         "year_unverified", ["2023"]),
+        ({"metadata_modified": "2025-07-14"}, "year_unverified", []),
+    ])
+    def test_ckan_year_search_uses_closed_declared_periods(self, fields, expected, periods):
+        body = {"result": {"results": [{"name": "parcs", "title": "Parcs", **fields}]}}
+        rows = parse_results("ckan", body, "https://catalogue.example.org")
+        result = catalogue_year_search(lambda platform, query: {"datasets": rows} if platform == "ckan" else None,
+                                       query="parcs", platform="ckan", fallback={"platform": "datagouv", "year": 2025})
+        assert result["primary"]["status"] == expected
+        assert result["primary"].get("returned_periods", []) == periods
+        assert result["fallback"]["status"] == ("not_needed" if expected == "declared_year" else "unavailable")
 
     @pytest.mark.parametrize("payload", [None, [], "x", {"data": "x"}, {"results": None}, {"result": []}])
     def test_odd_answers_give_nothing(self, payload):

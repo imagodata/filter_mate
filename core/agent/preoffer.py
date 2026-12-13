@@ -30,14 +30,14 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
+from .postures import PROPOSE, RESPOND
+from .tool_catalog import PROPOSE_PROCESSING_MAP, SEARCH_DATASETS, SHOW_SETTINGS_LINK
+
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
 MAX_SKILLS = 1  # instructions joined to one request
 MAX_TEXT = 4_000  # characters of the request the words are read in (the start says what is asked)
 MIN_WORDS = 3  # a request of fewer words (a greeting, "oui") brings nothing
-
-# The modes (core/agent/postures.py) in which a request may change the project.
-RESPOND = "respond"
 
 
 def plain(text: str) -> str:
@@ -102,6 +102,14 @@ def _r(key: str, words: str = "", tools: str = "", skill: str = "", needs: str =
 # A verb that adds data, and a layout noun, as the rules below use them.
 _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extrai\w*|montre\w*|mets|met|add|load|download|import|fetch|get|pull|show|bring|display|put)\b"
 _BRING = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch)\b"
+_CATALOGUE = r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)"
+_SOURCE_SETTINGS = r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"
+_PROCESSING_HISTORY_WORDS = (
+    r"\b(?:trace (?:de la couche|du traitement|du calcul|d'execution)|"
+    r"historique (?:des traitements|processing)|compte[ -]rendu (?:du traitement|de traitement|d'execution)|"
+    r"rapport(?: (?:markdown|json))? (?:du traitement|de traitement|du calcul|d'execution)|"
+    r"processing (?:history|trace|report)|(?:trace|report) of (?:the |this )?processing run)\b"
+)
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # A custom panel of the project, as the dock calls it. A panel of QGIS (layers, browser) or a section of FilterMate
 # (AGENT, FILTERING...) is not one; "in the panel Zones" names one a widget goes to.
@@ -118,8 +126,10 @@ _ASKING = (r"\?\s*$|"
            r"attends|wait\b|avant de l'appliquer|before (?:you )?appl\w+|don't (?:change|modify|add|apply|touch)|do not (?:change|modify|add|apply|touch)|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
-ADVISING = frozenset({"projections", "brainstorm", "deliver", "processing-diagnostics", "network-analysis", "bathymetry",
-                      "imagery-analysis"})
+ADVISING = frozenset({"projections", "brainstorm", "deliver", "datasets", "processing-diagnostics", "network-analysis", "bathymetry",
+                      "imagery-analysis", "workflows"})
+_PROCESSING_REVIEW = re.compile(r"\b(?:prepar\w*|propos\w*|revoi\w*|revoir|review\w*|sans (?:lancer|executer)|"
+                                r"without (?:running|executing)|before (?:running|executing))\b")
 
 # Tools by words. A rule that speaks offers its tools; the order of the words in the request is the order of the tools.
 RULES: Tuple[Rule, ...] = (
@@ -164,7 +174,9 @@ RULES: Tuple[Rule, ...] = (
        tools="find_place"),
     _r("address", r"\b(?:adresse|address|geocod\w*|ou (?:se trouve|est)|where is)\b", "find_place"),
     # --- styles and labels
-    _r("style", r"\b(?:colo[ru]\w*|colour\w*|couleur\w*|colorie\w*|symbolog\w*|style\w*|gradu\w*|categoris\w*|degrade\w*|choropleth\w*|"
+    _r("style", r"\b(?:colo[ru]\w*|colour\w*|couleur\w*|colorie\w*|symbolog\w*|"
+       r"(?<!avec leurs )(?<!avec ses )(?<!avec leur )(?<!avec son )(?<!with their )(?<!with its )style\w*|"
+       r"gradu\w*|categoris\w*|degrade\w*|choropleth\w*|"
        r"opacit\w*|transparen\w*|heat ?map|carte de chaleur|proportionn?\w*|semis de points|dot ?(?:density|map)|2\.5 ?d|repartition|"
        r"un point pour|one dot|carte (?:thematique|de la population|de population|de densite)|thematic map|"
        r"(?:en|in) \d+ classes?|classes? (?:de|d')|epais\w*|thick\w*|thinner|plus fin\w*|dark (?:blue|red|green|grey|gray)|\b3d\b|"
@@ -230,9 +242,14 @@ RULES: Tuple[Rule, ...] = (
     # --- bringing data in
     _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
        r"\b(?:fichier|file) (?:local|de mon)\b|/home/|[a-z]:\\)", "add_layer", not_words=r"\b(?:wfs|getcapabilities)\b"),
-    _r("open_data", r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)",
-       "search_open_data", skill="open-data", needs="source", also=r"\b(?:cherch\w*|trouv\w*|search|find|look for|ajout\w*|add|charg\w*|load|telecharg\w*|download)\b",
-       not_words=r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"),
+    _r("catalogue_lookup", _CATALOGUE, "search_datasets", skill="datasets", needs="source",
+       also=r"\b(?:cherch\w*|trouv\w*|search|find|look for)\b", not_words=_SOURCE_SETTINGS),
+    _r("open_data", _CATALOGUE, "search_datasets", skill="open-data", needs="source", also=_BRING,
+       not_words=_SOURCE_SETTINGS),
+    _r("resource_check", r"\b(?:wfs|wms|wmts)\b", "search_open_data",
+       skill="datasets", needs="source", also=r"\b(?:verifi\w*|control\w*|test\w*|check|verify)\b"),
+    _r("file_check", r"\b(?:geojson|geopackage|gpkg|fichier (?:du portail|de data\.gouv)|catalogue file)\b", "check_dataset_file",
+       skill="datasets", needs="source", also=r"\b(?:verifi\w*|control\w*|test\w*|check|verify)\b"),
     _r("service", r"\b(?:wfs|wms|wmts|geoplateforme|geoportail|georisques|zones? inondables?|flood (?:zones?|areas?)|bd ?topo|bd ?ortho|"
        r"cadastre|parcellaire|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",
        needs="source", also=_ADD, not_words=r"\b(?:style|formulaire|form)\b|https?://"),
@@ -269,13 +286,18 @@ RULES: Tuple[Rule, ...] = (
        "bathymetry_sources search_open_data describe_layer", skill="bathymetry"),
     _r("network_analysis", r"\b(?:isochron\w*|aires? de desserte|service areas?|iso[ -]?areas?|"
        r"reachable (?:lines|roads|segments)|troncons accessibles)\b",
-       "propose_processing processing_catalogue describe_layer", skill="network-analysis"),
+       "propose_service_area processing_catalogue describe_layer", skill="network-analysis"),
     _r("imagery_analysis", r"\b(?:ndvi|indice de vegetation normalise|normalized difference vegetation index)\b",
        "describe_layer describe_algorithm propose_processing", skill="imagery-analysis"),
+    _r("processing_history", _PROCESSING_HISTORY_WORDS, "processing_history"),
     _r("processing_diagnostics", r"\b(?:diagnos\w*|disponib\w*|introuvab\w*|manqu\w*|bloqu\w*|"
        r"unsupported|unavailable|missing|installed|inspects?|dependanc\w*|dependenc\w*)\b",
        "diagnose_processing processing_catalogue find_algorithms describe_algorithm", skill="processing-diagnostics",
        also=r"\b(?:processing|algorithmes?|algorithms?|plugins?|extensions?|providers?|fournisseurs?)\b"),
+    _r("processing_chain_review", r"\b(?:chaine de traitements?|chaine processing|processing (?:chain|workflow))\b",
+       "propose_processing_chain describe_algorithm", skill="workflows", needs="layer", also=_PROCESSING_REVIEW.pattern),
+    _r("processing_map_review", r"\b(?:intersections?|intersecte[rz]?|intersect)\b",
+       PROPOSE_PROCESSING_MAP, skill="workflows", needs="layer", also=_LAYOUT),
     _r("processing", r"\b(?:zone tampon|tampon|buffer\w*|centroi\w*|dissolv\w*|dissolution|fusion de couches|union des|clip\w*|decoupe\w* (?:la |le |les )?couche|"
        r"nouvelle couche|new layer|processing|algorithm\w*|algorithme|statistiques? zonales?|zonal|voronoi|convex hull|enveloppe convexe|"
        r"jointure spatiale|join by location|plus court chemin|shortest path|moyenne de chaque|mean of each|(?:calcule|compute|calculate)\w* .{0,25}(?:pente|slope))",
@@ -322,7 +344,7 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:sources?|connect\w+|plateformes?|platforms?|data\.gouv|osm|mcp|recherche web|web search|pour l'agent|for the agent)\b",
        not_words=r"\b(?:j'ai|i have|i've|deja|already|est active|is (?:enabled|on)|ne l'active pas|don't (?:enable|activate)|n'active rien)\b"),
     _r("sources_read", r"\b(?:quelles? sources?|which sources|what sources)\b", "agent_options"),
-    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|show|ou (?:l'active|activer)|where to (?:enable|activate))\b "
+    _r("settings_link", r"\b(?:ouvre|open|lien vers|link to|montre|affiche|show|display|ou (?:l'active|activer)|where to (?:enable|activate))\b "
        r".{0,25}\b(?:reglages|parametres|settings|configuration|activer|enable)\b",
        "show_settings_link"),
     _r("panel_options", r"\b(?:exploring|pipette|eyedropper|tracking|linking|panneau (?:exploring|filtering|exporting)|(?:options?|reglages?) (?:de la couche|d'export|exploring|filtering)|"
@@ -345,6 +367,8 @@ RULES: Tuple[Rule, ...] = (
     _r("active_layer", r"\b(?:rends .{0,25}active|make .{0,25}active|couche active|active layer)\b", "set_active_layer"),
     _r("message", r"\b(?:affiche\w* un message|show a message|message de (?:reussite|succes|erreur)|barre de qgis|qgis (?:message )?bar)\b", "show_message"),
     # --- tasks of a domain: their own words, specific enough to join the instructions
+    _r("filter_zip", r"\b(?:filtre(?:r|z)?|filter)\b", "filter_and_export_zip", skill="deliver", needs="vector",
+       also=r"\bzip\b"),
     _r("deliver", r"\b(?:zip|excel|google earth|collegue|colleague|bureau d'etudes|consultan\w*|prestataire|pour un client|for a client|"
        r"(?:quel|which|what) format|format .{0,15}(?:conseill|recommend))", "", skill="deliver", needs="layer",
        also=r"\b(?:export\w*|envo\w*|send|partag\w*|share|fichier|file|format|mets|put)"),
@@ -361,7 +385,74 @@ RULES: Tuple[Rule, ...] = (
 )
 
 _ASKING_RE = re.compile(_ASKING)
+_FILTER_ZIP = re.compile(r"\b(?:filtre(?:r|z)?|filter)\b")
+_ZIP = re.compile(r"\bzip\b")
+_DELIVERY = re.compile(r"\b(?:export\w*|envoi\w*|envoy\w*|send|deliver|partag\w*|share)\b")
+_SOURCE_SETTINGS_ONLY = re.compile(
+    r"(?:^|[.!?;\n])\s*(?:(?:montre|affiche)(?:-moi)? (?:seulement|juste|uniquement) "
+    r"(?:la configuration|les reglages|les parametres) des sources|"
+    r"(?:only|just) (?:show|display)(?: me)? (?:the )?source settings|"
+    r"(?:show|display)(?: me)? (?:only|just) (?:the )?source settings)\s*(?=$|[.!?;\n])"
+)
+_CATALOGUE_FALLBACK = re.compile(
+    r"\b(?:fallback|a defaut|en repli|si (?:ce millesime|cette edition|l'annee|le catalogue) "
+    r"(?:manque|ne repond pas|est indisponible)|if (?:the |that )?(?:year|edition|catalogue|catalog) "
+    r"(?:is missing|is unavailable|does not respond))\b"
+)
+_FILE_PORTAL_NAMES = re.compile(r"\b(data[ .]?gouv(?:\.fr)?|open ?data ?soft|ckan)\b")
+_REPORT_REQUEST_START = r"^\s*(?:/[\w-]+\s+)?"
+_REPORT_READ = re.compile(_REPORT_REQUEST_START + r"(?:lis|lisez|verifie|verifiez|consulte|inspecte|donne|indique|"
+                          r"resume|read|check|inspect|give|tell|summarize)\b")
+_REPORT_GUIDE = re.compile(_REPORT_REQUEST_START + r"(?:guide-moi|aide-moi|guide me|help me)\b")
+_REPORT_FACTS = re.compile(r"[.!?;]\s*(?:donne|indique|give|tell me)\s+(?:la source|les sources|le resultat|"
+                           r"les resultats|the source|the results|the checked values)\b")
+_REPORT_SKIP_READ = re.compile(r"\b(?:ne (?:lis|lisez|consulte|consultez|verifie|verifiez|inspecte) pas|"
+                               r"sans (?:lire|consulter|verifier)|(?:do not|don't) (?:read|check|inspect)|"
+                               r"without (?:reading|checking|inspecting))\b")
 _COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
+
+
+def requested_read_tools(text: str) -> set[str]:
+    """Recognize explicit navigation, a recorded output, or a dated search with a named fallback."""
+    clean = plain(text[:MAX_TEXT])
+    tools = set()
+    if _SOURCE_SETTINGS_ONLY.search(clean):
+        tools.add(SHOW_SETTINGS_LINK)
+    output = re.search(r"\b(?:couche|layer|sortie|output|execution|run)\b", clean)
+    if output and re.search(_PROCESSING_HISTORY_WORDS, clean):
+        tools.add("processing_history")
+    if _CATALOGUE_FALLBACK.search(clean) and re.search(r"\b[1-9][0-9]{3}\b", clean):
+        portals = {re.sub(r"\.fr$|[ .]", "", name) for name in _FILE_PORTAL_NAMES.findall(clean)}
+        if len(portals) == 2:
+            tools.add(SEARCH_DATASETS)
+    return tools
+
+
+def requested_report_layer(text: str, layers: Mapping[str, str]) -> str:
+    """Resolve an explicitly named report output only when it matches one project layer."""
+    quotes = str.maketrans('«»“”', '""""')
+    clean = plain(text[:MAX_TEXT]).translate(quotes).strip()
+    reading = _REPORT_READ.search(clean) or (_REPORT_GUIDE.search(clean) and _REPORT_FACTS.search(clean))
+    if not reading or _REPORT_SKIP_READ.search(clean):
+        return ""
+    matches = []
+    for layer_id, name in layers.items():
+        if not name or not name.strip():
+            continue
+        label = re.escape(plain(name).translate(quotes))
+        quoted = rf"(?P<quote>[\"'\x60])\s*{label}\s*(?P=quote)"
+        end = r"(?=$|\s*[,.;!?\n]|\s+(?:importee?|produite?|materialisee?|imported|generated)\b)"
+        after = rf"\b(?:couche|layer|sortie|output)\s+(?:{quoted}|{label}{end})"
+        before = rf"(?:{quoted}|\b(?:the|this|that)\s+{label})\s+(?:layer|output)\b"
+        if re.search(after, clean) or re.search(before, clean):
+            matches.append(layer_id)
+    return matches[0] if len(matches) == 1 else ""
+
+
+def wants_filtered_zip(text: str) -> bool:
+    words = plain(text[:MAX_TEXT])
+    return bool(_FILTER_ZIP.search(words) and _ZIP.search(words) and _DELIVERY.search(words)
+                and not _QUESTION.search(words) and not _ASKING_RE.search(words))
 
 
 def _compiled(rule: Rule) -> Tuple[Optional[re.Pattern], ...]:
@@ -411,6 +502,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     clean = plain(text)
     answers_only = facts.posture == RESPOND
     reading = answers_only or _QUESTION.search(clean) is not None
+    processing_review = not reading and (facts.posture == PROPOSE or _PROCESSING_REVIEW.search(clean) is not None)
     spoken: List[Tuple[int, Rule]] = []
     for rule in RULES:
         position = _hit(rule, clean, text, facts.section)
@@ -419,6 +511,11 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     if not spoken:
         return Offer()
     spoken.sort(key=lambda item: item[0])
+    mapped_review = (processing_review and PROPOSE_PROCESSING_MAP in held and facts.layers > 0
+                     and any(rule.key == "processing_map_review" for _, rule in spoken)
+                     and not any(rule.key == "processing_chain_review" for _, rule in spoken))
+    if mapped_review:
+        spoken.sort(key=lambda item: item[1].key != "processing_map_review")
     tools: List[str] = []
     why: List[str] = []
     weight = 0
@@ -432,9 +529,18 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     for _position, rule in spoken:
         if rule.needs == "point_cloud" and not _met(rule.needs, facts):
             continue
-        names = [name for name in rule.tools if wanted(name)]
+        if rule.key == "processing_map_review" and not mapped_review:
+            continue
+        if mapped_review and rule.key in ("layout_make", "print_ready"):
+            continue
+        candidates = ("propose_processing", "describe_algorithm") if rule.key == "processing" and processing_review else rule.tools
         if rule.key == "data_of_place" and not facts.prefers_osm:
-            names = [name for name in ("add_service_layer", "search_open_data") if wanted(name)]
+            candidates = ("add_service_layer", "search_datasets")
+        elif rule.key == "network_analysis" and re.search(_LAYOUT, clean):
+            candidates = ("propose_processing", "processing_catalogue", "describe_layer")
+        elif rule.key == "processing_chain_review" and re.search(_LAYOUT, clean):
+            candidates = ("propose_processing", "describe_algorithm")
+        names = [name for name in candidates if wanted(name)]
         if not names:
             continue
         cost = sum(weigh(held[name]) for name in names) if weigh is not None else 0
@@ -448,6 +554,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
     asking = _ASKING_RE.search(clean) is not None
     if skills and not answers_only:
         for _position, rule in spoken:
+            if rule.key == "processing_map_review" and not mapped_review:
+                continue
             skill = rule.skill
             if asking and skill not in ADVISING:
                 continue

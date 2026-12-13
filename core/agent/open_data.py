@@ -11,7 +11,9 @@ import os
 import re
 import socket
 import threading
+from calendar import monthrange
 from dataclasses import dataclass
+from datetime import date, datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
@@ -25,12 +27,16 @@ KIND_DATAGOUV = "datagouv"
 KIND_OPENDATASOFT = "opendatasoft"
 KIND_CKAN = "ckan"
 KIND_WFS = "wfs"
+REQUEST_WFS_LAYER = "@request_layer"
+WFS_LAYER_ID_REQUIRED = "An area check needs the exact WFS layer identifier from search_open_data."
+_REQUEST_WFS_TYPENAME = re.compile(r"(?<![\w:/@=.?\\-])[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*(?![\w:/@=\\-])")
 KIND_STAC = "stac"
 KIND_XYZ = "xyz"  # a web basemap: tiles drawn by a server, never searched nor read as data
 # Image services: their layers are searched as those of a WFS, and shown as a basemap is (drawn by the server).
 KIND_WMS = "wms"
 KIND_WMTS = "wmts"
 SERVICE_KINDS = (KIND_WFS, KIND_WMS, KIND_WMTS)
+FILE_CATALOGUE_KINDS = (KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_CKAN)
 # A geocoder: the name of a place for where it is. It answers GeoJSON points, as the Géoplateforme, the Base
 # Adresse Nationale and Photon do; it holds no layer.
 KIND_GEOCODER = "geocoder"
@@ -69,6 +75,7 @@ PLATFORMS: Dict[str, Tuple[str, str]] = {
     "ign_geocoder": (KIND_GEOCODER, "data.geopf.fr/geocodage/search"),
     "photon": (KIND_GEOCODER, "photon.komoot.io/api"),
     "earth_search": (KIND_STAC, "earth-search.aws.element84.com/v1"),
+    "copernicus_dataspace": (KIND_STAC, "stac.dataspace.copernicus.eu/v1"),
     "ibge_br": (KIND_WFS, "geoservicos.ibge.gov.br/geoserver/wfs"),
     "prg_pl": (KIND_WFS, "mapy.geoportal.gov.pl/wss/service/PZGIK/PRG/WFS/AdministrativeBoundaries"),
     "data_gov_uk": (KIND_CKAN, "ckan.publishing.service.gov.uk"),
@@ -234,6 +241,61 @@ def search_url(kind: str, base: str, query: str, limit: int) -> str:
     raise ValueError(f"unknown platform kind {kind!r}")
 
 
+def request_wfs_typename(text: str) -> str:
+    """Lookup a uniquely named WFS layer in the current request, retaining its spelling and case."""
+    candidates = set()
+    for match in _REQUEST_WFS_TYPENAME.finditer(text):
+        value = match.group()
+        following = text[match.end():match.end() + 1]
+        # A period at the end of a bare word is sentence punctuation. A quote can delimit a name ending in a period.
+        candidates.add(value.rstrip(".") if not following or following.isspace() else value)
+    if len(candidates) != 1:
+        raise ValueError("@request_layer needs exactly one namespaced WFS layer ID in the current request, "
+                         "for example namespace:layer. Otherwise give the exact ID in query.")
+    return candidates.pop()
+
+
+def wfs_identifier_error(query: str, request_text: str) -> str:
+    """Point to the user's identifier after the catalogue rejected a different one."""
+    try:
+        expected = request_wfs_typename(request_text)
+    except ValueError:
+        return WFS_LAYER_ID_REQUIRED
+    if query in (expected, REQUEST_WFS_LAYER):
+        return WFS_LAYER_ID_REQUIRED
+    return (f'{WFS_LAYER_ID_REQUIRED} Retry with query "{REQUEST_WFS_LAYER}" to use the exact qualified layer '
+            'identifier in the current request without transcribing it.')
+
+
+def request_wfs_correction(query: str, request_text: str) -> str:
+    """Recover a transcription error from one qualified ID the user actually supplied."""
+    try:
+        expected = request_wfs_typename(request_text)
+    except ValueError:
+        return ""
+    if query in (expected, REQUEST_WFS_LAYER):
+        return ""
+    written = query.strip().strip('"\'`').casefold()
+    if written.startswith("@"):
+        written = written[1:]
+    named = expected.casefold()
+    if written == named:
+        return expected
+    if len(written) != len(named):
+        return ""
+    differences = [index for index, (left, right) in enumerate(zip(written, named)) if left != right]
+    if len(differences) == 1:
+        index, = differences
+        if {written[index], named[index]} in ({"o", "0"}, {"i", "1"}):
+            return expected
+    if len(differences) == 2:
+        first, second = differences
+        pair = written[first:second + 1]
+        if second == first + 1 and pair.isalpha() and pair[::-1] == named[first:second + 1]:
+            return expected
+    return ""
+
+
 def _text(value: Any) -> str:
     text = " ".join(str(value or "").split())
     return text[:MAX_TEXT]
@@ -314,6 +376,18 @@ FOOTPRINT_NOTES = {
     "partial": "The scene footprint covers only part of the search area.",
     "outside": "The scene footprint lies outside the search area.",
 }
+GLOBAL_BOUNDS_NOTE = "The catalogue declares global bounds. Coverage of the requested area is unverified."
+RASTER_GRID_NOTES = {
+    "within": "The loaded raster bounds contain the requested area.",
+    "partial": "The loaded raster bounds cover only part of the requested area.",
+    "outside": "The loaded raster bounds lie outside the requested area.",
+    "unknown": "The loaded raster bounds could not be compared with the requested area.",
+}
+RASTER_RESOLUTION_NOTE = "The loaded pixel size differs from the catalogue resolution."
+
+
+def global_bounds(bbox):
+    return geographic_bounds(bbox) == [-180, -90, 180, 90]
 
 
 def extent_note(metadata):
@@ -321,12 +395,92 @@ def extent_note(metadata):
     if isinstance(footprint, str) and footprint in FOOTPRINT_NOTES:
         return FOOTPRINT_NOTES[footprint]
     relation = metadata.get("extent_relation")
+    if relation == "within" and global_bounds(metadata.get("bbox")):
+        return GLOBAL_BOUNDS_NOTE
     return EXTENT_NOTES.get(relation, "") if isinstance(relation, str) else ""
 
 
-def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None, requested_bbox=None):
+def wfs_bounds_counts(observation: Mapping[str, Any]) -> Dict[str, int]:
+    """Counts from a complete GeoJSON response checked against the requested bounds locally."""
+    if (observation.get("mode") != "copy" or observation.get("encoding") != "geojson"
+            or observation.get("area_filter_applied") is not True):
+        return {}
+    received, outside, copied = (observation.get(key) for key in ("server_count", "outside_count", "copied_count"))
+    if not all(type(count) is int and count >= 0 for count in (received, outside, copied)) or outside > received:
+        return {}
+    return {"within_requested_bounds": received - outside, "copied_within_bounds": copied,
+            "excluded_outside_bounds": outside, "received_before_bounds_check": received}
+
+
+def wfs_copy_assessment(observation: Mapping[str, Any]) -> str:
+    """Explain what the observed counts prove about the copy at acquisition."""
+    if observation.get("mode") != "copy":
+        return ""
+    reported, copied = observation.get("server_count"), observation.get("copied_count")
+    if not all(type(count) is int and count >= 0 for count in (reported, copied)):
+        return ""
+    complete = observation.get("copy_complete")
+    if scope := wfs_bounds_counts(observation):
+        expected = scope["within_requested_bounds"]
+        text = (f"The local check found {expected} features within the requested bounds and the copy retained {copied}. "
+                f"The full WFS response contained {reported} features before the local bounds check, "
+                f"including {scope['excluded_outside_bounds']} outside the requested bounds and excluded locally.")
+    else:
+        text = f"The WFS announced {reported} features. The local copy held {copied} features at acquisition."
+        expected = reported
+    if difference := abs(expected - copied):
+        text += f" The difference between the expected and copied counts was {difference}."
+        if not scope:
+            text += " The cause of the count difference and its effect on geographic coverage remain unverified."
+    if complete is False:
+        return f"The acquisition reported an incomplete copy. {text}"
+    if copied != expected:
+        return f"Coverage of the request is unverified because the counts do not reconcile. {text}"
+    if observation.get("area_filter_applied") is False:
+        return f"The requested area filter was unconfirmed at acquisition. {text}"
+    if complete is True:
+        return f"The copy was verified complete for the acquisition request. {text}"
+    return text
+
+
+def sources_with_copy_assessments(sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Make the acquisition assessment visible alongside its evidence in Agent tool results."""
+    result = []
+    for source in sources:
+        observation = source.get("vector_observation")
+        assessment = (wfs_copy_assessment(observation)
+                      if source.get("service") == KIND_WFS and isinstance(observation, dict) else "")
+        if not assessment:
+            result.append(source)
+            continue
+        # Put the interpreted acquisition evidence before the raw observations and catalogue bounds.
+        report: Dict[str, Any] = {"copy_assessment": assessment}
+        if scoped := wfs_bounds_counts(observation):
+            report["copy_counts"] = scoped
+        report.update((key, value) for key, value in source.items() if key not in report)
+        result.append(report)
+    return result
+
+
+_MAX_DECLARED_PERIODS = 24
+
+
+def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None, requested_bbox=None,
+              *, temporal_coverage=None):
     fields = {key: _text(value) for key, value in (("licence", licence), ("updated", updated),
                                                   ("start", start), ("end", end)) if isinstance(value, str)}
+    if isinstance(temporal_coverage, list) and temporal_coverage:
+        fields.pop("start", None)
+        fields.pop("end", None)
+        # Bound the records sent to the model. An unread or malformed period remains unknown.
+        periods = [{key: _text(period[key]) for key in ("start", "end") if isinstance(period.get(key), str)}
+                   if isinstance(period, dict) else {} for period in temporal_coverage[:_MAX_DECLARED_PERIODS]]
+        if len(temporal_coverage) > _MAX_DECLARED_PERIODS:
+            periods.append({})
+        if len(periods) == 1:
+            fields.update(periods[0])
+        else:
+            fields["temporal_coverage"] = periods
     horizontal = geographic_bounds(bbox)
     if horizontal:
         fields["bbox"] = horizontal
@@ -345,6 +499,201 @@ def parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:
         return _parse_results(kind, payload, base)
     except (AttributeError, TypeError, RecursionError):
         return []
+
+
+def catalogue_year_search(lookup, *, query: str, platform: str, fallback: Mapping[str, Any]) -> Dict[str, Any]:
+    """Use identical keywords in both catalogues. A failed lookup returns None."""
+    year = fallback["year"]
+    secondary = fallback["platform"]
+    year_term = f"{year:04d}"
+    if not re.search(rf"\b{year_term}\b", query):
+        query = f"{query} {year_term}"
+
+    def examine(portal):
+        result = lookup(portal, query)
+        if result is None:
+            return [], {"status": "unavailable", "note": (
+                "The catalogue search failed. Whether it has the requested year remains unknown.")}
+        rows, periods = _catalogue_year_rows(result["datasets"], portal, year)
+        summary = _catalogue_year_summary(rows)
+        if periods:
+            summary["returned_periods"] = periods
+        return rows, summary
+
+    primary_rows, primary_summary = examine(platform)
+    alternative = {"platform": secondary, "status": "not_needed"}
+    secondary_rows = []
+    if primary_summary["status"] != "declared_year":
+        secondary_rows, summary = examine(secondary)
+        alternative = {"platform": secondary, **summary}
+
+    rows = sorted(primary_rows + secondary_rows, key=lambda row: row["year_status"] != "declared_year")
+    return {"platform": platform, "query": query, "requested_year": year, "primary": primary_summary,
+            "fallback": alternative, "count": len(rows), "datasets": rows}
+
+
+def catalogue_year_findings(result: Any) -> List[str]:
+    """Statements supported by the returned pages, independent of catalogue text or update dates."""
+    if not isinstance(result, dict) or type(result.get("requested_year")) is not int:
+        return []
+    year = result["requested_year"]
+    descriptions = {
+        "declared_year": f"The returned results include a dataset whose declared period is in {year}.",
+        "year_unverified": f"The returned dates do not establish whether the results include a dataset for {year}.",
+        "no_match_in_results": f"In the returned results, no dataset is dated {year}. The rest of the catalogue is unknown.",
+        "unavailable": f"The catalogue was unavailable. Whether it has a dataset for {year} is unknown.",
+        "not_needed": "The fallback catalogue was not searched.",
+    }
+    fallback = result.get("fallback")
+    names = (result.get("platform"), fallback.get("platform") if isinstance(fallback, dict) else None)
+    lines = []
+    statuses = set()
+    for portal, summary in zip(names, (result.get("primary"), fallback)):
+        if not isinstance(portal, str) or not re.fullmatch(r"[\w.-]{1,200}", portal) or not isinstance(summary, dict):
+            return []
+        status = summary.get("status")
+        if not isinstance(status, str) or status not in descriptions:
+            return []
+        statuses.add(status)
+        dates = summary.get("returned_periods")
+        declared = [value for value in (dates if isinstance(dates, list) else ())
+                    if isinstance(value, str) and re.fullmatch(r"\d{1,4}(?:–\d{1,4})?", value)]
+        label = "Periods declared in the returned results" if len(declared) <= 5 else "Examples of declared periods"
+        periods = f" {label}: {', '.join(declared[:5])}." if declared else ""
+        lines.append(f"{portal}: {descriptions[status]}{periods}")
+    if "unavailable" in statuses and "declared_year" not in statuses:
+        lines.append(f"These searches did not confirm a match for {year}. The unavailable catalogue could still have "
+                     "an edition for that year. Keep this uncertainty in any overall conclusion.")
+    return lines
+
+
+def _checked_dataset(result: Any) -> Dict[str, Any]:
+    rows = result.get("datasets") if isinstance(result, dict) else None
+    return rows[0] if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict) else {}
+
+
+def wfs_availability_findings(result: Any) -> List[str]:
+    """Keep the advertised count, the read and its coverage distinct in a WFS availability answer."""
+    row = _checked_dataset(result)
+    evidence = row.get("availability")
+    resources = row.get("resources")
+    if not isinstance(evidence, dict) or not isinstance(resources, list) or not any(
+            isinstance(resource, dict) and resource.get("format") == "wfs" for resource in resources):
+        return []
+    status = evidence.get("status")
+    lines = []
+    identifier = row.get("id")
+    if result.get("query_corrected_from") and isinstance(identifier, str) and _REQUEST_WFS_TYPENAME.fullmatch(identifier):
+        lines.append(f"Exact layer identifier checked from the current request: {identifier}.")
+    if type(count := evidence.get("server_count")) is int and count >= 0:
+        lines.append(f"Features reported by the WFS service: {count}.")
+    if type(count := evidence.get("features_read")) is int and count >= 0:
+        lines.append(f"Features read by QGIS within the requested area: {count}.")
+    if type(count := evidence.get("outside_count")) is int and count > 0:
+        lines.append(f"Features in the response that QGIS found outside the area: {count}.")
+    if status == "sample_readable":
+        lines.append("QGIS read a sample in the requested area. The check did not measure what portion of the area "
+                     "contains data. Full coverage of the area remains unverified.")
+    return lines
+
+
+def file_availability_findings(result: Any) -> List[str]:
+    """Describe a file's observed sample and bounds without assuming coverage between features or pixels."""
+    evidence = _checked_dataset(result).get("availability")
+    if not isinstance(evidence, dict) or evidence.get("status") != "sample_readable":
+        return []
+    lines = []
+    for key, unit in (("features_read", "vector feature"), ("pixels_read", "raster pixel")):
+        if type(count := evidence.get(key)) is int and count > 0:
+            plural = "s" if count != 1 else ""
+            lines.append(f"Sample read by QGIS within the requested area: {count} {unit}{plural}.")
+    if evidence.get("bounds_relation") == "partial":
+        lines.append("The file bounds cover only part of the requested area.")
+    if lines:
+        lines.append("This sample establishes a readable result in the area. The total number of features or pixels "
+                     "in the area and data completeness remain unknown.")
+    return lines
+
+
+def wfs_acquisition_findings(result: Any) -> List[str]:
+    """Report a completed WFS acquisition using only the service result."""
+    if not isinstance(result, dict) or not result.get("layer_id") or result.get("existing"):
+        return []
+    mode = result.get("mode")
+    if mode == "stream":
+        return ["QGIS added the WFS layer as a live service stream."]
+    if mode == "copy":
+        lines = ["QGIS added a local copy of the WFS layer."]
+        observation = result.get("vector_observation")
+        if isinstance(observation, dict) and (assessment := wfs_copy_assessment(observation)):
+            lines.append(assessment)
+        return lines
+    return []
+
+
+def layer_wfs_copy_findings(result: Any) -> List[str]:
+    """Use acquisition observations from a layer whose description names one WFS source."""
+    records = result.get("source_records") if isinstance(result, dict) else None
+    if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
+        return []
+    source = records[0]
+    observation = source.get("vector_observation")
+    if source.get("service") == KIND_WFS and isinstance(observation, dict) and (assessment := wfs_copy_assessment(observation)):
+        return [f"Observed at WFS acquisition: {assessment}"]
+    return []
+
+
+def _period_day(value: str, *, end: bool) -> date:
+    # DCAT accepts year and month precision. Use the calendar limits for comparison only.
+    if match := re.fullmatch(r"([0-9]{4})(?:-([0-9]{2}))?", value):
+        year = int(match[1])
+        month = int(match[2]) if match[2] else (12 if end else 1)
+        return date(year, month, monthrange(year, month)[1] if end else 1)
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+
+
+def _catalogue_year_rows(rows, platform: str, year: int) -> Tuple[List[Dict[str, Any]], List[str]]:
+    results = []
+    periods = set()
+    for row in rows:
+        metadata = row.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+        coverage = metadata.get("temporal_coverage")
+        if not isinstance(coverage, list) or not coverage:
+            coverage = [metadata]
+        statuses = set()
+        for period in coverage:
+            try:
+                start = _period_day(period["start"], end=False)
+                end = _period_day(period["end"], end=True)
+            except (KeyError, TypeError, ValueError):
+                statuses.add("year_unverified")
+                continue
+            if start > end:
+                statuses.add("year_unverified")
+                continue
+            periods.add(str(start.year) if start.year == end.year else f"{start.year}–{end.year}")
+            if start.year == end.year == year:
+                statuses.add("declared_year")
+            elif year < start.year or end.year < year:
+                statuses.add("outside_requested_year")
+            else:
+                statuses.add("year_unverified")
+        status = statuses.pop() if len(statuses) == 1 else "year_unverified"
+        results.append({**row, "platform": platform, "year_status": status})
+    return results, sorted(periods)
+
+
+def _catalogue_year_summary(rows) -> Dict[str, Any]:
+    confirmed = sum(row["year_status"] == "declared_year" for row in rows)
+    unknown = sum(row["year_status"] == "year_unverified" for row in rows)
+    status = "declared_year" if confirmed else "year_unverified" if unknown else "no_match_in_results"
+    summary = {"status": status, "count": len(rows), "declared_year_count": confirmed, "unverified_count": unknown,
+               "scope": "returned_results"}
+    if status == "no_match_in_results":
+        summary["note"] = "No returned result has the requested year. Availability across the entire catalogue is unknown."
+    return summary
 
 
 def _parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:
@@ -387,8 +736,19 @@ def _parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:
                 "id": name, "title": _text(item.get("title")), "publisher": _text(organization.get("title")),
                 "description": _text(item.get("notes")), "page": f"{base}/dataset/{quote(name, safe='')}" if name else "",
                 "resources": _geo_resources(item.get("resources")),
-                "metadata": _metadata(item.get("license_title") or item.get("license_id"), item.get("metadata_modified"))})
+                "metadata": _ckan_metadata(item)})
     return found[:MAX_RESULTS]
+
+
+def _ckan_metadata(item):
+    coverage = item.get("temporal_coverage")
+    start, end = item.get("temporal_start"), item.get("temporal_end")
+    if not (coverage or start or end):
+        extras = {row["key"]: row.get("value") for row in _dicts(item.get("extras"))
+                  if row.get("key") in ("temporal_start", "temporal_end")}
+        start, end = extras.get("temporal_start"), extras.get("temporal_end")
+    return _metadata(item.get("license_title") or item.get("license_id"), item.get("metadata_modified"),
+                     start, end, temporal_coverage=coverage)
 
 
 def source_problem(source: str, allow_remote: bool) -> str:
@@ -722,7 +1082,7 @@ def valid_day(text: str) -> bool:
 
 def stac_search_body(collections: List[str], bbox: List[float], start: str, end: str, max_cloud: float,
                      limit: int) -> Dict[str, Any]:
-    """The body of a STAC ``/search``: newest and least cloudy first."""
+    """Request the newest scenes first, optionally below a cloud cover limit."""
     body: Dict[str, Any] = {"bbox": bbox, "limit": max(1, min(int(limit), MAX_RESULTS)),
                             "sortby": [{"field": "properties.datetime", "direction": "desc"}]}
     if collections:
@@ -735,10 +1095,21 @@ def stac_search_body(collections: List[str], bbox: List[float], start: str, end:
     return body
 
 
-def parse_stac_items(payload: Any, *, assess_footprint=None) -> List[Dict[str, Any]]:
-    """Scenes of a STAC answer with the assets QGIS can show: public https GeoTIFFs only."""
+def stac_coverage_rank(metadata):
+    """Order candidates by evidence of coverage, preserving catalogue order within each rank."""
+    footprint_rank = {"within": 0, "partial": 2, "outside": 4}.get(metadata.get("footprint_relation"))
+    if footprint_rank is not None:
+        return footprint_rank
+    bounds = metadata.get("extent_relation")
+    if global_bounds(metadata.get("bbox")):
+        return 3
+    return {"within": 1, "partial": 2, "outside": 4}.get(bounds, 3)
+
+
+def parse_stac_items(payload: Any, *, assess_footprint=None, include_catalogue_only=False) -> List[Dict[str, Any]]:
+    """Parse accepted HTTPS GeoTIFFs and optionally keep metadata for other identified scenes."""
     try:
-        return _parse_stac_items(payload, assess_footprint)
+        return _parse_stac_items(payload, assess_footprint, include_catalogue_only)
     except (AttributeError, TypeError, RecursionError):
         return []
 
@@ -788,7 +1159,7 @@ def stac_footprint(value):
     return polygons
 
 
-def _parse_stac_items(payload: Any, assess_footprint=None) -> List[Dict[str, Any]]:
+def _parse_stac_items(payload: Any, assess_footprint, include_catalogue_only) -> List[Dict[str, Any]]:
     scenes = []
     for item in _dicts(payload.get("features") if isinstance(payload, dict) else None):
         properties = item.get("properties") if isinstance(item.get("properties"), dict) else {}
@@ -806,20 +1177,25 @@ def _parse_stac_items(payload: Any, assess_footprint=None) -> List[Dict[str, Any
                     if metadata:
                         image["raster"] = metadata
                 images.append(image)
-        if images:
-            links = _dicts(item.get("links"))
-            page = next((_link(row.get("href")) for row in links if row.get("rel") in ("canonical", "self")
-                         and _link(row.get("href")).startswith("https://")), "")
-            metadata = _metadata(properties.get("license"), properties.get("updated"),
-                                 properties.get("start_datetime") or properties.get("datetime"),
-                                 properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))
-            if assess_footprint is not None:
-                metadata["footprint_relation"] = assess_footprint(stac_footprint(item.get("geometry")))
-            scenes.append({"id": _text(item.get("id")), "title": _text(item.get("id")), "publisher": _text(item.get("collection")),
-                           "description": f"{_text(properties.get('datetime'))} · cloud cover {properties.get('eo:cloud_cover', '?')} %",
-                           "page": page, "resources": images, "metadata": metadata})
-            if len(scenes) == MAX_RESULTS:
-                break
+        identifier = _text(item.get("id"))
+        if not images and not (include_catalogue_only and identifier and isinstance(item.get("id"), str)):
+            continue
+        links = _dicts(item.get("links"))
+        page = next((_link(row.get("href")) for row in links if row.get("rel") in ("canonical", "self")
+                     and _link(row.get("href")).startswith("https://")), "")
+        metadata = _metadata(properties.get("license"), properties.get("updated"),
+                             properties.get("start_datetime") or properties.get("datetime"),
+                             properties.get("end_datetime"), item.get("bbox"), properties.get("gsd"))
+        if assess_footprint is not None:
+            metadata["footprint_relation"] = assess_footprint(stac_footprint(item.get("geometry")))
+        collection = _text(item.get("collection"))
+        cloud = properties.get("eo:cloud_cover")
+        cloud = cloud if type(cloud) in (float, int) and 0 <= cloud <= 100 else "?"
+        scenes.append({"id": identifier, "title": identifier, "publisher": collection, "collection_id": collection,
+                       "description": f"{_text(properties.get('datetime'))} · cloud cover {cloud} %",
+                       "page": page, "resources": images, "metadata": metadata})
+        if len(scenes) == MAX_RESULTS:
+            break
     return scenes
 
 

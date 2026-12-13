@@ -2,11 +2,12 @@
 import json
 import re
 from urllib.parse import quote, urlencode, urlsplit
-from xml.etree import ElementTree
+from xml.etree import ElementTree  # nosec B405 - the parser target rejects DTDs before processing declarations
 
 from ...core.agent.preoffer import plain
 from ...core.agent.source_search import (MAX_BYTES, MAX_RESULTS, TIMEOUT_MS, SourceSearchError,
-                                         parse_search_results, processing_github_query, processing_search_link, search_url)
+                                         parse_search_results, processing_github_query, processing_search_link,
+                                         qgis_plugin_url, search_url)
 from .bounded_http import HttpFailure, fetch
 
 
@@ -85,16 +86,21 @@ def _rank(candidates, query, limit):
     return [row for _score, row in sorted(scored, key=lambda item: (-item[0], item[1]['title'].casefold()))[:limit]]
 
 
+class _PluginIndexTree(ElementTree.TreeBuilder):
+    def doctype(self, _name, _public_id, _system_id):
+        raise SourceSearchError('The QGIS plugin catalogue contains an unexpected document type.')
+
+
 def _qgis_plugins():
     from qgis.core import Qgis
 
     version = Qgis.QGIS_VERSION_INT
     url = f'https://plugins.qgis.org/plugins/plugins.xml?qgis={version // 10000}.{version // 100 % 100}'
     content = _catalogue_reply(url, 'application/xml', 16 * 1024 * 1024)
-    if b'<!DOCTYPE' in content.upper():
-        raise SourceSearchError('The QGIS plugin catalogue contains an unexpected document type.')
+    parser = ElementTree.XMLParser(target=_PluginIndexTree())  # nosec B314 - rejects the DTD at its opening declaration
     try:
-        index = ElementTree.fromstring(content)
+        parser.feed(content)
+        index = parser.close()
     except ElementTree.ParseError:
         raise SourceSearchError('The QGIS plugin catalogue could not be read.') from None
     if index.tag != 'plugins':
@@ -108,9 +114,9 @@ def _qgis_plugins():
             continue
         link = _public_link(node.findtext('download_url'), 'plugins.qgis.org')
         path = re.match(r'^/plugins/([A-Za-z0-9_.-]+)/version/', link.path) if link else None
-        if path and path[1] not in seen:
+        if path and path[1] not in seen and (page := qgis_plugin_url(path[1])):
             seen.add(path[1])
-            yield {'title': _text(node.get('name')), 'url': 'https://plugins.qgis.org/plugins/' + path[1] + '/',
+            yield {'title': _text(node.get('name')), 'url': page,
                    'description': _text(' '.join(node.findtext(field, '') for field in ('description', 'tags', 'about'))),
                    'plugin_id': path[1], 'version': _text(node.get('version'), 40),
                    'publisher': _text(node.findtext('author_name'), 120),
@@ -138,7 +144,7 @@ def _github_projects(query, limit):
 
 
 def search_processing_extensions(query, limit, source):
-    """Find extension candidates using only the selected catalogue's public metadata."""
+    """Find extension candidates and check the returned QGIS plugin IDs locally."""
     search_link = processing_search_link(query, source)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_RESULTS:
         raise SourceSearchError('limit is an integer from 1 to 8')
@@ -147,9 +153,19 @@ def search_processing_extensions(query, limit, source):
     else:
         candidates = _qgis_plugins() if source == 'qgis_plugins' else _hub_resources()
         results = _rank(candidates, query, limit)
-    return {'source': source, 'query': query.strip(), 'search_url': search_link, 'results': results,
-            'note': ('Candidates from public metadata. No result or artifact was opened. '
-                     'Review compatibility, dependencies, license and Processing outputs before installation.')}
+    note = ('Candidates from public metadata. No result or artifact was opened. '
+            'Review compatibility, dependencies, license and Processing outputs before installation.')
+    if source == 'qgis_plugins' and results:
+        from ..public_api.processing_tools import python_plugin_registry
+
+        known, loaded = python_plugin_registry()
+        for row in results:
+            plugin_id = row['plugin_id']
+            row['local_plugin'] = {'listed': plugin_id in known, 'loaded': plugin_id in loaded}
+            row['citation'] = f'[{plugin_id}]({row["url"]})'
+        note = ('Use the citation field for each recommended plugin. Local plugin states describe this QGIS session. '
+                + note)
+    return {'source': source, 'query': query.strip(), 'search_url': search_link, 'results': results, 'note': note}
 
 
 def search_geospatial_references(query, limit, kind):

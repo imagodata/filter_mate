@@ -83,6 +83,10 @@ weigh about 71,000 characters, near 18,000 tokens, before the conversation: thro
 tools nor the request. `core/agent/providers/ollama_chat.py` asks for `num_ctx` 32,768, or 65,536 for a longer
 request (two sizes only: each new size makes Ollama load the model again), and reads the lines of JSON Ollama streams.
 An address saved with `/v1` still works, and a consent given for it still counts.
+During a request, tool results go back to Ollama with the model's preceding tool turn, including its reasoning field.
+The reasoning stays out of the thread and the saved conversation. If Ollama stops with reasoning alone, the Agent
+can ask for the next turn once more with reduced reasoning. It keeps the original tool results and pauses for review
+if the request already attempted a write or the second response still has no answer. [Ollama streaming tool calls](https://docs.ollama.com/capabilities/tool-calling#tool-calling-with-streaming)
 The settings list the models Ollama has installed (`GET /api/tags`, `installed_models`; 2 s at most, read while the
 dialog stays usable), embedding models left out; a name already typed is kept.
 The Provider tab guides Ollama: when nothing answers at the address typed, a note says to install it (with the link of
@@ -842,6 +846,20 @@ address, else its content type), its size, and whether the server gives parts of
   client that gave up earlier would retry a download QGIS is still making.
 
 `search_open_data` blocks the interface until the platform answers or the network timeout of QGIS runs out.
+For a WFS, passing its exact layer identifier as `query` and a layer, WKT or bounding box as `area` checks the
+resource before acquisition. The service receives the requested bounds. The `availability` result records what QGIS
+could read, the check time and the publisher's extent separately. A sample or a reported count alone leaves full
+coverage unverified. No layer is added to the project during this check.
+For files from data.gouv.fr, Opendatasoft or CKAN, a search with `area` lists candidates. Pass one returned file URL
+as `resource_url` with the exact dataset `id` as `query` and the same `area` to check it. QGIS downloads up to 16 MiB
+into a temporary folder, opens the file and reports its native bounds and a feature or pixel sample. The coordinates
+are used locally. A readable table without geometry, a sample with NoData and an area outside the file bounds have
+distinct results. The check leaves the project and the original catalogue record unchanged.
+For imagery, `search_imagery` accepts one or two previously listed GeoTIFF URLs in `verify_assets` with `bbox` or
+`area`. Use the catalogue that returned the assets. The GDAL reader samples up to five positions by HTTP byte ranges
+and reports the observed grid, its bounds relative to the request and valid sample pixels. Two assets must belong to
+the same scene. Aligned grids report the number of common valid pixels. Sampling establishes local readability.
+Full coverage and reflectance calibration require their own checks.
 
 ### Storage of agent geodata (2026-11-26, on disk since 2026-11-29)
 
@@ -1140,6 +1158,12 @@ including display settings in Auto and tools marked Allow. API keys and provider
 
 - **Open data platforms**: data.gouv.fr, Opendatasoft, national CKAN portals, WFS services (IGN Géoplateforme,
   Géorisques, IBGE, PRG).
+- **Replacing a catalogue product.** `add_layer` and `add_service_layer` accept `fallback_from` with the earlier
+  result’s `platform`, exact `id` and an optional `bbox` in WGS84. Both products must come from catalogue searches in
+  the current QGIS project. The tool opens the replacement and records the earlier citation without querying it again.
+  Processing details and reports show declared changes in dates, licence labels, resolution and bounds. If bounds are
+  available, the report compares them on the supplied area or the WFS request area. The observed read and access date
+  belong to the acquisition.
 - **Géorisques** (2026-11-15), the French natural and industrial risks of the BRGM, one MapServer for two platforms:
   `georisques_wms` draws the flood areas of the territories at risk by return period (`ALEA_SYNT_01_01FOR`,
   `ALEA_SYNT_01_02MOY` for 100 years, `ALEA_SYNT_01_04FAI`), the regulatory zones of the flood plans
@@ -1326,6 +1350,9 @@ request to the model**, and puts in it what they call for (`core/agent/preoffer.
   **skill**, as a `load_skill` the model made (`AgentSession.preload_skills`: an assistant message and its result, the
   history, the compaction and "already loaded" know it as such; the panel shows the load as it shows the model's). A skill
   brings the tools of the words, not every tool it names: `cartography` names 18,000 characters of tools, a color needs one.
+
+A request about a completed Processing run offers `processing_history`. Its recent-run list gives the available run
+identifiers. The output layer or the run identifier retrieves the recorded checks and citations for that run.
 
 Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
 "propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
@@ -1567,20 +1594,66 @@ providers, algorithms, compatibility and documentation. FilterMate asks for revi
 
 ### Agent library
 
-Open **Agent library** in the activity menu to find collections, saved project recipes and custom skills. A collection
-can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
-for each role and review the intersection and print layout. The map uses the layer created by the intersection and
-credits the source editions recorded on it. Export or import collections as JSON in a project or a QGIS profile.
+Open **Agent library** in the activity menu to find collections, saved project recipes, skills, Processing models,
+data products and pinned references. Use the resource selector to narrow the search. Models in the project or profile
+are identified by their QGIS provider and algorithm ID. The details list their steps and availability. **Open model
+draft** opens the QGIS designer and leaves saving to the designer's actions.
+
+Select a skill to see its declared Processing requirements and what QGIS currently has registered. The network skill
+shows the native algorithm for reachable lines and the QNEAT3 and QNEAT providers for polygon isochrones, with their
+declared QGIS version ranges. The imagery skill reports whether `filtermate:ndvi` is available. You can also search by
+algorithm ID. Profile and project skills can use the same optional `requirements.json` manifest.
+
+A collection can prepare an editable message or a Processing proposal. In **Buildings and zoning study**, choose a polygon layer
+for each role and review the intersection and print layout. The picker identifies layers with the same name and shows
+missing fields when a collection requires them. Use **Save a recipe copy** in the review to keep the steps in the
+destination project. **History → Recipes** shows the collection ID and original revision. Each run checks the current
+tool permissions and required fields. The map uses the new intersection layer, credits its sources and gets a unique name.
+
+Collections travel as one JSON file. The import preview shows the file, the content revision and the prerequisites
+before you choose the project or profile. New exports include a revision that is checked on import. Existing version 1
+files still open. In the destination project, bind each role again and review the recipe before running or saving it.
+
 Reference search results can be pinned to the project and attached to a run from **Processing details**. Use **Mark as
 reviewed** in **Project references** after checking a reference. Reports include the date of the manual review.
 
-For WFS layers and STAC imagery, the source record compares the requested area with the catalogue bounds and uses
-the published STAC footprint when available. NDVI checks the recorded mask across the output grid, exhaustively for
+Product records show declared metadata with its references, the last public QGIS check, and any matching asset records
+in the project. **Check this product in chat** prepares an editable request with the product ID. For WFS layers and
+STAC imagery, source records compare the request with the catalogue bounds and use the published STAC footprint when
+available. For a loaded STAC raster, QGIS also compares the raster bounds with the request and shows the native pixel
+size. The Processing review updates its warnings as you choose inputs, including any difference between the observed
+pixel size and the declared resolution in metres. Global WFS bounds leave local coverage unverified. For a WFS
+acquisition, the record includes the service count when available, the count in a local copy, and whether the copy
+completed. These counts apply to the requested area and filter. NDVI checks the recorded mask across the output grid, exhaustively for
 small rasters and by sampling native pixels on larger ones. The report names any clip of the requested extent.
+When the project already holds a WFS layer, the Agent compares an explicitly requested area with the copy's
+recorded bounds or the service's active spatial filter. It reports full coverage of the bounds, partial overlap,
+disjoint areas or unknown coverage and preserves the existing layer.
+STAC search results with a published footprint covering the requested area come first. The catalogue order is kept
+among results with equivalent coverage evidence.
+Enable **Copernicus Data Space (STAC)** under **Sources** to look up Sentinel-2 scenes in the official catalogue.
+Matches without compatible HTTPS GeoTIFFs include the item ID, date, and published footprint evidence. The returned
+item page can be used as a reference. Use **Earth Search** when you need directly readable bands, and check the
+acquisition date, footprint and resolution before substituting a scene.
+Specify an enabled backup catalogue in the request to run the same search there if the first catalogue returns
+no compatible raster. The result retains the item references from the first catalogue and identifies the source of
+the replacement candidates.
 
-Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. Verify the
-stored reflectance scale and offset against the product documentation before running. The NDVI report includes band
-provenance when acquired from search results, the extent, pixel size and declared output NoData value.
+The **Coastal bathymetry** collection links to the vertical references of EMODnet DTM 2024, GEBCO_2026 and Litto3D
+Finistère 2014. Their product cards report QGIS checks near Brest and identify where a source file needs a horizontal
+CRS assigned. Confirm that the selected grid or tile uses a compatible vertical reference before comparing heights
+or depths.
+
+Use **Sentinel-2 and NDVI** to look for STAC scenes and review the selected red and near-infrared rasters. For each
+band, compare the catalogue and product documentation with the pixel values read by QGIS. If conversion is needed,
+enter a scale and offset in the proposal. Each band is converted as `pixel × scale + offset`. The defaults are 1 and
+0. Some Earth Search COGs already have the offset applied even when their STAC metadata declares a nonzero offset.
+
+NDVI checks the roles of the identified STAC bands and requires the same scene when both are from the same
+collection and catalogue. For other inputs, verify their acquisition before running. The NDVI report includes the
+scales and offsets used, the output extent, pixel size and declared NoData value. For bands acquired from search
+results, it includes the scene identifier, licence when declared, access date, requested bounds and observations
+from the loaded raster.
 
 ### Bathymetry
 
@@ -1716,16 +1789,18 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
 
     python scripts/agent_eval.py                                        # scripted model, free, tests the bench itself
     python scripts/agent_eval.py --families                             # the tools as the chat offers them by default
+    python scripts/agent_eval.py --release --families                   # the 23 Agent release cases
     python scripts/agent_eval.py --coverage                             # the tools of the chat no case expects
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-354 cases in French and English (54 shared, 195 with the skills, 71 of the modes and permissions, 34 of coverage; 354
+371 cases in French and English (54 shared, 212 with the skills, 71 of the modes and permissions, 34 of coverage; 371
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
-`--json` writes, for each case, the tools called and their arguments (on the simulated project, no data of a user), to
-read a failure without running it again.
+`--json` records each case's calls and arguments on the simulated project. A case may also check the live model's text
+for specific source identifiers or contradictions, such as a date incorrectly reported outside the requested period.
+`--release` records the selected case IDs in that JSON and reports an incomplete run if a release case is skipped.
 
 The custom-panel cases also check the resulting panels and widgets: their destination, order and requested fields,
 and that creating or configuring a panel leaves layer filters unchanged. `setup.modules` and `setup.widgets` supply

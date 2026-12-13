@@ -34,7 +34,7 @@ def exported_paths(tool: str, arguments: dict, answer: dict, export_root):
             values = answer.get(key)
             if isinstance(values, dict):
                 raw.extend(path for path in values.values() if isinstance(path, str))
-    for key in ('path', 'file'):
+    for key in ('path', 'file', 'sources_file'):
         if isinstance(answer.get(key), str) and answer[key]:
             raw.append(answer[key])
     found = []

@@ -58,7 +58,9 @@ NOT_KEPT = frozenset({
     # tests/unit/agent/test_recipes.py checks that every chat_only tool of the catalog is here.
     "agent_options", "turn_on_agent_options", "turn_off_agent_options", "ask_user", "show_settings_link",
     "list_database_tables", "add_database_table", 'qgis_capabilities', 'control_qgis', 'search_data_sources',
-    'search_skills', 'diagnose_processing', 'search_processing_extensions', 'processing_catalogue', 'propose_processing',
+    'search_skills', 'search_datasets', 'check_dataset_file', 'diagnose_processing', 'search_processing_extensions',
+    'processing_catalogue', 'propose_processing',
+    'propose_service_area', 'propose_processing_chain', 'propose_processing_map', 'filter_and_export_zip',
     'processing_history', 'bathymetry_sources', 'search_geospatial_references', 'propose_processing_extension',
     # A chart belongs to its conversation (its id), and its file or its place in a layout to the user's question.
     "show_chart", "export_chart", "add_chart_to_layout", "run_chart_code",
@@ -364,6 +366,16 @@ def _clean(recipe: Any) -> Optional[Dict[str, Any]]:
         return None
     cleaned = {"id": recipe["id"][:20], "name": name, "request": plain(recipe.get("request"), MAX_REQUEST),
                "steps": steps}
+    if "collection" in recipe:
+        from .library import recipe_origin
+
+        if (len(steps) != len(recipe["steps"])
+                or [step["tool"] for step in steps] not in (["run_algorithm"], ["run_algorithm", "create_layout"])):
+            return None
+        try:
+            cleaned["collection"] = recipe_origin(recipe["collection"])
+        except ValueError:
+            return None
     if recipe.get("live") is True and not live_problem(cleaned):
         cleaned["live"] = True
     return cleaned
@@ -449,8 +461,8 @@ def _new_id(recipes: Sequence[Dict[str, Any]]) -> str:
 
 
 def saved(recipes: Sequence[Dict[str, Any]], name: str, request: str,
-          steps: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """``recipes`` with this one kept; a recipe of the same name (any case) is replaced, in its place.
+          steps: Sequence[Dict[str, Any]], *, collection=None) -> List[Dict[str, Any]]:
+    """Keep a recipe. A manual copy of a collection requires a distinct name.
 
     Raises:
         RecipeError: No name, no step, too many steps or recipes, or arguments too long or nested too deep.
@@ -471,18 +483,27 @@ def saved(recipes: Sequence[Dict[str, Any]], name: str, request: str,
     if any(_too_deep(step["arguments"]) for step in steps):  # what is kept must be what is read back
         raise RecipeError(f"a step of this request nests its arguments beyond {MAX_ARGUMENT_DEPTH} levels: it cannot "
                           "be kept as a recipe")
+    row = {"name": name, "request": plain(request, MAX_REQUEST), "steps": [dict(step) for step in steps]}
+    if collection is not None:
+        from .library import recipe_origin
+
+        if [step["tool"] for step in steps] not in (["run_algorithm"], ["run_algorithm", "create_layout"]):
+            raise RecipeError("A collection copy needs a Processing step and may include a layout")
+        try:
+            row["collection"] = recipe_origin(collection)
+        except ValueError as exc:
+            raise RecipeError(str(exc)) from None
     kept_recipes = list(recipes)
     for index, recipe in enumerate(kept_recipes):
         if recipe["name"].casefold() == name.casefold():
+            if collection is not None:
+                raise RecipeError("A recipe already has that name. Choose a distinct name for this copy.")
             # Not live any more: new steps run at every save only once the user says so again.
-            kept_recipes[index] = {"id": recipe["id"], "name": name, "request": plain(request, MAX_REQUEST),
-                                   "steps": [dict(step) for step in steps]}
+            kept_recipes[index] = dict(row, id=recipe["id"])
             return kept_recipes
     if len(kept_recipes) >= MAX_RECIPES:
         raise RecipeError(f"{MAX_RECIPES} recipes are kept already: remove one first")
-    return kept_recipes + [{"id": _new_id(kept_recipes), "name": name,
-                            "request": plain(request, MAX_REQUEST),
-                            "steps": [dict(step) for step in steps]}]
+    return kept_recipes + [dict(row, id=_new_id(kept_recipes))]
 
 
 def without(recipes: Sequence[Dict[str, Any]], recipe_id: str) -> List[Dict[str, Any]]:

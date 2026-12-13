@@ -1708,10 +1708,12 @@ class AgentPanel(QFrame):
             self.recipe_steps_view.setVisible(False)
             return
         shown = recipe["steps"][:MAX_RECIPE_STEPS_SHOWN]
-        text = "\n".join(f"{number}. {step['label']}" for number, step in enumerate(shown, 1))
+        lines = [f"{number}. {step['label']}" for number, step in enumerate(shown, 1)]
         if len(recipe["steps"]) > MAX_RECIPE_STEPS_SHOWN:
-            text += f"\n(+{len(recipe['steps']) - MAX_RECIPE_STEPS_SHOWN})"
-        self.recipe_steps_view.setPlainText(text)
+            lines.append(f"(+{len(recipe['steps']) - MAX_RECIPE_STEPS_SHOWN})")
+        if collection := recipe.get("collection"):
+            lines.extend(("", _tr("Source collection · {} · {}").format(collection["id"], collection["revision"])))
+        self.recipe_steps_view.setPlainText("\n".join(lines))
         self.recipe_steps_view.setVisible(True)
         problem = recipe.get("live_problem", "")
         live.setChecked(bool(recipe.get("live")))

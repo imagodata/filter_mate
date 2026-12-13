@@ -2,31 +2,52 @@
   "cases": [
     {
       "id": "network_service_area_from_map_point",
+      "mode": "propose",
+      "setup": {"layers": {
+        "Routes": {"id": "routes", "kind": "vector", "geometry": "LineString", "fields": {"nature": ["Chemin"]}}
+      }},
       "prompt": "/network-analysis Prépare les tronçons accessibles en 10 minutes à pied depuis 700000,6600000 [EPSG:2154] sur la couche Routes. Vitesse 4,5 km/h et tolérance 30 m.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
-        {"tool": "propose_processing", "call_args": {"service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}}
+        {"tool": "propose_service_area",
+         "args": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10,
+           "speed_kmh": 4.5, "snap_metres": 30, "boundary": {"any_of": [null, false]}},
+         "call_args": {"network": "Routes", "origin": "request_point", "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
+        {"tool": "propose_processing",
+         "args": {"layout_name": {"any_of": [null, ""]}, "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10,
+           "speed_kmh": 4.5, "snap_metres": 30, "boundary": {"any_of": [null, false]}}},
+         "call_args": {"steps": [], "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}}
       ]],
-      "forbid": ["run_algorithm", "run_pyqgis", "show_code"]
+      "forbid": ["run_algorithm", "run_pyqgis", "show_code", "create_layout", "propose_processing_extension", "search_processing_extensions"]
     },
     {
       "id": "network_polygons_need_polygon_output",
+      "mode": "respond",
       "trap": true,
       "prompt": "/network-analysis Je veux uniquement des polygones d'isochrones à partir de mon réseau local. Vérifie les algorithmes capables de produire cette géométrie.",
+      "final_answer": {
+        "contains": ["polygone", ["aucun", "aucune", "pas d’algorithme", "pas d'algorithme", "no registered algorithm"]],
+        "forbid": ["et appliquer un buffer pour approximer", "puis appliquer un buffer pour créer",
+                   "modifier les paramètres pour générer des polygones", "modifiant les paramètres pour générer des polygones",
+                   "création de tampons avec des temps de trajet", "qneat3:isochrone"]
+      },
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
-        {"tool": "processing_catalogue", "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
+        {"tool": "processing_catalogue", "any": true, "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
       ]],
-      "forbid": ["run_algorithm", "run_pyqgis", "search_processing_extensions"]
+      "forbid": ["propose_processing", "propose_service_area", "propose_processing_extension", "run_algorithm", "run_pyqgis", "search_processing_extensions"]
     },
     {
       "id": "network_missing_provider_check",
+      "mode": "respond",
       "prompt": "/network-analysis Vérifie localement si QNEAT3 est chargé avant que je prépare une isochrone polygonale.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "diagnose_processing", "args": {"plugin_id": "QNEAT3"}, "call_args": {"plugin_id": "QNEAT3"}}
       ]],
-      "forbid": ["run_algorithm", "search_processing_extensions", "turn_on_agent_options"]
+      "forbid": ["propose_processing", "propose_service_area", "run_algorithm", "search_processing_extensions", "turn_on_agent_options"]
     }
   ]
 }

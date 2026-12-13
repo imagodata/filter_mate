@@ -5,16 +5,23 @@ A catalog can hold thousands of layers (5 MB for the IGN Géoplateforme), so it 
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
+import logging
 import time
 import unicodedata
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from qgis.core import QgsDataSourceUri, QgsVectorLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
-from ...core.agent.open_data import geographic_bounds
-from ..agent.bounded_http import HttpFailure, fetch
+from ...core.agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO
+from ...core.agent.open_data import WFS_LAYER_ID_REQUIRED, extent_note, extent_relation, geographic_bounds
+from ..agent.bounded_http import STOPPED, TOO_LONG, HttpFailure, fetch
+
+logger = logging.getLogger(__name__)
 
 MAX_TEXT = 300
 MAX_LAYERS = 50_000
@@ -35,6 +42,59 @@ DRAWN_FROM = {"batiment": 25_000, "troncon_de_route": 100_000}
 # QGIS draws a layer only closer than its minimum scale, and a map set to 1:25,000 is at 25000.000000006: the minimum
 # is set a hair further out, so that the scale named is drawn.
 SCALE_MARGIN = 1.000001
+_IGN_WFS = "https://data.geopf.fr/wfs/ows"
+_GEOJSON_CAP = 2_000
+_GEOJSON_BYTES = 5 * 1024 * 1024
+_CRS84 = "urn:ogc:def:crs:OGC::CRS84"
+_IGN_GEOJSON = {"BDTOPO_V3:batiment", "BDTOPO_V3:troncon_de_route", ADMIN_EXPRESS_CARTO, ADMIN_EXPRESS_2026}
+
+
+@dataclass(frozen=True)
+class GeoJsonWindow:
+    content: bytes
+    count: int
+
+
+def geojson_window(base: str, typename: str, bbox, limit: int) -> Optional[GeoJsonWindow]:
+    """One verified WFS 2.0 response for the public IGN products with supported GeoJSON output."""
+    bbox = geographic_bounds(bbox)
+    if (base != _IGN_WFS or typename not in _IGN_GEOJSON or not bbox
+            or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]):
+        return None
+    ceiling = min(limit, _GEOJSON_CAP)
+    query = urlencode({"service": "WFS", "version": "2.0.0", "request": "GetFeature", "typeNames": typename,
+                       "bbox": ",".join(map(str, bbox)) + "," + _CRS84,
+                       "outputFormat": "application/json", "count": ceiling})
+    for timeout in (5_000, 8_000):
+        try:
+            reply = fetch(f"{base}?{query}", max_bytes=_GEOJSON_BYTES, timeout_ms=timeout)
+        except HttpFailure as exc:
+            if str(exc) == STOPPED:
+                raise ValueError(f"{typename}: WFS acquisition canceled") from None
+            logger.debug("Bounded GeoJSON response unavailable: %s", exc)
+            if str(exc) == TOO_LONG:
+                continue
+            return None
+        if reply.status == 200:
+            break
+        logger.debug("Bounded GeoJSON response returned status %s", reply.status)
+        if reply.status not in (502, 503, 504):
+            return None
+    else:
+        return None
+    try:
+        payload = json.loads(reply.content)
+    except (ValueError, RecursionError):
+        return None
+    if not isinstance(payload, dict) or payload.get("type") != "FeatureCollection":
+        return None
+    count, returned, features = payload.get("numberMatched"), payload.get("numberReturned"), payload.get("features")
+    if (type(count) is not int or not 0 < count <= ceiling or type(returned) is not int or returned != count
+            or not isinstance(features, list) or len(features) != count):
+        return None
+    ids = {row["id"] for row in features if isinstance(row, dict) and row.get("type") == "Feature"
+           and isinstance(row.get("id"), str) and row["id"] and isinstance(row.get("geometry"), dict)}
+    return GeoJsonWindow(reply.content, count) if len(ids) == count else None
 
 
 def _local(value) -> str:
@@ -147,7 +207,7 @@ def parse_capabilities(data: bytes) -> Tuple[List[Dict[str, Any]], List[str]]:
     return types, endpoints
 
 
-def catalog(base: str) -> List[Dict[str, Any]]:
+def catalog(base: str, *, timeout_ms: int = TIMEOUT_MS) -> List[Dict[str, Any]]:
     """The layers of the service at ``base``, from memory when it was read recently.
 
     Raises:
@@ -159,7 +219,7 @@ def catalog(base: str) -> List[Dict[str, Any]]:
     separator = "&" if "?" in base else "?"
     try:
         reply = fetch(f"{base}{separator}SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities",
-                      max_bytes=MAX_CAPABILITIES, timeout_ms=TIMEOUT_MS)
+                      max_bytes=MAX_CAPABILITIES, timeout_ms=timeout_ms)
     except HttpFailure as exc:
         raise ValueError(f"the service did not answer: {exc}") from None
     if reply.status != 200:
@@ -177,8 +237,25 @@ def catalog(base: str) -> List[Dict[str, Any]]:
     return types
 
 
+def scoped_service(base: str, typename: str) -> str:
+    """Use a smaller capabilities document for the tested public IGN products."""
+    if base == _IGN_WFS and typename in _IGN_GEOJSON:
+        return f"{base}?" + urlencode({"namespace": typename.split(":", 1)[0]})
+    return base
+
+
+def canonical_service(base: str, typename: str) -> str:
+    return _IGN_WFS if base == scoped_service(_IGN_WFS, typename) else base
+
+
+def _feature_type(base: str, typename: str):
+    scoped = scoped_service(base, typename)
+    offers = catalog(scoped, timeout_ms=12_000) if scoped != base else catalog(base)
+    return next((row for row in offers if row["name"] == typename), None)
+
+
 def declared_bounds(base: str, typename: str):
-    return next((row.get("bbox") for row in catalog(base) if row["name"] == typename), None)
+    return (_feature_type(base, typename) or {}).get("bbox")
 
 
 def search(base: str, query: str, limit: int) -> List[Dict[str, Any]]:
@@ -191,11 +268,75 @@ def search(base: str, query: str, limit: int) -> List[Dict[str, Any]]:
         if all(word in text for word in words):
             scored.append((-sum(word in title for word in words), item["name"], item))
     scored.sort(key=lambda entry: entry[:2])
-    return [{"id": item["name"], "title": item["title"][:MAX_TEXT], "publisher": "",
-             "description": item["abstract"][:MAX_TEXT], "page": "",
-             "resources": [{"title": item["title"][:MAX_TEXT], "format": "wfs", "typename": item["name"]}],
-             **({"metadata": {"bbox": item["bbox"]}} if item.get("bbox") else {})}
-            for _score, _name, item in scored[:limit]]
+    return [_dataset(item) for _score, _name, item in scored[:limit]]
+
+
+def _dataset(item):
+    return {"id": item["name"], "title": item["title"][:MAX_TEXT], "publisher": "",
+            "description": item["abstract"][:MAX_TEXT], "page": "",
+            "resources": [{"title": item["title"][:MAX_TEXT], "format": "wfs", "typename": item["name"]}],
+            **({"metadata": {"bbox": item["bbox"]}} if item.get("bbox") else {})}
+
+
+def inspect(base: str, typename: str, zone) -> Dict[str, Any]:
+    """Check one exact WFS resource on a user-specified extent before acquisition."""
+    requested = zone.degrees()
+    item = _feature_type(base, typename)
+    if item is None:
+        raise ValueError(WFS_LAYER_ID_REQUIRED)
+    dataset = _dataset(item)
+    metadata = dataset.setdefault("metadata", {})
+    metadata.update(requested_bbox=requested, extent_relation=extent_relation(metadata.get("bbox"), requested))
+    observed = _inspect_features(base, typename, open_layer(base, typename, ""), zone, requested)
+    observed["checked_at"] = datetime.now(timezone.utc).isoformat()
+    observed["declared_bounds_note"] = extent_note(metadata)
+    dataset["availability"] = observed
+    return dataset
+
+
+def count_scope(rect, crs):
+    return {"crs": crs.authid(), "bbox": [rect.xMinimum(), rect.yMinimum(), rect.xMaximum(), rect.yMaximum()]}
+
+
+def _inspect_features(base, typename, layer, zone, requested):
+    from ..qgis import service_area
+
+    if not layer.isValid():
+        return {"status": "unverified", "note": "QGIS could not open this WFS resource."}
+    rect = zone.rect_in(layer.crs())
+    if layer.crs().authid() == 'EPSG:4326' and (window := geojson_window(base, typename, requested, _GEOJSON_CAP)):
+        from ..qgis.stream_copy import geojson_snapshot
+
+        try:
+            snapshot = geojson_snapshot(window, layer.name(), rect, layer.crs(), layer.wkbType())
+        except (ValueError, RuntimeError, OSError):
+            logger.debug("QGIS could not verify the bounded WFS response", exc_info=True)
+        else:
+            count = snapshot.featureCount()
+            return {"status": "response_verified" if count else "empty_in_scope", "encoding": "geojson",
+                    "server_count": window.count,
+                    "count_scope": {"crs": "EPSG:4326", "bbox": requested},
+                    "outside_count": window.count - count, "features_read": count,
+                    "note": ("QGIS read the complete bounded WFS response and counted the features whose bounds overlap "
+                             "the requested area. The publisher's coverage is recorded separately.")}
+    counted = service_area.count(layer, rect, seconds=8)
+    if counted.reason == "canceled":
+        raise ValueError("WFS area check canceled")
+    result = ({"server_count": counted.count, "count_scope": count_scope(rect, layer.crs())}
+              if counted.count is not None else {})
+    if counted.count == 0:
+        return dict(result, status="empty_reported", note="The WFS provider reported zero features for the requested bounds.")
+    try:
+        sample = service_area.read(layer, rect, max_features=1, seconds=8, wait=12)
+    except ValueError as exc:
+        if str(exc).endswith("canceled"):
+            raise
+        sample = None
+    if sample is not None and any(feature.hasGeometry() and feature.geometry().boundingBox().intersects(rect)
+                                  for feature in sample.features):
+        return dict(result, status="sample_readable", features_read=1,
+                    note="QGIS read a feature whose bounds overlap the requested area. The sample leaves full coverage unverified.")
+    return dict(result, status="unverified", note="QGIS could not verify a readable feature in the requested bounds.")
 
 
 def drawn_from(base: str, typename: str) -> Optional[int]:
@@ -241,11 +382,11 @@ def open_layer(base: str, typename: str, title: str) -> QgsVectorLayer:
     Raises:
         ValueError: A layer the service does not offer.
     """
-    item = next((entry for entry in catalog(base) if entry["name"] == typename), None)
+    item = _feature_type(base, typename)
     if item is None:
         raise ValueError(f"the service does not offer {typename!r}: use the id given by search_open_data")
     uri = QgsDataSourceUri()
-    uri.setParam("url", base)
+    uri.setParam("url", scoped_service(base, typename))
     uri.setParam("typename", typename)
     uri.setParam("version", "auto")
     uri.setParam("pagingEnabled", "true")

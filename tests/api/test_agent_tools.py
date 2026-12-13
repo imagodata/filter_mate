@@ -9,10 +9,12 @@ from pathlib import Path
 import pytest
 
 from core.agent.messages import ToolCallPart
-from core.agent.tool_catalog import CHAT_ONLY, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog
+from core.agent.tool_catalog import (
+    CHAT_ONLY, CHECK_DATASET_FILE, SEARCH_DATASETS, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog,
+)
 from core.agent.tool_executor import ToolExecutor
 from filtermate_api.accessors import (
-    CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
+    AddedCatalogueLayer, CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
     InMemoryAccessor, LayerDetails, LayerSummary, MapContext, OperationResult, PlacesResult,
 )
 from filtermate_api.agent_tools import build_handlers
@@ -56,6 +58,9 @@ class Accessor(InMemoryAccessor):
 
     def describe_layer(self, layer):
         return self._answer("describe", InMemoryAccessor.describe_layer(self, layer), layer=layer)
+
+    def search_open_data(self, query, **kwargs):
+        return self._answer("open_data", InMemoryAccessor.search_open_data(self, query, **kwargs), query=query, **kwargs)
 
     def field_values(self, layer, field_name, search="", limit=50):
         return self._answer("values", FieldValues("communes", field_name, ["x"]), layer=layer, search=search, limit=limit)
@@ -115,9 +120,8 @@ class TestLayersOfTheSameName:
 
 class TestHandlers:
     def test_one_handler_per_chat_tool(self, tmp_path):
-        # The tools of the chat alone (its own history) and those of the settings of FilterMate (they need the plugin)
-        # get their handler from the chat controller.
-        controller = {tool.name for tool in CHAT_ONLY + SETTINGS_TOOLS + SKILL_TOOLS}
+        # The keyword and file tools use the catalogue adapter directly.
+        controller = {tool.name for tool in CHAT_ONLY + SETTINGS_TOOLS + SKILL_TOOLS} - {SEARCH_DATASETS, CHECK_DATASET_FILE}
         assert set(build_handlers(Accessor(), tmp_path)) == {tool.name for tool in chat_tools()} - controller
 
     def test_reads(self, api):
@@ -126,6 +130,55 @@ class TestHandlers:
         assert run(accessor, root, "filter_state")[1]["layers"][0]["subset"] == "a"
         assert run(accessor, root, "describe_layer", layer="communes")[1]["layer_id"] == "L1"
         assert run(accessor, root, "map_context")[1]["available"] is True
+
+    def test_wfs_area_check_forwards_only_to_an_enabled_platform(self, api):
+        accessor, root = api
+        bbox = [4.9985, 47.238, 5.033, 47.269]
+        query = "BDTOPO_V3:batiment"
+        failed, _answer = run(accessor, root, "search_open_data", query=query, platform="georisques_wfs", area=bbox)
+        assert failed and not accessor.calls
+        failed, answer = run(accessor, root, "search_open_data", query=query, platform="ign_wfs", area=bbox)
+        assert not failed and answer["platform"] == "ign_wfs"
+        assert accessor.calls[-1][1]["area"] == bbox and accessor.calls[-1][1]["query"] == query
+
+    def test_describe_layer_explains_wfs_counts_at_acquisition(self, tmp_path):
+        observed = {"mode": "copy", "encoding": "geojson", "area_filter_applied": True,
+                    "server_count": 931, "copied_count": 930, "outside_count": 1, "copy_complete": True}
+        sources = [
+            {"id": "buildings", "service": "wfs", "vector_observation": observed},
+            {"id": "roads", "service": "wfs", "vector_observation": {
+                "mode": "copy", "server_count": 120, "copied_count": 87, "copy_complete": False}},
+            {"id": "zoning", "service": "wfs", "vector_observation": dict(observed, outside_count=0)},
+            {"id": "background", "service": "wfs", "vector_observation": {"mode": "stream", "server_count": 10}},
+        ]
+        accessor = Accessor(describe=LayerDetails("L1", "intersection", "vector", source_records=sources))
+        failed, answer = run(accessor, tmp_path, "describe_layer", layer="communes")
+        assert not failed
+        complete, incomplete, unverified, streaming = answer["source_records"]
+        assert complete["vector_observation"] == observed
+        assert complete["copy_counts"] == {"within_requested_bounds": 930, "copied_within_bounds": 930,
+                                           "excluded_outside_bounds": 1, "received_before_bounds_check": 931}
+        assert "930 features within the requested bounds" in complete["copy_assessment"]
+        assert "931 features before the local bounds check" in complete["copy_assessment"]
+        assert "1 outside the requested bounds and excluded locally" in complete["copy_assessment"]
+        assert "verified complete" in complete["copy_assessment"]
+        assert "reported an incomplete copy" in incomplete["copy_assessment"]
+        assert "copy_counts" not in incomplete
+        assert "Coverage of the request is unverified" in unverified["copy_assessment"]
+        assert streaming == sources[-1] and "copy_assessment" not in sources[0]
+
+    @pytest.mark.parametrize("provider,local_copy", [("wms", False), ("gdal", True)])
+    def test_describe_layer_reports_the_zonal_limit_for_a_rendered_raster(self, tmp_path, provider, local_copy):
+        rendered = LayerDetails("L1", "Relief", "raster", provider_type=provider, rendered_map_copy=local_copy)
+        failed, answer = run(Accessor(describe=rendered), tmp_path, "describe_layer", layer="Relief")
+        assert not failed
+        assert "WMS, WMTS or XYZ" in answer["zonal_statistics_limit"]
+        assert "numeric raster such as a DEM" in answer["zonal_statistics_limit"]
+
+        elevation = LayerDetails("L2", "MNT", "raster", provider_type="gdal")
+        failed, answer = run(Accessor(describe=elevation), tmp_path, "describe_layer", layer="MNT")
+        assert not failed
+        assert "zonal_statistics_limit" not in answer
 
     def test_reading_tools_defaults(self, api):
         accessor, root = api
@@ -394,11 +447,14 @@ class TestHandlers:
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1")
         assert not error and answer["feature_count"] == 12 and answer["total_count"] == 12 and "warning" not in answer
 
-    def test_apply_filter_has_no_total_on_a_layer_already_filtered(self, tmp_path):
+    @pytest.mark.parametrize("operator", [None, ""])
+    def test_apply_filter_replaces_a_previous_filter_without_reporting_a_total(self, tmp_path, operator):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=3,
                                                   subset="b = 2"))
-        error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1")
+        error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1",
+                            operator=operator)
         assert not error and answer["feature_count"] == 3 and "total_count" not in answer
+        assert answer["expression"] == "a = 1" and answer["replaced_filter"] == "b = 2"
 
     def test_apply_filter_that_keeps_nothing_says_so(self, tmp_path):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=0))
@@ -646,6 +702,188 @@ class TestHandlers:
         assert failed and "not enabled" in message  # a geocoder is asked only when the user ticked it
         failed, message = run(accessor, root, "add_basemap", platform="carto_light")
         assert failed and "not enabled" in message  # a basemap is added only when the user ticked it
+
+    def test_keyword_search_cannot_send_an_extent_or_a_file(self, api):
+        accessor, root = api
+        query = {"query": "communes 2026", "platform": "ign_wfs", "limit": 4}
+        failed, answer = run(accessor, root, SEARCH_DATASETS, **query)
+        assert not failed and answer["platform"] == "ign_wfs"
+        assert accessor.calls == [("open_data", dict(query, extra_domains=""))]
+        for field, value in (("area", [1.42, 43.59, 1.44, 43.61]), ("resource_url", "https://example.org/a.gpkg")):
+            failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, **{field: value}))
+            assert failed and f"$.{field}: unknown argument" in reason
+        failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, platform="opendatasoft"))
+        assert failed and "not enabled" in reason and len(accessor.calls) == 1
+
+    def test_scoped_wfs_check_can_use_the_layer_named_in_the_active_request(self, api):
+        accessor, root = api
+        active = "Vérifie la couche `BDTOPO_V3:batiment` et son emprise. Le projet est en EPSG:2154."
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            accessor, root, platforms=("ign", "datagouv"), platform_aliases={"ign": "ign_wfs"},
+            request_text=lambda: active,
+        ))
+        check = {"platform": "ign", "query": "@request_layer", "area": [4.99, 47.23, 5.03, 47.27]}
+        result = executor.execute(ToolCallPart("wfs", "search_open_data", check))
+        assert not result.is_error, result.content
+        assert accessor.calls[-1] == ("open_data", {
+            "query": "BDTOPO_V3:batiment", "platform": "ign_wfs", "limit": 10,
+            "extra_domains": "", "area": check["area"],
+        })
+
+        active = "Vérifie le même service que précédemment."
+        for options in (check, dict(check, platform="datagouv"), dict(check, area=None), dict(check, platform="disabled")):
+            assert executor.execute(ToolCallPart("refused", "search_open_data", options)).is_error
+        active = "Vérifie WFS:roads et WFS:buildings."
+        assert executor.execute(ToolCallPart("ambiguous", "search_open_data", check)).is_error
+        assert len(accessor.calls) == 1
+        explicit = executor.execute(ToolCallPart("explicit", "search_open_data", dict(check, query="WFS:roads")))
+        assert not explicit.is_error and accessor.calls[-1][1]["query"] == "WFS:roads"
+
+    @pytest.mark.parametrize("primary_down", [False, True])
+    @pytest.mark.parametrize("secondary, status", [
+        (FilterRejected("opendatasoft returned HTTP 503"), "unavailable"),
+        ([], "no_match_in_results"),
+        ([{"id": "undated", "metadata": {"updated": "2025-02-01"}}], "year_unverified"),
+        ([{"id": "2025", "metadata": {"start": "2025-02-01", "end": "2025-08-31"}}], "declared_year"),
+    ])
+    def test_keyword_fallback_uses_unchanged_criteria_and_keeps_each_catalogue_evidence(
+            self, api, primary_down, secondary, status):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        calls = []
+
+        def search(query, *, platform, limit, extra_domains):
+            calls.append((platform, query, limit))
+            if platform == "datagouv":
+                if primary_down:
+                    raise FilterRejected("datagouv returned HTTP 503")
+                rows = [{"id": "old", "metadata": {"start": "2023-01-01", "end": "2023-12-31", "updated": "2025-03-01"}}]
+            elif isinstance(secondary, Exception):
+                raise secondary
+            else:
+                rows = secondary
+            return OpenDataResult(platform, query, rows, len(rows))
+
+        accessor.search_open_data = search
+        executor = ToolExecutor(chat_tools(), build_handlers(accessor, root, platforms=("datagouv", "opendatasoft")))
+        result = executor.execute(ToolCallPart("search", SEARCH_DATASETS, {
+            "query": "bâtiments Dijon", "fallback": {"platform": "opendatasoft", "year": 2025}, "limit": 4,
+        }))
+        assert not result.is_error, result.content
+        answer = json.loads(result.content)
+        assert calls == [("datagouv", "bâtiments Dijon 2025", 4), ("opendatasoft", "bâtiments Dijon 2025", 4)]
+        assert answer["fallback"]["status"] == status
+        if primary_down:
+            assert answer["primary"]["status"] == "unavailable"
+            assert "remains unknown" in answer["primary"]["note"]
+            assert all(row["platform"] == "opendatasoft" for row in answer["datasets"])
+        else:
+            assert answer["primary"]["status"] == "no_match_in_results"
+            assert answer["primary"]["scope"] == "returned_results"
+            assert answer["primary"]["returned_periods"] == ["2023"]
+            assert "entire catalogue is unknown" in answer["primary"]["note"]
+            former = next(row for row in answer["datasets"] if row["id"] == "old")
+            assert former["platform"] == "datagouv" and former["year_status"] == "outside_requested_year"
+        if status == "declared_year":
+            assert answer["datasets"][0]["platform"] == "opendatasoft"
+            assert answer["fallback"]["returned_periods"] == ["2025"]
+        elif status == "unavailable":
+            assert "remains unknown" in answer["fallback"]["note"]
+        elif status == "year_unverified":
+            assert "returned_periods" not in answer["fallback"]
+
+    def test_keyword_fallback_validates_sources_and_skips_a_second_portal_after_a_match_or_stop(self, api):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        calls = []
+        stopped = False
+
+        def search(query, *, platform, **kwargs):
+            calls.append(platform)
+            if stopped:
+                raise FilterRejected("did not answer: stopped")
+            row = {"id": "dijon", "metadata": {"start": "2025-01-01T10:00:00Z", "end": "2025-12-31"}}
+            return OpenDataResult(platform, query, [row], 1)
+
+        accessor.search_open_data = search
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            accessor, root, platforms=("datagouv", "opendatasoft", "ign_wfs", "same"),
+            platform_aliases={"same": "datagouv"}))
+        args = {"platform": "datagouv", "query": "Dijon 2025", "fallback": {"platform": "opendatasoft", "year": 2025}}
+        for platform, expected in (("open_canada", "not enabled"), ("same", "different"), ("ign_wfs", "CKAN")):
+            result = executor.execute(ToolCallPart(platform, SEARCH_DATASETS, dict(args, fallback={"platform": platform, "year": 2025})))
+            assert result.is_error and expected in result.content and not calls
+        result = executor.execute(ToolCallPart("match", SEARCH_DATASETS, args))
+        assert not result.is_error and calls == ["datagouv"]
+        assert json.loads(result.content)["fallback"]["status"] == "not_needed"
+        stopped = True
+        result = executor.execute(ToolCallPart("stop", SEARCH_DATASETS, args))
+        assert result.is_error and "stopped" in result.content and calls == ["datagouv", "datagouv"]
+
+    def test_file_check_needs_the_exact_id_url_and_scope(self, api):
+        accessor, root = api
+        scope = {"platform": "datagouv", "dataset_id": "communes-2026",
+                 "area": [1.42, 43.59, 1.44, 43.61], "resource_url": "https://example.org/communes.gpkg"}
+        for field in scope:
+            failed, reason = run(accessor, root, CHECK_DATASET_FILE, **{key: value for key, value in scope.items() if key != field})
+            assert failed and f"$.{field}: required" in reason
+        failed, reason = run(accessor, root, CHECK_DATASET_FILE, **dict(scope, platform="opendatasoft"))
+        assert failed and "not enabled" in reason and not accessor.calls
+        failed, answer = run(accessor, root, CHECK_DATASET_FILE, **scope)
+        assert not failed and answer["platform"] == "datagouv"
+        assert accessor.calls == [("open_data", {"query": scope["dataset_id"], "platform": "datagouv", "limit": 1,
+                                                "area": scope["area"], "resource_url": scope["resource_url"], "extra_domains": ""})]
+
+    def test_embedded_mcp_describes_the_shared_catalogue_tool(self):
+        tool = next(spec for spec in chat_tools(chat_descriptions=False) if spec.name == "search_open_data")
+        shared = next(spec for spec in load_catalog() if spec.name == tool.name)
+        assert tool.description == shared.description and tool.input_schema == shared.input_schema
+
+    def test_imagery_fallback_checks_permissions_and_preserves_the_public_source_name(self, api):
+        from filtermate_api.accessors.results import ImagerySearchResult
+
+        accessor, root = api
+        called = []
+        address = "https://stac.example.org/api?token=SECRET"
+
+        def search(**kwargs):
+            called.append(kwargs)
+            return ImagerySearchResult(kwargs["platform"], "", requested_bbox=kwargs["bbox"],
+                                       fallback={"platform": kwargs["fallback_platform"], "status": "unavailable"})
+
+        accessor.search_imagery = search
+        args = {"platform": "earth_search", "fallback_platform": "private_catalogue", "bbox": [4.94, 47.26, 4.96, 47.28]}
+        failed, message = run(accessor, root, "search_imagery", **args)
+        assert failed and "not enabled" in message and not called
+        executor = ToolExecutor(chat_tools(), build_handlers(
+            accessor, root, platforms=("earth_search", "private_catalogue"),
+            platform_aliases={"private_catalogue": address}))
+        result = executor.execute(ToolCallPart("c", "search_imagery", args))
+        assert not result.is_error and called[0]["fallback_platform"] == address
+        answer = json.loads(result.content)
+        assert answer["requested_bbox"] == args["bbox"]
+        assert answer["fallback"] == {"platform": "private_catalogue", "status": "unavailable"}
+        assert "SECRET" not in result.content
+
+    def test_imagery_check_forwards_assets_only_on_an_enabled_catalogue(self, api):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        accessor, root = api
+        asked = []
+
+        def search(**kwargs):
+            asked.append(kwargs)
+            return OpenDataResult(kwargs['platform'], 'scene')
+
+        accessor.search_imagery = search
+        box = [4.94, 47.26, 4.96, 47.28]
+        urls = ['https://example.org/red.tif', 'https://example.org/nir.tif']
+        failed, _ = run(accessor, root, 'search_imagery', platform='copernicus_dataspace', bbox=box, verify_assets=urls)
+        assert failed and not asked
+        failed, _ = run(accessor, root, 'search_imagery', platform='earth_search', bbox=box, verify_assets=urls)
+        assert not failed and asked[0]['verify_assets'] == urls and asked[0]['bbox'] == box
 
     def test_elevation_is_added_only_from_a_source_the_user_ticked(self, tmp_path):
         accessor, lyon = Accessor(), "POLYGON((4.78 45.7, 4.92 45.7, 4.92 45.8, 4.78 45.8, 4.78 45.7))"
@@ -1062,6 +1300,24 @@ class TestRoutes:
             {"do": "add_text", "text": "a", "font": 3}]}).status_code == 422
         assert client.post("/layouts", json={"name": "T", "template": "Modèle"}).status_code == 200
 
+    def test_layout_manifest_path_is_relative_for_rest_and_chat(self, make_client, tmp_path, monkeypatch):
+        from filtermate_api.accessors import LayoutExport
+
+        def export_layout(name, folder, **options):
+            target = Path(folder) / "Atlas"
+            return LayoutExport(name=name, path=str(target), sources_file=str(target / "filtermate-sources.json"),
+                                note="Atlas note", atlas=True, files=2, pages=2)
+
+        accessor = Accessor()
+        monkeypatch.setattr(accessor, "export_layout", export_layout)
+        response = make_client(accessor).post("/layouts/export", json={"name": "Atlas", "atlas": True})
+        assert response.status_code == 200
+        error, chat = run(accessor, tmp_path, "export_layout", name="Atlas", atlas=True)
+        assert not error
+        for result in (response.json(), chat):
+            assert result["path"] == "Atlas" and result["sources_file"] == str(Path("Atlas") / "filtermate-sources.json")
+            assert result["note"] == "Atlas note" and result["files"] == result["pages"] == 2
+
     def test_edit_routes(self, client):
         response = client.post("/layers/features/update", json={"layer": "communes", "values": {"a": 1}, "expression": "true"})
         assert response.status_code == 200 and response.json()["changed"] == 1
@@ -1143,6 +1399,7 @@ class TestRoutes:
         assert client.post("/layers/visibility", json={"layers": ["communes"], "visible": True}).json()["done"] == ["communes"]
         added = client.post("/layers/add", json={"source": "/data/a.gpkg", "name": "a"})
         assert added.status_code == 200 and added.json()["name"] == "a"
+        assert "replacement_source" not in added.json()
         assert client.post("/layers/add", json={"source": "/data/a.gpkg", "kind": "cube"}).status_code == 422
         assert client.post("/open-data/search", json={"query": "communes"}).json()["count"] == 0
         assert client.post("/open-data/search", json={"query": ""}).status_code == 422
@@ -1155,6 +1412,50 @@ class TestRoutes:
     def test_map_context(self, client):
         response = client.get("/map/context")
         assert response.status_code == 200 and response.json()["available"] is False
+
+    @pytest.mark.parametrize("route, request_body", [
+        ("/layers/add", {"source": "https://example.org/stops.geojson"}),
+        ("/layers/add-service", {"platform": "ign_wfs", "typename": "stops"}),
+    ])
+    def test_acquisition_routes_require_catalogue_evidence_for_a_replacement(self, client, route, request_body):
+        reference = {"platform": "datagouv", "id": "earlier-stops", "bbox": [4, 47, 5, 48]}
+        response = client.post(route, json=dict(request_body, fallback_from=reference))
+        assert response.status_code == 400 and "catalogue results" in response.json()["detail"]
+        response = client.post(route, json=dict(request_body, fallback_from=dict(reference, bbox=[4, 47])))
+        assert response.status_code == 422
+
+    def test_file_replacement_route_returns_observed_source_evidence(self, make_client):
+        accessor = Accessor()
+        source = {"id": "replacement", "catalogue_fallback": {"reference": {"id": "earlier", "platform": "datagouv"}}}
+        accessor.add_layer = lambda *_args, **_kwargs: AddedCatalogueLayer("L2", "replacement", "ogr", replacement_source=source)
+        response = make_client(accessor).post("/layers/add", json={
+            "source": "https://example.org/stops.geojson", "fallback_from": {"platform": "datagouv", "id": "earlier"},
+        })
+        assert response.status_code == 200 and response.json()["replacement_source"] == source
+
+    def test_scoped_open_data_route(self, make_client):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        bbox = [4.9985, 47.238, 5.033, 47.269]
+        query = "BDTOPO_V3:batiment"
+        observation = {"status": "sample_readable", "features_read": 1}
+        accessor = Accessor(open_data=OpenDataResult("ign_wfs", query, [{"id": query, "availability": observation}], 1))
+        client = make_client(accessor)
+        payload = {"query": query, "platform": "ign_wfs", "area": bbox}
+        response = client.post("/open-data/search", json=payload)
+        assert response.status_code == 200 and response.json()["datasets"][0]["availability"] == observation
+        assert accessor.calls[-1][1]["area"] == bbox
+        assert client.post("/open-data/search", json=dict(payload, area=[4.9985, 47.238])).status_code == 422
+        file_url = "https://example.org/stops.geojson"
+        assert client.post("/open-data/search", json=dict(payload, platform="datagouv", query="stops",
+                                                          resource_url=file_url)).status_code == 200
+        assert accessor.calls[-1][1]["resource_url"] == file_url
+
+    def test_imagery_route_accepts_up_to_two_assets_for_a_check(self, client):
+        box = [4.94, 47.26, 4.96, 47.28]
+        urls = [f'https://example.org/{band}.tif' for band in ('red', 'nir', 'blue')]
+        assert client.post('/open-data/imagery', json={'bbox': box, 'verify_assets': urls[:2]}).status_code == 200
+        assert client.post('/open-data/imagery', json={'bbox': box, 'verify_assets': urls}).status_code == 422
 
     def test_cross_filter_gives_the_measures_of_rasters_and_point_clouds(self, make_client):
         measures = {"dem": {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated"},

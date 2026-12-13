@@ -4,15 +4,37 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
+  alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
+- Propose mode offers the editable Processing proposal when a request calls for review. Timed service-area proposals
+  accept equivalent input structures when the duration, speed and origin are supplied.
 - The Agent library opens bundled and imported collections locally. A territorial study binds the buildings and zoning
   layers to a reviewed intersection and print layout. Processing details show output checks, source editions and pinned
   references, and offer Markdown and JSON reports, a QGIS console command, and a recipe or model for compatible runs.
+- Collection exports carry a content revision. The layer picker shows required fields and distinguishes layers with the
+  same name. A reviewed recipe can be saved as a project copy with its original revision and checked again at replay.
 - The imagery skill searches Sentinel-2 scenes and prepares `filtermate:ndvi`. The Processing algorithm uses two aligned
   reflectance bands, preserves the pixel grid when clipping, and keeps missing values and zero denominators as NoData.
+- The NDVI proposal accepts an explicit scale and offset for each input band. The applied values appear in the
+  Processing trace.
 - Source details show published Sentinel-2 footprints and measured GMRT grid coverage. Processing traces record valid
   NDVI pixels and check connectivity and reached points for service areas.
+- Processing reviews show when a loaded STAC raster's bounds or pixel size differ from the request or the catalogue.
+  NDVI checks the band roles and scene identifiers of recognised STAC inputs. Reports include the source identifier,
+  request bounds and access date.
+- STAC search puts scenes with a published footprint covering the requested area first.
+- The Agent can search the Copernicus Data Space catalogue. It identifies matches whose bands require a separate
+  access method and offers their item pages as references.
+- An imagery search can use a requested backup catalogue with the same area, dates and cloud limit.
+- The Agent library finds QGIS models, skills, project references and named data products. Product records link to
+  declared metadata and show the latest reference check in QGIS. WFS acquisitions record the service and copy counts.
+- When reusing a WFS layer for a new area, the Agent checks the current copy or spatial filter against the requested bounds.
+- Skill details show declared Processing requirements alongside the algorithms and providers registered in QGIS.
+  The network skill shows the polygon options for QGIS 3 and 4, and the imagery skill shows the NDVI provider.
+- The coastal collection adds EMODnet DTM 2024, GEBCO_2026 and Litto3D Finistère 2014, with references for their
+  published vertical datums and dated QGIS checks of all three numerical products.
 - The stdio MCP server (`python -m filtermate_api.mcp`) checks a raster selection made of objects (`segments`,
   `dock_objects`) where FastAPI is not installed. It runs in the Python of its client, with `mcp` alone, and took
   that rule from a module of REST routes: such a selection ended on `No module named 'fastapi'`.

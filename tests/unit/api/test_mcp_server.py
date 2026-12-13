@@ -154,14 +154,27 @@ def test_other_reads(mcp, fake_api, tool, path, payload, expected):
     assert last(fake_api)["body"] is None
 
 
-def test_apply_filter(mcp, fake_api):
+@pytest.mark.parametrize("options", [{}, {"operator": ""}])
+def test_apply_filter(mcp, fake_api, options):
     fake_api.respond("POST", "/filters/apply", {"success": True, "layer_name": "communes", "active_filters": {}})
-    result = mcp.call("apply_filter", {"layer_name": "communes", "expression": '"population" > 10000'})
+    result = mcp.call("apply_filter", {"layer_name": "communes", "expression": '"population" > 10000', **options})
     assert not is_error(result)
     request = last(fake_api)
     assert (request["method"], request["path"]) == ("POST", "/filters/apply")
     assert request["body"] == {"layer_name": "communes", "expression": '"population" > 10000', "source": "mcp"}
     assert request["headers"]["x-api-key"] == "test-key-0123456789"
+
+
+@pytest.mark.parametrize("tool, route, arguments", [
+    ("add_layer", "/layers/add", {"source": "https://example.org/stops.geojson"}),
+    ("add_service_layer", "/layers/add-service", {"platform": "ign_wfs", "typename": "stops"}),
+])
+def test_catalogue_replacement_reaches_the_api(mcp, fake_api, tool, route, arguments):
+    reference = {"platform": "datagouv", "id": "earlier-stops", "bbox": [4, 47, 5, 48]}
+    fake_api.respond("POST", route, {"layer_id": "stops"})
+    assert not is_error(mcp.call(tool, dict(arguments, fallback_from=reference)))
+    request = last(fake_api)
+    assert request["path"] == route and request["body"]["fallback_from"] == reference
 
 
 @pytest.mark.parametrize("tool,path", [("undo_filter", "/filters/undo"), ("redo_filter", "/filters/redo")])

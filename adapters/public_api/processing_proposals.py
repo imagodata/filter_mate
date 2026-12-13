@@ -9,12 +9,13 @@ from copy import deepcopy
 from uuid import uuid4
 
 from ...core.agent.processing_policy import (INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
-                                              MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS)
+                                              MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS, SERVICE_AREA,
+                                              chain_parameter_value, is_output_reference, layer_destination_choice,
+                                              resolve_output_reference)
 from . import processing_tools as tools
 from .processing_catalogue import catalogue
 
-SERVICE_AREA = "native:serviceareafrompoint"
-NDVI_ASSUMPTION = "Use bands from the same acquisition with a common reflectance scale and zero effective offset."
+NDVI_ASSUMPTION = "Use bands from the same acquisition. Apply only the scale and offset still needed for the values QGIS reads."
 _STEP_ID = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}\Z")
 _VECTOR_SHAPES = {"vector", "point", "line", "polygon", "table"}
 
@@ -70,12 +71,55 @@ def bindings(definitions, values):
     return rows
 
 
+def layer_geometry(layer):
+    from qgis.core import QgsRasterLayer, QgsVectorLayer, QgsWkbTypes
+
+    if isinstance(layer, QgsVectorLayer):
+        return QgsWkbTypes.geometryDisplayString(layer.geometryType()).lower()
+    return "raster" if isinstance(layer, QgsRasterLayer) else ""
+
+
+def missing_role_fields(layer, role):
+    required = role.get("fields", ())
+    return [name for name in required if layer.fields().indexFromName(name) < 0] if required else []
+
+
+def validate_roles(roles, inputs):
+    from qgis.PyQt.QtCore import QCoreApplication
+    from qgis.core import QgsProject
+
+    project = QgsProject.instance()
+    for role in roles:
+        parameter = role["parameter"]
+        label = QCoreApplication.translate("AgentPanel", role["label"])
+        bindings = [item["layer"] for item in inputs if item["parameter"] == parameter]
+        layer = project.mapLayer(bindings[0]) if len(bindings) == 1 else None
+        if layer is None or not layer.isValid() or layer_geometry(layer) != role["geometry"]:
+            message = QCoreApplication.translate("AgentPanel", "{} requires one layer of the expected geometry ({}).")
+            raise ValueError(message.format(label, parameter))
+        missing = missing_role_fields(layer, role)
+        if missing:
+            message = QCoreApplication.translate("AgentPanel", "{} layer '{}' is missing required fields · {}")
+            raise ValueError(message.format(label, layer.name(), ", ".join(missing)))
+
+
+def available_layout_name(name, project):
+    base, index = name, 2
+    while name and project.layoutManager().layoutByName(name) is not None:
+        ending = f" ({index})"
+        name = base[:100 - len(ending)] + ending
+        index += 1
+    return name
+
+
 def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumptions=(), units=None, network=None,
-            layout_name="", linked=None):
+            layout_name="", linked=None, roles=()):
     from qgis.core import QgsProcessing, QgsProcessingContext, QgsProject
+    from ..agent.source_metadata import combined_coverage_notes, sources_of
+    from .layouts import MAX_NAME_CHARS, _check_text
 
     algorithm = tools._algorithm(algorithm_id)
-    given = dict(parameters or {})
+    given, names = tools._named_outputs(algorithm, parameters, names)
     linked = linked or {}
     values, destinations = tools._resolve_parameters(algorithm, given, deferred=linked)
     definitions = {parameter.name(): parameter for parameter in algorithm.parameterDefinitions()}
@@ -92,7 +136,7 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
             continue
         if kind in LAYER_DESTINATIONS:
             if name in given:
-                portable[name] = given[name]
+                portable[name] = layer_destination_choice(given[name])
             fields.append(field)
             continue
         value = values.get(name, definition.defaultValue())
@@ -109,10 +153,11 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
     index = catalogue()
     outputs = [row for row in index.detail(algorithm.id())["outputs"]
                if row["name"] in chosen or row["name"] not in definitions]
-    layout_name = tools._plain(layout_name, 100)
+    layout_name = tools._plain(layout_name, MAX_NAME_CHARS)[:MAX_NAME_CHARS]
     if layout_name:
         if len(chosen) != 1:
             raise ValueError("A map needs exactly one Processing output layer")
+        _check_text(layout_name)
         if QgsProject.instance().layoutManager().layoutByName(layout_name) is not None:
             raise ValueError("This project already has a layout with that name")
     bound = dict(values)
@@ -120,8 +165,17 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         if isinstance(value, list):
             bound[name] = [layer for layer in value if isinstance(layer, str)]
     links = bindings(definitions, bound)
-    if network and "POINT_TOLERANCE" not in definitions:
-        _check_legacy_origin(values["INPUT"], values["START_POINT"], network["snap_metres"])
+    project = context.project()
+    sources = {layer_id: rows for layer_id in dict.fromkeys(row["layer"] for row in links)
+               if (rows := sources_of(project.mapLayer(layer_id)))}
+    source_notes = {layer_id: notes for layer_id, rows in sources.items() if (notes := combined_coverage_notes(rows))}
+    if roles:
+        validate_roles(roles, links)
+    if algorithm.id() == SERVICE_AREA and "INPUT" in values and "START_POINT" in values:
+        legacy = "POINT_TOLERANCE" not in definitions
+        tolerance = (network or {}).get("snap_metres") if legacy else values.get("POINT_TOLERANCE")
+        if tolerance is not None and float(tolerance) > 0:
+            _check_network_origin(_portable_value(values["INPUT"]), values["START_POINT"], float(tolerance), legacy=legacy)
     if algorithm.id() == "filtermate:ndvi":
         if not linked:
             valid, reason = algorithm.checkParameterValues(dict(values, OUTPUT=QgsProcessing.TEMPORARY_OUTPUT), context)
@@ -130,21 +184,19 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
         if NDVI_ASSUMPTION not in assumptions:
             assumptions = (*assumptions, NDVI_ASSUMPTION)
     provider_revision = index.provider_revision(schema["provider"])
-    signature = _fingerprint([algorithm.id(), provider_revision, fields, outputs, portable, links, layout_name])
+    signature = _fingerprint([algorithm.id(), provider_revision, fields, outputs, portable, links, sources, layout_name])
     return {
         "algorithm_id": algorithm.id(), "name": schema["name"], "provider": schema["provider"],
         "provider_revision": provider_revision,
         "objective": tools._plain(objective, 250), "parameters": portable, "names": names, "fields": fields,
         "inputs": links, "outputs": outputs, "signature": signature,
+        "source_notes": source_notes,
         "assumptions": list(assumptions), "units": dict(units or {}),
+        "roles": list(roles),
         "network": deepcopy(network), "layout_name": layout_name, "layout_output": next(iter(chosen), "") if layout_name else "",
         "verification": "linked_inputs_pending" if linked else "inputs_checked",
         "deferred": "QGIS will validate the algorithm and any staged inputs at execution.",
     }
-
-
-def _output_ref(value):
-    return isinstance(value, dict) and set(value) == {"step", "output"}
 
 
 def _layer_outputs(step):
@@ -156,24 +208,22 @@ def _chain_parameters(algorithm, parameters, outputs):
     fields = {row["name"]: row for row in catalogue().detail(algorithm.id())["inputs"]}
     plain, linked = {}, {}
     for name, value in parameters.items():
+        field = fields.get(name, {})
+        try:
+            value = chain_parameter_value(field.get("type", ""), value, tools.resolve_layer)
+        except ValueError as exc:
+            raise ValueError(f"{name}: {exc}") from None
         members = value if isinstance(value, list) else [value]
-        if not any(_output_ref(member) for member in members):
+        if not any(is_output_reference(member) for member in members):
             plain[name] = value
             continue
-        field = fields.get(name, {})
-        kind = field.get("type", "")
-        permitted = MULTI_LAYER_INPUTS if isinstance(value, list) else LAYER_INPUTS | {"extent", "crs"}
-        if kind not in permitted:
-            raise ValueError(f"{name}: this parameter cannot take a Processing layer reference in that form")
         resolved = []
         for member in members:
-            if not _output_ref(member):
+            if not is_output_reference(member):
                 resolved.append(tools._project_layer(member, name).id())
                 continue
             step, output = member["step"], member["output"]
-            source = outputs.get((step, output)) if isinstance(step, str) and isinstance(output, str) else None
-            if source is None:
-                raise ValueError(f"{name}: refer to an enabled layer output of an earlier Processing step")
+            source = resolve_output_reference(name, member, outputs)
             shape = source["geometry"]
             expected = set(field["geometries"])
             if shape and expected and shape not in expected and not _compatible_vector_shape(shape, expected):
@@ -189,12 +239,12 @@ def _compatible_vector_shape(shape, expected):
             or shape in _VECTOR_SHAPES and "vector" in expected)
 
 
-def prepare_chain(steps, objective=""):
+def prepare_chain(steps, objective="", *, layout_name=""):
     """Verify a short sequence without creating any of its outputs."""
     if not isinstance(steps, list) or not 2 <= len(steps) <= MAX_PROPOSAL_STEPS:
         raise ValueError(f"A Processing chain needs 2 to {MAX_PROPOSAL_STEPS} steps")
     plans, outputs, ids = [], {}, set()
-    for step in steps:
+    for index, step in enumerate(steps, 1):
         if not isinstance(step, dict) or set(step) - {"id", "algorithm_id", "parameters", "names"}:
             raise ValueError("A Processing step takes id, algorithm_id, parameters and names")
         key = step.get("id")
@@ -207,50 +257,64 @@ def prepare_chain(steps, objective=""):
         try:
             algorithm = tools._algorithm(step.get("algorithm_id"))
             plain, linked = _chain_parameters(algorithm, parameters, outputs)
-            plan = prepare(algorithm.id(), plain, names, linked=linked)
+            plan = prepare(algorithm.id(), plain, names, linked=linked,
+                           layout_name=layout_name if index == len(steps) else "")
             if set(parameters) - {field["name"] for field in plan["fields"]}:
                 raise ValueError("Every supplied parameter must be available in the Processing review")
         except ValueError as exc:
             raise ValueError(f"{key}: {exc}") from None
         plans.append(dict(plan, id=key))
         outputs.update({(key, row["name"]): row for row in _layer_outputs(plan)})
-    return {"steps": plans, "objective": tools._plain(objective, 250),
+    plan = {"steps": plans, "objective": tools._plain(objective, 250),
             "signature": _fingerprint([(step["id"], step["signature"]) for step in plans])}
+    if plans[-1]["layout_name"]:
+        plan["layout_name"] = plans[-1]["layout_name"]
+    return plan
 
 
-def revise_chain(plan, steps=None):
+def revise_chain(plan, steps=None, *, layout_name=None):
     if steps is None:
         steps = [{key: step[key] for key in ("id", "algorithm_id", "parameters", "names")} for step in plan["steps"]]
-    return prepare_chain(steps, objective=plan["objective"])
+    return prepare_chain(steps, objective=plan["objective"],
+                         layout_name=plan.get("layout_name", "") if layout_name is None else layout_name)
 
 
 def revise(plan, parameters=None, names=None, layout_name=None):
     return prepare(plan["algorithm_id"], plan["parameters"] if parameters is None else parameters,
                    plan["names"] if names is None else names, objective=plan["objective"],
                    assumptions=plan["assumptions"], units=plan["units"], network=plan["network"],
-                   layout_name=plan.get("layout_name", "") if layout_name is None else layout_name)
+                   layout_name=plan.get("layout_name", "") if layout_name is None else layout_name,
+                   roles=plan.get("roles", ()))
 
 
 def recipe_steps(plan):
-    if "steps" in plan:
-        return _chain_recipe_steps(plan["steps"])
-    step = {"tool": "run_algorithm", "label": plan["name"],
-            "arguments": {key: plan[key] for key in ("algorithm_id", "parameters", "names")}}
+    chain = plan.get("steps")
+    if chain:
+        steps = _chain_recipe_steps(chain)
+    else:
+        steps = [{"tool": "run_algorithm", "label": plan["name"],
+                  "arguments": {key: plan[key] for key in ("algorithm_id", "parameters", "names")}}]
     name = plan.get("layout_name")
     if not name:
-        return [step]
-    key = uuid4().hex
-    output_name = plan["names"].get(plan["layout_output"]) or plan["name"]
-    step["made"] = [{"id": key, "name": output_name}]
-    return [step, {"tool": "create_layout", "label": name,
-                   "arguments": {"name": name, "title": name, "layers": [key], "extent_layer": key}}]
+        return steps
+    last = steps[-1]
+    if chain:
+        output = next(row for row in last["made"] if row["output"] == chain[-1]["layout_output"])
+    else:
+        output = {"id": uuid4().hex, "name": plan["names"].get(plan["layout_output"]) or plan["name"],
+                  "output": plan["layout_output"]}
+        last["made"] = [output]
+    layer = output["id"]
+    steps.append({"tool": "create_layout", "label": name,
+                  "arguments": {"name": name, "title": name, "layers": [layer], "extent_layer": layer}})
+    return steps
 
 
 def _chain_recipe_steps(steps):
     layers, recipe = {}, []
 
     def reference(value):
-        return layers[value["step"], value["output"]] if _output_ref(value) else value
+        return layers[value["step"], value["output"]] if is_output_reference(value) else value
 
     for step in steps:
         arguments = {key: step[key] for key in ("algorithm_id", "names")}
@@ -290,30 +354,27 @@ def console_command(plan):
 
 
 def reviewed(plan):
+    from qgis.PyQt.QtCore import QCoreApplication
+
     current = revise_chain(plan) if "steps" in plan else revise(plan)
     if current["signature"] != plan["signature"]:
-        raise ValueError("The Processing algorithm, project layers or selection changed. Review the proposal again.")
+        raise ValueError(QCoreApplication.translate(
+            "AgentPanel", "The Processing algorithm, project layers, selection or source information changed. Review the proposal again."))
     return current
 
 
-def _point(origin):
-    from qgis.core import QgsCoordinateReferenceSystem
-
-    x, y = origin["x"], origin["y"]
-    crs = origin["crs"]
-    if not all(math.isfinite(value) for value in (x, y)) or not tools._AUTHID.fullmatch(crs):
-        raise ValueError("Provide finite coordinates and a QGIS CRS identifier.")
-    if not QgsCoordinateReferenceSystem(crs).isValid():
-        raise ValueError(f"Unknown CRS {crs}.")
-    return f"{x},{y} [{crs}]"
-
-
-def _check_legacy_origin(layer_id, origin, distance):
-    """Apply a bounded nearest-line check when this QGIS has no POINT_TOLERANCE."""
+def _check_network_origin(reference, origin, distance, *, legacy=False):
+    """Check a local network before review, including the selected subset if requested."""
     from qgis.core import (QgsCoordinateTransform, QgsCsException, QgsFeatureRequest, QgsGeometry, QgsPointXY,
                            QgsProcessingContext, QgsProcessingParameters, QgsProject, QgsRectangle)
 
-    layer = tools._project_layer(layer_id, "INPUT")
+    selected = isinstance(reference, dict) and reference.get("selected_only")
+    layer = tools._project_layer(reference["layer"] if isinstance(reference, dict) else reference, "INPUT")
+    if not legacy:
+        from .introspection import _is_web_service
+
+        if _is_web_service(layer):
+            return  # the provider will apply POINT_TOLERANCE when the approved run reads the service
     project = QgsProject.instance()
     context = QgsProcessingContext()
     context.setProject(project)
@@ -329,6 +390,8 @@ def _check_legacy_origin(layer_id, origin, distance):
         area = reverse.transformBoundingBox(QgsRectangle(point.x() - distance, point.y() - distance,
                                                          point.x() + distance, point.y() + distance))
         request = QgsFeatureRequest().setFilterRect(area).setNoAttributes().setLimit(10001)
+        if selected:
+            request.setFilterFids(layer.selectedFeatureIds())
         start_geometry = QgsGeometry.fromPointXY(QgsPointXY(point))
         for count, feature in enumerate(layer.getFeatures(request), 1):
             if count > 10000:
@@ -341,7 +404,8 @@ def _check_legacy_origin(layer_id, origin, distance):
                     return
     except QgsCsException:
         raise ValueError("The start point or network coordinates could not be transformed.") from None
-    raise ValueError("No line of the network is within the requested snap tolerance.")
+    raise ValueError(f"No line of '{layer.name()}' is within the requested snap tolerance of {distance:g} m "
+                     f"from {origin}. Check the start coordinates and their CRS.")
 
 
 def service_area(network, origin, minutes, speed_kmh, snap_metres=100, boundary=False, speed_field="",
@@ -357,7 +421,7 @@ def service_area(network, origin, minutes, speed_kmh, snap_metres=100, boundary=
         raise ValueError("This QGIS version has an unknown service area parameter schema.")
     if default_direction not in ("forward", "backward", "both"):
         raise ValueError("Default direction must be forward, backward or both.")
-    values = {"INPUT": layer.id(), "START_POINT": _point(origin), "STRATEGY": 1, cost: minutes / 60,
+    values = {"INPUT": layer.id(), "START_POINT": tools.point_text(origin), "STRATEGY": 1, cost: minutes / 60,
               "DEFAULT_SPEED": speed_kmh, "OUTPUT_LINES": True, "OUTPUT": boundary}
     if "POINT_TOLERANCE" in definitions:
         values["POINT_TOLERANCE"] = snap_metres

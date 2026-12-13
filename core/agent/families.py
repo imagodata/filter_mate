@@ -56,6 +56,12 @@ def unlocked(skill: Skill, hidden: Set[str]) -> Set[str]:
     return (set(skill.tools) | set(skill.requires)) & hidden
 
 
+def skill_tools(skill, available, allows_tool) -> List[str]:
+    """Names a skill can bring from the held tools under the current mode and settings."""
+    names = unlocked(skill, set(available)) if skill is not None else set()
+    return sorted(name for name in names if allows_tool(available[name]))
+
+
 def split_tools(tools: Sequence[ToolSpec]) -> Tuple[List[ToolSpec], List[ToolSpec]]:
     """``(offered at once, available)``: the core of ``tools`` and use_tools, then the others, in their order. A tool
     of a connector (mcp_...) is in neither: it comes with its entry of load_skill."""

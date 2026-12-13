@@ -7,6 +7,7 @@ MAX_EXACT_PIXELS = 65_536
 SAMPLE_WINDOW = 16
 MAX_NETWORK_FEATURES = 2_000
 MAX_NETWORK_VERTICES = 50_000
+MAX_ZONAL_FEATURES = 2_000
 
 
 def _window_offsets(size, window):
@@ -58,6 +59,36 @@ def raster_pixel_coverage(layer, *, include_value_range=False):
     if include_value_range and valid:
         result["value_range"] = [minimum, maximum]
     return result
+
+
+def zonal_result_coverage(layer, statistics):
+    """Use the returned Count, or the presence of a finite Mean, to check which zones have values."""
+    from qgis.core import Qgis, QgsFeatureRequest
+
+    selected = sorted(set(statistics))
+    uses_count = 0 in selected
+    statistic = 0 if uses_count else 2
+    if statistic not in selected or len(selected) > layer.fields().count():
+        return None
+    # QGIS appends the chosen fields in algorithm order. A sink may prepend its primary key and rename fields.
+    fields = layer.fields()
+    first = fields.count() - len(selected)
+    field = first + selected.index(statistic)
+    request = QgsFeatureRequest()
+    flags = getattr(Qgis, "FeatureRequestFlag", QgsFeatureRequest)
+    request.setFlags(flags.NoGeometry).setSubsetOfAttributes([field]).setLimit(MAX_ZONAL_FEATURES + 1)
+    observed = {"zones_checked": 0, "zones_without_values": 0, "complete": True}
+    if 2 in selected:
+        observed["mean_field"] = fields.at(first + selected.index(2)).name()
+    for index, feature in enumerate(layer.getFeatures(request)):
+        if index == MAX_ZONAL_FEATURES:
+            observed["complete"] = False
+            break
+        value = feature[field]
+        observed["zones_checked"] += 1
+        if not isinstance(value, (int, float)) or not math.isfinite(value) or (uses_count and value <= 0):
+            observed["zones_without_values"] += 1
+    return observed
 
 
 def _line_components(geometry, limit):

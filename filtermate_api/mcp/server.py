@@ -30,6 +30,7 @@ try:
     from ...filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
+from ..catalogue_reference import CatalogueReference
 from ..layer_listing import DEFAULT_LIMIT, MAX_LIMIT, select_layers, short_filter
 from ..raster_selection import check_segments_selection
 from .rest_client import FilterMateAPIError, FilterMateClient, quote_segment
@@ -405,12 +406,12 @@ def build_server(client: FilterMateClient) -> Any:
     async def run_algorithm(
         algorithm_id: Annotated[str, Field(min_length=1, max_length=200, description="Id from find_algorithms")],
         parameters: Annotated[Optional[Dict[str, Any]], Field(description=(
-            "Values by parameter name, as describe_algorithm says: layers by name or id, "
-            '{"layer": ..., "selected_only": true} for the selected features of a source, numbers, text, the index '
-            "or the text of an option. Outputs are written by FilterMate: leave them out, or pass false to skip an "
-            "optional one."))] = None,
+            "Values by parameter name from describe_algorithm. Give layers by name or id, or "
+            '{"layer": ..., "selected_only": true} for the selection. Use option labels or indices. Omit layer '
+            "destinations for managed storage. A plain destination label names the layer. "
+            "Pass false to skip an optional output."))] = None,
         names: Annotated[Optional[Dict[str, Annotated[str, Field(min_length=1, max_length=200)]]], Field(
-            description="Name of the layer made by each output, by output name (OUTPUT...)")] = None,
+            description='Display names by output key, for example {"OUTPUT": "Mean elevation"}.')] = None,
     ) -> Dict[str, Any]:
         """Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project.
 
@@ -459,8 +460,9 @@ def build_server(client: FilterMateClient) -> Any:
             "SQL WHERE clause without WHERE: \"population\" > 10000 AND \"dep\" = '31'. Comparisons, IN, LIKE, "
             "BETWEEN, IS NULL, simple functions; no subquery"))],
         source: Annotated[str, Field(max_length=200, description="Tag in the FilterMate log")] = "mcp",
-        operator: Annotated[Optional[Operator], Field(description=(
-            "With the current filter: AND narrows, OR widens, AND NOT takes the condition out; omit to replace"))]
+        operator: Annotated[Optional[Literal[Operator, ""]], Field(description=(
+            "With the current filter, AND narrows, OR widens, AND NOT takes the condition out. "
+            "Leave empty or omit to replace."))]
             = None,
     ) -> Dict[str, Any]:
         """Set the filter (subset string) of one vector layer by its attributes; revert with clear_filters.
@@ -469,7 +471,7 @@ def build_server(client: FilterMateClient) -> Any:
         so, clear_filters recovers.
         """
         return await call("POST", "/filters/apply",
-                          _body(layer_name=layer_name, expression=expression, source=source, operator=operator))
+                          _body(layer_name=layer_name, expression=expression, source=source, operator=operator or None))
 
     @mcp.tool(annotations=_write("Undo the last vector filter", idempotent=False))
     async def undo_filter() -> Dict[str, Any]:
@@ -829,7 +831,7 @@ def build_server(client: FilterMateClient) -> Any:
 
         A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file
         per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). Returns path (relative to the
-        sub-folder), bytes, and files and pages when several.
+        sub-folder), bytes, and files and pages when several. A source manifest, when created, is named by sources_file.
         """
         return await call("POST", "/layouts/export", _body(name=name, format=format, dpi=dpi, subfolder=subfolder,
                                                          georeference=georeference, atlas=atlas,
@@ -1235,6 +1237,8 @@ def build_server(client: FilterMateClient) -> Any:
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: the file name)")] = "",
         kind: Annotated[Literal["vector", "raster", "point_cloud"], Field(description=(
             "vector (default), raster, or point_cloud (a local las or laz file is one whatever is given here)"))] = "vector",
+        fallback_from: Annotated[Optional[CatalogueReference], Field(description=(
+            "Earlier catalogue product replaced by this selected resource. Give platform, exact id and optional WGS84 bbox."))] = None,
     ) -> Dict[str, Any]:
         """Add a layer to the open project from a local file or a public https URL.
 
@@ -1244,7 +1248,8 @@ def build_server(client: FilterMateClient) -> Any:
         be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary
         (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).
         """
-        return await call("POST", "/layers/add", _body(source=source, name=name, kind=kind), timeout=ADD_LAYER_TIMEOUT)
+        return await call("POST", "/layers/add", _body(source=source, name=name, kind=kind, fallback_from=fallback_from),
+                          timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a layer of a web service", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))
@@ -1256,25 +1261,21 @@ def build_server(client: FilterMateClient) -> Any:
             "Layer id given by search_open_data on that platform, e.g. ADMINEXPRESS-COG-CARTO.LATEST:commune"))],
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
-            "WFS: bounds the request to the server: a layer of the project (its name), a box "
-            "[west, south, east, north] in degrees or a WKT (the extent_wkt of find_place as it is; SRID=n; names another "
-            "CRS). Empty: the data of the project, else the visible map"))] = None,
+            "WFS area. Use project for the project extent and view for the visible map. "
+            "Also accepts a layer name, a box in WGS84 or WKT with SRID=n;. Defaults to project data, then the map."))] = None,
         filter: Annotated[str, Field(max_length=10_000, description=(
-            "WFS only: a plain filter the server applies, with the fields in double quotes (\"commune\" = '31555' AND "
-            "\"contenance\" > 500). Few features: the copy holds only what it keeps"))] = "",
+            "Optional WFS attribute condition with double-quoted field names, without WHERE or subqueries. "
+            "Leave empty for a spatial extent alone."))] = "",
+        fallback_from: Annotated[Optional[CatalogueReference], Field(description=(
+            "Earlier catalogue product replaced by this service layer. Give platform, exact id and optional WGS84 bbox."))] = None,
     ) -> Dict[str, Any]:
-        """Add a layer of a WFS, WMS or WMTS service.
-
-        A WFS layer is data, over the work area: the server says how many features it holds there, and up to the
-        limit (10,000 by default) the layer is copied into the temporary files of the project (mode copy: fast to filter and
-        measure), above it stays on the service cut to the area (mode stream; filter or narrow it, then local_copy).
-        A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, the cadastre as a
-        picture, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a
-        layer the service lists can be added. Returns the layer summary, with mode, area (which area was taken),
-        feature_count and note.
+        """Add a listed WFS, WMS or WMTS layer.
+        WFS data uses the work area. Up to the feature limit (10,000 by default) it makes a temporary copy.
+        Above it, the layer streams over the area. Narrow it before local_copy if needed.
+        WMS and WMTS draw images below project layers. Returns the layer summary, work area, mode and notes.
         """
         return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name,
-                                                               area=area, filter=filter), timeout=LOCAL_COPY_TIMEOUT)
+                area=area, filter=filter, fallback_from=fallback_from), timeout=LOCAL_COPY_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a web basemap", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))
@@ -1448,15 +1449,25 @@ def build_server(client: FilterMateClient) -> Any:
         platform: Annotated[str, Field(max_length=200, description="STAC catalog the user allowed, e.g. earth_search")] = "earth_search",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
             "A layer of the project, a box [west, south, east, north] in degrees or a WKT; wins over bbox"))] = None,
+        fallback_platform: Annotated[str, Field(max_length=200, description=(
+            "Enabled backup STAC catalogue when the first lacks compatible files."))] = "",
+        verify_assets: Annotated[Optional[List[Annotated[str, Field(min_length=1, max_length=2000)]]],
+                                 Field(min_length=1, max_length=2, description=(
+                                     "One or two GeoTIFF URLs from the same returned scene. For NDVI select red and nir. "
+                                     "Pass area or bbox and the catalogue that gave the URLs."))] = None,
     ) -> Dict[str, Any]:
-        """Find satellite scenes over an area, newest first, with the GeoTIFF of each one.
-
-        Returns datasets [{id, publisher (collection), description (date and cloud cover), resources: [{format, url}]}];
-        format visual is the natural colour image. Then add_layer with its url and kind raster.
+        """Find satellite scenes by area and date, with covering footprints first.
+        Set fallback_platform on the first search if a backup is requested. Compare dates, coverage and resolution
+        when using it. datasets[].resources lists HTTPS GeoTIFFs (visual is natural colour).
+        catalogue_only lists matches without a compatible file. verify_assets checks grids and samples valid pixels by
+        byte range, including common pixels of an aligned pair, without adding layers.
         """
-        return await call("POST", "/open-data/imagery", _body(
+        body = _body(
             bbox=bbox, start=start, end=end, max_cloud=max_cloud, collections=collections, limit=limit, platform=platform,
-            area=area))
+            area=area, fallback_platform=fallback_platform, verify_assets=verify_assets)
+        if verify_assets is not None:
+            return await call("POST", "/open-data/imagery", body, timeout=ADD_LAYER_TIMEOUT)
+        return await call("POST", "/open-data/imagery", body)
 
     @mcp.tool(annotations=_write("Remove layers", idempotent=True, destructive=True))
     async def remove_layers(
@@ -1472,20 +1483,31 @@ def build_server(client: FilterMateClient) -> Any:
 
     @mcp.tool(annotations=ToolAnnotations(title="Search open data", readOnlyHint=True, openWorldHint=True))
     async def search_open_data(
-        query: Annotated[str, Field(min_length=1, max_length=200, description="Words to search, in the language of the platform")],
+        query: Annotated[str, Field(min_length=1, max_length=200, description=(
+            "Words to search, or the exact dataset or WFS/WMS/WMTS identifier when checking an area"))],
         platform: Annotated[str, Field(max_length=200, description=(
             "datagouv (data.gouv.fr, France), opendatasoft (the public Opendatasoft hub), ign_wfs (IGN Géoplateforme "
             "layers), or a portal the user allowed"))] = "datagouv",
         limit: Annotated[int, Field(ge=1, le=20, description="Maximum number of datasets")] = 10,
+        area: Annotated[Optional[Union[Annotated[str, Field(min_length=1, max_length=100_000)],
+                                       Annotated[List[float], Field(min_length=4, max_length=4)]]], Field(description=(
+            "Omit for a keyword search. For a coverage check, use [west, south, east, north] as four numbers "
+            "in degrees, a project layer name or a WKT extent."))] = None,
+        resource_url: Annotated[Optional[str], Field(min_length=1, max_length=2000, description=(
+            "HTTPS file URL from an earlier result of the same data.gouv.fr, Opendatasoft or CKAN catalogue. "
+            "Pass it with area and the exact dataset identifier in query to verify a file without adding it."))] = None,
     ) -> Dict[str, Any]:
-        """Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of.
-
-        Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the
-        resources kept to files add_layer can open (geojson, gpkg, zip, csv, tif...). Then add_layer with a
-        resource url (geojson or gpkg first), or add_service_layer with the id on a WFS, WMS or WMTS platform. The query is sent to
-        the platform.
+        """Find datasets and supported resources on an enabled platform.
+        With area and an exact WFS/WMS/WMTS identifier, check that service layer. Area alone on a file catalogue
+        lists unchecked candidates. Check a listed file with area, its exact dataset identifier and resource_url.
+        File checks download at most 16 MiB and sample locally. Map checks sample a rendered image. Availability
+        reports the sample and declared bounds. Checks add no layers. Use add_layer for files and add_service_layer
+        for service layers.
         """
-        return await call("POST", "/open-data/search", _body(query=query, platform=platform, limit=limit))
+        body = _body(query=query, platform=platform, limit=limit, area=area, resource_url=resource_url)
+        if area is not None:
+            return await call("POST", "/open-data/search", body, timeout=ADD_LAYER_TIMEOUT)
+        return await call("POST", "/open-data/search", body)
 
     @mcp.tool(annotations=ToolAnnotations(title="Find a place", readOnlyHint=True, openWorldHint=True))
     async def find_place(
@@ -1518,7 +1540,7 @@ def build_server(client: FilterMateClient) -> Any:
         crs: Annotated[Optional[str], Field(max_length=64, description="Omit: each layer's")] = None,
         styles: Annotated[Literal["none", "qml", "sld"], Field(description="A style file beside each")] = "none",
         single_file: Annotated[bool, Field(description="GPKG: all vector layers in one")] = False,
-        zip: Annotated[bool, Field(description="All files in one zip")] = False,  # noqa: A002
+        zip: Annotated[bool, Field(description="Set true when the user asks for a ZIP archive. Includes styles.")] = False,  # noqa: A002
         package_name: Annotated[str, Field(max_length=100, description="Of the zip or single GPKG")] = "export",
     ) -> Dict[str, Any]:
         """Write layers, as filtered now, to files on the QGIS machine below its export root; a file of the same
