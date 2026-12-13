@@ -67,7 +67,8 @@ If the layer description gave a `processing_run.run_id`, pass that exact value a
 Copy source IDs exactly and give the observed values, discrepancies and dates from the trace. A failed check is
 included in the report. When asked how to share, finish with the menu path and the requested format. Open
 **Processing details** (**Détails du traitement**) from the chat or the output layer's context menu and click
-**Export report…** (**Exporter le rapport…**) for Markdown or JSON.
+**Export report…** (**Exporter le rapport…**). In the save dialog, select Markdown or JSON and choose a filename
+and destination. QGIS writes the report at the selected path.
 Use export_layers only for a separate request for layer files.
 If the run is missing, tell the user which output has no recorded trace and ask for the correct output or run.
 

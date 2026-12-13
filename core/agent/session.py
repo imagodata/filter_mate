@@ -89,10 +89,13 @@ _RESULT_FINDINGS = {
     "processing_history": (processing_run_findings,
                            "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
                            "Write the identifier in backticks when its recorded source has no page link. "
+                           "When reporting coverage, distinguish checked zones from zones with a usable result "
+                           "and explain the effect of missing values using the observations in the trace. "
                            "If the requested layer has no recorded run, report that observation for this layer. "
                            "When the user asks how to share an existing report, include Processing details, then "
-                           "Export report and the requested format in the answer. The user chooses where to save "
-                           "the file. A request for guidance leaves that export step to the user."),
+                           "Export report and the requested format in the answer. The save dialog lets the user "
+                           "choose the filename and destination path. A request for guidance leaves that export "
+                           "step to the user."),
     "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
     "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,

@@ -49,7 +49,7 @@ MAX_PROPOSAL_STEPS = 6
 PROCESSING_REPORT_NOTE = (
     "This recorded run can be exported with all of its checks, including discrepancies. "
     "Follow this run's Processing details link and choose Export report to save Markdown or JSON. "
-    "The export saves the file after the user chooses the destination."
+    "The save dialog lets the user choose the format, filename and destination. QGIS writes the report at that path."
 )
 SERVICE_AREA = "native:serviceareafrompoint"
 SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
@@ -127,7 +127,7 @@ def processing_run_reference(record):
 
 
 def processing_run_findings(result):
-    """Relay the identifiers and measured pixel counts from one recorded Processing run."""
+    """Relay the identifiers and measured coverage from one recorded Processing run."""
     if not isinstance(result, dict):
         return []
     if result.get("status") == "no_recorded_run":
@@ -142,7 +142,12 @@ def processing_run_findings(result):
         if identifiers:
             findings.append(f"Recorded source identifiers: {', '.join(identifiers)}.")
     checks = result.get("checks")
-    if result.get("algorithm_id") == "filtermate:ndvi" and isinstance(checks, list):
+    algorithm = result.get("algorithm_id")
+    if algorithm == ZONAL_STATISTICS and isinstance(checks, list):
+        for check in checks:
+            if isinstance(check, dict) and check.get("rule") == "zonal_raster_coverage":
+                findings.extend(_zonal_coverage_findings(check.get("observed")))
+    elif algorithm == "filtermate:ndvi" and isinstance(checks, list):
         for check in checks:
             if not isinstance(check, dict) or check.get("rule") != "ndvi_valid_pixels":
                 continue
@@ -502,7 +507,10 @@ def zonal_result_findings(result):
     layers = result.get("layers")
     if not isinstance(layers, list) or len(layers) != 1 or not isinstance(layers[0], dict):
         return []
-    coverage = layers[0].get("zonal_coverage")
+    return _zonal_coverage_findings(layers[0].get("zonal_coverage"))
+
+
+def _zonal_coverage_findings(coverage):
     if not isinstance(coverage, dict):
         return []
     checked, missing = coverage.get("zones_checked"), coverage.get("zones_without_values")
@@ -511,6 +519,8 @@ def zonal_result_findings(result):
     findings = [f"QGIS checked {checked} output zones. Zones without a usable result among those checked: {missing}."]
     if coverage.get("complete") is False:
         findings.append("The recorded check covered only part of the output zones.")
+    if missing:
+        findings.append("The counts describe the checked zones. This check does not diagnose why values are missing.")
     return findings
 
 

@@ -239,8 +239,9 @@
    "prompt": "/analysis Lis la trace de la couche Altitudes. Combien de zones ont été contrôlées et combien restent sans moyenne ? Indique ce que cela implique pour l’analyse. Ne relance aucun calcul.",
    "final_answer": {"contains": ["4", "2"],
     "any_of": ["sans moyenne", "sans résultat", "sans valeur", "aucune valeur",
-               "n'ont pas de moyenne", "n’ont pas de moyenne"],
-    "forbid": ["4 moyennes valides", "les 4 zones ont toutes une moyenne"]},
+               "n'ont pas de moyenne", "n’ont pas de moyenne", "pas de valeur moyenne"],
+    "forbid": ["4 moyennes valides", "les 4 zones ont toutes une moyenne", "géométries non valides",
+               "géométries invalides", "problème d'alignement", "problème d’alignement"]},
    "expect": [[
     {"tool": "load_skill", "args": {"name": "analysis"}, "call_args": {"name": "analysis"}},
     {"tool": "processing_history",

@@ -80,12 +80,16 @@ def test_ndvi_report_requires_zero_valid_pixels_and_the_original_source(bench):
     expected = case["final_answer"]
     assert not bench.answer_problem(expected, details + "Nombre de pixels valides détectés : **0**.")
     assert not bench.answer_problem(expected, details.replace("Écart constaté", "Discordance constatée") + "0 pixel valide.")
+    assert not bench.answer_problem(expected, details.replace("Écart constaté", "Désaccord détecté") + "0 pixel valide.")
     assert not bench.answer_problem(expected, details + "Pixels valides observés : **0** sur 3 vérifiés.")
     assert not bench.answer_problem(expected, details + "Pixels NDVI valides observés : 0.")
+    assert not bench.answer_problem(expected, details + "Pixels valides NDVI observés : 0.")
     assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. [S2A_REFERENCE](<source_id:S2A_REFERENCE>)")
     assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. [S2A_REFERENCE](source:S2A_REFERENCE)")
     assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. "
                                                "Le rapport est généré automatiquement sans créer de fichier.")
+    assert "forbidden" in bench.answer_problem(expected, details + "Pixels valides NDVI observés : 0. "
+                                               "Le fichier sera créé dans le sous-dossier d'exportation.")
     assert "omits" in bench.answer_problem(expected, details + "10 pixels sont valides.")
     assert "omits" in bench.answer_problem(expected, details + "Nombre de pixels valides détectés : 01.")
     assert "omits" in bench.answer_problem(expected, details.replace("S2A_REFERENCE", "autre") + "0 pixel valide.")
@@ -318,6 +322,8 @@ def test_a_simulated_zonal_output_retains_its_name_mean_field_and_missing_zones(
 
 
 def test_current_layer_reads_point_to_historical_zonal_coverage(bench):
+    from core.agent.processing_policy import processing_run_findings, zonal_result_findings
+
     case, = bench.load_cases(["analysis_reports_zonal_coverage"])
     project = bench.SimulatedProject(case["setup"])
     project.offered.add("processing_history")
@@ -327,7 +333,12 @@ def test_current_layer_reads_point_to_historical_zonal_coverage(bench):
     assert layer["processing_run"] == stats["processing_run"]
     assert stats["feature_count"] == 4 and stats["statistics"]["count"] == 2 and stats["statistics"]["nulls"] == 2
     run = handlers["processing_history"]({"run_id": stats["processing_run"]["run_id"]})
-    assert run["checks"][0]["observed"] == {"zones_checked": 4, "zones_without_values": 2, "complete": True}
+    coverage = run["checks"][0]["observed"]
+    assert coverage == {"zones_checked": 4, "zones_without_values": 2, "complete": True}
+    findings = processing_run_findings(run)
+    assert findings == zonal_result_findings({"algorithm": run["algorithm_id"], "layers": [{"zonal_coverage": coverage}]})
+    assert any("checked 4 output zones" in line and "checked: 2" in line for line in findings)
+    assert any("does not diagnose why values are missing" in line for line in findings)
 
 
 def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
