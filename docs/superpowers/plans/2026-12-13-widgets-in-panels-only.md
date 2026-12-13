@@ -14,8 +14,12 @@ réflexion du même jour (parcours, liaisons, moteur de graphiques) et aux audit
    rapport à ce qu'il y a sur la carte ». Il n'héberge rien.
 4. **Les graphiques dans le fil du tchat restent** (cartes de `show_chart`, un histogramme en réponse à une
    question). Rien de ce plan ne les touche.
-5. Pas de mode « applications sur mesure » ni de code généré par l'agent. Une skill qui propose le jeu de panneaux du
-   projet reste à trancher (PR 7).
+5. Pas de mode « applications sur mesure » ni de code généré par l'agent.
+6. **Oui à la PR 7** (l'agent propose les panneaux du projet) et **oui à la règle de la PR 4** : `create_widget` sans
+   `module` vise le panneau personnalisé ouvert, sinon un nouveau panneau au nom de la couche, application
+   automatique cochée.
+7. **Rien de nouveau n'est envoyé au dépôt public pour l'instant** : les PR 2 à 7 vivent sur des branches `claude/*`
+   d'un dépôt de travail privé, tant que la part gratuite et la part réservée à l'abonnement ne sont pas tranchées.
 
 ## État de départ (origin/main `785cbb217`)
 
@@ -77,4 +81,11 @@ visibles, fil des filtres actifs), relations entre couches par clé, lien entre 
 - PR 2 : faite sur `claude/panel-auto-apply` (« Apply automatically » dans le menu « ⋯ » de la session du panneau ;
   la ligne d'état dit « Applies automatically » ; cibles lentes : pas de passe ni de dialogue, la ligne d'état dit de
   cliquer Filtrer).
-- PR 3 à 6 : à faire, dans l'ordre. PR 7 : attend une décision.
+- PR 2, corrections après relecture : la valeur choisie pendant une passe n'est jamais écrasée, une passe annulée
+  n'est pas relancée, Undo et Redo remettent les choix sur les lignes, essais bornés quand FILTERING est occupé.
+- PR 3 : faite sur `claude/panel-chart-filter` (`condition_chart`, rôle `SHOWS_PICKS`).
+- `claude/panels-local` : branche d'intégration, PR 2 puis PR 3 fusionnées ; les PR suivantes partent d'elle.
+- PR 4 et 5 : regroupées, à faire sur `claude/agent-widgets-in-panels`.
+- PR 7 : le profilage du projet (sans modèle) est commencé sur `claude/panel-profile` ; l'outil de l'agent et la
+  carte de proposition suivent les PR 4 et 5.
+- PR 6 : à faire.
