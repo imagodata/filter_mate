@@ -1663,7 +1663,8 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
     """Find datasets or check one exact resource on an explicit area without adding it."""
     kind, base = resolve_platform(platform, extra_domains)
     file_catalogue = kind in (KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_CKAN)
-    if resource_url is not None or (area is not None and kind == KIND_WFS):
+    map_service = kind in (KIND_WMS, KIND_WMTS)
+    if resource_url is not None or (area is not None and (kind == KIND_WFS or map_service)):
         if not area or (isinstance(area, str) and not area.strip()):
             raise ValueError("Give the area to check on the resource.")
         from . import work_area
@@ -1676,6 +1677,9 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
                 raise ValueError("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
             from .file_availability import inspect
             dataset = inspect(resource_url, recorded, work_area.resolve(area=area))
+        elif map_service:
+            from . import image_catalog
+            dataset = image_catalog.inspect(kind, base, query.strip(), work_area.resolve(area=area))
         else:
             from . import wfs_catalog
             dataset = wfs_catalog.inspect(base, query.strip(), work_area.resolve(area=area))
@@ -1683,7 +1687,7 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
     requested = None
     if area is not None:
         if not file_catalogue:
-            raise ValueError("An area check needs a WFS or file catalogue.")
+            raise ValueError("An area check needs a WFS, WMS, WMTS or file catalogue.")
         if not area or (isinstance(area, str) and not area.strip()):
             raise ValueError("Give the area to check on the resource.")
         from . import work_area
@@ -1695,7 +1699,7 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
     if kind == KIND_WFS:
         from . import wfs_catalog
         datasets = wfs_catalog.search(base, query, max(1, min(int(limit), 20)))
-    elif kind in (KIND_WMS, KIND_WMTS):
+    elif map_service:
         from . import image_catalog
         datasets = image_catalog.search(kind, base, query, max(1, min(int(limit), 20)))
     else:

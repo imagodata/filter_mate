@@ -102,9 +102,9 @@ def test_a_stac_catalog_the_user_added_is_asked_whatever_its_name_resolves_to(re
     assert found["count"] == 0 and fetched == ["https://stac.example.org/search"] and resolver.asked == []
 
 
-def test_an_area_check_rejects_image_services_before_querying(resolver, fetched):
-    with pytest.raises(ValueError, match="needs a WFS or file catalogue"):
-        project_control.search_open_data("communes", platform="ign_wms", area=[1.0, 45.0, 2.0, 46.0])
+def test_an_area_check_rejects_xyz_basemaps_before_querying(resolver, fetched):
+    with pytest.raises(ValueError, match="needs a WFS, WMS, WMTS or file catalogue"):
+        project_control.search_open_data("communes", platform="osm_tiles", area=[1.0, 45.0, 2.0, 46.0])
     assert not fetched and not resolver.asked
 
 

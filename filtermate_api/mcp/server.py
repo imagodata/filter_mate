@@ -1486,7 +1486,7 @@ def build_server(client: FilterMateClient) -> Any:
     @mcp.tool(annotations=ToolAnnotations(title="Search open data", readOnlyHint=True, openWorldHint=True))
     async def search_open_data(
         query: Annotated[str, Field(min_length=1, max_length=200, description=(
-            "Words to search, or the exact dataset or WFS layer identifier when checking an area"))],
+            "Words to search, or the exact dataset or WFS/WMS/WMTS identifier when checking an area"))],
         platform: Annotated[str, Field(max_length=200, description=(
             "datagouv (data.gouv.fr, France), opendatasoft (the public Opendatasoft hub), ign_wfs (IGN Géoplateforme "
             "layers), or a portal the user allowed"))] = "datagouv",
@@ -1502,11 +1502,12 @@ def build_server(client: FilterMateClient) -> Any:
         """Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of.
 
         Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the
-        resources kept to supported files or named service layers. With area, check an exact WFS layer identifier
-        or a previously listed file (resource_url).
+        resources kept to supported files or named service layers. With area, check an exact WFS, WMS or WMTS layer
+        identifier, or a previously listed file (resource_url).
         On a file catalogue, area alone lists candidates and leaves their readability unchecked.
         A file check downloads at most 16 MiB and checks the area locally. The availability result reports what QGIS
-        could sample and distinguishes it from the publisher's extent. The check adds no layer. When the user asks
+        could sample and distinguishes it from the publisher's extent. A WMS or WMTS check reports a rendered image
+        sample, with its requested bounds. The check adds no layer. When the user asks
         to add a resource, call add_layer with its file URL or add_service_layer with its WFS, WMS or WMTS identifier.
         """
         body = _body(query=query, platform=platform, limit=limit, area=area, resource_url=resource_url)

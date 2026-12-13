@@ -4301,7 +4301,7 @@
   {
    "name": "search_open_data",
    "title": "Search open data",
-   "description": "Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of. Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the resources kept to supported files or named service layers. With area, check an exact WFS layer identifier or a previously listed file (resource_url). On a file catalogue, area alone lists candidates and leaves their readability unchecked. A file check downloads at most 16 MiB and checks the area locally. The availability result reports what QGIS could sample and distinguishes it from the publisher's extent. The check adds no layer. When the user asks to add a resource, call add_layer with its file URL or add_service_layer with its WFS, WMS or WMTS identifier.",
+   "description": "Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of. Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the resources kept to supported files or named service layers. With area, check an exact WFS, WMS or WMTS layer identifier, or a previously listed file (resource_url). On a file catalogue, area alone lists candidates and leaves their readability unchecked. A file check downloads at most 16 MiB and checks the area locally. The availability result reports what QGIS could sample and distinguishes it from the publisher's extent. A WMS or WMTS check reports a rendered image sample, with its requested bounds. The check adds no layer. When the user asks to add a resource, call add_layer with its file URL or add_service_layer with its WFS, WMS or WMTS identifier.",
    "read_only": true,
    "destructive": false,
    "idempotent": false,
@@ -4309,7 +4309,7 @@
    "input_schema": {
     "properties": {
      "query": {
-      "description": "Words to search, or the exact dataset or WFS layer identifier when checking an area",
+      "description": "Words to search, or the exact dataset or WFS/WMS/WMTS identifier when checking an area",
       "maxLength": 200,
       "minLength": 1,
       "type": "string"

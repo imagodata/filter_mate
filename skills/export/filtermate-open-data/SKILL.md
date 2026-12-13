@@ -44,6 +44,7 @@ named mcp_..., from the next turn on.
    For read-only requests, use the layer's recorded extent and observations. When reusing a layer, report requested_bbox
    and existing_extent_relation. Offer local_copy when the user requests a different area.
    WMS and WMTS layers found by search_open_data are images placed under the layers, without features or attributes.
+   To check a preview, pass its exact ID and area to search_open_data. Report the bounds and whether it drew pixels.
 4. A platform that does not answer, or finds nothing after two searches: search another one the user allowed
    instead of asking it again. Buildings, roads, water, amenities, land use: the instructions of the conversation say
    which source comes first (setting APP.OPTIONS.SOURCES.preferred_source: osm by default, official, ask). With osm,

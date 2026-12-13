@@ -25,11 +25,13 @@ metadata:
    comparing values. For any grid with an unresolved reference, compare coverage and resolution and keep the
    vertical difference unverified.
 3. Use agent_options to check which sources are enabled. For preview maps on an enabled GEBCO, Shom or EMODnet WMS,
-   call search_open_data for the real layer IDs. The image layers are for visualisation. For profiling, contours,
+   call search_open_data for the real layer IDs. Complete a preview request with search_open_data using the exact
+   layer ID and area. Report the checked bounds and whether it drew visible pixels. The image layers are for
+   visualisation. For profiling, contours,
    slope or depth values, select a numerical grid. When specifically asked to load the GMRT grid, use bathymetry_sources
    with confirmed EPSG:4326 bounds. Tell the user which bounds the download sends to GMRT. With gmrt_bathymetry
-   enabled and the usual permissions, use the returned URL with add_layer and kind raster. Only add a WMS with
-   add_service_layer when requested. A recommendation alone makes no layers.
+   enabled and the usual permissions, use the returned URL with add_layer and kind raster. Reserve add_service_layer
+   for an explicit request to add the WMS layer to the project.
    Use `high_resolution_only` to request `topo-mask` when the user needs only the areas with a GMRT high-resolution
    contribution. The default `topo` can include background data. After loading, use describe_layer to read the
    product, actual pixel dimensions, valid pixels and signed value range. Report zero valid pixels as no suitable

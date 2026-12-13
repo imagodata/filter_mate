@@ -38,6 +38,50 @@ SLOW = {"seconds": 0.0}  # each page of features the server of check_pieces answ
 PAGES = []  # (bbox, filter) of every page of features asked of that server, when it arrives (before the wait)
 
 
+class PreviewMapHandler(fixture.MapHandler):
+    preview_tiles = []
+
+    def do_GET(self):
+        parsed = urlsplit(self.path)
+        if parsed.path not in ("/preview-wmts", "/preview-wmts-partial"):
+            return super().do_GET()
+        query = {key.lower(): values[0] for key, values in parse_qs(parsed.query).items()}
+        request = query.get("request", "").lower()
+        if request == "gettile":
+            self.preview_tiles.append((parsed.path, query.get("tilematrix"), query.get("tilecol"), query.get("tilerow")))
+            if parsed.path.endswith("-partial") and query.get("tilecol") == "1":
+                self.send_error(503)
+                return
+            self._send(fixture.png(fixture.WMS_COLOR), "image/png")
+            return
+        if request != "getcapabilities":
+            self.send_error(400)
+            return
+        base = f"http://127.0.0.1:{self.server.server_port}{parsed.path}"
+        self._send(f"""<?xml version="1.0"?>
+<Capabilities xmlns="http://www.opengis.net/wmts/1.0" xmlns:ows="http://www.opengis.net/ows/1.1"
+ xmlns:xlink="http://www.w3.org/1999/xlink" version="1.0.0">
+ <ows:ServiceIdentification><ows:Title>Fixture</ows:Title><ows:ServiceType>OGC WMTS</ows:ServiceType>
+ <ows:ServiceTypeVersion>1.0.0</ows:ServiceTypeVersion></ows:ServiceIdentification>
+ <ows:OperationsMetadata><ows:Operation name="GetTile"><ows:DCP><ows:HTTP>
+  <ows:Get xlink:href="{base}?"><ows:Constraint name="GetEncoding"><ows:AllowedValues><ows:Value>KVP</ows:Value>
+  </ows:AllowedValues></ows:Constraint></ows:Get></ows:HTTP></ows:DCP></ows:Operation></ows:OperationsMetadata>
+ <Contents>
+  <Layer><ows:Title>Fixture tiles</ows:Title><ows:Identifier>tiles</ows:Identifier>
+   <ows:WGS84BoundingBox><ows:LowerCorner>-1 -1</ows:LowerCorner><ows:UpperCorner>1 1</ows:UpperCorner>
+   </ows:WGS84BoundingBox><Style isDefault="true"><ows:Identifier>normal</ows:Identifier></Style>
+   <Format>image/png</Format><TileMatrixSetLink><TileMatrixSet>fixture</TileMatrixSet></TileMatrixSetLink>
+  </Layer>
+  <TileMatrixSet><ows:Identifier>fixture</ows:Identifier><ows:SupportedCRS>urn:ogc:def:crs:EPSG::3857</ows:SupportedCRS>
+   <TileMatrix><ows:Identifier>0</ows:Identifier><ScaleDenominator>1553041.294642857</ScaleDenominator>
+    <TopLeftCorner>-111322 111322</TopLeftCorner><TileWidth>256</TileWidth><TileHeight>256</TileHeight>
+    <MatrixWidth>2</MatrixWidth><MatrixHeight>2</MatrixHeight>
+   </TileMatrix>
+  </TileMatrixSet>
+ </Contents>
+</Capabilities>""".encode(), "text/xml")
+
+
 class SlowWfs(fixture.WfsHandler):
     def do_GET(self):
         query = {key.lower(): value[0] for key, value in parse_qs(urlsplit(self.path).query).items()}
@@ -286,6 +330,60 @@ def check_agent_tool(port):
         unknown = str(exc)
     check("agent tool: an unknown layer is refused", "not found" in unknown, unknown)
     project.removeMapLayer(tiles.id())
+
+
+def check_web_map_preview(port):
+    from unittest.mock import patch
+    from filter_mate.adapters.public_api import project_control
+
+    project = QgsProject.instance()
+    before = set(project.mapLayers())
+    base = f"http://127.0.0.1:{port}"
+
+    def preview(endpoint, area, layer="plan"):
+        with patch.object(project_control, "resolve_platform", return_value=("wms", base + "/" + endpoint)):
+            return project_control.search_open_data(layer, platform="test", area=area)["datasets"][0]
+
+    area = [0.85, -0.5, 1.15, 0.1]
+    request_count = len(fixture.MAPS)
+    row = preview("wms", area)
+    info = row["availability"]
+    check("WMS preview draws an image over a bounded part of the requested area",
+          info["status"] == "image_rendered" and info["kind"] == "rendered_map"
+          and row["metadata"]["requested_bbox"] == area and row["metadata"]["extent_relation"] == "partial"
+          and info["sample_crs"] == "EPSG:3857" and len(fixture.MAPS) == request_count + 1
+          and info["sample_size"] == list(fixture.MAPS[-1][1:3])
+          and max(info["sample_size"]) == 128
+          and all(abs(left - right) < 0.01 for left, right in zip(info["sample_bounds"], fixture.MAPS[-1][3])), row)
+    outside = preview("wms", [3, 3, 4, 4])
+    check("WMS preview of an area outside advertised bounds sends no GetMap",
+          outside["availability"]["status"] == "outside" and len(fixture.MAPS) == request_count + 1, outside)
+    blank = preview("wmsblank", [-0.5, -0.5, 0.5, 0.5])
+    check("WMS preview distinguishes a transparent rendering from visible content",
+          blank["availability"]["status"] == "blank_sample", blank)
+    failed = preview("wmsdead", [-0.5, -0.5, 0.5, 0.5])
+    check("WMS preview keeps a service exception unverified", failed["availability"]["status"] == "unverified", failed)
+    count = len(fixture.MAPS)
+    try:
+        preview("wms", area, layer="unknown")
+        problem = ""
+    except ValueError as exc:
+        problem = str(exc)
+    check("WMS preview uses an exact catalogue name and adds no layer",
+          "does not offer" in problem and len(fixture.MAPS) == count and set(project.mapLayers()) == before, problem)
+    with patch.object(project_control, "resolve_platform", return_value=("wmts", base + "/preview-wmts")):
+        tiles = project_control.search_open_data("tiles", platform="test", area=[-0.8, -0.5, 0.75, 0.25])["datasets"][0]
+    check("WMTS preview obtains the tiles it intersects and adds no map layer",
+          tiles["availability"]["status"] == "image_rendered" and tiles["availability"]["kind"] == "rendered_map"
+          and tiles["availability"]["sample_crs"] == "EPSG:3857"
+          and {tile[1:] for tile in PreviewMapHandler.preview_tiles if tile[0] == "/preview-wmts"}
+          == {("0", "0", "0"), ("0", "1", "0"), ("0", "0", "1"), ("0", "1", "1")}
+          and set(project.mapLayers()) == before, tiles)
+    with patch.object(project_control, "resolve_platform", return_value=("wmts", base + "/preview-wmts-partial")):
+        partial = project_control.search_open_data("tiles", platform="test", area=[-0.8, -0.5, 0.75, 0.25])["datasets"][0]
+    check("WMTS preview reports missing tiles when other tiles drew visible pixels",
+          partial["availability"]["status"] == "partial_image" and partial["availability"].get("missing_requests") == 2
+          and set(project.mapLayers()) == before, partial)
 
 
 def check_wfs_acquisition(project, port):
@@ -772,7 +870,7 @@ def main():
     options.setdefault("RASTER", {})["enabled"] = {"value": True}  # a copy clipped by another layer (check_review)
     from filter_mate.adapters.qgis.coverage_layers import cache
     cache.set_cache_root(tempfile.mkdtemp())
-    server = ThreadingHTTPServer(("127.0.0.1", 0), fixture.MapHandler)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), PreviewMapHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     folder = tempfile.mkdtemp()
     project = QgsProject.instance()
@@ -784,6 +882,7 @@ def main():
     check_refusals(actions, server.server_port)
     check_export(server.server_port)
     check_agent_tool(server.server_port)
+    check_web_map_preview(server.server_port)
     check_wfs(actions, folder)
     if Qgis.QGIS_VERSION_INT >= 32600:
         project.setFileName(os.path.join(folder, "etude.qgz"))
