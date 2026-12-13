@@ -186,6 +186,17 @@ Le banc ouvre le panneau réel sur les entrées de référence déjà chargées,
 
 Les essais précédents ont révélé un départ mal transcrit et des propositions d’extraction par localisation à la place de l’intersection. La revue vérifie désormais la proximité du départ sur les réseaux locaux et le skill nomme l’algorithme d’intersection et ses entrées. La série mesure le panneau sur données préparées. La comparaison avec un fournisseur hébergé reste ouverte.
 
+L’option `--apply-reviewed` valide la carte de proposition correspondante dans le mode Proposer, puis répond aux confirmations d’exécution dans le projet de test. L’option `--language` règle la langue de la demande et charge le catalogue du panneau. Avec `copilot-agent` sur des données locales préparées, les douze essais ont donné la couche ou la mise en page attendue. Le banc contrôle les tronçons connectés et leur source. Pour l’étude territoriale, il compare les identifiants et les surfaces à un calcul OGR indépendant et vérifie que la mise en page montre le résultat et crédite ses deux sources. Les six cartes retrouvent 50 m², avec un écart nul. Avant chaque approbation, l’inventaire du projet est intact. Après le calcul, l’annulation rétablit l’inventaire des couches et des mises en page. Les deux parcours ont aussi passé le banc hors ligne sur QGIS 3.22.16. [Banc de chronométrage](../../../tests/qgis_headless/measure_agent_release_paths.py)
+
+Les temps partent de l’envoi de la demande et s’arrêtent quand QGIS a créé le résultat et sa trace. La revue et les confirmations sont automatisées. Les mesures d’exécution partent du clic de validation dans la revue. Chaque ligne représente trois essais.
+
+| Version et langue | Parcours | Premier résultat exploitable, médiane | Après validation de la revue, médiane | Confirmations d’exécution |
+| --- | --- | ---: | ---: | ---: |
+| QGIS 4.4.0, français | Desserte à pied | 12,15 s | 96 ms | 1 |
+| QGIS 4.4.0, français | Intersection et mise en page | 9,24 s | 117 ms | 2 |
+| QGIS 3.44.15, anglais | Desserte à pied | 10,76 s | 57 ms | 1 |
+| QGIS 3.44.15, anglais | Intersection et mise en page | 7,29 s | 67 ms | 2 |
+
 ### Essais des skills avec Ollama
 
 La série des 21 cas de sortie du 13 décembre 2026 a produit 20 résultats avec `copilot-agent` avant la limite globale. Onze sont conformes. Les trois diagnostics Processing ont passé. Dans le cas zonal nominal, le modèle a choisi la bande 1 et la moyenne, puis sa réponse a été tronquée. Le premier essai de relecture de couverture a interrogé les valeurs de la couche, et les premiers essais Livraison ont demandé la liste des traitements. L’Agent oriente désormais une question sur les contrôles d’un traitement vers la couche produite ou l’identifiant du calcul dans l’historique. Au rejeu, la lecture de la couverture et le diagnostic du WMS ont chacun passé en deux requêtes. Le scénario de livraison d’un raster importé sans trace a également passé. [Analyse](../../../skills/analysis/evals.json) · [Livraison](../../../skills/deliver/evals.json)
