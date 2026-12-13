@@ -87,6 +87,22 @@ def test_a_scripted_run_of_the_new_cases_has_no_call_that_failed(bench):
             assert play(bench, case)["tool_errors"] == [], case["id"]
 
 
+def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
+    case, = bench.load_cases(["datasets_records_a_catalogue_replacement"])
+    handlers = bench.SimulatedProject(case["setup"]).handlers()
+    _, earlier, alternative, addition = (step["call_args"] for step in case["expect"][0])
+
+    with pytest.raises(bench.ToolFailure, match="exact resource"):
+        handlers["add_layer"](addition)
+    handlers["search_open_data"](alternative)
+    with pytest.raises(bench.ToolFailure, match="earlier dataset"):
+        handlers["add_layer"](addition)
+    with pytest.raises(bench.ToolFailure, match="different catalogue dataset"):
+        handlers["add_layer"](dict(addition, fallback_from={"platform": "opendatasoft", "id": "tram-2025"}))
+    handlers["search_open_data"](earlier)
+    assert handlers["add_layer"](dict(addition, kind="vector"))["layer_id"]
+
+
 def test_every_case_of_the_modes_file_says_what_it_expects_of_the_permissions_or_the_project(bench):
     for case in bench.policy_bench.expand_modes(json.loads(MODES.read_text("utf-8"))["cases"]):
         assert case["mode"] in bench.policy_bench.POSTURES, case["id"]

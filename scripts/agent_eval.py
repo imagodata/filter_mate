@@ -614,24 +614,37 @@ class SimulatedProject:
                 self.selected.append(name)
             return {"layer_id": layer["id"], "layer_name": name, "selected_count": 0 if args.get("clear") else 1}
 
+        catalogue_datasets = set()
+        catalogue_files = set()
+
         def add_layer(args):
             if "http://" in args["source"]:
                 raise ToolFailure("only https sources are read over the network")
+            if reference := args.get("fallback_from"):
+                previous = reference["platform"], reference["id"]
+                products = {(platform, identifier) for platform, identifier, resource in catalogue_files
+                            if resource == args["source"]}
+                if not products:
+                    raise ToolFailure("Search the enabled catalogue for the exact resource to acquire before recording a fallback.")
+                if products == {previous}:
+                    raise ToolFailure("Choose a different catalogue dataset for the replacement.")
+                if previous not in catalogue_datasets:
+                    raise ToolFailure("Search the catalogue for the exact earlier dataset first.")
             name = args.get("name") or args["source"].rsplit("/", 1)[-1]
             return {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args["kind"],
                     "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
 
-        catalogue_files = set()
-
         def search_open_data(args):
             platform, query = args["platform"], args["query"]
+            resource = args.get("resource_url")
+            if resource is not None and not args.get("area"):
+                raise ToolFailure("Give the area to check on the resource.")
             if platform in self.catalogues:
                 fixture = self.catalogues[platform]
                 if fixture.get("error"):
                     raise ToolFailure(fixture["error"])
                 rows = fixture.get("datasets", [])
                 scoped = args.get("area") is not None
-                resource = args.get("resource_url")
                 if scoped and (resource is not None or not fixture.get("file_check")):
                     rows = [row for row in rows if row["id"] == query]
                     if not rows:
@@ -643,6 +656,7 @@ class SimulatedProject:
                         if bounds and not matches({"box_degrees": bounds}, args["area"], {}):
                             raise ToolFailure("Give the requested area as [west, south, east, north] in degrees.")
                 else:
+                    catalogue_datasets.update((platform, row["id"]) for row in rows)
                     catalogue_files.update((platform, row["id"], resource["url"]) for row in rows
                                            for resource in row.get("resources", ()) if "url" in resource)
                     rows = [{key: value for key, value in row.items() if key != "availability"} for row in rows]
