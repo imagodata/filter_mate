@@ -106,14 +106,18 @@ class PanelPass:
         environment: The keyword arguments of native_filter_parameters but source, choice, settings and project
             (``project_layers``, ``config_data``, ``options``, ``session_id``, ``db_file_path``, ``project_uuid``,
             ``forced_backends``), read when each spatial step starts.
-        on_done: Called once with the RunReport when the pass is over.
+        on_done: Called once with the RunReport when the pass is over; its ``charts`` are those of ``module``, with
+            the choice each applies by this pass, for the panel to save with the result.
         order: The ids of the rows in the order the panel shows them (apply_plan.steps).
+        rows_before: The rows as the panel holds them before the pass (the choices its charts applied so far, which
+            Undo hands back); ``module["rows"]`` when not given.
     """
 
     def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
-                 on_done: Callable, order: Optional[Sequence[str]] = None):
+                 on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None):
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
+        self._rows_before = rows_before
         self.stages = {}  # row id -> the subset its source had just before its step
         self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
         self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
@@ -140,7 +144,7 @@ class PanelPass:
             return False
         module, project = self._module, self._project
         report = self._report = runner.RunReport(applied=model._copy(module.get("applied", {})),
-                                                 settings=settings(module))
+                                                 settings=settings(module), charts=runner.charts_of(module["rows"]))
         prepared = _prepared(module, project, report)
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
                             quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
@@ -358,7 +362,8 @@ class PanelPass:
                 # fingerprints, not the text (a list of thousands of ids, rewritten at every save of the project).
                 applied[key].update(spatial=True, left=[fingerprint(part) for part in conjuncts(held)])
         self._report.stages, self._report.replaced = self._said()  # kept with the step of Undo (Redo hands them)
-        runner.record_pass(self._module, self._before, self._layers, applied, self._report)
+        runner.record_pass(self._module, self._before, self._layers, applied, self._report,
+                           rows_before=self._rows_before)
         self._end()
 
     def _fail(self, error):

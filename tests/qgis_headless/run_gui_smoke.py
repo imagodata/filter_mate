@@ -10439,10 +10439,12 @@ def s_charts_typed():
 
 
 def s_charts_filter():
-    """Filter of a panel takes the bar chosen in a chart; the chart still shows every category; Undo, Redo, Unfilter."""
+    """Filter of a panel takes the bar chosen in a chart; the chart still shows every category; Undo and Redo give the
+    choice of the step they go to back, Unfilter takes it back; nothing stale is saved with the project."""
     from qgis.PyQt.QtTest import QTest
     model = importlib.import_module(f'{PACKAGE}.core.modules.model')
     kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    rows = importlib.import_module(f'{PACKAGE}.adapters.modules.rows')
     d, source = dock(), layer('zones')
     controller, sections = d._fm_modules, d._fm_sections
     previous = copy.deepcopy(controller.modules())
@@ -10464,42 +10466,70 @@ def s_charts_filter():
             return None
         pump(200)
         every = sorted(bar['value'] for bar in chart.bars)
-        index = next(i for i, bar in enumerate(chart.bars) if bar['value'] == 'east_a')
-        QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
-                         chart.bar_rects()[index].center().toPoint())
-        check('charts filter: a click chooses the bar and filters nothing yet', tab.picks().get(row_id) is not None
-              and source.subsetString() == previous_subset)
-        tab.buttons['filter'].click()
-        check('charts filter: Filter keeps the class chosen', settles(lambda: source.featureCount() == 1, 5.0)
-              and sorted(feature['name'] for feature in source.getFeatures()) == ['east_a'],
-              (source.subsetString(), source.featureCount(), tab._status.text()))
-        stored = next(item for item in controller.modules() if item['id'] == module['id'])['rows'][0]
-        check('charts filter: the choice applied is kept with the panel',
-              stored.get('applied_pick', {}).get('values') == ['east_a'], stored)
 
-        def every_category(label):
+        def choose(value):
+            index = next(i for i, bar in enumerate(chart.bars) if bar['value'] == value)
+            QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                             chart.bar_rects()[index].center().toPoint())
+
+        def applied():
+            stored = next(item for item in controller.modules() if item['id'] == module['id'])['rows'][0]
+            return (stored.get('applied_pick') or {}).get('values')
+
+        def every_category(label, chosen):
             check('charts filter: ' + label, settles(lambda: sorted(bar['value'] for bar in chart.bars) == every
                                                      and [chart.bars[i]['value'] for i in chart.highlighted()]
-                                                     == ['east_a'], 5.0),
+                                                     == chosen, 5.0),
                   (chart.bars, chart.highlighted()))
 
-        every_category('the chart still shows every category, the chosen one drawn over them')
+        def keeps(label, names):
+            check('charts filter: ' + label, settles(lambda: source.featureCount() == len(names), 5.0)
+                  and sorted(feature['name'] for feature in source.getFeatures()) == names,
+                  (source.subsetString(), source.featureCount(), tab._status.text()))
+
+        choose('east_a')
+        check('charts filter: a click chooses the bar and filters nothing yet', tab.picks().get(row_id) is not None
+              and source.subsetString() == previous_subset and applied() is None)
+        tab.buttons['filter'].click()
+        keeps('Filter keeps the class chosen', ['east_a'])
+        check('charts filter: the choice applied is kept with the panel', applied() == ['east_a'], applied())
+        every_category('the chart still shows every category, the chosen one drawn over them', ['east_a'])
         other = next(feature.id() for feature in source.getFeatures())
         source.selectByIds([other])
         pump(400)
         check('charts filter: a selection made elsewhere leaves the choice applied',
               (tab.picks().get(row_id) or {}).get('values') == ['east_a'], tab.picks())
+        choose('east_b')
+        check('charts filter: another bar chosen waits for Filter, said as a change to apply',
+              settles(lambda: 'Changes to apply' in tab._status.text(), 2.0) and applied() == ['east_a'],
+              tab._status.text())
+        tab.buttons['filter'].click()
+        keeps('Filter keeps the other class', ['east_b'])
+        check('charts filter: its choice is the one kept', applied() == ['east_b'], applied())
         tab.buttons['undo'].click()
-        check('charts filter: Undo gives the layer back', settles(lambda: source.featureCount() == 5, 5.0)
-              and source.subsetString() == previous_subset, (source.subsetString(), source.featureCount()))
-        every_category('after Undo the chart shows the layer, its choice waiting')
+        keeps('Undo gives the layer the first choice back', ['east_a'])
+        check('charts filter: and the panel the choice of that step', applied() == ['east_a'], applied())
+        every_category('after Undo the chart shows every category and that choice', ['east_a'])
         tab.buttons['redo'].click()
-        check('charts filter: Redo filters it again', settles(lambda: source.featureCount() == 1, 5.0),
+        keeps('Redo filters with the second choice again', ['east_b'])
+        every_category('after Redo the chart shows the second choice', ['east_b'])
+        tab.buttons['undo'].click()
+        keeps('Undo again', ['east_a'])
+        tab.buttons['undo'].click()
+        check('charts filter: Undo of the first pass gives the layer back',
+              settles(lambda: source.featureCount() == 5, 5.0) and source.subsetString() == previous_subset,
               (source.subsetString(), source.featureCount()))
-        every_category('after Redo the chart reads every category again')
+        check('charts filter: and the chart applies no choice any more', applied() is None, applied())
+        every_category('after it the chart shows every category, none chosen', [])
+        tab.buttons['redo'].click()
+        keeps('Redo of the first pass', ['east_a'])
         tab.buttons['unfilter'].click()
         check('charts filter: Unfilter gives the layer back', settles(lambda: source.featureCount() == 5, 5.0)
               and source.subsetString() == previous_subset, (source.subsetString(), source.featureCount()))
+        check('charts filter: and takes the choice back', applied() is None, applied())
+        saved = controller.modules()
+        check('charts filter: nothing stale is saved: the project opens unchanged',
+              rows.applied_picks_only(saved) == saved)
     finally:
         controller.save(previous)
         source.setSubsetString(previous_subset)

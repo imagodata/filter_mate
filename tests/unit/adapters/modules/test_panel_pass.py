@@ -567,6 +567,79 @@ def test_undo_and_redo_hand_back_the_rows_of_the_pass_they_go_to(env):
     assert env.runner.redo(tab["id"], project).rows == tab["rows"]
 
 
+def _chart(env, values=None, layer="L", name=None):
+    row = env.kinds.get("chart").make(dict(id="w", kind="chart", layer_id=layer, layer_name=name or layer, field="t",
+                                           title=""))
+    return dict(row, applied_pick=dict(values=list(values), named=["a", "b"], others=False)) if values else row
+
+
+def _picked(env, tab, project, *rows):
+    """Filter the panel ``tab`` with ``rows``, its charts with their choices: the panel as the controller saves it,
+    with the charts of the report (what ``ModulesController._apply_report`` does)."""
+    again = dict(_panel(env, *rows), id=tab["id"], applied=tab.get("applied", {}))
+    done = _run(env, again, project, rows_before=tab["rows"])
+    assert len(done.reports) == 1 and not done.reports[0].error, done.reports
+    report = done.reports[0]
+    return env.model.with_applied_picks(dict(again, applied=report.applied), report.charts), report
+
+
+def _picks(charts):
+    return [(chart["id"], (chart.get("applied_pick") or {}).get("values")) for chart in charts]
+
+
+def test_undo_and_redo_hand_back_the_choices_the_charts_applied(env):
+    """The choice a chart applied follows the step Undo or Redo goes to, the first one undone included (review 7)."""
+    zones = Layer("Z", subset=USER)
+    project = Project(zones)
+    first, report = _picked(env, _panel(env, _chart(env, layer="Z")), project, _chart(env, ["a"], layer="Z"))
+    assert _picks(report.charts) == [("m1.w1", ["a"])] and zones.subset == f'({USER}) AND ("t" IN (\'a\'))'
+    tab, _report = _picked(env, first, project, _chart(env, ["b"], layer="Z"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+
+    assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", ["a"])]
+    assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", None)]  # before the first pass
+    assert zones.subset == USER
+    assert _picks(env.runner.redo(tab["id"], project).charts) == [("m1.w1", ["a"])]
+    assert _picks(env.runner.redo(tab["id"], project).charts) == [("m1.w1", ["b"])]
+    assert env.runner.undo("m9", project).charts is None  # no step: the charts keep what they hold
+
+
+def test_unfilter_takes_back_the_choices_of_the_charts_and_its_undo_gives_them_back(env):
+    zones = Layer("Z", subset=USER)
+    project = Project(zones)
+    tab, _report = _picked(env, _panel(env, _chart(env, layer="Z")), project, _chart(env, ["a"], layer="Z"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+
+    released = env.runner.unfilter(tab, project)
+
+    assert not released.error and zones.subset == USER and _picks(released.charts) == [("m1.w1", None)]
+    assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", ["a"])]
+
+
+def test_a_chart_whose_layer_is_gone_is_left_out_without_a_word(env):
+    zones = Layer("Z")
+    project = Project(zones)
+    tab = _panel(env, _chart(env, ["a"], layer="away"), _values(env, ["b"], layer="Z"))
+
+    done = _run(env, tab, project)
+
+    assert not done.reports[0].error and done.reports[0].skipped == {} and zones.subset == '"t" IN (\'b\')'
+
+
+def test_a_chart_is_found_by_the_name_of_its_layer_as_the_other_rows(env, monkeypatch):
+    zones = Layer("Z", name="Zones")
+    project = Project(zones)
+    monkeypatch.setattr(env.panel_pass, "layer_of", lambda row, project=None: next(
+        (layer for layer in project.layers.values() if row.get("layer_id") == layer.id()
+         or row.get("layer_name") == layer.name()), None))
+    tab = _panel(env, _chart(env, ["a"], layer="old-id", name="Zones"))
+
+    done = _run(env, tab, project)
+
+    assert not done.reports[0].error and zones.subset == '"t" IN (\'a\')'
+    assert set(done.reports[0].applied) == {"Z"}
+
+
 # --- the rulings: the choice's key, nothing leaks from FILTERING ------------------------------------------------
 
 def test_the_choice_reads_the_key_of_the_row(env):

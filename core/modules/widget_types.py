@@ -38,8 +38,6 @@ NOTHING = "1 = 0"  # every value unticked: the layer shows nothing, as the user 
 PICK_SCOPE = "Direct filtering is available for field charts outside the map extent scope."
 PICK_FIELD = "The chart field is no longer available."
 PICK_INVALID = "This chart choice cannot be saved as a filter."
-# What the condition of a chart's choice depends on: while they stay, the choice it applied stays its own.
-PICK_KEYS = ("kind", "layer_id", "field", "mode", "scope", "data_expression")
 
 Quote = Callable[[Any], str]
 
@@ -282,6 +280,13 @@ def clean_chart_filter(pick):
     return None
 
 
+def pick_criterion(row) -> tuple:
+    """What the condition of a chart's choice depends on (its kind, layer, field, mode, scope, expression): while it
+    stays, the choice the chart applied stays its own; its title, shape or labels do not count."""
+    return (row.get("kind"), row.get("layer_id"), row.get("field") or "", row.get("mode"),
+            row.get("scope") or SELECTION, row.get("data_expression") or "")
+
+
 def pick_refusal(row, field_refusal) -> str:
     """Why Filtrer leaves out the choice of the chart ``row``, which stays a selection; "" when it writes it.
 
@@ -313,10 +318,11 @@ def picked_rows(rows, picks, field_refusal):
     """
     result = []
     for row in rows:
-        if row.get("kind") != CHART or not row.get("on", True) or pick_refusal(row, field_refusal):
+        pick = picks.get(row.get("id"))
+        if (row.get("kind") != CHART or not row.get("on", True) or pick is None and not row.get("applied_pick")
+                or pick_refusal(row, field_refusal)):
             result.append(row)
             continue
-        pick = picks.get(row["id"])
         criterion = clean_chart_filter(pick) if pick is not None else None
         if pick is not None and criterion is None:
             result.append(row)
@@ -344,6 +350,8 @@ def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     """The type-specific fields the model may see."""
     row = {"mode": widget["mode"], "shape": chart_format(widget), "scope": widget.get("scope", SELECTION)}
     row.update({key: widget[key] for key in ("data_expression", "label_expression") if widget.get(key)})
+    if widget.get("applied_pick"):
+        row["filters"] = True  # its choice filters the layer; a chart without one weighs as before
     return row
 
 

@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from . import kinds
 from .cross import fingerprint
-from .widget_types import MAX_TITLE as MAX_ROW_TITLE
+from .widget_types import MAX_TITLE as MAX_ROW_TITLE, pick_criterion
 
 if __package__ == "modules":  # standalone evaluation imports core/ as its root
     from agent.widgets import conjuncts
@@ -252,6 +252,7 @@ def copy_module(modules, module_id: str, title: str, place=None, icon=None, orde
     for row in sorted(source["rows"], key=lambda row: rank.get(row["id"], len(rank))):
         candidate = _copy(row)
         candidate["id"] = new_row_id(copied)
+        candidate.pop("applied_pick", None)  # the choice a chart applied filters the layers of its panel only
         copied["rows"].append(candidate)
     return with_module([], copied)[0]
 
@@ -369,6 +370,24 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
             choice = {key: _copy(old[key]) for key in _CHOICE_KEYS if key in old}
             result["rows"][index] = dict({key: value for key, value in row.items() if key not in _CHOICE_KEYS},
                                          **choice)
+    return result
+
+
+def with_applied_picks(module: Dict[str, Any], charts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """A copy of ``module`` whose charts take the choice each applied in ``charts`` (``applied_pick``, none when the
+    chart there has none): what a pass, an Undo, a Redo or an Unfilter left on their layers.
+
+    Only a chart whose condition is the same (``widget_types.pick_criterion``): one edited since keeps what it holds.
+    """
+    earlier = {row.get("id"): row for row in charts if isinstance(row, dict)}
+    result = _copy(module)
+    for index, row in enumerate(result["rows"]):
+        old = earlier.get(row["id"])
+        if row.get("kind") == "chart" and old is not None and pick_criterion(old) == pick_criterion(row):
+            row = {key: value for key, value in row.items() if key != "applied_pick"}
+            if old.get("applied_pick"):
+                row["applied_pick"] = _copy(old["applied_pick"])
+            result["rows"][index] = row
     return result
 
 

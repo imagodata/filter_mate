@@ -152,9 +152,9 @@ class _Pass:
     """The pass of a panel as the controller sees it (adapters/modules/panel_pass.PanelPass)."""
     made = []
 
-    def __init__(self, module, *, project, launch, environment, on_done, order=None):
+    def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
-        self.on_done, self.order = on_done, order
+        self.on_done, self.order, self.rows_before = on_done, order, rows_before
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)
@@ -177,7 +177,10 @@ class _Pass:
         self.closed, self.running = True, False
 
     def finish(self, **more):
-        report = types.SimpleNamespace(applied={}, settings=None, error="", skipped={}, stages={}, done={})
+        # As PanelPass: the charts of the panel with the choice each applies by the pass
+        charts = [json.loads(json.dumps(row)) for row in self.module["rows"] if row.get("kind") == "chart"]
+        report = types.SimpleNamespace(applied={}, settings=None, error="", skipped={}, stages={}, done={},
+                                       charts=charts)
         for key, value in more.items():
             setattr(report, key, value)
         self.running = False

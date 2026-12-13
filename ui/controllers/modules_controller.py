@@ -11,6 +11,7 @@ from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
+from ...core.modules.widget_types import pick_criterion
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
 from ..widgets.module_tab import ModuleTab
@@ -560,6 +561,10 @@ class ModulesController(QObject):
                 elif row["kind"] == "spatial" and old.get("key") == row["key"]:
                     # The same source and key: what the user chose, and what the layer selector keeps, stay.
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
+            if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
+                # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
+                # condition left on the layer is the panel's change to apply: the next Filter takes it back.
+                row["applied_pick"] = model._copy(old["applied_pick"])
         return modules, row
 
     def save_widget(self, module_id, description, row_id=""):
@@ -811,7 +816,9 @@ class ModulesController(QObject):
             # Its own conditions still standing: a filter another panel or FILTERING added to is still applied.
             state = runner.state_of(module, self._project)
             if not tab._status.property("error"):
-                pending = "applied_settings" in module and module["applied_settings"] != settings(module)
+                # A choice a chart shows and does not apply yet is a change to apply, as a list ticked
+                pending = ("applied_settings" in module
+                           and module["applied_settings"] != settings(self._picked(module, tab)))
                 slow = self._slow.get(module["id"])
                 if slow is not None and slow[1] == settings(module):
                     text = _tr("Slow on {names} · click Filter").format(names=", ".join(dict.fromkeys(slow[0])))
@@ -866,8 +873,8 @@ class ModulesController(QObject):
             if slow:
                 self._confirm_filter(module_id, slow)
                 return None
-            module = self._take_picks(module, tab)
-            return None if module is None else self._start_pass(module, tab, auto)
+            # The choices the charts show travel with the pass: saved with its result only (``_apply_report``)
+            return self._start_pass(self._picked(module, tab), tab, auto, rows_before=module["rows"])
         generation = self._generation
         self._feedback = QgsFeedback()
         self._set_busy()
@@ -959,6 +966,11 @@ class ModulesController(QObject):
                 updated = dict(current, applied=report.applied)
                 if getattr(report, "settings", None) is not None:
                     updated["applied_settings"] = report.settings
+                charts = getattr(report, "charts", None)
+                if charts is not None:
+                    # What its charts apply now, in the same save, whether the panel applies by itself or not: a
+                    # choice is kept only once its pass is done, and an Undo, a Redo or an Unfilter hands it back.
+                    updated = model.with_applied_picks(updated, charts)
                 rows = getattr(report, "rows", None)
                 if rows is not None and current.get("auto"):
                     # Undo or Redo of a panel that applies by itself: its rows say again what its layers hold, or
@@ -1028,11 +1040,12 @@ class ModulesController(QObject):
         except (IndexError, KeyError, ValueError):  # a translation that lost its place for a value
             return error
 
-    def _start_pass(self, module, tab, auto=False):
+    def _start_pass(self, module, tab, auto=False, rows_before=None):
         """Filtrer: the pass starts and the panel stays busy until it reports (``_pass_done``).
 
         Args:
             auto: Asked by the panel itself (``run``).
+            rows_before: The rows as the panel holds them, when ``module`` has its charts' choices (``_picked``).
         """
         from ...adapters.modules import panel_pass
         if self._filtering_busy():  # run_native_filter would cancel the task of FILTERING
@@ -1044,7 +1057,7 @@ class ModulesController(QObject):
             run = panel_pass.PanelPass(
                 module, project=self._project, launch=self._launch, environment=self._environment,
                 on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto),
-                order=self._displayed_order(module))
+                order=self._displayed_order(module), rows_before=rows_before)
             self._pass = run
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))
             self._set_busy(auto)
@@ -1193,21 +1206,11 @@ class ModulesController(QObject):
             if self._pass is run:
                 self._release()
 
-    def _take_picks(self, module, tab):
-        """Filtrer takes the choice each chart of the panel shows as the condition it applies (spec § 3), saved with
-        the panel before its pass; a choice no condition can say stays a selection (``rows.with_picks``)."""
+    def _picked(self, module, tab):
+        """The panel with the choice each of its charts shows as the one it applies (spec § 3): what Filtrer writes.
+        A choice no condition can say stays a selection (``rows.with_picks``)."""
         from ...adapters.modules.rows import with_picks
-        try:
-            rows = with_picks(module["rows"], tab.picks(), self._project)
-            if rows == module["rows"]:
-                return module
-            tab.hold_rows(rows)  # its charts keep their bars: only the choices they show became their rows'
-            self.save(model.with_module(self.modules(), dict(module, rows=rows)))
-        except model.ModuleError as exc:  # not saved: the panel shows its rows as stored
-            tab.set_module(next(item for item in self.modules() if item["id"] == module["id"]))
-            tab.set_status(str(exc), True)
-            return None
-        return next(item for item in self.modules() if item["id"] == module["id"])
+        return dict(module, rows=with_picks(module["rows"], tab.picks(), self._project))
 
     def _left_out_pick(self, module, tab):
         """Why the choice a chart of the panel shows is left out by Filtrer (``rows.left_out_pick``), "" for none."""

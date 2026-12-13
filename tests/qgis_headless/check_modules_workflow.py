@@ -136,6 +136,7 @@ def main():
     test_field_conditions(target)
     test_chart_choices(project)
     test_chart_choices_left_out(project)
+    test_chart_choice_follows_the_steps(project)
 
 
 def test_layer_values(project):
@@ -427,6 +428,77 @@ def test_chart_choices_left_out(project):
     check("a choice of a chart whose layer is gone stays its own, left out by Filtrer",
           rows.with_picks([gone], {gone["id"]: dict(values=["k0"], others=False, named=[])}, project) == [gone]
           and rows.pick_field_refusal(gone, project) == "The chart field is no longer available.")
+
+
+def test_chart_choice_follows_the_steps(project):
+    """The choice a chart applied travels with its pass (the report's charts), Undo and Redo give back the one of the
+    step they go to, Unfilter takes it back; ``filters_now`` reads the real filter of the layer (a negative check);
+    a chart is found by the name of its layer, as the other rows."""
+    from qgis.core import QgsFeature
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import rows, runner
+    from filter_mate.adapters.modules.panel_pass import PanelPass
+    from filter_mate.core.modules import model
+
+    layer = QgsVectorLayer("None?field=id:integer&field=kind:string", "Steps", "memory")
+    features = []
+    for n, kind in enumerate(["a", "a", "b", "c"]):
+        feature = QgsFeature(layer.fields())
+        feature.setAttributes([n, kind])
+        features.append(feature)
+    layer.dataProvider().addFeatures(features)
+    project.addMapLayer(layer)
+    runner.forget("m1")
+    tabs = [model.make_module([], "Steps")]
+    chart = rows.create_row(tabs, "m1", "chart", layer=layer.name(), field="kind", project=project)
+    state = {"panel": model.with_row(tabs, "m1", chart)[0]}
+
+    def filtered(values):
+        before = state["panel"]
+        pick = dict(values=list(values), others=False, named=["a", "b", "c"])
+        panel = dict(before, rows=rows.with_picks(before["rows"], {chart["id"]: pick}, project))
+        reports = []
+        PanelPass(panel, project=project, launch=lambda *_args: False, environment=dict, on_done=reports.append,
+                  rows_before=before["rows"]).start()
+        state["panel"] = model.with_applied_picks(dict(before, applied=reports[0].applied), reports[0].charts)
+        return reports[0]
+
+    def picked(charts):
+        return [(item.get("applied_pick") or {}).get("values") for item in charts]
+
+    first = filtered(["a"])
+    row = state["panel"]["rows"][0]
+    check("a chart: its pass reports the choice it applied", not first.error and picked(first.charts) == [["a"]]
+          and row["applied_pick"]["values"] == ["a"] and layer.featureCount() == 2, (layer.subsetString(), first.charts))
+    check("a chart: filters_now reads that the layer holds its choice", agent_widgets.filters_now(row))
+    held = layer.subsetString()
+    layer.setSubsetString('"id" < 3')  # another filter in its place: the choice no longer filters the layer
+    check("a chart: filters_now says no once the filter of the layer is another (negative)",
+          not agent_widgets.filters_now(row), layer.subsetString())
+    layer.setSubsetString(held)
+    filtered(["b"])
+    project.writeEntry("FilterMate", "modules", model.dumps([state["panel"]]))
+    undone = runner.undo("m1", project)
+    check("a chart: Undo gives back the choice of the pass before", not undone.error
+          and picked(undone.charts) == [["a"]] and layer.featureCount() == 2, (undone.charts, layer.subsetString()))
+    undone = runner.undo("m1", project)
+    check("a chart: Undo of the first pass gives back no choice", not undone.error
+          and picked(undone.charts) == [None] and layer.subsetString() == "", (undone.charts, layer.subsetString()))
+    redone = runner.redo("m1", project)
+    check("a chart: Redo gives its choice back", picked(redone.charts) == [["a"]] and layer.featureCount() == 2)
+    released = runner.unfilter(dict(state["panel"], applied=redone.applied,
+                                    rows=model.with_applied_picks(state["panel"], redone.charts)["rows"]), project)
+    check("a chart: Unfilter takes the choice back", not released.error and picked(released.charts) == [None]
+          and layer.subsetString() == "", (released.charts, layer.subsetString()))
+    runner.forget("m1")
+    moved = dict(model.make_module([], "Moved"), rows=[dict(chart, layer_id="an id of another session",
+                                                            applied_pick=dict(values=["c"], named=[], others=False))])
+    result = apply_pass(moved, project)
+    check("a chart is found by the name of its layer, as the other rows",
+          not result.error and layer.featureCount() == 1 and set(result.applied) == {layer.id()},
+          (result.error, layer.subsetString()))
+    runner.forget("m1")
+    project.removeMapLayer(layer.id())
 
 
 if __name__ == "__main__":

@@ -193,3 +193,29 @@ def test_derived_stages_place_the_condition_of_a_chart_before_a_spatial_filter()
                            key="id", targets=[dict(layer_id="T", layer_name="T")])
     tab = panel(picked, dict(spatial, chosen=[1]), applied={"L": {"print": "x", "conditions": [], "base": ""}})
     assert pass_state.derived_stages(tab, qf, qv, {"L"}) == {"m1.w2": "\"type\" IN ('a')"}
+
+
+def test_a_step_hands_back_the_choice_each_chart_applied_only_with_the_same_condition():
+    rows = [chart(applied_pick=categories(["a"])), chart("m1.w2", field="town"), values("m1.w3"),
+            chart("m1.w4", applied_pick=categories(["kept"]))]
+    step = [chart(applied_pick=categories(["b"])), chart("m1.w2", field="town", applied_pick=categories(["Lyon"])),
+            dict(chart("m1.w4", field="other"), applied_pick=categories(["old"]))]
+    taken = model.with_applied_picks(panel(*rows), step)["rows"]
+    assert taken[0]["applied_pick"]["values"] == ["b"] and taken[1]["applied_pick"]["values"] == ["Lyon"]
+    assert taken[2] == rows[2]  # not a chart
+    assert taken[3]["applied_pick"]["values"] == ["kept"]  # its field changed since: what it holds stays
+    renamed = dict(rows[0], title="Kinds", shape="pie", label_expression='"type"')
+    assert "applied_pick" not in model.with_applied_picks(panel(renamed), [chart()])["rows"][0]
+    assert model.with_applied_picks(panel(*rows), []) == panel(*rows)
+
+
+def test_a_copy_of_a_panel_applies_none_of_the_choices_of_its_charts():
+    source = model.with_module([], panel(chart(applied_pick=categories(["a"])), applied=_applied("x")))
+    copied = model.copy_module(source, "m1", "Copy")
+    assert "applied_pick" not in copied["rows"][0] and copied["applied"] == {}
+    assert source[0]["rows"][0]["applied_pick"]["values"] == ["a"]
+
+
+def test_the_model_is_told_a_chart_filters_only_when_it_does():
+    assert "filters" not in kinds.get("chart").summary(chart(), True)
+    assert kinds.get("chart").summary(chart(applied_pick=categories(["a"])), False)["filters"] is True

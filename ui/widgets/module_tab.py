@@ -26,6 +26,14 @@ def _tr(text):
     return QCoreApplication.translate("Modules", text)
 
 
+def _same_chart(row, shown):
+    """Whether ``row`` is the chart ``shown`` with only the choice it applies changed (a pass, Undo, Redo, Unfilter):
+    its control is not built again, it keeps its bars (``set_module`` shows it the choice it applies)."""
+    def criteria(item):
+        return {key: value for key, value in item.items() if key != "applied_pick"}
+    return row.get("kind") == "chart" and shown is not None and criteria(row) == criteria(shown)
+
+
 class _GroupBox(_NativeGroupBox):
     def showEvent(self, event):  # noqa: N802 - Qt override
         style = self.styleSheet()
@@ -191,29 +199,26 @@ class ModuleTab(QWidget):
                 if row.get("applied_pick") and filters_now(row):
                     control.chart.set_picked(row["applied_pick"])
 
-    def hold_rows(self, rows):
-        """Take ``rows``, the rows of this panel with only the choices its charts apply changed, without building
-        the charts again: they keep their bars and the choices they show."""
-        self._module["rows"] = _copy(rows)
-        for row in self.widgets():
-            if row.get("kind") == "chart" and row["id"] in self._views:
-                self._rows[row["id"]] = row
-                self.control(row["id"]).applied = _copy(row)
-
     def set_module(self, module):
-        applied = module.get("applied") != self._module.get("applied")
+        before = {row["id"]: row.get("applied_pick") for row in self._module.get("rows", ())
+                  if row.get("kind") == "chart"}
         self._module = _copy(module)
         self._title.setText(module["title"])
         self.set_widgets(self.widgets())
-        if applied:
-            self._show_applied_picks()
+        self._show_applied_picks(before)
         self._configure()
 
-    def _show_applied_picks(self):
-        """What the panel applies changed (a pass, Undo, Redo, Unfilter): each chart shows the choice its row applies,
-        as a list shows its ticks, whatever selection the layers took meanwhile."""
+    def _show_applied_picks(self, before):
+        """A chart whose applied choice changed (a pass, Undo, Redo, Unfilter) shows the choice its row applies now,
+        as a list shows its ticks, whatever selection the layers took meanwhile; the others keep what they show (a
+        click that selects, ``widget_types.pick_refusal``).
+
+        Args:
+            before: ``{row id: the choice it applied}`` of the charts as the panel had them.
+        """
         for row in self.widgets():
-            if row.get("kind") == "chart" and row["id"] in self._views:
+            if (row.get("kind") == "chart" and row["id"] in self._views and row["id"] in before
+                    and row.get("applied_pick") != before[row["id"]]):
                 control = self.control(row["id"])
                 control.clear_pick()
                 control.chart.set_picked(row.get("applied_pick"))
@@ -561,7 +566,8 @@ class ModuleTab(QWidget):
         for row_id in list(self._views):
             control = self.control(row_id)
             incoming = wanted.get(row_id)
-            if incoming is None or (incoming != self._rows.get(row_id) and incoming != getattr(control, "applied", None)):
+            if incoming is None or (incoming != self._rows.get(row_id) and incoming != getattr(control, "applied", None)
+                                    and not _same_chart(incoming, self._rows.get(row_id))):
                 self._drop_view(row_id)
         self._rows = _copy(wanted)
         # Spacers of the old order belong to the aligner; remove them before rebuilding that order.
