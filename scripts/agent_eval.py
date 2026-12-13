@@ -550,6 +550,7 @@ class SimulatedProject:
                         "values": {"MIN": 148.0, "MAX": 3219.5, "MEAN": 812.4, "RANGE": 3071.5, "STD_DEV": 512.3}}
             row = {"output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": (args.get("names") or {}).get("OUTPUT", name),
                    "layer_kind": "vector", "feature_count": layer.get("count", 0)}
+            result = {"algorithm": args["algorithm_id"], "name": name, "layers": [row]}
             if args["algorithm_id"] == ZONAL_STATISTICS:
                 if layer["kind"] != "vector" or "Polygon" not in layer.get("geometry", ""):
                     raise ToolFailure("INPUT: give a polygon layer of the project.")
@@ -567,9 +568,21 @@ class SimulatedProject:
                     row["layer_id"] = f"{name.lower()}_{suffix}"
                 # The local fixture supplies one mean per zone, as read from an actual output by the QGIS bench.
                 output = dict(copy.deepcopy(layer), id=row["layer_id"], provider_type="ogr")
-                chosen = parameters.get("STATISTICS", [0, 1, 2])
+                option = next(field for field in algorithms[ZONAL_STATISTICS][2] if field["name"] == "STATISTICS")
+                chosen = parameters.get("STATISTICS")
+                if chosen is None:
+                    chosen = option["default"]
                 chosen = chosen if isinstance(chosen, list) else [chosen]
-                if (2 in chosen or "Mean" in chosen) and (means := output.pop("zonal_means", None)) is not None:
+                options = option["options"]
+                indices = {str(index): index for index in range(len(options))}
+                indices.update((label.casefold(), index) for index, label in enumerate(options))
+                try:
+                    selected = [indices[str(value).strip().casefold()] for value in chosen]
+                except KeyError:
+                    raise ToolFailure("STATISTICS: use labels or zero-based indices from describe_algorithm.") from None
+                result["enum_selections"] = {"STATISTICS": [{"index": index, "label": options[index]}
+                                                            for index in selected]}
+                if 2 in selected and (means := output.pop("zonal_means", None)) is not None:
                     prefix = parameters.get("COLUMN_PREFIX")
                     field = (prefix if isinstance(prefix, str) else "_") + "mean"
                     output["fields"][field] = means
@@ -578,7 +591,7 @@ class SimulatedProject:
                                              "zones_checked": len(means), "zones_without_values": missing,
                                              "complete": True}
                 added_layer(row["layer_id"], row["name"], output)
-            return {"algorithm": args["algorithm_id"], "name": name, "layers": [row]}
+            return result
 
         def refuse_bad_sql(expression):
             problem = filter_problem(expression)

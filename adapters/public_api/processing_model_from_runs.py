@@ -56,7 +56,10 @@ def from_runs(runs, final_id, name):
         algorithm = tools._algorithm(run["algorithm_id"])
         current = {definition.name(): definition for definition in algorithm.parameterDefinitions()}
         parameters = {}
-        values = {**run.get("defaults", {}), **run.get("parameters", {})}
+        values, unavailable = tools.replay_parameters(algorithm, run)
+        if unavailable:
+            raise ValueError(f"{algorithm.id()}: review the recorded options for {', '.join(unavailable)} "
+                             "before preparing a reusable model.")
         layer_bindings = {}
         for row in run.get("inputs", ()):
             layer_bindings.setdefault(row["parameter"], []).append(row)

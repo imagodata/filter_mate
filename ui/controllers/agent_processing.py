@@ -343,6 +343,8 @@ def history_tool(arguments):
         result = dict(_visible_trace(record), report_export=PROCESSING_REPORT_NOTE)
         if record.get("checks"):
             result["checks"] = record["checks"][:30]
+        if record.get("enum_selections"):
+            result["enum_selections"] = record["enum_selections"]
         if record.get("sources") or record.get("references"):
             report = processing_trace.report_payload(record)
             for key in ("sources", "references"):
@@ -576,8 +578,9 @@ def _trace_text(record):
         else:
             lines.append(_tr("Source data revision unknown: {}").format(row["name"]))
     units = record.get("units", {})
+    choices = record.get("enum_selections", {})
     for section, label in (("parameters", _tr("Parameters")), ("defaults", _tr("Defaults"))):
-        lines += [label, *[f"{key} = {value} {units.get(key, '')}".rstrip()
+        lines += [label, *[f"{key} = {_enum_text(choices[key]) if key in choices else value} {units.get(key, '')}".rstrip()
                            for key, value in record.get(section, {}).items()]]
     for row in record.get("model_steps", ()):
         lines.append(f"{row['step']} · {row['algorithm_id']}")
@@ -628,7 +631,7 @@ def _replay_plan(record):
     schema = tools.describe_algorithm(record["algorithm_id"])
     fields = schema["parameters"]
     known = {row["name"] for row in fields}
-    old = dict(record.get("defaults", {}), **record.get("parameters", {}))
+    old, unavailable = tools.replay_parameters(tools._algorithm(schema["id"]), record)
     parameters = {key: value for key, value in old.items() if key in known}
     units = {"TRAVEL_COST2": "h", "TRAVEL_COST": "h", "DEFAULT_SPEED": "km/h",
              "POINT_TOLERANCE": "m", "TOLERANCE": "m"} if schema["id"] == SERVICE_AREA and old.get("STRATEGY") == 1 else {}
@@ -636,6 +639,8 @@ def _replay_plan(record):
             "fields": fields, "names": record.get("names", {}), "objective": "", "units": units,
             "network": None, "signature": "", "assumptions": []}
     issues = []
+    if unavailable:
+        issues.append(_tr("Review Processing options that are no longer available · {}").format(", ".join(unavailable)))
     if set(old) - known:
         issues.append(_tr("The current algorithm has a different parameter signature."))
     if record.get("omitted"):
@@ -650,6 +655,10 @@ def _replay_plan(record):
     if issues:
         plan["review_note"] = "\n".join(issues)
     return plan
+
+
+def _enum_text(choices):
+    return ", ".join(f"{row['label']} ({row['index']})" if row["label"] else str(row["index"]) for row in choices) or "[]"
 
 
 def _markdown_report(payload, data):
@@ -691,7 +700,9 @@ def _markdown_report(payload, data):
 
     lines = ["# " + _tr("Processing report"), "", plain(payload.get("name", "")), "",
              " · ".join(plain(payload[key]) for key in ("algorithm_id", "status", "started") if payload.get(key))]
-    for label, rows in ((_tr("Output checks"), [plain(line) for line in _check_lines(payload.get("checks", ()))]),
+    for label, rows in ((_tr("Selected Processing options"), [plain(f"{key} · {_enum_text(choices)}")
+                              for key, choices in payload.get("enum_selections", {}).items()]),
+                        (_tr("Output checks"), [plain(line) for line in _check_lines(payload.get("checks", ()))]),
                         (_tr("Data sources"), [citation(row, "page") for row in payload.get("sources", ())]),
                         (_tr("References"), [citation(row, "url") for row in payload.get("references", ())])):
         if rows:

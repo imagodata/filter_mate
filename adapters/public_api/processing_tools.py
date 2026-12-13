@@ -21,7 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
     MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
-    enum_parameter_details, forced_values, matches, outside_value_problem, refusal, runs_outside, zonal_raster_problem,
+    enum_parameter_details, forced_values, matches, outside_value_problem, refusal, restore_enum_parameters, runs_outside,
+    zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 try:
@@ -571,6 +572,16 @@ def _enum_value(definition, value: Any) -> Any:
             return starting[0]
         return item
     return [one(item) for item in value] if isinstance(value, list) else one(value)
+
+
+def replay_parameters(algorithm, record):
+    values = {**record.get("defaults", {}), **record.get("parameters", {})}
+    selections = record.get("enum_selections", {})
+    if not selections:
+        return values, []
+    enums = {item.name(): (item.options(), item.allowMultiple())
+             for item in algorithm.parameterDefinitions() if item.type() == "enum"}
+    return restore_enum_parameters(values, selections, enums)
 
 
 def _value(definition, value: Any, outside: bool = False) -> Any:
@@ -1234,6 +1245,8 @@ def _run_algorithm(algorithm_id, parameters, names, share_values, attempt=None):
     if attempt is not None:
         attempt.finish(answer, feedback.messages)
         answer['trace_id'] = attempt.id
+        if attempt.record.get('enum_selections'):
+            answer['enum_selections'] = attempt.record['enum_selections']
         discrepancies = [check for check in attempt.record['checks'] if check['status'] == 'mismatch']
         if discrepancies:
             answer['output_discrepancies'] = discrepancies

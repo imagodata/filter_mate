@@ -6681,6 +6681,10 @@ Activer le serveur MCP ?</translation>
         <translation>Vérifications des sorties</translation>
     </message>
     <message>
+        <source>Selected Processing options</source>
+        <translation>Options de traitement sélectionnées</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_processing.py" line="49"/>
         <source>Output geometry</source>
         <translation>Géométrie de sortie</translation>
@@ -7803,6 +7807,10 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/agent_processing.py" line="344"/>
         <source>The current algorithm has a different parameter signature.</source>
         <translation>L’algorithme actuel utilise une signature de paramètres différente.</translation>
+    </message>
+    <message>
+        <source>Review Processing options that are no longer available · {}</source>
+        <translation>Vérifiez les options de traitement indisponibles · {}</translation>
     </message>
     <message>
         <location filename="../ui/controllers/agent_processing.py" line="228"/>

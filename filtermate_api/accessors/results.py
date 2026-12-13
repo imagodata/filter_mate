@@ -311,6 +311,7 @@ class AlgorithmRun:
     warnings: List[str] = field(default_factory=list)
     trace_id: str = ""
     output_discrepancies: List[Dict[str, Any]] = field(default_factory=list)
+    enum_selections: Dict[str, List[Dict[str, Any]]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

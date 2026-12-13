@@ -188,6 +188,31 @@ def enum_parameter_details(options: Sequence[str], multiple: bool) -> Dict[str, 
             "value": f"a list of choices, each {choice}" if multiple else choice}
 
 
+def restore_enum_parameters(values, selections, definitions):
+    """Replay recorded choices by label, keeping an index only if it still names the same option."""
+    restored, unavailable = dict(values), []
+    for name, selected in selections.items():
+        if name not in values:
+            continue
+        options, multiple = definitions.get(name, ((), False))
+        indices = []
+        for choice in selected:
+            previous, label = choice["index"], choice["label"]
+            if label and 0 <= previous < len(options) and options[previous] == label:
+                indices.append(previous)
+                continue
+            matches = [index for index, option in enumerate(options) if label and option == label]
+            if len(matches) != 1:
+                break
+            indices.append(matches[0])
+        if len(indices) == len(selected) and (multiple or len(indices) == 1):
+            restored[name] = indices if multiple else indices[0]
+        else:
+            restored.pop(name)
+            unavailable.append(name)
+    return restored, unavailable
+
+
 def zonal_raster_problem(provider: str) -> str:
     if provider == "wms":  # QGIS uses this provider for WMS, WMTS and XYZ images.
         return "A rendered WMS, WMTS or XYZ map supplies colours. Zonal statistics need a numeric raster such as a DEM."

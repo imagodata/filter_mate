@@ -286,7 +286,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         counts = [row.get("feature_count") for row in answer["layers"]]
         if len(counts) == 1 and isinstance(counts[0], int):
             answer["feature_count"] = counts[0]  # what the card of the chat shows
-        for key in ("measures", "warnings", "trace_id", "output_discrepancies"):
+        for key in ("measures", "warnings", "trace_id", "output_discrepancies", "enum_selections"):
             if not answer.get(key):
                 answer.pop(key, None)
         return answer

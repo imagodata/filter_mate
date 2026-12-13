@@ -10,7 +10,7 @@ import time
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from qgis.core import Qgis, QgsProject, QgsWkbTypes
+from qgis.core import Qgis, QgsProcessingParameters, QgsProject, QgsWkbTypes
 
 from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS, ZONAL_STATISTICS
 from ..public_api import processing_tools as tools
@@ -182,7 +182,7 @@ def report_payload(record):
     """The shareable details of a run. Project references and source fingerprints stay in its journal."""
     fields = ("run_id", "algorithm_id", "name", "started", "qgis_version", "provider", "provider_version", "project_crs",
               "status", "elapsed_ms", "error", "measures", "warnings", "messages", "omitted", "not_made", "model_steps",
-              "checks", "units")
+              "checks", "units", "enum_selections")
     payload = {key: record[key] for key in fields if key in record}
     payload["schema"] = SCHEMA
     payload["inputs"] = [{key: row.get(key) for key in ("parameter", "name", "crs", "selected_only", "selected_count")}
@@ -237,6 +237,13 @@ def _record_is_valid(item):
     for key in ("parameters", "defaults", "measures", "names", "units"):
         if key in item and not isinstance(item[key], dict):
             return False
+    enums = item.get("enum_selections", {})
+    if not isinstance(enums, dict) or not all(
+            isinstance(key, str) and isinstance(rows, list) and all(
+                isinstance(row, dict) and type(row.get("index")) is int
+                and "label" in row and (row["label"] is None or isinstance(row["label"], str)) for row in rows)
+            for key, rows in enums.items()):
+        return False
     for key in ("messages", "warnings", "omitted", "not_made"):
         if key in item and (not isinstance(item[key], list) or not all(isinstance(value, str) for value in item[key])):
             return False
@@ -360,7 +367,7 @@ class ProcessingAttempt:
                     sources[key] = source
         if sources:
             self.record["sources"] = list(sources.values())
-        parameters, defaults, masked = {}, {}, []
+        parameters, defaults, masked, enums = {}, {}, [], {}
         for key, item in definitions.items():
             if item.type() in LAYER_DESTINATIONS:
                 if key in given:
@@ -378,21 +385,28 @@ class ProcessingAttempt:
                 parameters[key] = safe
             else:
                 defaults[key] = safe
+            if safe is not None and item.type() == "enum":
+                try:
+                    options = item.options()
+                    selected = (QgsProcessingParameters.parameterAsEnums(item, values, context) if item.allowMultiple()
+                                else [QgsProcessingParameters.parameterAsEnum(item, values, context)])
+                    if all(type(index) is int and 0 <= index < len(options) for index in selected):
+                        enums[key] = [{"index": index, "label": _safe(str(options[index]))} for index in selected]
+                except (ValueError, RuntimeError, TypeError):
+                    logger.debug("Could not record Processing choices for %s", key, exc_info=True)
         self.record.update(parameters=parameters, defaults=defaults, omitted=masked,
                            names={key: tools._plain(str(value), 200) for key, value in (names or {}).items()
                                   if key in definitions and definitions[key].type() in LAYER_DESTINATIONS})
+        if enums:
+            self.record["enum_selections"] = enums
         if algorithm.id() in SERVICE_AREAS:
             units = {"DEFAULT_SPEED": "km/h", "POINT_TOLERANCE": "m", "TOLERANCE": "m"}
             if parameters.get("STRATEGY", defaults.get("STRATEGY")) == 1:
                 units.update(TRAVEL_COST2="h", TRAVEL_COST="h")
             self.record["units"] = {key: unit for key, unit in units.items() if key in parameters or key in defaults}
         elif algorithm.id() == ZONAL_STATISTICS:
-            from qgis.core import QgsProcessingParameters
-
             self.zonal_statistics = QgsProcessingParameters.parameterAsEnums(definitions["STATISTICS"], values, context)
         elif algorithm.id() == "filtermate:ndvi" and values.get("EXTENT"):
-            from qgis.core import QgsProcessingParameters
-
             red = self.project.mapLayer(values.get("RED", ""))
             if red is not None:
                 try:

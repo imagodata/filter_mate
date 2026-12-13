@@ -1227,9 +1227,10 @@ def zonal_statistics_check():
     from qgis.PyQt.QtWidgets import QCheckBox, QListWidget
     from filter_mate.adapters.agent import processing_checks, processing_trace
     from filter_mate.adapters.public_api import processing_tools
+    from filter_mate.adapters.public_api.processing_model_from_runs import from_runs
     from filter_mate.adapters.public_api.processing_proposals import prepare, revise
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
-    from filter_mate.ui.controllers.agent_processing import _markdown_report, history_tool
+    from filter_mate.ui.controllers.agent_processing import _markdown_report, _replay_plan, _trace_text, history_tool
     from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
     project = QgsProject.instance()
@@ -1295,7 +1296,8 @@ def zonal_statistics_check():
         check('zonal means distinguish a valid zero from NoData and from a zone outside the raster',
               means['zero'] == 0 and means['mean'] == 50
               and not any(isinstance(means[key], (int, float)) for key in ('nodata', 'outside')))
-        journal = processing_trace.report_payload(processing_trace.for_layer(result))
+        record = processing_trace.for_layer(result)
+        journal = processing_trace.report_payload(record)
         coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')
         markdown = _markdown_report(journal, json.dumps(journal))
         check('the zonal report shows both zones without results and keeps the valid zero',
@@ -1306,6 +1308,16 @@ def zonal_statistics_check():
               and answer['layers'][0]['zonal_coverage'] == dict(coverage['observed'], status='mismatch'))
         summary = history_tool({})
         details = history_tool({'layer': result.id()})
+        choices = {"STATISTICS": [{"index": index, "label": option['options'][index]} for index in statistics]}
+        check('an execution records the actual option labels for the tool, reports and editable replay',
+              choices == answer['enum_selections'] == journal['enum_selections'] == details['enum_selections']
+              and f"STATISTICS = {mean} (2)" in _trace_text(record)
+              and f"STATISTICS · {mean} (2)" in markdown
+              and _replay_plan(record)['parameters']['STATISTICS'] == statistics)
+        if statistics == [2]:
+            model = from_runs([record], record['run_id'], 'recorded_zonal_mean')
+            check('a reusable model preserves the recorded statistics',
+                  model['steps'][0]['parameters']['STATISTICS'] == statistics)
         check('Processing history directs the model to the original run for the checked counts',
               summary['runs'][0]['run_id'] == answer['trace_id'] and 'checks' not in summary['runs'][0]
               and 'output layer or run_id' in summary['detail_note']

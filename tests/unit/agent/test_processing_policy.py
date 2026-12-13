@@ -4,12 +4,37 @@ import pytest
 
 from core.agent.processing_policy import (
     CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, normalize_proposal, refusal,
+    restore_enum_parameters,
 )
 from core.agent.sql_guard import expression_problem, processing_expression_problem
 
 pytestmark = pytest.mark.unit
 
 BUFFER = [("INPUT", "source", False), ("DISTANCE", "distance", False), ("OUTPUT", "sink", False)]
+
+
+def test_replay_resolves_reordered_enum_choices_and_keeps_their_selection_order():
+    original = {"STATISTICS": [2, 0], "STRATEGY": 1, "COUNT": 4}
+    selections = {"STATISTICS": [{"index": 2, "label": "Mean"}, {"index": 0, "label": "Count"}],
+                  "STRATEGY": [{"index": 1, "label": "Fastest"}]}
+    definitions = {"STATISTICS": (["Median", "Count", "Sum", "Mean"], True),
+                   "STRATEGY": (["Fastest", "Shortest"], False)}
+    assert restore_enum_parameters(original, selections, definitions) == (
+        {"STATISTICS": [3, 1], "STRATEGY": 0, "COUNT": 4}, [])
+    assert restore_enum_parameters(original, {}, definitions) == (original, [])
+    assert original["STATISTICS"] == [2, 0]
+
+
+@pytest.mark.parametrize("options,multiple,selected", [
+    (["Count", "Median"], True, [{"index": 1, "label": "Mean"}]),
+    (["Mean", "Median", "Mean"], True, [{"index": 1, "label": "Mean"}]),
+    (["Count", "Mean"], False, [{"index": 1, "label": "Mean"}, {"index": 0, "label": "Count"}]),
+    (["Count", "Mean"], True, [{"index": 1, "label": None}]),
+])
+def test_replay_leaves_unavailable_or_ambiguous_enum_choices_for_review(options, multiple, selected):
+    values = {"STATISTICS": [1], "NAME": "Zone"}
+    assert restore_enum_parameters(values, {"STATISTICS": selected}, {"STATISTICS": (options, multiple)}) == (
+        {"NAME": "Zone"}, ["STATISTICS"])
 
 
 def test_an_algorithm_of_qgis_that_makes_a_layer_runs():
