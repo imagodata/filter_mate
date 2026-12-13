@@ -3000,6 +3000,13 @@ class AgentPanel(QFrame):
         self._in_answer = False
         return card
 
+    def add_panels_card(self, texts: dict, proposals):
+        """Custom panels proposed for the project, with Create and Dismiss (agent_thread.PanelsCard)."""
+        self._show_conversation()
+        card = self.thread.add_panels_card(texts, proposals)
+        self._in_answer = False
+        return card
+
     def add_memory_card(self, texts: dict, text: str, editable: bool, buttons, notes=()):
         """A note the agent proposes to keep from one project to the next, or to forget (agent_thread.MemoryCard)."""
         self._show_conversation()

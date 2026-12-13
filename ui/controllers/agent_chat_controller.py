@@ -108,6 +108,7 @@ from ...core.agent.questions import Option, Question, answers_payload, parse_que
 from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, RUN_CHART_CODE, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
+    PROPOSE_PANELS,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
@@ -1584,6 +1585,10 @@ class AgentChatController(QObject):
         from .agent_processing import propose
         return propose(self, arguments)
 
+    def _propose_panels_tool(self, arguments) -> dict:
+        from .agent_panels import propose
+        return propose(self, arguments)
+
     def _propose_processing_extension_tool(self, arguments) -> dict:
         from .agent_processing import propose_extension
         return propose_extension(self, arguments)
@@ -2217,6 +2222,7 @@ class AgentChatController(QObject):
         handlers['diagnose_processing'] = self._diagnose_processing_tool
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
+        handlers[PROPOSE_PANELS] = self._propose_panels_tool
         handlers['propose_processing_extension'] = self._propose_processing_extension_tool
         handlers['processing_history'] = self._processing_history_tool
         handlers['bathymetry_sources'] = self._bathymetry_sources_tool
@@ -4632,6 +4638,7 @@ class AgentChatController(QObject):
             + (args.get("title") or args.get("module_id", "")),
             "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this panel") + ": "
             + args.get("module_id", ""),
+            PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),
             RUN_RECIPE: lambda: _tr("Recipe: {}").format(self._recipe_name(str(args.get("recipe_id", "")))),

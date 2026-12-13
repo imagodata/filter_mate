@@ -1,11 +1,30 @@
 """Agent tools create the same project descriptions the dock consumes."""
 from ...core.agent.tool_executor import ToolFailure
-from ...core.modules import kinds, model
+from ...core.modules import kinds, model, profile
+from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ..modules import rows, runner, store
 
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
                    "editing the layout. Nothing was changed; try again later.")
+NEWER_FORMAT = "This project uses a newer custom tab format."
+# The refusals of the panels proposed (create_proposed): the card says them in the words of the user.
+PROPOSALS_STALE = "The layers of the project changed since these panels were proposed: ask for them again."
+PROPOSALS_THERE = "The project has one of these panels already: ask for the panels again."
+PROPOSALS_FULL = f"A project holds at most {model.MAX_MODULES} panels: untick some, or delete a panel."
+
+PROPOSALS_NOTE = ("The user sees these panels on a card and creates the ones they tick with its Create button: nothing "
+                  "is created until then. Do not repeat them: one sentence is enough.")
+
+
+def proposals_answer(found):
+    """What propose_panels tells the model of ``found`` (``profile.Proposals``): each panel in a few words, or why
+    there is none."""
+    if not found.proposals:
+        return {"proposed": [], "reason": found.reason}
+    return {"proposed": [dict(title=proposal.title, reason=proposal.reason,
+                              widgets=[profile.row_line(spec) for spec in proposal.rows])
+                         for proposal in found.proposals], "note": PROPOSALS_NOTE}
 
 
 def summary(modules, share_values=True):
@@ -57,14 +76,52 @@ class ModuleTools:
         raise ToolFailure((f"Several custom panels are titled {given!r}: give the id of one of " if named else
                            f"No custom panel {given!r}. Give the id of one of ") + listed + ".")
 
-    def run(self, name, arguments, share_values=True):
+    def _modules(self):
+        """The custom tabs of the project, when they may change now."""
         editor = getattr(self.dock, "_fm_layout_editor", None)
         if editor is not None and editor.editing is True:
             # Any session: its Discard puts the custom tabs back as they were, and its Undo would take this change.
             raise ToolFailure(EDITING_REFUSAL)
         modules = store.read_modules()
         if not store.writable():
-            raise ToolFailure("This project uses a newer custom tab format.")
+            raise ToolFailure(NEWER_FORMAT)
+        return modules
+
+    def create_proposed(self, proposals, layer_ids):
+        """The panels of ``proposals`` (core/modules/profile.py), all or none, saved as one change.
+
+        Args:
+            proposals: The ``profile.Proposal`` the user chose, in order.
+            layer_ids: The layers of the project now: a proposal on a layer gone is no longer the one shown.
+
+        Returns:
+            The panels made, in order.
+
+        Raises:
+            ToolFailure: The refusals of ``run``, and ``PROPOSALS_*``: nothing was changed.
+        """
+        modules = self._modules()
+        if any(not profile.layers_of(proposal) <= set(layer_ids) for proposal in proposals):
+            raise ToolFailure(PROPOSALS_STALE)
+        if any(profile.already_there(proposal, modules) for proposal in proposals):
+            raise ToolFailure(PROPOSALS_THERE)
+        if len(modules) + len(proposals) > model.MAX_MODULES:
+            raise ToolFailure(PROPOSALS_FULL)
+        made = []
+        try:
+            for proposal in proposals:
+                module = profile.to_module(proposal, modules)
+                # Nothing applied yet, as a panel made in the dock (ModulesController.create) or row by row here.
+                module["applied_settings"] = settings(dict(module, rows=[]))
+                modules = model.with_module(modules, module)
+                made.append(module)
+            self._save(modules)
+        except (WidgetError, model.ModuleError, ValueError) as exc:
+            raise ToolFailure(str(exc)) from None
+        return made
+
+    def run(self, name, arguments, share_values=True):
+        modules = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
         if name in ("set_module", "remove_module", "create_widget"):
             module_id = self._panel(modules, module_id)

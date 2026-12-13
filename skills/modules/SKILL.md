@@ -3,10 +3,10 @@ name: modules
 title: Create custom panels
 description: Project tabs, zones, ranges, charts
 metadata:
-  version: 2
+  version: 3
   plugin_min: 5.1.5
   audience: chat
-  tools: create_module, set_module, remove_module, create_widget, remove_widget, describe_layer, field_values, layer_statistics
+  tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, describe_layer, field_values, layer_statistics
   risk: change
   trust: builtin
 ---
@@ -16,6 +16,11 @@ metadata:
 A custom panel (the user may say panneau, onglet, tab or module) is a control panel saved with the QGIS project:
 lists of zones that filter other layers, ranges, values, numbers and charts. It works with AGENT turned off.
 Never use Python to build it, and never configure EXPLORING or FILTERING for this request.
+
+When the user asks you to prepare or propose panels for their project ("set up my project", "what panels would
+help here"), call propose_panels instead of building them: the user sees a card of panels and creates the ones they
+tick with its Create button. Never call it unasked. After the card, one sentence: do not repeat what it shows. To
+adjust a panel made from the card, use the tools below; Create is undone like a turn.
 
 1. Read the actual layers and fields with describe_layer. Never guess a field or a target layer.
 2. create_module with a short title, at the bottom by default; layout groups puts the widgets of a layer

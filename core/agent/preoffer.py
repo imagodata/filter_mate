@@ -211,6 +211,10 @@ RULES: Tuple[Rule, ...] = (
     _r("panel_make", r"\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*|prepar\w*|genere\w*|make|create|build|set up)\b.{0,30}\b" + _PANEL,
        "create_module create_widget", skill="modules", needs="vector"),
     _r("panel_widget", _IN_PANEL, "create_widget remove_widget", skill="modules", needs="vector"),
+    # 2026-12-13: the panels a project could use, proposed on a card from its profile (propose_panels)
+    _r("panels_proposed", r"\b(?:propos\w*|sugger\w*|suggest\w*|recommand\w*|recommend\w*|quels?|which|what)\b.{0,40}"
+       r"\b(?:panneaux?|panels?)\b|\bset up (?:my|this|the) project\b|\bprepar\w* (?:mon|ce|le) projet\b",
+       "propose_panels", skill="modules", needs="vector"),
     _r("chart", r"\b(?:graphique|chart|histogramm\w*|histogram|camembert|pie chart|treemap|diagramme|boxplot|boite a moustaches|"
        r"grands chiffres|big numbers|kpi\b|sunburst|sankey|radar chart|scatter ?plot|(?:line|area|bar) (?:chart|plot)|"
        r"en barres?|distribution des|trace une (?:aire|courbe|barre)|plot (?:the|a))", "show_chart"),

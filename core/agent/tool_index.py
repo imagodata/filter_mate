@@ -126,6 +126,7 @@ SUMMARIES = {
     "create_module": "Create tab",
     "set_module": "Edit tab",
     "remove_module": "Remove tab",
+    "propose_panels": "Panels for this project, as a card",
     "remove_widget": "Remove a widget",
     "show_chart": "A Python chart in the chat",
     "export_chart": "A chart as PNG, JPG, SVG or PDF",

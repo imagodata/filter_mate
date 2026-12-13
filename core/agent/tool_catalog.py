@@ -153,6 +153,7 @@ SHOW_CODE = "show_code"
 CREATE_WIDGET = "create_widget"
 REMOVE_WIDGET = "remove_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
+PROPOSE_PANELS = "propose_panels"
 SHOW_CHART = "show_chart"
 EXPORT_CHART = "export_chart"
 CHART_TO_LAYOUT = "add_chart_to_layout"
@@ -614,6 +615,15 @@ CHAT_ONLY = (
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
+        name=PROPOSE_PANELS, title="Propose custom panels for the project",
+        description=("Read the project and show the user a card of custom panels it could use, created only when "
+                     "they click Create. Creates nothing."),
+        input_schema={"type": "object", "properties": {
+            "layer": {"type": "string", "maxLength": 1000, "description": "Layer to explore; default the active one"},
+            "limit": {"type": "integer", "minimum": 1, "maximum": module_model.MAX_MODULES, "default": 3}},
+            "additionalProperties": False},
+        read_only=True, chat_only=True),
+    ToolSpec(
         name=SHOW_CHART, title="Draw a chart in the chat",
         description=("Draw a Python chart in the thread (QGIS 3/Qt5 and QGIS 4/Qt6) from a layer as filtered now (FilterMate reads it: never type its "
                      "values) or from rows you give. bar, pie, kpi, treemap: field the categories, aggregate of "
@@ -1072,7 +1082,7 @@ for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "c
               "ask_user"):
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
-              "create_widget", "remove_widget", "create_module", "set_module", "remove_module"):
+              "create_widget", "remove_widget", "create_module", "set_module", "remove_module", "propose_panels"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",
