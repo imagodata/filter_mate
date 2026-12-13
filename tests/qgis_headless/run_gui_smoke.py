@@ -10438,7 +10438,81 @@ def s_charts_typed():
     return None
 
 
-CHARTS_STEPS = [s_charts, s_charts_typed]
+def s_charts_filter():
+    """Filter of a panel takes the bar chosen in a chart; the chart still shows every category; Undo, Redo, Unfilter."""
+    from qgis.PyQt.QtTest import QTest
+    model = importlib.import_module(f'{PACKAGE}.core.modules.model')
+    kinds = importlib.import_module(f'{PACKAGE}.core.modules.kinds')
+    d, source = dock(), layer('zones')
+    controller, sections = d._fm_modules, d._fm_sections
+    previous = copy.deepcopy(controller.modules())
+    previous_open = [key for key in sections.top_rail.sections() + sections.bottom_rail.sections()
+                     if sections.is_open(key)]
+    previous_subset, previous_selection = source.subsetString(), source.selectedFeatureIds()
+    try:
+        module = model.make_module(previous, 'Chart filter')
+        row_id = model.new_row_id(module)
+        base = dict(id=row_id, kind='chart', layer_id=source.id(), layer_name=source.name(), title='name',
+                    field='name')
+        module = model.with_row([module], module['id'], kinds.get('chart').make(base))[0]
+        controller.save(previous + [module])
+        sections.open_section(model.section_key(module['id']))
+        tab = controller.tab(module['id'])
+        chart = tab.control(row_id).chart
+        if not check('charts filter: the chart reads its source', settles(lambda: len(chart.bars) == 5, 5.0),
+                     chart.bars):
+            return None
+        pump(200)
+        every = sorted(bar['value'] for bar in chart.bars)
+        index = next(i for i, bar in enumerate(chart.bars) if bar['value'] == 'east_a')
+        QTest.mouseClick(chart, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         chart.bar_rects()[index].center().toPoint())
+        check('charts filter: a click chooses the bar and filters nothing yet', tab.picks().get(row_id) is not None
+              and source.subsetString() == previous_subset)
+        tab.buttons['filter'].click()
+        check('charts filter: Filter keeps the class chosen', settles(lambda: source.featureCount() == 1, 5.0)
+              and sorted(feature['name'] for feature in source.getFeatures()) == ['east_a'],
+              (source.subsetString(), source.featureCount(), tab._status.text()))
+        stored = next(item for item in controller.modules() if item['id'] == module['id'])['rows'][0]
+        check('charts filter: the choice applied is kept with the panel',
+              stored.get('applied_pick', {}).get('values') == ['east_a'], stored)
+
+        def every_category(label):
+            check('charts filter: ' + label, settles(lambda: sorted(bar['value'] for bar in chart.bars) == every
+                                                     and [chart.bars[i]['value'] for i in chart.highlighted()]
+                                                     == ['east_a'], 5.0),
+                  (chart.bars, chart.highlighted()))
+
+        every_category('the chart still shows every category, the chosen one drawn over them')
+        other = next(feature.id() for feature in source.getFeatures())
+        source.selectByIds([other])
+        pump(400)
+        check('charts filter: a selection made elsewhere leaves the choice applied',
+              (tab.picks().get(row_id) or {}).get('values') == ['east_a'], tab.picks())
+        tab.buttons['undo'].click()
+        check('charts filter: Undo gives the layer back', settles(lambda: source.featureCount() == 5, 5.0)
+              and source.subsetString() == previous_subset, (source.subsetString(), source.featureCount()))
+        every_category('after Undo the chart shows the layer, its choice waiting')
+        tab.buttons['redo'].click()
+        check('charts filter: Redo filters it again', settles(lambda: source.featureCount() == 1, 5.0),
+              (source.subsetString(), source.featureCount()))
+        every_category('after Redo the chart reads every category again')
+        tab.buttons['unfilter'].click()
+        check('charts filter: Unfilter gives the layer back', settles(lambda: source.featureCount() == 5, 5.0)
+              and source.subsetString() == previous_subset, (source.subsetString(), source.featureCount()))
+    finally:
+        controller.save(previous)
+        source.setSubsetString(previous_subset)
+        source.selectByIds(previous_selection)
+        for key in previous_open:
+            sections.open_section(key)
+        pump(100)
+        check('charts filter: previous panels, subset and selection restored', controller.modules() == previous
+              and source.subsetString() == previous_subset and set(source.selectedFeatureIds()) == set(previous_selection))
+    return None
+
+
+CHARTS_STEPS = [s_charts, s_charts_typed, s_charts_filter]
 
 
 def s_chart_selection():

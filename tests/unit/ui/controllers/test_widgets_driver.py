@@ -98,6 +98,7 @@ def env(monkeypatch):
     row = model.make([], "range", "L", "layer", "", field="n", minimum=0, maximum=10)
     adapter.range_reading = Mock(return_value=model.read_range([1, 2, 9], 0, 10))
     adapter.other_filters = lambda row: ""
+    adapter.filters_now = lambda row: False
     return types.SimpleNamespace(driver=driver, layer=layer, project=project, adapter=adapter, row=row,
                                  module=module, model=model)
 

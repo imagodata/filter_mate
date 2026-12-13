@@ -61,12 +61,15 @@ def _held(parts, text):
 def _prepared(module, project, report):
     """The panel with the layers of its active widgets found in the project; those gone are named in ``report``.
 
-    A spatial filter keeps the targets still there, and is left out with none.
+    A spatial filter keeps the targets still there, and is left out with none. A chart is found only with the choice
+    it applies: without one it filters nothing, and a layer gone is nothing to say.
     """
     rows = []
     for row in module["rows"]:
         kind = kinds.get(row.get("kind"))
-        if kind is None or kind.role not in (kinds.FIELD, kinds.SPATIAL) or not row.get("on", True):
+        filters = kind is not None and (kind.role in (kinds.FIELD, kinds.SPATIAL)
+                                        or kind.role == kinds.SHOWS_PICKS and bool(row.get("applied_pick")))
+        if not filters or not row.get("on", True):
             rows.append(row)
             continue
         layer = layer_of(row, project)

@@ -5,8 +5,10 @@ from ...core.agent.panel_options import LayerFacts, check_layer_changes
 from ...core.modules import kinds, model
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
+from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
-from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions
+from ...core.modules.widget_types import picked_rows
+from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
 from .store import layer_of
 
 try:
@@ -175,3 +177,30 @@ def chosen_features(row, project=None):
         return []
     expression = quote_field(row["key"]) + " IN (" + ", ".join(quote_value(key) for key in keys) + ")"
     return list(layer.getFeatures(QgsFeatureRequest().setFilterExpression(expression).setLimit(MAX_CHOSEN)))
+
+
+def with_picks(rows, picks, project=None):
+    """The rows of a panel with the choices its charts show as what they apply (``widget_types.picked_rows``),
+    their fields looked up in their layers as the pass finds them.
+
+    Raises:
+        WidgetError: In English, one of the words of the dashboard's « Filter this choice » (context AgentWidgets).
+    """
+    def has_field(row):
+        layer = layer_of(row, project)
+        return layer is not None and layer.fields().lookupField(row["field"]) >= 0
+
+    return picked_rows(rows, picks, has_field)
+
+
+def applied_picks_only(modules, project=None):
+    """The panels of a project read, without the chart choices their applied conditions do not hold (spec § 3 bis);
+    each condition is written in the words of its layer, as the pass wrote it."""
+    project = project if project is not None else QgsProject.instance()
+
+    def layer_id_of(row):
+        layer = layer_of(row, project)
+        return layer.id() if layer is not None else None
+
+    return [without_unapplied_picks(module, quote_field, lambda key: value_quoter(project.mapLayer(key)), layer_id_of)
+            for module in modules]
