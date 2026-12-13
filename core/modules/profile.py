@@ -13,14 +13,15 @@ Three kinds of panel, in this order:
 - ``explore``: the richest layer (or the current one): its number of features, a chart of its best categorical field,
   a range on its best numeric field.
 
-Titles and reasons are English, as every text of core/modules: a caller that shows them translates them there.
+Titles and reasons are English, as every text of core/modules: a caller that shows them translates them there,
+from ``title_said`` and ``reason_said`` (``worded``).
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import inspect
 import math
-from typing import Any, Dict, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Set, Tuple
 
 from . import kinds, model
 from .cross import MAX_TARGETS
@@ -48,6 +49,19 @@ LABEL_UNIQUE = 0.9  # the distinct values of a zone label against the zones: "al
 MAX_NULL_SHARE = 0.8  # a field mostly empty says little in a chart, a range or a list of values
 SIMILAR = 0.75  # two panels that share this share of their rows (layer, field, kind) are the same proposal
 NAME_HINTS = ("name", "nom", "label", "libelle", "lib", "title", "titre")
+# The words of a proposal, as ``(message, *values)`` for a caller that translates them (``worded``), as
+# ModulesController._words does for the passes of a panel.
+ZONES_TITLE, SHARED_TITLE, EXPLORE_TITLE = "Zones", "By {}", "Explore {}"
+ZONES_REASON = "{}."
+ZONES_NETWORK_REASON = "{} → {} network layers."
+ZONES_ONE_NETWORK_REASON = "{} → {} network layer."
+SHARED_REASON = "{} layers, each filtered by its own {} field."
+EXPLORE_REASON = "{}: number of features."
+EXPLORE_CHART_REASON = "{}: number of features, chart of {}."
+EXPLORE_RANGE_REASON = "{}: number of features, range of {}."
+EXPLORE_BOTH_REASON = "{}: number of features, chart of {}, range of {}."
+FEATURES = "Features"  # the title of the stat row of an exploration
+MAX_TARGETS_SHOWN = 3  # the targets of a spatial row named in its line (``row_line``), the others counted
 
 
 @dataclass(frozen=True)
@@ -111,13 +125,16 @@ class ProjectProfile:
 class Proposal:
     """A panel to offer. ``rows``: ``{kind, layer_id, layer_name, field, title, options}``, ``options`` being the
     arguments of the constructor of the kind (``kinds.get(kind).make``). ``auto``: the wish that the panel applies
-    itself when its choices change, for a version of the model that knows the option."""
+    itself when its choices change, for a version of the model that knows the option. ``title_said`` and
+    ``reason_said``: ``(message, *values)`` of ``title`` and ``reason``."""
 
     kind: str
     title: str
     reason: str
     rows: Tuple[Dict[str, Any], ...]
     auto: bool = True
+    title_said: Tuple[Any, ...] = ()
+    reason_said: Tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,6 +143,60 @@ class Proposals:
 
     proposals: Tuple[Proposal, ...]
     reason: str = ""
+
+
+def _say(said, words=None):
+    """The text of ``(message, *values)``, the message through ``words`` when given; the English one when the words
+    lost a place for a value."""
+    message, *values = said
+    try:
+        return (words(message) if words is not None else message).format(*values)
+    except (IndexError, KeyError, ValueError):
+        return message.format(*values)
+
+
+def _title_of(said, words=None):
+    return _say(said, words)[:model.MAX_TITLE].rstrip()
+
+
+def _proposal(kind, title, reason, rows):
+    return Proposal(kind, _title_of(title), _say(reason), tuple(rows), title_said=title, reason_said=reason)
+
+
+def worded(proposal: Proposal, words: Callable[[str], str]) -> Proposal:
+    """``proposal`` in other words: its title, its reason and the title of its stat row, each message through
+    ``words`` (a translation). A proposal without its messages is left as it is."""
+    if not proposal.title_said or not proposal.reason_said:
+        return proposal
+    rows = tuple(dict(spec, title=words(FEATURES)) if spec["kind"] == "stat" and spec["title"] == FEATURES else spec
+                 for spec in proposal.rows)
+    return replace(proposal, title=_title_of(proposal.title_said, words) or proposal.title,
+                   reason=_say(proposal.reason_said, words), rows=rows)
+
+
+def row_line(spec: Dict[str, Any]) -> str:
+    """One line for a row of a proposal: its kind, its layer and field, the targets of a spatial row."""
+    line = f"{spec['kind']}: {spec['layer_name']}" + (f".{spec['field']}" if spec.get("field") else "")
+    options = spec.get("options", {})
+    if spec["kind"] == "stat":
+        line += f" {options.get('aggregate', 'count')}"
+    targets = [target["layer_name"] for target in options.get("targets", ())]
+    if targets:
+        line += " → " + ", ".join(targets[:MAX_TARGETS_SHOWN]) + (
+            f" (+{len(targets) - MAX_TARGETS_SHOWN})" if len(targets) > MAX_TARGETS_SHOWN else "")
+    return line
+
+
+def layers_of(proposal: Proposal) -> Set[str]:
+    """The ids of the layers the rows of ``proposal`` read or filter."""
+    return ({spec["layer_id"] for spec in proposal.rows}
+            | {target["layer_id"] for spec in proposal.rows for target in spec.get("options", {}).get("targets", ())})
+
+
+def already_there(proposal: Proposal, modules: Sequence[Dict[str, Any]]) -> bool:
+    """Whether a panel of ``modules`` is the panel of ``proposal`` (as ``propose`` leaves it out)."""
+    rows = _signature(proposal.rows)
+    return any(_similar(rows, _signature(module.get("rows", ()))) for module in modules)
 
 
 def _base(spec, row_id):
@@ -261,8 +332,9 @@ def _zones(layers):
     if not rows or rows[0]["layer_id"] != chain[0][0].layer_id:
         return None
     path = " → ".join(layer.name for layer, _ in chain)
-    reason = f"{path} → {held} network layer{'s' if held != 1 else ''}" if held else path
-    return Proposal(ZONES, "Zones", reason + ".", tuple(rows))
+    said = ((ZONES_NETWORK_REASON if held != 1 else ZONES_ONE_NETWORK_REASON), path, held) if held else (
+        ZONES_REASON, path)
+    return _proposal(ZONES, (ZONES_TITLE,), said, rows)
 
 
 def _choosable(field):
@@ -323,10 +395,9 @@ def _shared(layers, relations):
         rows = [row for row in (_row("values", layer, field.name, layer.name, values=list(field.values))
                                 for _, layer, field in ordered) if row is not None][:model.MAX_ROWS]
         if len(rows) >= 2:
-            title = f"By {names[0]}"[:model.MAX_TITLE].rstrip()
-            reason = f"{len(rows)} layers, each filtered by its own {names[0]} field."
             proposals.append(((-len(rows), root not in linked, names[0].casefold(), names[0]),
-                              Proposal(SHARED_FIELD, title, reason, tuple(rows))))
+                              _proposal(SHARED_FIELD, (SHARED_TITLE, names[0]), (SHARED_REASON, len(rows), names[0]),
+                                        rows)))
     return [proposal for _, proposal in sorted(proposals, key=lambda item: item[0])]
 
 
@@ -384,11 +455,11 @@ def _explore(layers, current_layer_id):
     if not found:
         return None
     _, layer, chart, span = min(found, key=lambda item: item[0])
-    rows = [_row("stat", layer, title="Features", aggregate="count")] + [row for row in (chart, span) if row]
-    shown = ["number of features"] + ([f"chart of {chart['title']}"] if chart else []) + (
-        [f"range of {span['title']}"] if span else [])
-    return Proposal(EXPLORE, f"Explore {layer.name}"[:model.MAX_TITLE].rstrip(), f"{layer.name}: {', '.join(shown)}.",
-                    tuple(rows))
+    rows = [_row("stat", layer, title=FEATURES, aggregate="count")] + [row for row in (chart, span) if row]
+    reason = ((EXPLORE_BOTH_REASON, layer.name, chart["title"], span["title"]) if chart and span else
+              (EXPLORE_CHART_REASON, layer.name, chart["title"]) if chart else
+              (EXPLORE_RANGE_REASON, layer.name, span["title"]) if span else (EXPLORE_REASON, layer.name))
+    return _proposal(EXPLORE, (EXPLORE_TITLE, layer.name), reason, rows)
 
 
 def _signature(rows):

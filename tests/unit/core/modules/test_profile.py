@@ -279,3 +279,55 @@ def test_the_profile_imports_without_qgis_or_qt():
                              "assert profile.propose(profile.ProjectProfile()).reason"],
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+# --- the words of a proposal, for a caller that translates them, and what the agent reads of it --------------------
+
+FRENCH = {profile.ZONES_TITLE: "Zones", profile.SHARED_TITLE: "Par {}", profile.EXPLORE_TITLE: "Explorer {}",
+          profile.ZONES_NETWORK_REASON: "{} → {} couches du réseau.", profile.FEATURES: "Objets",
+          profile.SHARED_REASON: "{} couches, chacune filtrée par son champ {}.",
+          profile.EXPLORE_BOTH_REASON: "{} : nombre d'objets, graphique de {}, plage de {}."}
+
+
+def test_each_proposal_carries_the_messages_of_its_title_and_reason():
+    for proposal in propose(fibre()).proposals:
+        message, *values = proposal.title_said
+        assert message.format(*values)[:model.MAX_TITLE].rstrip() == proposal.title
+        message, *values = proposal.reason_said
+        assert message.format(*values) == proposal.reason
+
+
+def test_a_proposal_in_other_words_keeps_its_rows_but_the_title_of_its_count():
+    zones_panel, shared, explore = propose(fibre()).proposals
+    worded = [profile.worded(p, lambda message: FRENCH.get(message, message)) for p in (zones_panel, shared, explore)]
+    assert [p.title for p in worded] == ["Zones", "Par code_nro", "Explorer Bâtiments"]
+    assert worded[0].reason == "NRO → SRO → ZAPBO → 4 couches du réseau."
+    assert worded[2].reason == "Bâtiments : nombre d'objets, graphique de type, plage de nb_logements."
+    assert worded[2].rows[0]["title"] == "Objets" and worded[2].rows[1:] == explore.rows[1:]
+    assert worded[0].rows == zones_panel.rows and worded[1].rows == shared.rows
+    assert to_module(worded[1])["title"] == "Par code_nro"
+
+
+def test_a_translation_that_lost_a_value_falls_back_to_english():
+    shared = propose(fibre()).proposals[1]
+    assert profile.worded(shared, lambda message: "Par").title == "Par"  # no place for a value: said without it
+    assert profile.worded(shared, lambda message: "{} {} {}").reason == shared.reason
+    bare = replace(shared, title_said=(), reason_said=())
+    assert profile.worded(bare, lambda message: "x") is bare
+
+
+def test_the_rows_of_a_proposal_in_one_line_each():
+    zones_panel, shared, explore = propose(fibre()).proposals
+    assert profile.row_line(zones_panel.rows[0]) == "spatial: NRO → SRO, ZAPBO, Bâtiments (+3)"
+    assert profile.row_line(shared.rows[0]) == "values: Bâtiments.code_nro"
+    assert [profile.row_line(row) for row in explore.rows] == [
+        "stat: Bâtiments count", "chart: Bâtiments.type", "range: Bâtiments.nb_logements"]
+
+
+def test_the_layers_of_a_proposal_and_a_panel_already_there():
+    zones_panel, shared, _explore = propose(fibre()).proposals
+    assert profile.layers_of(zones_panel) == {"nro", "sro", "zapbo", "bati", "cables", "pbo", "cadastre"}
+    assert profile.layers_of(shared) == {"bati", "cables", "pbo", "zapbo", "sro", "nro"}
+    made = to_module(zones_panel)
+    assert profile.already_there(zones_panel, [made]) and not profile.already_there(shared, [made])
+    assert not profile.already_there(zones_panel, [])
