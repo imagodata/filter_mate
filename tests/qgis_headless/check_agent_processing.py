@@ -1697,19 +1697,24 @@ def zonal_statistics_check():
 
     rendered = QgsRasterLayer('type=xyz&url=https://example.org/{z}/{x}/{y}.png', 'Rendered relief', 'wms')
     check('the offline XYZ fixture uses the rendered-map provider', rendered.isValid() and rendered.providerType() == 'wms')
-    project.addMapLayer(rendered, False)
-    rendered_limit = describe({'layer': rendered.id()})['zonal_statistics_limit']
-    check('read-only layer inspection explains the zonal limitation for XYZ and leaves the DEM usable',
-          'numeric raster such as a DEM' in rendered_limit
-          and 'zonal_statistics_limit' not in describe({'layer': elevation.id()}))
+    from filter_mate.filtermate_core.domain.stream_copy import KIND_IMAGE, PROPERTY, LocalCopy
+    copied_map = QgsRasterLayer(str(raster_path), 'Local copy of rendered relief', 'gdal')
+    copied_map.setCustomProperty(PROPERTY, LocalCopy(
+        KIND_IMAGE, rendered.source(), rendered.providerType(), copied_map.source(),
+        (700000, 6600000, 700030, 6600010), 'EPSG:2154', '2026-12-13').to_json())
+    project.addMapLayers([rendered, copied_map], False)
+    check('read-only layer inspection leaves the numeric DEM usable',
+          'zonal_statistics_limit' not in describe({'layer': elevation.id()}))
     before_refusal = set(project.mapLayers())
-    wrong = dict(parameters, INPUT_RASTER=rendered.id(), STATISTICS=[2])
-    with patch.object(processing_tools, '_run', side_effect=AssertionError('a rendered map reached QGIS Processing')) as run:
-        review_error = refuses(prepare, ZONAL_STATISTICS, wrong)
-        run_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, wrong, record_trace=True)
-    check('zonal review and direct execution refuse a rendered map before running the provider',
-          'numeric raster such as a DEM' in review_error and review_error == run_error
-          and not run.called and set(project.mapLayers()) == before_refusal)
+    for map_layer in (rendered, copied_map):
+        limit = describe({'layer': map_layer.id()})['zonal_statistics_limit']
+        wrong = dict(parameters, INPUT_RASTER=map_layer.id(), STATISTICS=[2])
+        with patch.object(processing_tools, '_run', side_effect=AssertionError('a rendered map reached Processing')) as run:
+            review_error = refuses(prepare, ZONAL_STATISTICS, wrong)
+            run_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, wrong, record_trace=True)
+        check(f'zonal inspection, review and execution explain why {map_layer.name()} needs a DEM',
+              'numeric raster such as a DEM' in limit and limit in review_error and review_error == run_error
+              and not run.called and set(project.mapLayers()) == before_refusal)
     project.removeMapLayers(list(set(project.mapLayers()) - before))
 
 

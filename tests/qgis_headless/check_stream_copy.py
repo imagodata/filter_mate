@@ -153,6 +153,7 @@ def project_xml(path):
 
 
 def check_tiles(actions, folder, port):
+    from filter_mate.adapters.public_api.introspection import describe_layer
     from filter_mate.adapters.qgis import stream_copy
     from filter_mate.filtermate_core.domain import stream_copy as rules
     project = QgsProject.instance()
@@ -176,6 +177,8 @@ def check_tiles(actions, folder, port):
           and os.path.dirname(layer.source()) == copies and layer.source().endswith(".tif")
           and abs(layer.renderer().opacity() - 0.6) < 1e-6,
           (task.result.error if task else None, layer.providerType(), layer.source()))
+    check("tiles: layer inspection recognises that the local GDAL copy comes from a rendered map",
+          describe_layer(layer.id()).get('rendered_map_copy') is True)
     from osgeo import gdal
     dataset = gdal.Open(layer.source())
     check("tiles: the copy has the grid of the plan, four bands and overviews",

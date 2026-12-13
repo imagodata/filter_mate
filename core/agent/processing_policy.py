@@ -424,9 +424,10 @@ def restore_enum_parameters(values, selections, definitions):
     return restored, unavailable
 
 
-def zonal_raster_problem(provider: str) -> str:
-    if provider == "wms":  # QGIS uses this provider for WMS, WMTS and XYZ images.
-        return "A rendered WMS, WMTS or XYZ map supplies colours. Zonal statistics need a numeric raster such as a DEM."
+def zonal_raster_problem(provider: str, *, rendered_map_copy: bool = False) -> str:
+    if provider == "wms" or rendered_map_copy:  # QGIS uses wms for WMS, WMTS and XYZ images.
+        return ("A rendered WMS, WMTS or XYZ map and its local copy supply colours. "
+                "Zonal statistics need a numeric raster such as a DEM.")
     return ""
 
 

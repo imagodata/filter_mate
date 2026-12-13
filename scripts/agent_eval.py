@@ -328,8 +328,10 @@ class SimulatedProject:
             answer.update({key: layer[key] for key in evidence if key in layer})
             if sources := answer.get("source_records"):
                 answer["source_records"] = sources_with_copy_assessments(sources)
-            if layer["kind"] == "raster" and (problem := zonal_raster_problem(layer.get("provider_type", ""))):
-                answer["zonal_statistics_limit"] = problem
+            if layer["kind"] == "raster":
+                if problem := zonal_raster_problem(layer.get("provider_type", ""),
+                                                   rendered_map_copy=layer.get("rendered_map_copy", False)):
+                    answer["zonal_statistics_limit"] = problem
             return with_processing_run(answer, layer["id"])
 
         def field_values(args):

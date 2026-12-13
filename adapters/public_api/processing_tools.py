@@ -761,8 +761,9 @@ def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tup
                                  "number, true or false, or a simple name")
     algorithm_id = algorithm.id()
     if algorithm_id == ZONAL_STATISTICS and values.get("INPUT_RASTER"):
+        from ..qgis.stream_copy import is_rendered_map_copy
         raster = _project_layer(values["INPUT_RASTER"], "INPUT_RASTER")
-        if problem := zonal_raster_problem(raster.providerType()):
+        if problem := zonal_raster_problem(raster.providerType(), rendered_map_copy=is_rendered_map_copy(raster)):
             raise ValueError(f"INPUT_RASTER: {problem}")
     values.update(forced_values(algorithm_id))  # whatever was given: see processing_policy.FORCED
     return values, made

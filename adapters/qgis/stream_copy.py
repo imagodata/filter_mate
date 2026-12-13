@@ -218,6 +218,12 @@ def is_local_copy(layer) -> bool:
     return record_of(layer) is not None
 
 
+def is_rendered_map_copy(layer) -> bool:
+    """Whether the current raster comes from a rendered web map, including a clipped copy."""
+    record = saved_record(layer)
+    return record is not None and record.kind == rules.KIND_IMAGE
+
+
 # --- the plan: what will be read ------------------------------------------------------------------------------
 
 @dataclass

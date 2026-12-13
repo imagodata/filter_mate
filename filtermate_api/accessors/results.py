@@ -189,6 +189,7 @@ class LayerDetails:
     editing: bool = False
     unsaved: bool = False
     source_records: List[Dict[str, Any]] = field(default_factory=list)
+    rendered_map_copy: bool = False
 
 
 @dataclass(frozen=True)

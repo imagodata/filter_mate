@@ -247,8 +247,10 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             details["source_records"] = sources_with_copy_assessments(sources)
         else:
             details.pop("source_records", None)
-        if details["layer_kind"] == "raster" and (problem := zonal_raster_problem(details["provider_type"])):
-            details["zonal_statistics_limit"] = problem
+        rendered_copy = details.pop("rendered_map_copy")
+        if details["layer_kind"] == "raster":
+            if problem := zonal_raster_problem(details["provider_type"], rendered_map_copy=rendered_copy):
+                details["zonal_statistics_limit"] = problem
         return details
 
     def field_values(args: Dict[str, Any]) -> Dict[str, Any]:

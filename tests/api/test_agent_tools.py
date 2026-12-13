@@ -167,8 +167,9 @@ class TestHandlers:
         assert "Coverage of the request is unverified" in unverified["copy_assessment"]
         assert streaming == sources[-1] and "copy_assessment" not in sources[0]
 
-    def test_describe_layer_reports_the_zonal_limit_for_a_rendered_raster(self, tmp_path):
-        rendered = LayerDetails("L1", "Relief", "raster", provider_type="wms")
+    @pytest.mark.parametrize("provider,local_copy", [("wms", False), ("gdal", True)])
+    def test_describe_layer_reports_the_zonal_limit_for_a_rendered_raster(self, tmp_path, provider, local_copy):
+        rendered = LayerDetails("L1", "Relief", "raster", provider_type=provider, rendered_map_copy=local_copy)
         failed, answer = run(Accessor(describe=rendered), tmp_path, "describe_layer", layer="Relief")
         assert not failed
         assert "WMS, WMTS or XYZ" in answer["zonal_statistics_limit"]

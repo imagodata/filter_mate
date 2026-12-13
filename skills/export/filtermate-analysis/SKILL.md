@@ -17,6 +17,10 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
 
 ## Processing
 
+When asked whether a named layer can be used, call describe_layer for that layer first. For a zonal elevation
+check, use its `zonal_statistics_limit` to explain a rendered WMS, WMTS, XYZ map or its offline copy. Name the
+missing numeric raster, such as a DEM. With a verification-only request, finish after checking the relevant inputs.
+
 In the chat, for a completed run, open processing_history with the output layer or the run_id from its description.
 Read its recorded checks before reporting coverage, discrepancies or unverified results.
 For zonal coverage, `zones_checked` includes zones with and without a result. `zones_without_values` counts only
@@ -26,10 +30,7 @@ the checked zones without a result. `layer_statistics` describes the layer's cur
    dissolve, clip, intersection, join attributes by location, heatmap, slope) for anything else. Search a provider
    name (GDAL, GRASS, SAGA, PDAL) or model for registered models; installed providers are included.
 2. Read describe_algorithm for parameter names and values. Copy exact option labels when possible.
-   Check uncertain inputs with list_layers and describe_layer. A WMS or WMTS is a rendered map. Numeric raster
-   statistics require a raster with the values to measure, such as a DEM for elevations.
-   For a verification request, report the limitation from zonal_statistics_limit in describe_layer and name
-   the missing numeric input in the answer. Wait for a request to obtain the missing input or run the calculation.
+   Use list_layers when you need to find inputs and describe_layer to check uncertain inputs.
 3. In the chat, call propose_processing for an editable review in Propose mode or on request. The card asks before
    execution. For direct execution use run_algorithm. Pass layers by name or id and name the outputs.
 
