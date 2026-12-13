@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -16,6 +16,15 @@ metadata:
 
 Usable even when every external source is off: a disabled source does not mean the data cannot be found. Propose
 the appropriate source and the user's next action.
+
+## Explicit replacement
+
+When asked to load a named replacement, look up both entries. The old entry only supplies a citation. Its file
+can be absent or unavailable. Use the new entry's exact resource URL as `source` in add_layer, or its platform and
+exact layer name in add_service_layer. Set `fallback_from` to `{"platform": "<old platform>", "id": "<old dataset id>"}`.
+Include `bbox` there in WGS84 degrees when the user gives a comparison area. In Propose mode, make this tool call
+to show the confirmation card. Report the outcome after the tool returns. A request to compare or recommend only
+stays read-only.
 
 ## Scope and propose
 
@@ -72,17 +81,14 @@ that review.
    The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update
    can describe an older edition. If the requested year is absent, give the returned dates and look for the
    requested edition in another enabled catalogue. Identify any changes of date or coverage for an alternative.
-   When the user names a replacement and asks to load it, call add_layer or add_service_layer with the replacement
-   resource and `fallback_from` with the earlier result's `platform`, exact `id` and optional comparison `bbox` in
-   degrees. In Propose mode the tool presents the confirmation. The earlier result supplies a citation and may have
-   no downloadable resource. The comparison appears in describe_layer and the Processing reports.
+   After an acquisition, the comparison appears in describe_layer and the Processing reports.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
    report the features counted for the requested area and the features actually copied, with the mode and filters.
    For a candidate WFS, pass its exact layer identifier as `query` and the requested bounds as `area` to
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
    order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
    the check. Report a count of zero as the service's result for that area.
-   For a candidate file from data.gouv.fr, Opendatasoft or CKAN, call `search_open_data` again with the same
+   To check a candidate file's coverage from data.gouv.fr, Opendatasoft or CKAN, call `search_open_data` again with the same
    platform, the returned dataset `id` as `query`, the selected file URL as `resource_url` and the requested `area`.
    A search with `area` alone can list files as `not_checked`. Select one result and use the exact URL for the check.
    QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,

@@ -1218,6 +1218,21 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>L'agent demande avant d'agir</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Comparaison de catalogue indisponible pour la référence {}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Emprise demandée au service (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Filtre envoyé au service · {}</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/agent_chat_controller.py" line="1"/>
         <source>Permission</source>
         <translation>Autorisation</translation>

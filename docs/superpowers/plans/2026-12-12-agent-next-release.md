@@ -187,6 +187,8 @@ Après alignement des cas réseau sur Proposer et Répondre, un essai par cas a 
 
 Sur le remplacement d’un jeu entre catalogues, le scénario scripté trouve les deux références et demande la confirmation du chargement. Les premiers essais `copilot-agent` ont omis la référence initiale ou utilisé l’identifiant du remplacement pour la désigner. Le banc simulé vérifie désormais que les deux références ont été trouvées et qu’elles sont distinctes, comme le fait QGIS. La lecture de la couche ajoutée renvoie les deux références. [Scénario Sources](../../../skills/datasets/evals.json)
 
+La confirmation affiche les deux identifiants, les écarts déclarés et l’emprise de comparaison à partir des résultats présents dans le projet. Pour un WFS, elle affiche aussi l’emprise explicite et le filtre de la requête. Le banc QGIS vérifie ces deux cartes avant tout accès au fichier ou au service. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+
 ### Vérifications de version
 
 - Jouer les deux parcours de sortie en QGIS 3.44 et 4.x avec le banc headless. Vérifier l’ouverture et les replis sur la version minimale déclarée. Tester la revue en français et en anglais, la réouverture du projet et la relance avec une autre entrée.

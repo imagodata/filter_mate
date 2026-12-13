@@ -22,6 +22,30 @@ def default_of(arguments: Mapping[str, Any], schema: Optional[Mapping[str, Any]]
     return (properties.get(name) or {}).get("default")
 
 
+def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases: Mapping[str, str],
+                                domains: str) -> Dict[str, Any]:
+    """The declarations already in the project catalogue cache, before any acquisition."""
+    from ...core.agent.open_data import KIND_WFS, resolve_platform
+    from .source_metadata import prepare_catalogue_fallback
+
+    reference = arguments["fallback_from"]
+    earlier = reference.get("platform", "")
+    reference = dict(reference, platform=aliases.get(earlier.lower(), earlier))
+    service_kind = None
+    if tool == "add_service_layer":
+        platform = arguments["platform"]
+        service_kind, base = resolve_platform(aliases.get(platform.lower(), platform), domains)
+        key = (base, arguments["typename"])
+    else:
+        key = arguments["source"]
+    selected, comparison = prepare_catalogue_fallback(key, reference)
+    metadata = dict(selected.get("metadata", {}))
+    if service_kind == KIND_WFS and arguments.get("area"):
+        from ..public_api.work_area import resolve
+        metadata["requested_bbox"] = resolve(area=arguments["area"]).degrees()
+    return dict(selected, metadata=metadata, catalogue_fallback=comparison)
+
+
 def removal_facts(references: Sequence[Any]) -> Tuple[List[str], List[str], int]:
     """``(layers held in memory only, layers with unsaved edits, layers that will be removed)`` for a removal.
 

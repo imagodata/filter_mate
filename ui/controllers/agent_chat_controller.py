@@ -2145,6 +2145,10 @@ class AgentChatController(QObject):
         opens_web = (any(source.kind not in NO_FILE_KINDS for source in data_sources)
                      or any(kind not in NO_FILE_KINDS for kind in configured_kinds.values()))
         self._last_opens_web = opens_web  # the engine copies it when it builds its own handlers
+        aliases = platform_aliases(data_sources)
+        domains = ",".join(item for item in (platform_domains(active), configured) if item)
+        if for_chat:
+            self._catalogue_sources = aliases, domains
         handlers = build_handlers(accessor, self._agent_export_root, share_values=values.send_values,
                                   allow_remote_sources=opens_web,
                                   # The panel shows a cross filter of a request of the chat only: a recipe (live
@@ -2153,8 +2157,7 @@ class AgentChatController(QObject):
                                   # By the names a model knows them by, only: the address of a service the user
                                   # added would come back in the words of a refusal ("Enabled: ...").
                                   platforms=[model_name(source) for source in data_sources] + configured_names,
-                                  platform_aliases=platform_aliases(data_sources),
-                                  extra_domains=",".join(item for item in (platform_domains(active), configured) if item))
+                                  platform_aliases=aliases, extra_domains=domains)
         policy = getattr(self, "_policy", None)
         if for_chat and policy is not None:
             # What the policy of the chat recognizes as a source the user enabled: the names these handlers accept,
@@ -5867,6 +5870,28 @@ class AgentChatController(QObject):
                 one_line(self._describe(call), 200), "")
             return text.replace("\n\n\n", "\n\n")
 
+    def _catalogue_comparison_text(self, call: ToolCallPart) -> str:
+        reference = call.arguments.get("fallback_from")
+        if not isinstance(reference, dict):
+            return ""
+        from .agent_processing import _catalogue_fallback_details
+
+        try:
+            aliases, domains = getattr(self, "_catalogue_sources", ({}, ""))
+            source = card_facts.catalogue_replacement_facts(call.name, call.arguments, aliases, domains)
+        except (ValueError, KeyError, TypeError, AttributeError, RuntimeError):
+            identifier = one_line(str(reference.get("id", "")), 200)
+            return _tr("Catalogue comparison unavailable for reference {}.").format(identifier)
+        bbox = source["metadata"].get("requested_bbox")
+        area = source["catalogue_fallback"].get("bbox")
+        lines = [one_line(line, 450) for line in _catalogue_fallback_details(
+            source, show_area=not bbox or (area is not None and area != bbox))]
+        if bbox:
+            lines.append(_tr("Service request area (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
+        if call.name == "add_service_layer" and call.arguments.get("filter"):
+            lines.append(_tr("Service filter · {}").format(one_line(call.arguments["filter"], 300)))
+        return "\n".join(lines)
+
     def _confirm_text_of(self, call: ToolCallPart) -> str:
         names = [one_line(layer, 100) for layer in (call.arguments.get("layers") or [])]
         layers = "\n".join(names[:MAX_LISTED]) + (f"\n(+{len(names) - MAX_LISTED})" if len(names) > MAX_LISTED else "")
@@ -5877,10 +5902,13 @@ class AgentChatController(QObject):
         elif call.name == "local_copy":
             text = self._local_copy_question(call.arguments)
         elif call.name == "add_service_layer":
+            shown = one_line(call.arguments.get("typename", ""), 200)
+            if comparison := self._catalogue_comparison_text(call):
+                shown = f"{shown}\n{comparison}"
             text = _tr("The agent wants to add this layer of a web service to the project:\n{} · {}\n\nOver the work "
                        "area: the layer is copied to the temporary files when the server holds few features there, "
                        "else it stays on the service, cut to the area. Do you agree?").format(
-                one_line(call.arguments.get("platform", ""), 100), one_line(call.arguments.get("typename", ""), 200))
+                one_line(call.arguments.get("platform", ""), 100), shown)
         elif call.name == ADD_TABLE:
             text = _tr("The agent wants to add this table of your database {} to the project:\n{}\n\nIts rows are then "
                        "read by the tools of the agent as those of any layer, and can be sent to the provider of the "
@@ -5898,6 +5926,8 @@ class AgentChatController(QObject):
                 shown = card_texts.shorten(source, 600) if kind == card_texts.LOCAL_FILE else display_source(source)
             except ValueError:  # an address Python cannot read: the tool refuses it, the card shows it as it is
                 shown = card_texts.shorten(source, 600)
+            if comparison := self._catalogue_comparison_text(call):
+                shown = f"{shown}\n{comparison}"
             text = card_texts.add_layer_body(kind, shown)
         elif call.name in (ELEVATION_TOOL, OSM_TOOL, POPULATION_TOOL):
             # The elevation of an area and the features of OpenStreetMap are layers read from a server too: the same

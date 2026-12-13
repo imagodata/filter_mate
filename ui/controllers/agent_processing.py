@@ -449,7 +449,7 @@ def _imagery_fallback_details(source):
     return lines
 
 
-def _catalogue_fallback_details(source):
+def _catalogue_fallback_details(source, *, show_area=True):
     from ...adapters.agent.source_metadata import catalogue_comparison
 
     comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"))
@@ -469,7 +469,8 @@ def _catalogue_fallback_details(source):
         if field in labels:
             lines.append(f"{labels[field]} · {value_text(difference['reference'])} → {value_text(difference['acquired'])}")
     if bbox := comparison.get("bbox"):
-        lines.append(_tr("Comparison area (EPSG:4326) · {}").format(value_text(bbox)))
+        if show_area:
+            lines.append(_tr("Comparison area (EPSG:4326) · {}").format(value_text(bbox)))
         relative = {"within": _tr("Within bounds"), "partial": _tr("Partial overlap"), "outside": _tr("Outside bounds"),
                     "unknown": _tr("Unknown")}
         coverage = comparison.get("coverage", {})

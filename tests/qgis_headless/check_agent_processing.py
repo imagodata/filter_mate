@@ -629,11 +629,15 @@ def catalogue_file_check():
 
 def catalogue_fallback_check():
     import json
+    from types import MethodType
     from filter_mate.adapters.agent import processing_trace, source_metadata
     from filter_mate.adapters.public_api import project_control
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
-    from filter_mate.core.agent.open_data import RemoteFile
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.open_data import RemoteFile, resolve_platform
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.ui.controllers import agent_card_texts
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
     from filter_mate.ui.controllers.agent_processing import _markdown_report
 
     project = QgsProject.instance()
@@ -651,6 +655,30 @@ def catalogue_fallback_check():
     with patch.object(project_control, '_json_answer', side_effect=[{'data': [earlier]}, {'data': [alternative]}]):
         assert accessor.search_open_data('tram').count == 1
         assert accessor.search_open_data('tram', platform='alternate.example.org', **opts).count == 1
+    reviewer = SimpleNamespace(_connector_labels={}, _reversibility_text=lambda _: '',
+                               _add_layer_kind=lambda _: agent_card_texts.ENABLED_SOURCE,
+                               _catalogue_sources=({'tram-reference': 'datagouv', 'service-copy': 'ign_wfs'}, ''))
+    reviewer._catalogue_comparison_text = MethodType(AgentChatController._catalogue_comparison_text, reviewer)
+    kind, base = resolve_platform('ign_wfs')
+    source_metadata.remember('ign_wfs', base, kind, [{
+        'id': 'fm:keyed', 'metadata': {'bbox': [4.8, 47.1, 5.2, 47.4]},
+        'resources': [{'typename': 'fm:keyed', 'format': 'wfs'}]}])
+    earlier_alias = dict(reference, platform='tram-reference')
+    with patch.object(project_control, '_json_answer') as catalogue_query, \
+            patch.object(project_control, '_probe') as probe:
+        file_card = AgentChatController._confirm_text_of(reviewer, ToolCallPart('f', 'add_layer', {
+            'source': replacement_url, 'fallback_from': earlier_alias}))
+        service_card = AgentChatController._confirm_text_of(reviewer, ToolCallPart('s', 'add_service_layer', {
+            'platform': 'service-copy', 'typename': 'fm:keyed', 'fallback_from': earlier_alias,
+            'area': [5, 47.2, 5.1, 47.3], 'filter': '"num" < 100'}))
+        check('approval shows both cached identities, the declared period change and the comparison area',
+              all(text in file_card for text in ('datagouv · old-stops → current-stops',
+                  'Declared start date · 2023-01-01 → 2025-01-01', 'Comparison area (EPSG:4326) · 4.99'))
+              and 'token=private' not in file_card and set(project.mapLayers()) == before
+              and not catalogue_query.called and not probe.called)
+        check('service approval distinguishes request coordinates and filter from the comparison area',
+              all(text in service_card for text in ('datagouv · old-stops → fm:keyed', 'Declared coverage',
+                  'Comparison area (EPSG:4326) · 4.99', 'Service request area (EPSG:4326) · 5.0', 'Service filter · "num" < 100')))
     with patch.object(project_control, '_probe') as probe:
         missing = refuses(project_control.add_layer, replacement_url, fallback_from=dict(reference, id='invented'))
         repeated = refuses(project_control.add_layer, replacement_url,
