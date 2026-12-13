@@ -426,6 +426,7 @@ class ProcessingAttempt:
                 elif observed and observed["complete"] and observed["zones_checked"]:
                     status = "passed"
                 checks.append(_check(output, "zonal_raster_coverage", observed, 0, status))
+                row["zonal_coverage"] = dict(observed or {}, status=status)
         except (ValueError, RuntimeError, TypeError):
             logger.debug("Could not inspect Processing result %s for %s", output, algorithm, exc_info=True)
             if not any(item["rule"] == "inspection" for item in checks):

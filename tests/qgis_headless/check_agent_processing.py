@@ -1197,9 +1197,11 @@ def zonal_statistics_check():
         coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')
         markdown = _markdown_report(journal, json.dumps(journal))
         check('the zonal report shows both zones without results and keeps the valid zero',
-              coverage['observed'] == {'zones_checked': 4, 'zones_without_values': 2, 'complete': True}
+              coverage['observed'] == {'zones_checked': 4, 'zones_without_values': 2, 'complete': True,
+                                       'mean_field': 'alt_mean'}
               and coverage['status'] == 'mismatch' and '2 of 4 checked zones have no raster result' in markdown
-              and coverage in answer['output_discrepancies'])
+              and coverage in answer['output_discrepancies']
+              and answer['layers'][0]['zonal_coverage'] == dict(coverage['observed'], status='mismatch'))
         summary = history_tool({})
         details = history_tool({'layer': result.id()})
         check('Processing history directs the model to the original run for the checked counts',
@@ -1215,11 +1217,12 @@ def zonal_statistics_check():
     coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')
     check('the default zonal statistics report verifies only the selected zones actually processed',
           coverage['status'] == 'passed' and coverage['observed']['zones_checked'] == 2
-          and coverage['observed']['zones_without_values'] == 0 and 'output_discrepancies' not in answer)
+          and coverage['observed']['zones_without_values'] == 0 and 'output_discrepancies' not in answer
+          and answer['layers'][0]['zonal_coverage'] == dict(coverage['observed'], status='passed'))
     with patch.object(processing_checks, 'MAX_ZONAL_FEATURES', 1):
         check('zonal inspection is explicitly partial when it reaches its limit',
               processing_checks.zonal_result_coverage(result, [0, 1, 2]) == {
-                  'zones_checked': 1, 'zones_without_values': 0, 'complete': False})
+                  'zones_checked': 1, 'zones_without_values': 0, 'complete': False, 'mean_field': 'alt_mean'})
     check('a sum by itself does not establish zonal coverage', processing_checks.zonal_result_coverage(result, [1]) is None)
 
     rendered = QgsRasterLayer('type=xyz&url=https://example.org/{z}/{x}/{y}.png', 'Rendered relief', 'wms')

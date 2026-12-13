@@ -71,11 +71,15 @@ def zonal_result_coverage(layer, statistics):
     if statistic not in selected or len(selected) > layer.fields().count():
         return None
     # QGIS appends the chosen fields in algorithm order. A sink may prepend its primary key and rename fields.
-    field = layer.fields().count() - len(selected) + selected.index(statistic)
+    fields = layer.fields()
+    first = fields.count() - len(selected)
+    field = first + selected.index(statistic)
     request = QgsFeatureRequest()
     flags = getattr(Qgis, "FeatureRequestFlag", QgsFeatureRequest)
     request.setFlags(flags.NoGeometry).setSubsetOfAttributes([field]).setLimit(MAX_ZONAL_FEATURES + 1)
     observed = {"zones_checked": 0, "zones_without_values": 0, "complete": True}
+    if 2 in selected:
+        observed["mean_field"] = fields.at(first + selected.index(2)).name()
     for index, feature in enumerate(layer.getFeatures(request)):
         if index == MAX_ZONAL_FEATURES:
             observed["complete"] = False

@@ -95,6 +95,21 @@ def test_the_simulated_territorial_review_can_describe_the_intersection(bench):
         handlers["propose_processing"]({"steps": [{"algorithm_id": "native:intersection"}, {"algorithm_id": "create_layout"}]})
 
 
+def test_a_simulated_zonal_output_retains_its_name_mean_field_and_missing_zones(bench):
+    case, = bench.load_cases(["analysis_zonal_mean"])
+    handlers = bench.SimulatedProject(case["setup"]).handlers()
+    request = case["expect"][0][0]["call_args"]
+    result = handlers["run_algorithm"](dict(request, names={"OUTPUT": "Altitudes"}))
+    output, = result["layers"]
+    assert output["zonal_coverage"] == {"status": "mismatch", "zones_checked": 4, "zones_without_values": 2,
+                                        "complete": True, "mean_field": "_mean"}
+    details = handlers["describe_layer"]({"layer": "Altitudes"})
+    assert details["layer_id"] == output["layer_id"]
+    assert {field["name"] for field in details["fields"]} == {"nom", "_mean"}
+    statistics = handlers["layer_statistics"]({"layer": output["layer_id"], "field": "_mean"})["statistics"]
+    assert statistics == {"count": 2, "nulls": 2, "minimum": 0, "maximum": 50, "sum": 50, "mean": 25}
+
+
 def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     case, = bench.load_cases(["datasets_records_a_catalogue_replacement"])
     project = bench.SimulatedProject(case["setup"])

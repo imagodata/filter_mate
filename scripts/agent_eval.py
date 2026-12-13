@@ -299,13 +299,16 @@ class SimulatedProject:
             count = layer.get("count", 0)
             answer = {"layer_name": name, "field": args.get("field", ""), "measure": args.get("measure", ""),
                       "unit": {"length": "m", "area": "m2"}.get(args.get("measure", ""), ""), "feature_count": count}
-            values = known.get(args.get("field", ""), [])
+            samples = known.get(args.get("field", ""), [])
+            values = [value for value in samples if value is not None]
+            nulls = len(samples) - len(values)
             if args.get("measure"):
                 answer["statistics"] = {"count": count, "nulls": 0, "minimum": 12.0, "maximum": 8400.0,
                                         "sum": 1250000.0, "mean": round(1250000.0 / max(count, 1), 3)}
             elif values and not isinstance(values[0], str):
-                answer["statistics"] = {"count": count, "nulls": 0, "minimum": min(values), "maximum": max(values),
-                                        "sum": sum(values) * count / len(values), "mean": sum(values) / len(values)}
+                answer["statistics"] = {"count": count - nulls, "nulls": nulls, "minimum": min(values),
+                                        "maximum": max(values), "sum": sum(values) * (count - nulls) / len(values),
+                                        "mean": sum(values) / len(values)}
             elif values:
                 answer["statistics"] = {"count": count, "nulls": 0, "minimum": min(values), "maximum": max(values),
                                         "distinct": len(values)}
@@ -538,13 +541,28 @@ class SimulatedProject:
                 raise ToolFailure(f"no Processing algorithm {args['algorithm_id']!r}")
             parameters = args.get("parameters") or {}
             check_zonal_raster(args["algorithm_id"], parameters)
-            source, layer = self._layer(str(parameters.get("INPUT", "")))
+            reference = parameters.get("INPUT", "")
+            _, layer = self._layer(reference.get("layer", "") if isinstance(reference, dict) else str(reference))
             if args["algorithm_id"] == "native:rasterlayerstatistics":
                 return {"algorithm": args["algorithm_id"], "name": name, "layers": [],
                         "values": {"MIN": 148.0, "MAX": 3219.5, "MEAN": 812.4, "RANGE": 3071.5, "STD_DEV": 512.3}}
-            return {"algorithm": args["algorithm_id"], "name": name, "layers": [{
-                "output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": (args.get("names") or {}).get("OUTPUT", name),
-                "layer_kind": "vector", "feature_count": layer.get("count", 0)}]}
+            row = {"output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": (args.get("names") or {}).get("OUTPUT", name),
+                   "layer_kind": "vector", "feature_count": layer.get("count", 0)}
+            if args["algorithm_id"] == ZONAL_STATISTICS:
+                # The local fixture supplies one mean per zone, as read from an actual output by the QGIS bench.
+                output = dict(copy.deepcopy(layer), id=row["layer_id"], provider_type="ogr")
+                chosen = parameters.get("STATISTICS", [0, 1, 2])
+                chosen = chosen if isinstance(chosen, list) else [chosen]
+                if (2 in chosen or "Mean" in chosen) and (means := output.pop("zonal_means", None)) is not None:
+                    prefix = parameters.get("COLUMN_PREFIX")
+                    field = (prefix if isinstance(prefix, str) else "_") + "mean"
+                    output["fields"][field] = means
+                    missing = means.count(None)
+                    row["zonal_coverage"] = {"status": "mismatch" if missing else "passed", "mean_field": field,
+                                             "zones_checked": len(means), "zones_without_values": missing,
+                                             "complete": True}
+                added_layer(row["layer_id"], row["name"], output)
+            return {"algorithm": args["algorithm_id"], "name": name, "layers": [row]}
 
         def refuse_bad_sql(expression):
             problem = filter_problem(expression)

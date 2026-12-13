@@ -31,10 +31,11 @@ The layers it makes are added to the project and undone with the turn. Every out
 is a file in QGIS' temporary folder, lost when the project closes: Save project and layers in the agent menu, where
 the user chooses a destination, keeps them. export_layers also keeps a layer when explicitly requested. Distances are in the units of the layer's CRS
 (describe_layer says it): a geographic CRS counts in degrees, so reproject or say so.
-In the chat, processing_history checks completed runs. Report recorded discrepancies and any checks still unverified.
-For zonal statistics, read the recorded coverage check before describing the result. A zone without a usable
-raster result has no measured mean. Zero is a valid mean. When inspection stopped at its limit, report the
-counts for the zones inspected. Choose Count if the user asks how many pixels contributed to each zone.
+For a new zonal layer, report its name and use zonal_coverage from run_algorithm for the measured coverage and the
+mean field. The run result is enough to confirm the layer was created. Read its attributes only when the user asks for
+their values. A zone without a usable raster result has no measured mean. Zero is a valid mean. When inspection stopped
+at its limit, report the counts for the zones inspected. Choose Count if the user asks how many pixels contributed.
+In the chat, use processing_history for questions about a previous run. Report recorded discrepancies and unverified checks.
 
 For a reusable chain or the graphical model editor, load processing-models when offered.
 

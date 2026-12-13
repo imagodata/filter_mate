@@ -165,6 +165,13 @@
   },
   {
    "id": "analysis_zonal_mean",
+   "setup": {
+    "layers": {
+     "communes": {"id": "communes_a1", "kind": "vector", "geometry": "Polygon", "count": 4,
+                  "fields": {"nom": ["Nord", "Sud", "Est", "Ouest"]}, "zonal_means": [0, 50, null, null]},
+     "mnt": {"id": "mnt_f6", "kind": "raster", "provider_type": "gdal", "bands": [{"band": 1, "name": "elevation"}]}
+    }
+   },
    "prompt": "Calcule uniquement l’altitude moyenne de chaque commune à partir de la bande 1 du MNT, dans une nouvelle couche.",
    "expect": [
     [
