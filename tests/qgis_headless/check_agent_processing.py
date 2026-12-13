@@ -715,6 +715,36 @@ def catalogue_file_check():
           and 'datagouv · Declared dates in 2023' in detail
           and 'opendatasoft · Catalogue unavailable, year 2025 unverified' in detail and set(project.mapLayers()) == before)
 
+    ckan_platform = 'catalogue.example.org'
+    ckan_executor = ToolExecutor(chat_tools(), build_handlers(
+        accessor, work, extra_domains=f'{ckan_platform}:ckan', platforms=('datagouv', ckan_platform)))
+    periods = [{'start': '2023-02', 'end': '2023-11'}, {'start': '2025-02', 'end': '2025-11'}]
+    ckan_url = f'https://{ckan_platform}/files/roads.gpkg'
+    ckan = {'success': True, 'result': {'results': [
+        {'name': 'roads-history', 'title': 'Roads of Dijon, history', 'temporal_coverage': periods,
+         'resources': [{'url': ckan_url, 'format': 'gpkg'}]},
+        {'name': 'roads-2025', 'title': 'Roads of Dijon, 2025', 'temporal_coverage': [periods[1]]},
+    ]}}
+    with patch.object(project_control, '_json_answer', side_effect=(old, ckan)) as asked:
+        comparison = ckan_executor.execute(ToolCallPart('compare-ckan', 'search_datasets', {
+            'platform': 'datagouv', 'query': 'roads Dijon', 'limit': 4,
+            'fallback': {'platform': ckan_platform, 'year': 2025}}))
+    assert not comparison.is_error, comparison.content
+    result = json.loads(comparison.content)
+    detail = AgentChatController._catalogue_year_detail(comparison)
+    cached_source = source_metadata.candidate(ckan_url)
+    report_source, = processing_trace.report_sources([cached_source])
+    check('a CKAN fallback distinguishes an annual edition from a dataset with disjoint periods',
+          parse_qs(urlsplit(asked.call_args_list[1].args[1]).query)['q'] == ['roads Dijon 2025']
+          and result['primary']['status'] == 'no_match_in_results'
+          and result['fallback']['status'] == 'declared_year'
+          and result['fallback']['returned_periods'] == ['2023', '2025']
+          and [(row['id'], row['year_status']) for row in result['datasets']] == [
+              ('roads-2025', 'declared_year'), ('roads-2023', 'outside_requested_year'),
+              ('roads-history', 'year_unverified')]
+          and cached_source['metadata']['temporal_coverage'] == report_source['metadata']['temporal_coverage'] == periods
+          and f'{ckan_platform} · Declared dates in 2025' in detail and set(project.mapLayers()) == before)
+
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False,
                                                                                file_availability.MAX_BYTES + 1))), \
             patch.object(file_availability, 'fetch') as requested:

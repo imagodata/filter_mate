@@ -11,8 +11,9 @@ import os
 import re
 import socket
 import threading
+from calendar import monthrange
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
 
@@ -461,9 +462,25 @@ def sources_with_copy_assessments(sources: Sequence[Dict[str, Any]]) -> List[Dic
     return result
 
 
-def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None, requested_bbox=None):
+_MAX_DECLARED_PERIODS = 24
+
+
+def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None, requested_bbox=None,
+              *, temporal_coverage=None):
     fields = {key: _text(value) for key, value in (("licence", licence), ("updated", updated),
                                                   ("start", start), ("end", end)) if isinstance(value, str)}
+    if isinstance(temporal_coverage, list) and temporal_coverage:
+        fields.pop("start", None)
+        fields.pop("end", None)
+        # Bound the records sent to the model. An unread or malformed period remains unknown.
+        periods = [{key: _text(period[key]) for key in ("start", "end") if isinstance(period.get(key), str)}
+                   if isinstance(period, dict) else {} for period in temporal_coverage[:_MAX_DECLARED_PERIODS]]
+        if len(temporal_coverage) > _MAX_DECLARED_PERIODS:
+            periods.append({})
+        if len(periods) == 1:
+            fields.update(periods[0])
+        else:
+            fields["temporal_coverage"] = periods
     horizontal = geographic_bounds(bbox)
     if horizontal:
         fields["bbox"] = horizontal
@@ -603,25 +620,44 @@ def layer_wfs_copy_findings(result: Any) -> List[str]:
     return []
 
 
+def _period_day(value: str, *, end: bool) -> date:
+    # DCAT accepts year and month precision. Use the calendar limits for comparison only.
+    if match := re.fullmatch(r"([0-9]{4})(?:-([0-9]{2}))?", value):
+        year = int(match[1])
+        month = int(match[2]) if match[2] else (12 if end else 1)
+        return date(year, month, monthrange(year, month)[1] if end else 1)
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
+
+
 def _catalogue_year_rows(rows, platform: str, year: int) -> Tuple[List[Dict[str, Any]], List[str]]:
     results = []
     periods = set()
     for row in rows:
-        period = row.get("metadata") or {}
-        try:
-            start = datetime.fromisoformat(period.get("start", "").replace("Z", "+00:00")).date()
-            end = datetime.fromisoformat(period.get("end", "").replace("Z", "+00:00")).date()
-        except (ValueError, AttributeError):
-            status = "year_unverified"
-        else:
-            if start <= end:
-                periods.add(str(start.year) if start.year == end.year else f"{start.year}–{end.year}")
-            if start <= end and start.year == end.year == year:
-                status = "declared_year"
-            elif start <= end and (year < start.year or end.year < year):
-                status = "outside_requested_year"
+        metadata = row.get("metadata")
+        if not isinstance(metadata, dict):
+            metadata = {}
+        coverage = metadata.get("temporal_coverage")
+        if not isinstance(coverage, list) or not coverage:
+            coverage = [metadata]
+        statuses = set()
+        for period in coverage:
+            try:
+                start = _period_day(period["start"], end=False)
+                end = _period_day(period["end"], end=True)
+            except (KeyError, TypeError, ValueError):
+                statuses.add("year_unverified")
+                continue
+            if start > end:
+                statuses.add("year_unverified")
+                continue
+            periods.add(str(start.year) if start.year == end.year else f"{start.year}–{end.year}")
+            if start.year == end.year == year:
+                statuses.add("declared_year")
+            elif year < start.year or end.year < year:
+                statuses.add("outside_requested_year")
             else:
-                status = "year_unverified"
+                statuses.add("year_unverified")
+        status = statuses.pop() if len(statuses) == 1 else "year_unverified"
         results.append({**row, "platform": platform, "year_status": status})
     return results, sorted(periods)
 
@@ -677,8 +713,19 @@ def _parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:
                 "id": name, "title": _text(item.get("title")), "publisher": _text(organization.get("title")),
                 "description": _text(item.get("notes")), "page": f"{base}/dataset/{quote(name, safe='')}" if name else "",
                 "resources": _geo_resources(item.get("resources")),
-                "metadata": _metadata(item.get("license_title") or item.get("license_id"), item.get("metadata_modified"))})
+                "metadata": _ckan_metadata(item)})
     return found[:MAX_RESULTS]
+
+
+def _ckan_metadata(item):
+    coverage = item.get("temporal_coverage")
+    start, end = item.get("temporal_start"), item.get("temporal_end")
+    if not (coverage or start or end):
+        extras = {row["key"]: row.get("value") for row in _dicts(item.get("extras"))
+                  if row.get("key") in ("temporal_start", "temporal_end")}
+        start, end = extras.get("temporal_start"), extras.get("temporal_end")
+    return _metadata(item.get("license_title") or item.get("license_id"), item.get("metadata_modified"),
+                     start, end, temporal_coverage=coverage)
 
 
 def source_problem(source: str, allow_remote: bool) -> str:

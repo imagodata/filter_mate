@@ -63,7 +63,7 @@ def _source(row):
         clean["file_access"] = row["file_access"]
     extras = _metadata(metadata.get("licence"), metadata.get("updated"), metadata.get("start"),
                        metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"),
-                       metadata.get("requested_bbox"))
+                       metadata.get("requested_bbox"), temporal_coverage=metadata.get("temporal_coverage"))
     if licence_reference := _catalogue_link(metadata.get("licence_reference")):
         extras["licence_reference"] = licence_reference
     footprint = metadata.get("footprint_relation")
@@ -130,7 +130,8 @@ def _catalogue_citation(value):
     metadata = value.get("metadata")
     if isinstance(metadata, dict):
         declarations = _metadata(metadata.get("licence"), metadata.get("updated"), metadata.get("start"),
-                                 metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"))
+                                 metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"),
+                                 temporal_coverage=metadata.get("temporal_coverage"))
         if declarations:
             citation["metadata"] = declarations
     if citation.get("service") == KIND_WFS and (preview := _wfs_preview(value.get("wfs_preview"))):
