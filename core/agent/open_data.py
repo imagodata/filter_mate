@@ -475,7 +475,11 @@ def _catalogue_year_summary(rows) -> Dict[str, Any]:
     confirmed = sum(row["year_status"] == "declared_year" for row in rows)
     unknown = sum(row["year_status"] == "year_unverified" for row in rows)
     status = "declared_year" if confirmed else "year_unverified" if unknown else "no_match_in_results"
-    return {"status": status, "count": len(rows), "declared_year_count": confirmed, "unverified_count": unknown}
+    summary = {"status": status, "count": len(rows), "declared_year_count": confirmed, "unverified_count": unknown,
+               "scope": "returned_results"}
+    if status == "no_match_in_results":
+        summary["note"] = "No returned result has the requested year. Availability across the entire catalogue is unknown."
+    return summary
 
 
 def _parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:

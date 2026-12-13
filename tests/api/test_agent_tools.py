@@ -745,6 +745,8 @@ class TestHandlers:
         answer = json.loads(result.content)
         assert calls == [("datagouv", "bâtiments Dijon 2025", 4), ("opendatasoft", "bâtiments Dijon 2025", 4)]
         assert answer["primary"]["status"] == "no_match_in_results" and answer["fallback"]["status"] == status
+        assert answer["primary"]["scope"] == "returned_results"
+        assert "entire catalogue is unknown" in answer["primary"]["note"]
         former = next(row for row in answer["datasets"] if row["id"] == "old")
         assert former["platform"] == "datagouv" and former["year_status"] == "outside_requested_year"
         if status == "declared_year":

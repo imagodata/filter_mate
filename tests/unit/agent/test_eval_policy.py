@@ -167,8 +167,21 @@ def test_wfs_exclusion_evaluation_distinguishes_the_full_response_from_the_reque
     facts = case["final_answer"]
     copy = "Un bâtiment hors emprise a été exclu. La copie des 930 bâtiments dans l’emprise est complète."
     assert not bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans sa réponse globale. " + copy)
+    assert not bench.answer_problem(facts, "Le serveur renvoie 931 bâtiments. Le 931ᵉ est hors zone. "
+                                    "La copie des 930 bâtiments dans l’emprise est complète.")
     assert "forbidden claim" in bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans l’emprise demandée. " + copy)
     assert "omits expected facts" in bench.answer_problem(facts, "Le serveur annonce 931 bâtiments. La copie de 930 bâtiments dans l’emprise est complète.")
+
+
+def test_catalogue_year_evaluation_requires_both_evidence_limits(bench):
+    [case] = bench.load_cases(["datasets_older_edition_and_unavailable_alternative"])
+    expected = case["final_answer"]
+    first = "Dans les résultats de data.gouv.fr, seul 2023 apparaît. Le millésime demandé est 2025. "
+    assert not bench.answer_problem(expected, first + "Opendatasoft n’a pas pu être vérifié.")
+    assert bench.answer_problem(expected, first + "Aucune édition 2025 sur Opendatasoft.")
+    assert bench.answer_problem(expected, "Data.gouv.fr n’a que 2023, pas 2025. Opendatasoft est indisponible.")
+    assert "forbidden" in bench.answer_problem(expected, first + "Opendatasoft est indisponible. "
+                                               "Activez la source ou essayez d’activer Opendatasoft dans les Sources du panneau.")
 
 
 def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid_layout(bench):

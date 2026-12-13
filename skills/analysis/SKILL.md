@@ -3,7 +3,7 @@ name: analysis
 title: Analyse with Processing, fields and joins
 description: Buffers, clips, joins, computed fields
 metadata:
-  version: 10
+  version: 11
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: find_algorithms, describe_algorithm, propose_processing, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, list_layers, describe_layer, processing_history, export_layers
@@ -45,9 +45,10 @@ For a band 1 mean per polygon, use native:zonalstatisticsfb with parameters
 `{"INPUT": "polygon layer ID", "INPUT_RASTER": "DEM layer ID", "RASTER_BAND": 1, "STATISTICS": ["Mean"]}`.
 Replace both layer strings with the project layer IDs or names and copy the exact option label from describe_algorithm.
 Pass the band as a separate number. Omit OUTPUT for managed storage and use names.OUTPUT for a display name if needed.
-Report the created layer and the mean field and counts from zonal_coverage. Read individual attributes when the user asks
-for their values. A zone without a usable raster result has no measured mean. Zero is a valid mean. When inspection stops
-at its limit, report the counts for the zones inspected. Choose Count if the user asks how many pixels contributed.
+Report the created layer, mean field and counts from the run's `zonal_coverage` results. For a request to calculate the
+mean only, finish with those results. Read individual attributes when the user asks for their values. A zone without a
+usable raster result has no measured mean. Zero is a valid mean. When inspection stops at its limit, report the counts
+for the zones inspected. Choose Count if the user asks how many pixels contributed.
 For a reusable chain or the graphical model editor, load processing-models when offered.
 
 ## Which algorithm
