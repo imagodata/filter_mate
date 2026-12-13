@@ -257,8 +257,6 @@ class WidgetsStrip(QFrame):
         layout.setSpacing(4)
         header = QHBoxLayout()
         header.addWidget(QLabel(_tr("Dashboard"), self), 1)
-        header.addWidget(self._button("+", QCoreApplication.translate("Modules", "Add widget"),
-                                      "toolButton_agent_widget_add", lambda: self.action_requested.emit("add", "")))
         self._undo = self._button("↶", _tr("Undo dashboard change"), "toolButton_agent_widget_undo",
                                   lambda: self.action_requested.emit("undo", ""))
         self._undo.setEnabled(False)
@@ -291,6 +289,7 @@ class WidgetsStrip(QFrame):
         self._fit_timer.setInterval(0)
         self._fit_timer.timeout.connect(self._fit)
         self._area.hide()
+        self.hide()
 
     def _button(self, text, label, name, action):
         button = QToolButton(self)
@@ -310,6 +309,7 @@ class WidgetsStrip(QFrame):
 
     def set_dashboard_state(self, undo, layer_id, name, count, can_zoom):
         self._undo.setEnabled(undo)
+        self._show_when_used()
         self._selection_layer = layer_id
         self._selected_label.setText(_tr("Map selection · {} on {}").format(number_text(count), name))
         self._zoom.setEnabled(can_zoom)
@@ -356,8 +356,13 @@ class WidgetsStrip(QFrame):
             card.deleteLater()
         self._area.setVisible(bool(rows))
         self._expand_button.setVisible(bool(rows))
+        self._show_when_used()
         self._fit_timer.start()
         self.refresh_look()
+
+    def _show_when_used(self) -> None:
+        """Nothing of the dashboard shows without a card, unless its last change can still be undone."""
+        self.setVisible(bool(self.cards) or self._undo.isEnabled())
 
     def picks(self):
         """Read choices from the live controls; a rebuilt card has no retained choice."""
