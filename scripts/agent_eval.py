@@ -622,7 +622,7 @@ class SimulatedProject:
             if "http://" in args["source"]:
                 raise ToolFailure("only https sources are read over the network")
             name = args.get("name") or args["source"].rsplit("/", 1)[-1]
-            summary = {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args["kind"],
+            summary = {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args.get("kind", "vector"),
                        "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
             if reference := args.get("fallback_from"):
                 previous = reference["platform"], reference["id"]

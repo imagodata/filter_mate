@@ -100,7 +100,7 @@ def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     with pytest.raises(bench.ToolFailure, match="different catalogue dataset"):
         handlers["add_layer"](dict(addition, fallback_from={"platform": "opendatasoft", "id": "tram-2025"}))
     handlers["search_open_data"](earlier)
-    receipt = handlers["add_layer"](dict(addition, kind="vector"))
+    receipt = handlers["add_layer"](addition)
     details = handlers["describe_layer"]({"layer": receipt["layer_id"]})
     source, = details["source_records"]
     assert source["id"] == "tram-2025"
