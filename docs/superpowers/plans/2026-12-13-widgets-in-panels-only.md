@@ -93,6 +93,25 @@ visibles, fil des filtres actifs), relations entre couches par clé, lien entre 
   `DashboardWidgetsHost`, effet `widgets` et contexte des widgets retirés ; un ancien effet `widgets` est ignoré à
   l'annulation. Nouveau banc : `check_dashboard_conversion.py`. Reste : notes de version, chaînes `AgentWidgets`
   inutilisées dans les catalogues.
-- PR 7 : le profilage du projet (sans modèle) est commencé sur `claude/panel-profile` ; l'outil de l'agent et la
-  carte de proposition suivent les PR 4 et 5.
-- PR 6 : à faire.
+- PR 7 : faite sur `claude/panel-profile` (profilage sans modèle, outil `propose_panels`, carte de proposition dans
+  le fil), fusionnée dans `claude/panels-local`.
+- PR 6 : faite sur `claude/panel-gestures`, fusionnée dans `claude/panels-local`.
+- Relecture des PR 4 à 6 (13/12, deux relecteurs, sondes dans de vrais QGIS) et corrections, fusionnées dans
+  `claude/panels-local` :
+  - `claude/agent-widgets-in-panels-fixes` : on ne retire de `FilterMateAgent/widgets` que ce qu'un panneau tient à
+    l'identique (couche invalide, introuvable ou ambiguë, widget illisible : la part concernée reste et se retente à
+    l'ouverture suivante) ; les deux écritures des valeurs (5.1 et actuelle) sont reconnues ; le panneau converti
+    porte une marque `dashboard` ; les widgets d'une même demande de l'agent vont dans un seul panneau, montré ;
+    Undo de la première passe d'un panneau rouvert rend ses choix ; un message prévient de la conversion. Nouveau
+    banc : `check_dashboard_panel_gui.py` (vrai contrôleur).
+  - `claude/panel-gestures-fixes` : le champ, le sélecteur, `chosen` et la passe désignent la même entité ; Entrée,
+    Échap et clic sont entendus au popup de complétion ; précédent / suivant vont par nom (puis identifiant), même
+    ordre sous Qt5 et Qt6, hors de la liste du sélecteur (`ordered_features`, lecture unique ; pas de pas au-delà
+    de 300 000 entités, 50 000 pour une couche de base de données, qui n'est pas lue à l'ouverture) ; « Reset all »
+    est toujours une étape (« choix seuls » quand aucune couche ne change) ; le zoom ajoute le tampon en mètres.
+    Nouveaux bancs : `check_panel_gestures.py` (vrai `QgsFeaturePickerWidget`), `check_result_zoom.py`.
+- Restes connus : notes de version (projet converti rouvert en 5.1.x) ; chaînes `AgentWidgets` et « Previous / Next
+  in the list » inutilisées dans les catalogues ; la conversion n'est pas retentée en cours de session quand une
+  couche redevient valide ; le premier pas et le plafond ne sont pas mesurés sur une vraie base distante ;
+  `check_panel_spatial_filter.py` plante par intermittence sous QGIS 4.3 dans « a project changed during a pass »
+  (#833, déjà là avant ce plan : `CRASHES_833` ne vise que la 4.5) ; rien n'a été essayé dans un QGIS avec écran.
