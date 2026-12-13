@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+try:
+    from typing import Annotated
+except ImportError:  # Python 3.8 in QGIS 3.22
+    from typing_extensions import Annotated
 
 from ...accessors import (
     ContourResult, ElevationResult, LocalCopyResult, OsmResult, PopulationResult,

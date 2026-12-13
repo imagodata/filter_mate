@@ -1473,7 +1473,10 @@ def _held_image_layer(candidate):
 def _existing_extent_relation(layer, record, zone):
     """Compare the new request with the current copy or spatial filter, without reading the server."""
     from qgis.core import QgsCoordinateReferenceSystem, QgsRectangle
-    from ...filtermate_core.domain.source_capability import split_extent_subset
+    try:
+        from ...filtermate_core.domain.source_capability import split_extent_subset
+    except ImportError:  # loaded outside the plugin package (unit tests)
+        from filtermate_core.domain.source_capability import split_extent_subset
 
     crs = layer.crs()
     if record is not None:

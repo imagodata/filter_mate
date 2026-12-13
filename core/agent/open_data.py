@@ -274,7 +274,9 @@ def request_wfs_correction(query: str, request_text: str) -> str:
         return ""
     if query in (expected, REQUEST_WFS_LAYER):
         return ""
-    written = query.strip().strip('"\'`').removeprefix("@").casefold()
+    written = query.strip().strip('"\'`').casefold()
+    if written.startswith("@"):
+        written = written[1:]
     named = expected.casefold()
     if written == named:
         return expected

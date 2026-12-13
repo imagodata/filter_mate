@@ -314,7 +314,11 @@ def catalogue_comparison(value, acquired, observation=None, *, grid=None, schema
 
 def _catalogue_key(platform, identifier):
     # Platform spellings accepted by resolve_platform refer to a single catalogue. Dataset ids are case sensitive.
-    return platform.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/"), identifier.strip()
+    platform = platform.strip().lower()
+    for scheme in ("https://", "http://"):
+        if platform.startswith(scheme):
+            platform = platform[len(scheme):]
+    return platform.rstrip("/"), identifier.strip()
 
 
 def _file_preview_id(resource_url):
@@ -563,9 +567,10 @@ def attach_file(layer, requested_url, resolved_url, filename, *, downloaded, cat
     origin = urlunsplit((location.scheme, location.netloc, "/", "", ""))
     identity = urlunsplit((location.scheme, location.netloc, location.path, location.query, ""))
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    inner_name = filename[:-3] if filename.endswith(".gz") else filename
     fallback = {
         "id": f"file:{digest[:24]}", "title": layer.name(), "platform": location.hostname, "service": HTTPS_FILE,
-        "page": origin, "format": filename.removesuffix(".gz").rpartition(".")[2],
+        "page": origin, "format": inner_name.rpartition(".")[2],
         "file_access": "download" if downloaded else "remote",
     }
     return attach(layer, requested_url, fallback=fallback, catalogue_fallback=catalogue_fallback)

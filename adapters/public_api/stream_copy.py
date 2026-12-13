@@ -192,7 +192,10 @@ def local_copy(layer: str, action: str = 'copy', extent_wkt: str = '', crs: str 
     if plan.refusal:
         raise ValueError(plan.refusal)
     if geojson is not None:
-        from ...filtermate_core.domain.source_capability import extent_expression
+        try:
+            from ...filtermate_core.domain.source_capability import extent_expression
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.source_capability import extent_expression
 
         plan.geojson = geojson
         rect = plan.area

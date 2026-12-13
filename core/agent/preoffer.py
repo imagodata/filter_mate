@@ -417,7 +417,7 @@ def requested_read_tools(text: str) -> set[str]:
     if output and re.search(_PROCESSING_HISTORY_WORDS, clean):
         tools.add("processing_history")
     if _CATALOGUE_FALLBACK.search(clean) and re.search(r"\b[1-9][0-9]{3}\b", clean):
-        portals = {re.sub(r"[ .]", "", name.removesuffix(".fr")) for name in _FILE_PORTAL_NAMES.findall(clean)}
+        portals = {re.sub(r"\.fr$|[ .]", "", name) for name in _FILE_PORTAL_NAMES.findall(clean)}
         if len(portals) == 2:
             tools.add(SEARCH_DATASETS)
     return tools

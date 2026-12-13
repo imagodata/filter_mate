@@ -1509,7 +1509,7 @@ def zonal_statistics_check():
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.ui.controllers.agent_chat_controller import _with_recorded_run
     from filter_mate.ui.controllers.agent_processing import (
-        _markdown_report, _replay_plan, _trace_text, history_tool, link_trace)
+        _markdown_report, _replay_plan, _trace_text, history_tool, show_history)
     from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
     project = QgsProject.instance()
@@ -1662,15 +1662,18 @@ def zonal_statistics_check():
               and history_tool({'run_id': reference['run_id']}) == exact_history)
     finally:
         project.removeMapLayer(homonym.id())
-    links, notes = [], []
+    links, notes, transcript = [], [], []
     chat = SimpleNamespace(panel=SimpleNamespace(add_link=lambda title, action: links.append((title, action)),
-                                                add_note=notes.append))
-    link_trace(chat, ToolResultPart('record', json.dumps(exact_history)), run_key='run_id')
+                                                add_note=notes.append),
+                           _record=lambda *entry: transcript.append(entry))
+    show_history(chat, ToolResultPart('record', json.dumps(exact_history)))
     with patch('filter_mate.ui.controllers.agent_processing.open_trace') as open_trace:
         title, action = links[0]
         action()
         check('reading a historical discrepancy offers the details of the exact recorded run',
-              title == 'Processing details' and 'discrepancy' in notes[0]
+              title == 'Processing details' and 'Discrepancy' in notes[0]
+              and '2 of 4 checked zones have no raster result' in notes[0]
+              and transcript == [('note', notes[0])]
               and open_trace.call_args.args[1] == reference['run_id'])
 
     zones.selectByIds([feature.id() for feature in zones.getFeatures() if feature['code'] in ('zero', 'mean')])

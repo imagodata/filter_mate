@@ -140,7 +140,7 @@ def _first_feature(layer, rect=None):
 
     request = QgsFeatureRequest().setLimit(1)
     if rect is not None:
-        request.setFilterRect(rect).setFlags(QgsFeatureRequest.ExactIntersect)
+        request.setFilterRect(rect).setFlags(QgsFeatureRequest.Flag.ExactIntersect)
     iterator = layer.getFeatures(request)
     try:
         return next(iterator, None)
