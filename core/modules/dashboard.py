@@ -21,9 +21,12 @@ def _definition(row: Mapping[str, Any]) -> Dict[str, Any]:
 
 def converted_already(modules: Sequence[Mapping[str, Any]], rows: Sequence[Mapping[str, Any]]) -> bool:
     """Whether a panel of ``modules`` holds ``rows`` already, in that order: the conversion ran and its entry stayed
-    (a project saved by a version that does not convert, then opened again)."""
+    (a project saved by a version that does not convert, then opened again). Only a panel that applies by itself, as
+    the conversion makes it: one made by hand with the same widgets is another, and the dashboard still becomes a
+    panel (its choices, and the conditions it holds on its layers, are not lost)."""
     wanted = [_definition(row) for row in rows]
-    return any([_definition(row) for row in module.get("rows", [])] == wanted for module in modules)
+    return any(module.get("auto") and [_definition(row) for row in module.get("rows", [])] == wanted
+               for module in modules)
 
 
 def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[str, Any]], title: str,

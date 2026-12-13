@@ -102,3 +102,12 @@ def test_other_panels_keep_their_ids_and_the_new_one_comes_last():
     panel = dashboard_panel([zones], dashboard(), "Dashboard", {})
     assert panel["id"] == "m2" and [row["id"] for row in panel["rows"]] == ["m2.w1", "m2.w2", "m2.w3"]
     assert not converted_already([zones], dashboard())
+
+
+def test_a_panel_made_by_hand_with_the_same_widgets_is_not_taken_for_the_converted_one():
+    """It does not apply by itself: the dashboard still becomes a panel, its choices and conditions kept."""
+    widgets = dashboard()
+    by_hand = model.with_module([], dict(dashboard_panel([], widgets, "Communes", {}), auto=False))
+    assert not converted_already(by_hand, widgets)
+    panel = dashboard_panel(by_hand, widgets, "Communes", {})
+    assert panel is not None and panel["id"] == "m2" and panel["auto"] is True

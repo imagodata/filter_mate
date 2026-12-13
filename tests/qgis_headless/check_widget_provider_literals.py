@@ -99,6 +99,7 @@ def main():
             own = layer_conditions([picked], layer.id(), widgets.quote_field, widgets.value_quoter(layer))
             assert layer.setSubsetString(recomposed(BASE, (), own))
             held = layer.subsetString()
+            store.write_modules([])  # the panel of the value before is not one of those it opened with
             project.writeEntry(dashboard.SCOPE, dashboard.KEY, dumps([picked]))
             converted = dashboard.convert(project)
             made = (store.read_modules(project) or [{}])[-1]
