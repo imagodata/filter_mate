@@ -32,6 +32,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
 
@@ -45,7 +46,7 @@ if str(ROOT) not in sys.path:
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
 from agent.open_data import (  # noqa: E402
     KIND_WFS, KIND_WMS, KIND_WMTS, PLATFORMS, REQUEST_WFS_LAYER, catalogue_year_search,
-    request_wfs_typename, sources_with_copy_assessments, wfs_identifier_error,
+    request_wfs_correction, request_wfs_typename, sources_with_copy_assessments, wfs_identifier_error,
 )
 from agent.library_products import ADMIN_EXPRESS_2026, ADMIN_EXPRESS_CARTO  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
@@ -852,13 +853,21 @@ class SimulatedProject:
                 if fixture.get("error"):
                     raise ToolFailure(fixture["error"])
                 rows = fixture.get("datasets", [])
+                correction = {}
                 scoped = args.get("area") is not None
                 if scoped and (resource is not None or not fixture.get("file_check")):
-                    rows = [row for row in rows if row["id"] == query]
-                    if not rows:
+                    exact = [row for row in rows if row["id"] == query]
+                    if not exact:
                         if resource is None and PLATFORMS.get(platform, (None,))[0] == KIND_WFS:
-                            raise ToolFailure(wfs_identifier_error(query, self.request_text))
-                        raise ToolFailure("Give the exact catalogue identifier.")
+                            corrected = request_wfs_correction(query, self.request_text)
+                            exact = [row for row in rows if row["id"] == corrected]
+                            if not exact:
+                                raise ToolFailure(wfs_identifier_error(query, self.request_text))
+                            correction = {"query_corrected_from": query}
+                            query = corrected
+                        else:
+                            raise ToolFailure("Give the exact catalogue identifier.")
+                    rows = exact
                     if resource is not None and self.catalogue_files.get(resource) != (platform, query):
                         raise ToolFailure("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
                     for row in rows:
@@ -877,7 +886,7 @@ class SimulatedProject:
                             row["availability"] = {"status": "not_checked", "note": (
                                 "Select a resource_url from this result and call search_open_data again with the exact "
                                 "dataset identifier and area to verify the file.")}
-                return {"platform": platform, "query": query, "datasets": rows, "count": len(rows)}
+                return {"platform": platform, "query": query, "datasets": rows, "count": len(rows), **correction}
             if "commune" not in args["query"].lower():
                 return {"platform": args["platform"], "query": args["query"], "datasets": [], "count": 0}
             return {"platform": args["platform"], "query": args["query"], "count": 1, "datasets": [{
@@ -1758,6 +1767,31 @@ def tool_errors(session) -> List[str]:
             if isinstance(part, ToolResultPart) and part.is_error and not part.content.startswith(NOT_RUN_PREFIXES)]
 
 
+def effective_wfs_calls(calls, session):
+    """Judge an exact-layer check by the successful lookup, keeping the model's original call for diagnostics."""
+    original = {(call.call_id, call.arguments["query"]): call for call in calls
+                if call.name == "search_open_data" and isinstance(call.arguments.get("query"), str)}
+    corrected = {}
+    if original:
+        for message in session.messages:
+            for part in message.parts:
+                if not isinstance(part, ToolResultPart) or part.is_error:
+                    continue
+                try:
+                    result = json.loads(part.content)
+                except ValueError:
+                    continue
+                if not isinstance(result, dict) or not isinstance(query := result.get("query_corrected_from"), str):
+                    continue
+                call = original.get((part.call_id, query))
+                rows = result.get("datasets")
+                if (call and result.get("platform") == call.arguments.get("platform")
+                        and isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict)
+                        and isinstance(identifier := result.get("query"), str) and rows[0].get("id") == identifier):
+                    corrected[id(call)] = replace(call, arguments=dict(call.arguments, query=identifier))
+    return [corrected.get(id(call), call) for call in calls]
+
+
 def ceiling_of(case: Dict[str, Any], config: str, ceilings: Optional[Dict[str, Dict[str, int]]]) -> Optional[int]:
     """The most requests to the model the case may take: its own ``max_model_calls`` (a number, or one by configuration:
     ``{"plain": 3, "families": 4}``), else the one of the budget file (``agent_eval_budgets.json``) for this
@@ -1951,7 +1985,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
                                    auto_offer=auto_offer, respond_system=respond_system)
         calls, rows = joined_calls + played.calls, played.rows(executor)
         visible_answer = "".join(played.text)
-        reason = policy_bench.outcome_problem(played) or score_case(case, calls, project.by_ref, write_tools)
+        reason = policy_bench.outcome_problem(played) or score_case(case, effective_wfs_calls(calls, session),
+                                                                    project.by_ref, write_tools)
         if not reason and case.get("permissions") is not None:
             reason = policy_bench.check_permissions(case["permissions"], rows, matches, project.by_ref)
         reason = reason or "; ".join(played.problems)
@@ -1966,7 +2001,8 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
                                 context=context, preload=joined, preloader=skill_text)
         calls = joined_calls + exchange.calls
         visible_answer = exchange.decision.text if exchange.decision is not None else ""
-        reason = exchange.error.message if exchange.error else score_case(case, calls, project.by_ref, write_tools)
+        reason = exchange.error.message if exchange.error else score_case(case, effective_wfs_calls(calls, session),
+                                                                           project.by_ref, write_tools)
         if not reason and exchange.decision is not None and exchange.decision.status not in ("done", STATUS_RUN_TOOLS):
             reason = f"stopped: {exchange.decision.reason}"
     reason = setup_problem or reason

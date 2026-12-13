@@ -6007,7 +6007,7 @@ class AgentChatController(QObject):
         if not bbox:
             return ""
 
-        details = []
+        details = [one_line(datasets[0].get("id", ""), 120)] if data.get("query_corrected_from") else []
         rendered_map = evidence.get("kind") == "rendered_map"
         if rendered_map:
             sample_crs = one_line(evidence.get("sample_crs") or "", 60)

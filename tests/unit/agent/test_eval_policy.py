@@ -6,6 +6,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -123,6 +124,40 @@ def test_a_simulated_wfs_acquisition_can_be_described_and_reused(bench):
     assert repeated["existing"] and repeated["layer_id"] == made["layer_id"]
 
 
+def test_scoped_wfs_check_scores_only_a_confirmed_identifier_correction(bench):
+    [case] = bench.load_cases(["datasets_checks_one_wfs_resource_without_import"])
+    load, check = case["expect"][0]
+    query = "BTDOPO_V3:batiment"
+    calls = [bench.ToolCallPart("skill", load["tool"], load["call_args"]),
+             bench.ToolCallPart("lookup", check["tool"], dict(check["call_args"], query=query))]
+    search = bench.SimulatedProject(case["setup"], request_text=case["prompt"]).handlers()["search_open_data"]
+    result = search(calls[-1].arguments)
+    assert result["query_corrected_from"] == query
+    assert result["query"] == result["datasets"][0]["id"] == "BDTOPO_V3:batiment"
+    assert bench.score_case(case, calls, {}, ())
+
+    def effective(payload, *, is_error=False):
+        part = bench.ToolResultPart("lookup", json.dumps(payload), is_error)
+        session = SimpleNamespace(messages=[SimpleNamespace(parts=[part])])
+        return bench.effective_wfs_calls(calls, session)
+
+    assert not bench.score_case(case, effective(result), {}, ())
+    assert calls[-1].arguments["query"] == query
+    assert effective(dict(result, datasets=[])) == calls
+    assert effective(dict(result, platform="other")) == calls
+    assert effective(result, is_error=True) == calls
+    with pytest.raises(bench.ToolFailure, match="exact"):
+        search(dict(calls[-1].arguments, query="BDTOPO_V2:batiment"))
+    assert not bench.request_wfs_correction(query, case["prompt"] + " ou IGN BDTOPO_V2:batiment")
+
+
+def test_scoped_wfs_answer_accepts_an_explicit_single_entity_count(bench):
+    [case] = bench.load_cases(["datasets_checks_one_wfs_resource_without_import"])
+    answer = "Le service annonce 120 bâtiments. QGIS a lu 1 seule entité. La couverture reste à vérifier."
+    assert not bench.answer_problem(case["final_answer"], answer)
+    assert bench.answer_problem(case["final_answer"], answer.replace("1 seule", "11 seule"))
+
+
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
     [case] = bench.load_cases(["datasets_search_without_loading"])
     search = {"query": "commune", "platform": "datagouv"}
@@ -168,6 +203,8 @@ def test_wfs_exclusion_evaluation_distinguishes_the_full_response_from_the_reque
     copy = "Un bâtiment hors emprise a été exclu. La copie des 930 bâtiments dans l’emprise est complète."
     assert not bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans sa réponse globale. " + copy)
     assert not bench.answer_problem(facts, "Le serveur renvoie 931 bâtiments. Le 931ᵉ est hors zone. "
+                                    "La copie des 930 bâtiments dans l’emprise est complète.")
+    assert not bench.answer_problem(facts, "Le serveur renvoie 931 bâtiments. Un seul est situé hors des limites. "
                                     "La copie des 930 bâtiments dans l’emprise est complète.")
     assert "forbidden claim" in bench.answer_problem(facts, "Le serveur compte 931 bâtiments dans l’emprise demandée. " + copy)
     assert "omits expected facts" in bench.answer_problem(facts, "Le serveur annonce 931 bâtiments. La copie de 930 bâtiments dans l’emprise est complète.")

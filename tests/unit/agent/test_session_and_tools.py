@@ -131,6 +131,32 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
     assert "unrelated" not in findings.text
 
 
+@pytest.mark.parametrize("tool,arguments,report,expected", [
+    ("check_dataset_file", {"dataset_id": "stops"}, {"datasets": [{"availability": {
+        "status": "sample_readable", "features_read": 1, "bounds_relation": "partial"}}]},
+     ("1 vector feature.", "file bounds cover only part", "full coverage remain unverified")),
+    ("describe_layer", {"layer": "Bâtiments"}, {"source_records": [{"service": "wfs", "vector_observation": {
+        "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
+        "outside_count": 1, "copy_complete": True, "area_filter_applied": True}}]},
+     ("contained 931 features before the local bounds check", "including 1 outside", "found 930 features")),
+    ("run_algorithm", {"algorithm_id": "native:zonalstatisticsfb"}, {
+        "algorithm": "native:zonalstatisticsfb", "layers": [{"zonal_coverage": {
+            "mean_field": "alt_mean", "zones_checked": 4, "zones_without_values": 2, "complete": False}}]},
+     ("checked 4 output zones", "among those checked: 2", "covered only part of the output zones")),
+])
+def test_result_findings_report_the_file_sample_wfs_copy_or_zonal_check(tool, arguments, report, expected):
+    chat = session(tools=chat_tools())
+    chat.add_user_text("Examine le résultat.")
+    chat.accept_turn(turn(STOP_TOOL_USE, call(tool, **arguments)))
+    result = ToolResultPart("c1", json.dumps(report))
+
+    chat.add_tool_results([result])
+
+    original, findings = chat.messages[-1].parts
+    assert original == result
+    assert all(fact in findings.text for fact in expected)
+
+
 class TestValidate:
     @pytest.mark.parametrize("value,schema", [
         (1, {"type": "integer"}), (1.0, {"type": "integer"}), (True, {"type": "boolean"}), (None, {"type": "null"}),

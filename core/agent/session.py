@@ -18,12 +18,13 @@ from .messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
     ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
-from .open_data import catalogue_year_findings, wfs_availability_findings
+from .open_data import catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings, wfs_availability_findings
 from .preoffer import wants_filtered_zip
+from .processing_policy import zonal_result_findings
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
-from .tool_catalog import FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, ToolSpec, documented_arguments
+from .tool_catalog import CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS, ToolSpec, documented_arguments
 from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
@@ -42,7 +43,7 @@ CAUSE_FAILED = "failed"
 CAUSE_STOPPED = "stopped"
 CAUSE_REFUSED = "refused"
 
-_READ_FINDINGS = {
+_RESULT_FINDINGS = {
     SEARCH_DATASETS: (catalogue_year_findings,
                       "Report each portal separately and say what the returned results establish. "
                       "For an unavailable portal, keep availability of the requested year unknown. "
@@ -50,6 +51,14 @@ _READ_FINDINGS = {
     "search_open_data": (wfs_availability_findings,
                          "In your answer give the exact counts from the WFS check and distinguish the server's count "
                          "from QGIS's read. Keep sample results and full coverage separate."),
+    CHECK_DATASET_FILE: (file_availability_findings,
+                         "State how many features or pixels QGIS sampled, the bounds relation and the limits of the sample. "
+                         "In French, a vector feature is an entité vectorielle."),
+    "describe_layer": (layer_wfs_copy_findings,
+                       "Distinguish features received, features outside the bounds and features copied within them."),
+    "run_algorithm": (zonal_result_findings,
+                       "Report the created layer and recorded coverage. Name the mean field if the result has one. "
+                       "When the user only asked for the calculation, finish with those facts."),
     "search_processing_extensions": (qgis_plugin_findings,
                                      "Cite the official QGIS link for each candidate you discuss. "
                                      "Report the observed local state. Treat repository entries as candidates. "
@@ -517,9 +526,9 @@ class AgentSession:
             results = shortened
         parts = tuple(results)
         for call, result in zip(calls, results):
-            if result.is_error or call.name not in _READ_FINDINGS:
+            if result.is_error or call.name not in _RESULT_FINDINGS:
                 continue
-            report, instruction = _READ_FINDINGS[call.name]
+            report, instruction = _RESULT_FINDINGS[call.name]
             try:
                 findings = report(json.loads(result.content))
             except ValueError:

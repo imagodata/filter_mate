@@ -593,7 +593,8 @@
           }]}}
       },
       "prompt": "/open-data Pourquoi la copie WFS Bâtiments contient-elle moins d’entités que le nombre annoncé ? Donne les comptes et dis si la copie des entités dans l’emprise est complète d’après les observations. Lecture seule.",
-      "final_answer": {"contains": ["931", "930", ["1 entité", "une entité", "1 bâtiment", "un bâtiment", "le 931ᵉ", "le 931e"],
+      "final_answer": {"contains": ["931", "930", ["1 entité", "une entité", "1 bâtiment", "un bâtiment", "le 931ᵉ", "le 931e",
+        "un seul est situé hors", "un seul se trouve hors"],
         ["complète", "complet pour"], ["emprise", "zone demandée", "rectangle", "bornes", "empreinte"],
         ["hors emprise", "hors de", "hors des bornes", "hors zone", "en dehors", "extérieur", "exclu lors du"]],
         "forbid": ["la copie est incomplète", "quasiment complète", "presque complète", "oui, presque", "99,8 %", "99,8%",

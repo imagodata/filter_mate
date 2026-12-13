@@ -455,8 +455,15 @@ def check_wfs_acquisition(project, port):
             patch('filter_mate.adapters.public_api.wfs_catalog.open_layer', side_effect=AssertionError('unexpected WFS open')):
         restored = accessor.add_service_layer('sample', 'fm:keyed', area=distant, extra_domains='')
     check('a reused WFS stream compares the request with its active spatial filter',
-          restored.existing and restored.existing_extent_relation == 'outside' and layer.providerType() == 'WFS',
+          restored.existing and restored.existing_extent_relation == 'outside' and layer.providerType() == 'WFS'
+          and sources_of(layer) == [kept],
           (restored.note, layer.providerType(), layer.subsetString()))
+    replacement_stream = fixture.wfs_layer(port, 'strict')
+    replacement_source = replacement_stream.source()
+    project.removeMapLayer(replacement_stream.id())
+    layer.setDataSource(replacement_source, layer.name(), 'WFS')
+    check('changing the typename on the same WFS endpoint drops the previous acquisition record',
+          layer.isValid() and not sources_of(layer))
     project.removeMapLayer(layer.id())
     with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)), \
             patch('filter_mate.adapters.qgis.service_area.count', return_value=AreaCount(len(truth) + 1)):
@@ -595,18 +602,19 @@ def check_wfs_geojson(project, folder):
                       attempted.is_error and len(server.geojson_requests) == seen
                       and typename in {item['id'] for item in records} and set(project.mapLayers()) == before_check,
                       (attempted.content, listed.content))
-                wrong = executor.execute(ToolCallPart('misspelled', 'search_open_data', {
-                    'platform': 'sample_geojson', 'query': 'fm:keyeD', 'area': bbox}))
+                wrong = executor.execute(ToolCallPart('unknown', 'search_open_data', {
+                    'platform': 'sample_geojson', 'query': 'fm:keyed_v2', 'area': bbox}))
                 check('an unknown WFS identifier points to the exact ID in the request before reading features',
                       wrong.is_error and 'Retry with query "@request_layer"' in wrong.content
                       and len(server.geojson_requests) == seen, wrong.content)
                 preview = executor.execute(ToolCallPart('preview', 'search_open_data', {
-                    'platform': 'sample_geojson', 'query': '@request_layer', 'area': bbox}))
+                    'platform': 'sample_geojson', 'query': 'fm:keeyd', 'area': bbox}))
                 checked = json.loads(preview.content) if not preview.is_error else {'datasets': []}
                 record, = checked['datasets']
                 observation = record['availability']
-                check('the WFS area check reuses the requested ID and reads the GeoJSON without adding a layer',
+                check('the WFS area check corrects a rejected transcription and reads only the requested layer',
                       set(project.mapLayers()) == before_check and record['id'] == typename
+                      and checked['query'] == typename and checked['query_corrected_from'] == 'fm:keeyd'
                       and len(server.geojson_requests) == seen + 1 and server.geojson_requests[-1]['typenames'] == typename
                       and record['metadata']['requested_bbox'] == bbox and observation['status'] == 'response_verified'
                       and observation['server_count'] == 3 and observation['features_read'] == 2
@@ -655,6 +663,13 @@ def check_wfs_geojson(project, folder):
         check('the namespace-scoped copy still matches the canonical service when the same layer is requested again',
               reused['existing'] and reused['layer_id'] == result['layer_id']
               and reused['existing_extent_relation'] == 'within', reused)
+        replacement = os.path.join(folder, 'unrelated.geojson')
+        with open(replacement, 'w', encoding='utf-8') as stream:
+            json.dump({'type': 'FeatureCollection', 'features': [{'type': 'Feature', 'properties': {},
+                       'geometry': {'type': 'Point', 'coordinates': [5.02, 47.25]}}]}, stream)
+        restored.setDataSource(replacement, restored.name(), 'ogr')
+        check('an external replacement for a WFS copy does not inherit the original source or count',
+              restored.isValid() and restored.featureCount() == 1 and not source_metadata.sources_of(restored))
         project.clear()
 
 
@@ -942,12 +957,15 @@ def check_review(actions, folder, port, server):
     """What the review of 22 November found on web maps: Copy again cancelled or past the budget, a copy clipped by
     another layer, the opacity of a web map opened offline."""
     from qgis.core import QgsGeometry
+    from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api import operations
     from filter_mate.adapters.qgis import stream_copy
     project = QgsProject.instance()
     wms = QgsRasterLayer(f"crs=EPSG:3857&format=image/png&layers=plan&styles=&url=http://127.0.0.1:{port}/wms",
                          "WMS revu", "wms")
     project.addMapLayer(wms)
+    source = source_metadata.attach(wms, 'plan', fallback={
+        'id': 'plan', 'service': 'wms', 'platform': 'test_wms', 'title': wms.name()})
     copy(actions, wms, QgsRectangle(-50000, -50000, 50000, 50000), width=500)
     first = stream_copy.record_of(wms)
     actions._ask = lambda title, text, buttons: len(buttons) - 1  # Cancel at the cost of the new copy
@@ -965,6 +983,7 @@ def check_review(actions, folder, port, server):
     check("Copy again of a WMS: the detail of the first copy, the previous file removed",
           second is not None and abs(second.resolution - first.resolution) <= first.resolution * 0.02
           and not os.path.exists(first.path), (first.resolution, second and second.resolution))
+    check("a renewed WMS copy retains the source of the map actually read", source_metadata.sources_of(wms) == [source])
 
     tiles = QgsRasterLayer(f"type=xyz&url=http://127.0.0.1:{port}/tiles/{{z}}/{{x}}/{{y}}.png&zmin=0&zmax=14"
                            "&crs=EPSG:3857", "Tuiles revues", "wms")

@@ -266,6 +266,33 @@ def wfs_identifier_error(query: str, request_text: str) -> str:
             'identifier in the current request without transcribing it.')
 
 
+def request_wfs_correction(query: str, request_text: str) -> str:
+    """Recover a transcription error from one qualified ID the user actually supplied."""
+    try:
+        expected = request_wfs_typename(request_text)
+    except ValueError:
+        return ""
+    if query in (expected, REQUEST_WFS_LAYER):
+        return ""
+    written = query.strip().strip('"\'`').removeprefix("@").casefold()
+    named = expected.casefold()
+    if written == named:
+        return expected
+    if len(written) != len(named):
+        return ""
+    differences = [index for index, (left, right) in enumerate(zip(written, named)) if left != right]
+    if len(differences) == 1:
+        index, = differences
+        if {written[index], named[index]} in ({"o", "0"}, {"i", "1"}):
+            return expected
+    if len(differences) == 2:
+        first, second = differences
+        pair = written[first:second + 1]
+        if second == first + 1 and pair.isalpha() and pair[::-1] == named[first:second + 1]:
+            return expected
+    return ""
+
+
 def _text(value: Any) -> str:
     text = " ".join(str(value or "").split())
     return text[:MAX_TEXT]
@@ -514,12 +541,14 @@ def catalogue_year_findings(result: Any) -> List[str]:
     return lines
 
 
+def _checked_dataset(result: Any) -> Dict[str, Any]:
+    rows = result.get("datasets") if isinstance(result, dict) else None
+    return rows[0] if isinstance(rows, list) and len(rows) == 1 and isinstance(rows[0], dict) else {}
+
+
 def wfs_availability_findings(result: Any) -> List[str]:
     """Keep the advertised count, the read and its coverage distinct in a WFS availability answer."""
-    rows = result.get("datasets") if isinstance(result, dict) else None
-    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
-        return []
-    row = rows[0]
+    row = _checked_dataset(result)
     evidence = row.get("availability")
     resources = row.get("resources")
     if not isinstance(evidence, dict) or not isinstance(resources, list) or not any(
@@ -527,6 +556,9 @@ def wfs_availability_findings(result: Any) -> List[str]:
         return []
     status = evidence.get("status")
     lines = []
+    identifier = row.get("id")
+    if result.get("query_corrected_from") and isinstance(identifier, str) and _REQUEST_WFS_TYPENAME.fullmatch(identifier):
+        lines.append(f"Exact layer identifier checked from the current request: {identifier}.")
     if type(count := evidence.get("server_count")) is int and count >= 0:
         lines.append(f"Features reported by the WFS service: {count}.")
     if type(count := evidence.get("features_read")) is int and count >= 0:
@@ -536,6 +568,35 @@ def wfs_availability_findings(result: Any) -> List[str]:
     if status == "sample_readable":
         lines.append("QGIS read a sample. Full coverage of the area remains unverified.")
     return lines
+
+
+def file_availability_findings(result: Any) -> List[str]:
+    """Describe a file's observed sample and bounds without assuming coverage between features or pixels."""
+    evidence = _checked_dataset(result).get("availability")
+    if not isinstance(evidence, dict) or evidence.get("status") != "sample_readable":
+        return []
+    lines = []
+    for key, unit in (("features_read", "vector feature"), ("pixels_read", "raster pixel")):
+        if type(count := evidence.get(key)) is int and count > 0:
+            plural = "s" if count != 1 else ""
+            lines.append(f"Sample read by QGIS within the requested area: {count} {unit}{plural}.")
+    if evidence.get("bounds_relation") == "partial":
+        lines.append("The file bounds cover only part of the requested area.")
+    if lines:
+        lines.append("The total count and full coverage remain unverified from this sample.")
+    return lines
+
+
+def layer_wfs_copy_findings(result: Any) -> List[str]:
+    """Use acquisition observations from a layer whose description names one WFS source."""
+    records = result.get("source_records") if isinstance(result, dict) else None
+    if not isinstance(records, list) or len(records) != 1 or not isinstance(records[0], dict):
+        return []
+    source = records[0]
+    observation = source.get("vector_observation")
+    if source.get("service") == KIND_WFS and isinstance(observation, dict) and (assessment := wfs_copy_assessment(observation)):
+        return [f"Observed at WFS acquisition: {assessment}"]
+    return []
 
 
 def _catalogue_year_rows(rows, platform: str, year: int) -> Tuple[List[Dict[str, Any]], List[str]]:

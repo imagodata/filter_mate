@@ -431,6 +431,25 @@ def zonal_raster_problem(provider: str, *, rendered_map_copy: bool = False) -> s
     return ""
 
 
+def zonal_result_findings(result):
+    """Facts available immediately after QGIS checks the output of zonal statistics."""
+    if not isinstance(result, dict) or result.get("algorithm") != ZONAL_STATISTICS:
+        return []
+    layers = result.get("layers")
+    if not isinstance(layers, list) or len(layers) != 1 or not isinstance(layers[0], dict):
+        return []
+    coverage = layers[0].get("zonal_coverage")
+    if not isinstance(coverage, dict):
+        return []
+    checked, missing = coverage.get("zones_checked"), coverage.get("zones_without_values")
+    if type(checked) is not int or type(missing) is not int or not 0 <= missing <= checked:
+        return []
+    findings = [f"QGIS checked {checked} output zones. Zones without a usable result among those checked: {missing}."]
+    if coverage.get("complete") is False:
+        findings.append("The recorded check covered only part of the output zones.")
+    return findings
+
+
 # Refused by name, each with what it does: they make a layer from SQL or Python written by the model, or from a
 # database or a web server, or send data out.
 DENIED: Dict[str, str] = {
