@@ -360,6 +360,8 @@ Une demande explicite de lecture d’un rapport pour une couche identifiable dé
 
 Le rejeu complet passe 22 cas sur 23 en 64 requêtes. Le ZIP et les deux parcours de sortie passent. Le rapport NDVI reprend la source et le résultat du contrôle, puis omet le chemin d’export Markdown. Le constat de lecture rappelle désormais ce chemin. Les six réponses ciblées suivantes sont conformes après prise en compte de « discordance » comme formulation de l’écart. Chacune utilise une seule requête au modèle. Le banc Processing passe aussi sous QGIS 3.22. [Constats de la session](../../../core/agent/session.py) · [Barème](../../../tests/unit/agent/test_eval_policy.py)
 
+Le rejeu combiné suivant passe 22 cas sur 23 en 59 requêtes. Le rapport NDVI donne l’identifiant, les trois pixels contrôlés, le décompte de zéro pixel valide et le chemin Markdown. Il décrit cependant mal l’écriture du fichier. Le constat précise que l’export enregistre le rapport après le choix de l’emplacement par l’utilisateur. Les six essais ciblés qui suivent passent en une requête au modèle chacun, avec et sans trace disponible. Les 4 926 tests Agent, API et Markdown et les 371 scénarios scriptés passent. [Consultation et export du rapport](../../../ui/controllers/agent_processing.py) · [Matrice de sortie](../../../scripts/agent_eval.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

@@ -48,7 +48,8 @@ _DISPLAY_NAME = re.compile(r"[^\W\d_][\w -]{0,199}")
 MAX_PROPOSAL_STEPS = 6
 PROCESSING_REPORT_NOTE = (
     "This recorded run can be exported with all of its checks, including discrepancies. "
-    "Follow this run's Processing details link and choose Export report to save Markdown or JSON."
+    "Follow this run's Processing details link and choose Export report to save Markdown or JSON. "
+    "The export saves the file after the user chooses the destination."
 )
 SERVICE_AREA = "native:serviceareafrompoint"
 SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
