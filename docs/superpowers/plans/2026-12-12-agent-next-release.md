@@ -167,6 +167,12 @@ Le banc ouvre le panneau réel sur les entrées de référence déjà chargées,
 
 Les essais précédents ont révélé un départ mal transcrit et des propositions d’extraction par localisation à la place de l’intersection. La revue vérifie désormais la proximité du départ sur les réseaux locaux et le skill nomme l’algorithme d’intersection et ses entrées. La série mesure le panneau sur données préparées. La comparaison avec un fournisseur hébergé reste ouverte.
 
+### Essais des skills avec Ollama
+
+La première matrice de `copilot-agent` a terminé 28 essais sur 38, dont 8 conformes, avant la limite de durée. Certains scénarios historiques tournaient hors des modes actuels. Parmi les écarts observés, le modèle a omis des faits attendus, arrêté la réponse après un appel d’écriture et confondu le nombre de bâtiments renvoyés avec le nombre dans l’emprise.
+
+Après alignement des cas réseau sur Proposer et Répondre, un essai par cas a validé la proposition de desserte, l’examen des sorties polygonales et le diagnostic de QNEAT3. Les essais ciblés ont aussi validé le diagnostic de l’algorithme bloqué, la recherche de candidats dans le dépôt QGIS, la chaîne tampon et centroïdes et la détection du zonage manquant. Lors de ce rejeu isolé, le modèle a proposé un découpage à la place de l’intersection et a traité la mise en page comme un algorithme. Le banc distinct du panneau a passé les trois demandes territoriales sur données préparées. La stabilité sur des formulations variées et la comparaison avec un modèle hébergé restent à vérifier.
+
 ### Vérifications de version
 
 - Jouer les deux parcours de sortie en QGIS 3.44 et 4.x avec le banc headless. Vérifier l’ouverture et les replis sur la version minimale déclarée. Tester la revue en français et en anglais, la réouverture du projet et la relance avec une autre entrée.

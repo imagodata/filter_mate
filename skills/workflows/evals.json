@@ -2,6 +2,7 @@
   "cases": [
     {
       "id": "workflow_review_processing_chain",
+      "mode": "propose",
       "prompt": "/workflows Prépare une chaîne Processing à revoir, sans la lancer. Fais un tampon de 25 m sur batiments puis les centroïdes des tampons en utilisant la sortie du premier traitement.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},

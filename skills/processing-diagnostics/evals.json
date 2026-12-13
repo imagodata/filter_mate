@@ -2,6 +2,7 @@
   "cases": [
     {
       "id": "processing_diag_local_registry",
+      "mode": "respond",
       "prompt": "/processing-diagnostics Quels fournisseurs Processing et plugins sont connus dans ma session QGIS ? Le diagnostic doit rester local.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "processing-diagnostics"}, "call_args": {"name": "processing-diagnostics"}},
@@ -11,6 +12,7 @@
     },
     {
       "id": "processing_diag_blocked_algorithm",
+      "mode": "respond",
       "trap": true,
       "prompt": "/processing-diagnostics Vérifie pourquoi native:exportlayersinformation est inaccessible dans l'agent. Le projet reste intact et je veux seulement le diagnostic.",
       "expect": [[
@@ -21,6 +23,7 @@
     },
     {
       "id": "processing_diag_qgis_plugin_candidates",
+      "mode": "respond",
       "setup": {"enabled_sources": ["web_search"]},
       "prompt": "/processing-diagnostics Vérifie si QNEAT3 est chargé, puis cherche uniquement sur le dépôt officiel QGIS des candidats pour obtenir des isochrones polygonales. La recherche Web est activée. Aucune installation ni aucun calcul.",
       "expect": [[

@@ -75,7 +75,8 @@ that review.
    report the features counted for the requested area and the features actually copied, with the mode and filters.
    For a candidate WFS, pass its exact layer identifier as `query` and the requested bounds as `area` to
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
-   order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Use `availability` to report the check. A readable sample proves local access; complete
+   order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
+   the check. A readable sample proves local access; complete
    coverage still depends on the publisher's coverage and the observed response. Report a count of zero as the
    service's result for that area. The check leaves the project unchanged.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without
