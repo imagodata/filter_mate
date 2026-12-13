@@ -806,9 +806,17 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def export_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         if not valid_subfolder(args["subfolder"]):  # before the export folder is asked for or made
             raise ToolFailure("Invalid subfolder.")
+        layers = args["layers"]
         expected = args.get("expected_subset")
-        if expected is not None and (not isinstance(expected, str) or not expected or len(args["layers"]) != 1):
+        if expected is not None and (not isinstance(expected, str) or not expected or len(layers) != 1):
             raise ToolFailure("An expected filter requires one vector layer and a non-empty expression.")
+        raster_format = args["raster_format"]
+        if raster_format == "none":
+            details = [accessor.describe_layer(layer) for layer in layers]
+            if any(layer is None or layer.layer_kind != "vector" for layer in details):
+                raise ToolFailure("raster_format 'none' requires vector layers only. For rasters use COG or GTiff.")
+            layers = [layer.layer_id for layer in details]
+            raster_format = "COG"  # ignored by the exporter for these vector layers
         try:
             folder = resolve_export_folder(prepare_export_root(export_root), args["subfolder"])
         except ExportRootError as exc:
@@ -817,12 +825,12 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         except ValueError:
             raise ToolFailure("Invalid subfolder.") from None
         if expected is not None:
-            current = accessor.describe_layer(args["layers"][0])
+            current = accessor.describe_layer(layers[0])
             if current is None or current.layer_kind != "vector" or current.subset != expected:
                 raise ToolFailure("The filter changed before export. No files were written.")
         answer = _report("Export", accessor.export_layers(
-            layers=args["layers"], folder=str(folder), vector_format=args["vector_format"],
-            raster_format=args["raster_format"], point_cloud_format=args["point_cloud_format"],
+            layers=layers, folder=str(folder), vector_format=args["vector_format"],
+            raster_format=raster_format, point_cloud_format=args["point_cloud_format"],
             crs=args.get("crs"), styles=args.get("styles") or "none", single_file=bool(args.get("single_file")),
             zip_archive=bool(args.get("zip")), package_name=args.get("package_name") or "export"))
 

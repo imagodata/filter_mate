@@ -3,7 +3,7 @@ name: deliver
 title: Deliver data as files
 description: Export formats, CRS, styles, ZIP
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.2
   audience: chat, mcp
   tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter, filter_and_export_zip, processing_history
@@ -40,7 +40,8 @@ permission to run an export.
    - ESRI Shapefile: only when the user names it. It cuts field names to 10 characters and holds one geometry
      type per file; say so when the layer has longer names.
    Rasters go as COG (cloud optimized GeoTIFF, the default) or GTiff; point clouds as LAZ (the default), COPC (to
-   stream on the web), LAS, GPKG or CSV. Web basemaps are not exported (they are skipped).
+   stream on the web), LAS, GPKG or CSV. Omit `raster_format` and `point_cloud_format` for vector-only deliveries.
+   Web basemaps are not exported (they are skipped).
 4. The CRS: leave crs out and each layer keeps its own. Set it only when the user names one ("in Lambert 93":
    EPSG:2154, "in WGS 84" or "GPS coordinates": EPSG:4326). For a GeoJSON meant for a web map, propose EPSG:4326.
    describe_layer tells the CRS of a layer.

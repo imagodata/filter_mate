@@ -275,6 +275,20 @@ def main():
     result = executor.execute(ToolCallPart("c", "export_layers", {"layers": ["routes"], "subfolder": "plain"}))
     check("tool: a plain export answers as before", not result.is_error and json.loads(result.content).get("outputs")
           == {"routes": "routes.gpkg"} and "package" not in json.loads(result.content), result.content)
+    vector_zip = {"layers": ["communes"], "raster_format": "none", "styles": "qml",
+                  "zip": True, "subfolder": "vector_only"}
+    rejected = executor.execute(ToolCallPart("zip-mixed", "export_layers", dict(vector_zip, layers=["communes", "mnt"])))
+    check("tool: a mixed export requires a raster format before creating the destination",
+          rejected.is_error and "use COG or GTiff" in rejected.content
+          and not os.path.exists(os.path.join(root, "vector_only")), rejected.content)
+    vector_delivery = executor.execute(ToolCallPart("zip-vector", "export_layers", vector_zip))
+    if not vector_delivery.is_error:
+        with zipfile.ZipFile(os.path.join(root, "vector_only", "export.zip")) as archive:
+            contents = set(archive.namelist())
+    else:
+        contents = set()
+    check("tool: a vector ZIP accepts no raster format and includes the GeoPackage and QGIS style",
+          {"communes.gpkg", "communes.qml"} <= contents, vector_delivery.content)
 
     expression = "\"dept\" = '31'"
     delivery = ToolCallPart("zip-flow", FILTER_AND_EXPORT_ZIP, {

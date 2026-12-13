@@ -106,6 +106,12 @@ def _for_chat(tool: ToolSpec, *, chat_descriptions: bool) -> ToolSpec:
     if tool.name == "export_layers":
         properties["expected_subset"] = {"type": "string", "minLength": 1, "maxLength": 500000,
                                          "description": "Optional exact current filter for one vector layer."}
+        if chat_descriptions:
+            raster = properties["raster_format"]
+            properties["raster_format"] = {
+                **raster, "enum": [*raster["enum"], "none"],
+                "description": "Omit for a vector-only delivery. The value 'none' is valid only for vector layers.",
+            }
     return replace(tool, input_schema={**tool.input_schema, "properties": properties})
 
 

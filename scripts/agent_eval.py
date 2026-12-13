@@ -772,6 +772,8 @@ class SimulatedProject:
 
         def export_layers(args):
             done = self._targets(args["layers"])
+            if args.get("raster_format") == "none" and any(self.layers[name]["kind"] != "vector" for name in done):
+                raise ToolFailure("raster_format 'none' requires vector layers only. For rasters use COG or GTiff.")
             expected = args.get("expected_subset")
             if expected is not None and (len(done) != 1 or self.filters.get(done[0]) != expected):
                 raise ToolFailure("The filter changed before export. No files were written.")
