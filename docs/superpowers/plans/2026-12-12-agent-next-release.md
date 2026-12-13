@@ -330,6 +330,8 @@ Le chat accepte `raster_format: "none"` pour un lot exclusivement vectoriel. Les
 
 Les statistiques zonales refusent aussi la copie locale d’une carte rendue. L’inspection lit la provenance du GeoTIFF et la revue applique le même contrôle que l’exécution. Sous QGIS 3.22, 3.44 et 4.4, le banc refuse la carte et sa copie GDAL avant l’appel à Processing. Le raster numérique conserve ses moyennes de référence. Le banc de copie QGIS 4.4 retrouve l’origine sur un vrai GeoTIFF produit à partir de tuiles. Dans les trois essais ciblés avec Ollama, le modèle inspecte la couche Relief et signale le besoin d’un MNT. [Banc Processing](../../../tests/qgis_headless/check_agent_processing.py) · [Banc de copie](../../../tests/qgis_headless/check_stream_copy.py)
 
+Les skills d’acquisition et de contrôle WFS demandent les compteurs observés et la réutilisation directe de l’emprise du projet. Deux essais Ollama sur trois passent pour la lecture sans import. Le troisième omet le total annoncé et le compte lu par QGIS dans le texte. Deux acquisitions sur trois passent. L’autre acquiert la couche puis tente un filtre supplémentaire et se termine sur une erreur du moteur Ollama. Les trois essais du repli de catalogue interrogent séparément les deux portails. Le banc exige toujours la même recherche sur le millésime demandé. [Skill Données ouvertes](../../../skills/open-data/SKILL.md) · [Skill Recherche de données](../../../skills/datasets/SKILL.md)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

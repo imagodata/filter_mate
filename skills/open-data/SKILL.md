@@ -3,7 +3,7 @@ name: open-data
 title: Bring data in, take layers out
 description: Load files, OSM, OGC, imagery, terrain, population
 metadata:
-  version: 17
+  version: 18
   plugin_min: 5.1.1
   audience: chat, mcp
   tools: search_datasets, search_open_data, add_layer, add_service_layer, search_imagery, add_basemap, add_elevation, add_population, add_osm_features, find_place, remove_layers, list_layers, describe_layer, local_copy, agent_options, turn_on_agent_options
@@ -37,12 +37,14 @@ named mcp_..., from the next turn on.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
    from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.
-3. Use add_service_layer for WFS. For IGN cartographic communes, use `ADMINEXPRESS-COG-CARTO.LATEST:commune`.
-   For 2026, use `ADMINEXPRESS-COG.2026:commune`. Set `area` to `project` for the project or `view` for the map.
-   Also accepts a layer, WGS84 box, WKT or find_place extent. Default is project data, then the map.
-   Report the resolved area and copy or stream mode. Use `filter` only for requested attribute conditions.
-   For a GeoJSON copy, read copy_counts from describe_layer. Report within_requested_bounds as the count in the area.
-   received_before_bounds_check counts the full response, including excluded_outside_bounds. Report copy_assessment.
+3. Use add_service_layer directly to add a known WFS layer. Preview only when asked.
+   IGN cartographic communes: `ADMINEXPRESS-COG-CARTO.LATEST:commune`. For 2026: `ADMINEXPRESS-COG.2026:commune`.
+   Set `area` to `project` for the project or `view` for the map. Also accepts a layer, WGS84 box, WKT or find_place
+   extent. Default is project data, then the map. Set `filter` only for requested attribute conditions.
+   Report the resolved area and copy or stream mode. A newly added layer is already visible.
+   For GeoJSON counts read `vector_observation` in the add result. For an existing layer use describe_layer.
+   In `copy_counts`, `within_requested_bounds` is the count in scope. `received_before_bounds_check` includes
+   `excluded_outside_bounds`. Report `copy_assessment`.
    When reusing a layer, report requested_bbox and existing_extent_relation. Offer local_copy for a requested new area.
    WMS and WMTS are images placed under the layers, without features or attributes.
    To check a preview, pass its exact ID and area to search_open_data. Report the bounds and whether it drew pixels.

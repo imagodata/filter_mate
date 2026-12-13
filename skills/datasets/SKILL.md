@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 15
+  version: 16
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -74,8 +74,9 @@ that review.
 
 1. Use search_datasets for catalogue discovery. Put the subject, place name and requested year in query.
    For an explicitly requested second data.gouv.fr, Opendatasoft or CKAN catalogue when a year is missing,
-   pass `fallback` with its `platform` and the requested `year` in the same call. The tool reuses the query
-   and returns both catalogues' results, each row with its platform. Use search_imagery for scenes and
+   pass `fallback` with its `platform` and the user's target `year` on the first search. An older edition
+   found in the results does not change `fallback.year`. The tool reuses the query and returns both catalogues'
+   results, each row with its platform. Use search_imagery for scenes and
    list_database_tables for an authorized database.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
@@ -96,8 +97,9 @@ that review.
    When the current request names one `namespace:layer` WFS identifier, pass `query: "@request_layer"` to copy it
    exactly. For a WFS candidate from the catalogue, pass its exact identifier as `query`. Send the requested bounds as `area` to
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
-   order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
-   the check. Report a count of zero as the service's result for that area.
+   order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service. In `availability`, report the
+   exact `server_count` when present, including zero, and distinguish it from `features_read` measured by QGIS.
+   A readable sample leaves full coverage unverified.
    To check a file from data.gouv.fr, Opendatasoft or CKAN, call `check_dataset_file` with the same platform, the
    returned `id` as `dataset_id`, the exact selected `resource_url` and the requested `area`.
    QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,
