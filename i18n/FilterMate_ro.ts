@@ -12401,6 +12401,31 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <translation>Resetează tot</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Anterior după nume (Săgeată sus)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Următorul după nume (Săgeată jos)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Nu există entitate anterioară sau următoare: stratul are mai mult de {} entități. Tastați un nume, apoi apăsați Enter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Tabloul de bord al acestui proiect este acum panoul „{title}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Unele dintre widgeturile sale rămân așa cum erau: stratul lor nu este disponibil sau această versiune nu le poate citi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>Anterior în listă (Săgeată sus)</translation>

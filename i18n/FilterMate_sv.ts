@@ -12401,6 +12401,31 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <translation>Återställ allt</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Föregående efter namn (Uppil)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Nästa efter namn (Nedpil)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Inget föregående eller nästa objekt: lagret har fler än {} objekt. Skriv ett namn och tryck på Enter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Instrumentpanelen för det här projektet är nu panelen ”{title}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Några av dess widgetar förblir som de var: deras lager är otillgängligt, eller så kan den här versionen inte läsa dem.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>Föregående i listan (Uppil)</translation>

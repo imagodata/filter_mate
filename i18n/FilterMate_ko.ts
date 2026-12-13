@@ -12401,6 +12401,31 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <translation>모두 초기화</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>이름순 이전 항목 (위쪽 화살표)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>이름순 다음 항목 (아래쪽 화살표)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>이전 또는 다음 객체가 없습니다: 레이어에 객체가 {}개를 초과합니다. 이름을 입력한 다음 Enter 키를 누르세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>이 프로젝트의 대시보드는 이제 “{title}” 패널입니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>일부 위젯은 그대로 유지됩니다: 해당 레이어를 사용할 수 없거나 이 버전에서 읽을 수 없습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>목록의 이전 항목 (위쪽 화살표)</translation>

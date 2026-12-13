@@ -12401,6 +12401,31 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>すべてリセット</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>名前順で前へ（↑キー）</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>名前順で次へ（↓キー）</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>前後の地物はありません：レイヤーの地物が{}件を超えています。名前を入力して Enter キーを押してください。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>このプロジェクトのダッシュボードは、現在パネル「{title}」です。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>一部のウィジェットはそのまま残ります：レイヤーが利用できないか、このバージョンでは読み込めないためです。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>リストの前へ（↑キー）</translation>

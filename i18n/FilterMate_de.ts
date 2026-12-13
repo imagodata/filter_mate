@@ -12401,6 +12401,31 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <translation>Alles zurücksetzen</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Vorheriges nach Name (Pfeil nach oben)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Nächstes nach Name (Pfeil nach unten)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Kein vorheriges oder nächstes Objekt: Der Layer hat mehr als {} Objekte. Namen eingeben und Eingabetaste drücken.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Das Dashboard dieses Projekts ist jetzt das Panel „{title}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Einige seiner Widgets bleiben unverändert: Ihr Layer ist nicht verfügbar, oder diese Version kann sie nicht lesen.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>Vorheriges in der Liste (Pfeil nach oben)</translation>

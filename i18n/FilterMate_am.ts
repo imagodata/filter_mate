@@ -12401,6 +12401,31 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>ሁሉንም ዳግም አስጀምር</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>ቀዳሚ በስም (ወደ ላይ)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>ቀጣይ በስም (ወደ ታች)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>ቀዳሚም ሆነ ቀጣይ ባህሪ የለም፦ ንብርብሩ ከ{} በላይ ባህሪያት አሉት። ስም ይተይቡ፣ ከዚያ Enter ይጫኑ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>የዚህ ፕሮጀክት የመረጃ ሰሌዳ አሁን ፓነሉ “{title}” ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>አንዳንድ ዊጅቶቹ እንደነበሩ ይቀራሉ፦ ንብርብራቸው አይገኝም፣ ወይም ይህ ስሪት ሊያነባቸው አይችልም።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>በዝርዝሩ ውስጥ ቀዳሚ (ወደ ላይ)</translation>

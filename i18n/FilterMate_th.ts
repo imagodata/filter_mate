@@ -12401,6 +12401,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>รีเซ็ตทั้งหมด</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>ก่อนหน้าตามชื่อ (ลูกศรขึ้น)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>ถัดไปตามชื่อ (ลูกศรลง)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>ไม่มีฟีเจอร์ก่อนหน้าหรือถัดไป: เลเยอร์มีฟีเจอร์มากกว่า {} รายการ พิมพ์ชื่อ แล้วกด Enter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>แดชบอร์ดของโปรเจกต์นี้คือแผง “{title}” แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>วิดเจ็ตบางส่วนของแดชบอร์ดจะคงอยู่ตามเดิม: เนื่องจากเลเยอร์ไม่พร้อมใช้งาน หรือเวอร์ชันนี้อ่านไม่ได้</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>ก่อนหน้าในรายการ (ลูกศรขึ้น)</translation>

@@ -12401,6 +12401,31 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>I-reset lahat</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Nakaraan ayon sa pangalan (Pataas na arrow)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Susunod ayon sa pangalan (Pababang arrow)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Walang nakaraan o susunod na feature: ang layer ay may higit sa {} feature. Mag-type ng pangalan, pagkatapos pindutin ang Enter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Ang dashboard ng proyektong ito ay ang panel na “{title}” na ngayon.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Ang ilan sa mga widget nito ay nananatiling gaya ng dati: hindi available ang layer nila, o hindi ito mababasa ng bersyong ito.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>Nakaraan sa listahan (Pataas na arrow)</translation>

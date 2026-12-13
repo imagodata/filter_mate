@@ -12401,6 +12401,31 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <translation>Hammasini tiklash</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Nomi bo‘yicha oldingi (Yuqoriga strelka)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Nomi bo‘yicha keyingi (Pastga strelka)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Oldingi yoki keyingi obyekt yo‘q: qatlamda {} tadan ortiq obyekt bor. Nom kiriting, so‘ng Enter tugmasini bosing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Ushbu loyihaning boshqaruv paneli endi “{title}” panelidir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Uning ba’zi vidjetlari avvalgidek qoladi: ularning qatlami mavjud emas yoki bu versiya ularni o‘qiy olmaydi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>Ro‘yxatda oldingi (Yuqoriga strelka)</translation>

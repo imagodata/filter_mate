@@ -12401,6 +12401,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>सब रीसेट करें</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>नाम के अनुसार पिछला (ऊपर तीर)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>नाम के अनुसार अगला (नीचे तीर)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>कोई पिछला या अगला फ़ीचर नहीं: परत में {} से अधिक फ़ीचर हैं। नाम टाइप करें, फिर Enter दबाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>इस प्रोजेक्ट का डैशबोर्ड अब पैनल “{title}” है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>इसके कुछ विजेट जैसे थे वैसे ही रहते हैं: उनकी परत उपलब्ध नहीं है, या यह संस्करण उन्हें पढ़ नहीं सकता।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>सूची में पिछला (ऊपर तीर)</translation>

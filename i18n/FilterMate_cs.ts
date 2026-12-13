@@ -12394,6 +12394,31 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Obnovit vše</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Previous by name (Up)</source>
+        <translation>Předchozí podle názvu (šipka nahoru)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="862"/>
+        <source>Next by name (Down)</source>
+        <translation>Další podle názvu (šipka dolů)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="860"/>
+        <source>No previous or next feature: the layer has more than {} features. Type a name, then Enter.</source>
+        <translation>Žádný předchozí ani další prvek: vrstva má více než {} prvků. Zadejte název a stiskněte Enter.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="353"/>
+        <source>The dashboard of this project is now the panel “{title}”.</source>
+        <translation>Řídicí panel tohoto projektu je nyní panel „{title}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="355"/>
+        <source>Some of its widgets stay as they were: their layer is unavailable, or this version cannot read them.</source>
+        <translation>Některé z jeho widgetů zůstávají beze změny: jejich vrstva není k dispozici, nebo je tato verze neumí přečíst.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/spatial_row.py" line="379"/>
         <source>Previous in the list (Up)</source>
         <translation>Předchozí v seznamu (šipka nahoru)</translation>
