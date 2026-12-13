@@ -294,6 +294,10 @@ La revue de desserte accepte aussi une référence au point écrit dans la deman
 
 `python scripts/agent_eval.py --release --families` sélectionne les 23 scénarios de sortie. L’option `--json` conserve les identifiants attendus et les résultats. Le banc signale une matrice incomplète si un scénario de sortie est sauté. Le contrôle WFS accepte une réponse qui situe les 931 bâtiments dans la réponse complète du serveur et les 930 dans l’emprise après exclusion. Avec ce barème, le précédent résultat enregistré passe de 16 à 17 cas conformes sur 23. [Matrice de sortie](../../../scripts/agent_eval.py) · [Scénario WFS](../../../skills/open-data/evals.json)
 
+La matrice Ollama rejouée avec les deux revues directes passe 17 cas sur 23 en 74 requêtes. La desserte ouvre sa revue en quatre requêtes et l’intersection avec mise en page en trois. Les écarts portent sur les rôles vecteur et raster, le statut du second catalogue, la taille de l’échantillon, la formulation du zéro de pixels valides, le nom et le lien du plugin QGIS, et une référence de sortie encodée en texte dans une chaîne. [Matrice de sortie](../../../scripts/agent_eval.py)
+
+Dans le panneau QGIS 4.4, les trois demandes de desserte utilisent les coordonnées exactes du menu de la carte. La revue est prête au bout de 7,7 à 22,2 secondes. Les trois demandes territoriales ouvrent l’intersection avec le titre de la mise en page en 6,7 à 19,5 secondes. Chaque desserte réussit après une correction de l’appel. Les six essais laissent le projet intact avant validation. Sur données préparées, les contrôles QGIS 3.44 et 4.4 retrouvent une intersection de 50 m² pour chaque essai, sans écart avec le calcul OGR de référence. [Mesure des parcours](../../../tests/qgis_headless/measure_agent_release_paths.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

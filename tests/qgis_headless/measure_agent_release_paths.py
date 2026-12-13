@@ -198,12 +198,13 @@ def public_inputs(project, service, territory):
 def panel_cases(roads, buildings, zoning):
     if roads is not None:
         origin = service_origin(roads)
-        x, y = (f"{origin[key]:.9f}".rstrip("0").rstrip(".") for key in ("x", "y"))
-        coordinates = f"x={x}, y={y}, {origin['crs']}"
+        # Use the same literal as the QGIS map's Insert coordinates into Agent action.
+        x, y = (f"{origin[key]:.12g}" for key in ("x", "y"))
+        coordinates = f"{x},{y} [{origin['crs']}]"
         prompt = (f"/network-analysis Prépare la revue d’une desserte de 10 minutes à pied à 4,5 km/h sur la couche "
                   f"« {roads.name()} », départ {coordinates}, raccordement 25 m. La sortie doit être des tronçons. "
                   "Ouvre la proposition Processing et attends ma validation.")
-        expected = service_area(roads.id(), origin, 10, 4.5, 25)
+        expected = service_area(roads.id(), dict(origin, x=float(x), y=float(y)), 10, 4.5, 25)
         yield "service_area", prompt, expected
     if buildings is not None and zoning is not None:
         name = "Carte des bâtiments exposés"
