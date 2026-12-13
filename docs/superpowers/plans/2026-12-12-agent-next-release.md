@@ -189,7 +189,9 @@ Sur le remplacement d’un jeu entre catalogues, le scénario scripté trouve le
 
 Quand Ollama s’arrête après avoir raisonné et après un outil d’écriture, l’Agent demande une fois un bilan à partir des réponses déjà reçues. Cette requête se fait sans outils. Le banc vérifie que le bilan peut terminer le tour et qu’un appel répété par le modèle reste sans effet. [Banc du moteur de chat](../../../tests/unit/agent/test_chat_engine.py)
 
-La confirmation affiche les deux identifiants, les écarts déclarés et l’emprise de comparaison à partir des résultats présents dans le projet. Pour un WFS, elle affiche aussi l’emprise explicite et le filtre de la requête. Le banc QGIS vérifie ces deux cartes avant tout accès au fichier ou au service. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+La confirmation affiche les deux identifiants, les écarts déclarés et l’emprise de comparaison à partir des résultats présents dans le projet. Pour un WFS, elle affiche aussi l’emprise explicite et le filtre de la requête. Le chat signale une ressource absente des résultats avant de demander l’accord. Le banc QGIS vérifie ces deux cartes et les refus avant tout accès au fichier ou au service. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+
+Sur les essais locaux du scénario de remplacement, `copilot-agent` et `qwen3.5:4b` ont chacun chargé le bon GeoJSON dans le projet simulé avec la référence correcte, puis tenté d’ouvrir aussi la référence initiale. Le scénario attend un seul chargement. [Scénario Sources](../../../skills/datasets/evals.json)
 
 ### Vérifications de version
 

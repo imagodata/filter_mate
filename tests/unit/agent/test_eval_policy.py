@@ -89,9 +89,12 @@ def test_a_scripted_run_of_the_new_cases_has_no_call_that_failed(bench):
 
 def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     case, = bench.load_cases(["datasets_records_a_catalogue_replacement"])
-    handlers = bench.SimulatedProject(case["setup"]).handlers()
+    project = bench.SimulatedProject(case["setup"])
+    handlers = project.handlers()
     _, earlier, alternative, addition = (step["call_args"] for step in case["expect"][0])
+    call = bench.ToolCallPart("replacement", "add_layer", addition)
 
+    assert "exact resource" in project.check_catalogue_call(call)
     with pytest.raises(bench.ToolFailure, match="exact resource"):
         handlers["add_layer"](addition)
     handlers["search_open_data"](alternative)
@@ -100,6 +103,7 @@ def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     with pytest.raises(bench.ToolFailure, match="different catalogue dataset"):
         handlers["add_layer"](dict(addition, fallback_from={"platform": "opendatasoft", "id": "tram-2025"}))
     handlers["search_open_data"](earlier)
+    assert project.check_catalogue_call(call) == ""
     receipt = handlers["add_layer"](addition)
     details = handlers["describe_layer"]({"layer": receipt["layer_id"]})
     source, = details["source_records"]

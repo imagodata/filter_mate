@@ -631,10 +631,14 @@ def catalogue_fallback_check():
     import json
     from types import MethodType
     from filter_mate.adapters.agent import processing_trace, source_metadata
+    from filter_mate.adapters.agent.call_checks import CallChecks
     from filter_mate.adapters.public_api import project_control
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.open_data import RemoteFile, resolve_platform
+    from filter_mate.core.agent.permissions import ASK, RUN, PermissionPolicy
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.ui.controllers import agent_card_texts
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
@@ -666,11 +670,12 @@ def catalogue_fallback_check():
     earlier_alias = dict(reference, platform='tram-reference')
     with patch.object(project_control, '_json_answer') as catalogue_query, \
             patch.object(project_control, '_probe') as probe:
-        file_card = AgentChatController._confirm_text_of(reviewer, ToolCallPart('f', 'add_layer', {
-            'source': replacement_url, 'fallback_from': earlier_alias}))
-        service_card = AgentChatController._confirm_text_of(reviewer, ToolCallPart('s', 'add_service_layer', {
+        file_call = ToolCallPart('f', 'add_layer', {'source': replacement_url, 'fallback_from': earlier_alias})
+        service_call = ToolCallPart('s', 'add_service_layer', {
             'platform': 'service-copy', 'typename': 'fm:keyed', 'fallback_from': earlier_alias,
-            'area': [5, 47.2, 5.1, 47.3], 'filter': '"num" < 100'}))
+            'area': '[5, 47.2, 5.1, 47.3]', 'filter': '"num" < 100'})
+        file_card = AgentChatController._confirm_text_of(reviewer, file_call)
+        service_card = AgentChatController._confirm_text_of(reviewer, service_call)
         check('approval shows both cached identities, the declared period change and the comparison area',
               all(text in file_card for text in ('datagouv · old-stops → current-stops',
                   'Declared start date · 2023-01-01 → 2025-01-01', 'Comparison area (EPSG:4326) · 4.99'))
@@ -679,6 +684,22 @@ def catalogue_fallback_check():
         check('service approval distinguishes request coordinates and filter from the comparison area',
               all(text in service_card for text in ('datagouv · old-stops → fm:keyed', 'Declared coverage',
                   'Comparison area (EPSG:4326) · 4.99', 'Service request area (EPSG:4326) · 5.0', 'Service filter · "num" < 100')))
+        check_call = CallChecks(lambda: True, lambda: None, reviewer._catalogue_sources)
+        tools = tuple(tool for tool in chat_tools() if tool.name in ('add_layer', 'add_service_layer'))
+
+        def unexpected(_arguments):
+            raise AssertionError('the backend should not run')
+
+        executor = ToolExecutor(tools, {tool.name: unexpected for tool in tools}, checks=check_call)
+        policy = PermissionPolicy()
+        policy.set_posture('propose')
+        invalid_file = ToolCallPart('bad-f', 'add_layer', dict(file_call.arguments, source=replacement_url + '.invalid'))
+        invalid_service = ToolCallPart('bad-s', 'add_service_layer', dict(service_call.arguments, typename='not-listed'))
+        check('Propose asks about verified replacements and refuses unknown replacements before asking',
+              all(executor.verdict(call, policy) == ASK for call in (file_call, service_call))
+              and all(executor.verdict(call, policy) == RUN
+                      and 'exact resource' in executor.execute(call).content for call in (invalid_file, invalid_service))
+              and set(project.mapLayers()) == before and not catalogue_query.called and not probe.called)
     with patch.object(project_control, '_probe') as probe:
         missing = refuses(project_control.add_layer, replacement_url, fallback_from=dict(reference, id='invented'))
         repeated = refuses(project_control.add_layer, replacement_url,

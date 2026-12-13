@@ -34,7 +34,10 @@ def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases
     service_kind = None
     if tool == "add_service_layer":
         platform = arguments["platform"]
-        service_kind, base = resolve_platform(aliases.get(platform.lower(), platform), domains)
+        try:
+            service_kind, base = resolve_platform(aliases.get(platform.lower(), platform), domains)
+        except ValueError:
+            raise ValueError("Choose a known service platform for the replacement.") from None
         key = (base, arguments["typename"])
     else:
         key = arguments["source"]

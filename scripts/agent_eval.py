@@ -138,6 +138,8 @@ class SimulatedProject:
             self.by_ref[layer["id"]] = name
         self.enabled_sources = tuple(setup.get('enabled_sources', ('datagouv',)))
         self.catalogues = copy.deepcopy(setup.get("catalogues", {}))
+        self.catalogue_datasets: Dict[Tuple[str, str], Dict[str, Any]] = {}
+        self.catalogue_files: Dict[str, Tuple[str, str]] = {}
         self.processing_runs = copy.deepcopy(setup.get("processing_runs", []))
         self.service_layers: Dict[Any, Dict[str, Any]] = {}  # the layers of a service added, by (platform, typename)
         self.drawn: Dict[str, int] = dict(setup.get("drawn", {}))  # objects drawn in the dock, by raster
@@ -230,6 +232,25 @@ class SimulatedProject:
 
     def _targets(self, references: Sequence[str]) -> List[str]:
         return [self._layer(reference)[0] for reference in references]
+
+    def _catalogue_replacement(self, source, reference):
+        previous = reference["platform"], reference["id"]
+        selected = self.catalogue_files.get(source)
+        if not selected:
+            raise ToolFailure("Search the enabled catalogue for the exact resource to acquire before recording a fallback.")
+        if selected == previous:
+            raise ToolFailure("Choose a different catalogue dataset for the replacement.")
+        if previous not in self.catalogue_datasets:
+            raise ToolFailure("Search the catalogue for the exact earlier dataset first.")
+        return dict(self.catalogue_datasets[selected], catalogue_fallback={"reference": self.catalogue_datasets[previous]})
+
+    def check_catalogue_call(self, call):
+        if call.name == "add_layer" and (reference := call.arguments.get("fallback_from")):
+            try:
+                self._catalogue_replacement(call.arguments["source"], reference)
+            except ToolFailure as exc:
+                return str(exc)
+        return ""
 
     def handlers(self) -> Dict[str, Any]:
         def list_layers(_):
@@ -615,9 +636,6 @@ class SimulatedProject:
                 self.selected.append(name)
             return {"layer_id": layer["id"], "layer_name": name, "selected_count": 0 if args.get("clear") else 1}
 
-        catalogue_datasets = {}
-        catalogue_files = {}
-
         def add_layer(args):
             if "http://" in args["source"]:
                 raise ToolFailure("only https sources are read over the network")
@@ -625,15 +643,7 @@ class SimulatedProject:
             summary = {"layer_id": f"added_{len(self.by_ref)}", "name": name, "layer_kind": args.get("kind", "vector"),
                        "provider_type": args.get("provider") or "ogr", "crs_authid": "EPSG:4326", "feature_count": 34970}
             if reference := args.get("fallback_from"):
-                previous = reference["platform"], reference["id"]
-                selected = catalogue_files.get(args["source"])
-                if not selected:
-                    raise ToolFailure("Search the enabled catalogue for the exact resource to acquire before recording a fallback.")
-                if selected == previous:
-                    raise ToolFailure("Choose a different catalogue dataset for the replacement.")
-                if previous not in catalogue_datasets:
-                    raise ToolFailure("Search the catalogue for the exact earlier dataset first.")
-                source = dict(catalogue_datasets[selected], catalogue_fallback={"reference": catalogue_datasets[previous]})
+                source = self._catalogue_replacement(args["source"], reference)
                 key = name if name not in self.layers else summary["layer_id"]
                 added_layer(key, name, {"id": summary["layer_id"], "kind": summary["layer_kind"], "fields": {},
                                         "count": summary["feature_count"], "crs_authid": summary["crs_authid"],
@@ -655,7 +665,7 @@ class SimulatedProject:
                     rows = [row for row in rows if row["id"] == query]
                     if not rows:
                         raise ToolFailure("Give the exact catalogue identifier.")
-                    if resource is not None and catalogue_files.get(resource) != (platform, query):
+                    if resource is not None and self.catalogue_files.get(resource) != (platform, query):
                         raise ToolFailure("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
                     for row in rows:
                         bounds = row.get("metadata", {}).get("requested_bbox")
@@ -664,9 +674,9 @@ class SimulatedProject:
                 else:
                     for row in rows:
                         key = platform, row["id"]
-                        catalogue_datasets[key] = {field: row[field] for field in ("id", "title", "page", "metadata") if field in row}
-                        catalogue_datasets[key]["platform"] = platform
-                        catalogue_files.update((item["url"], key) for item in row.get("resources", ()) if "url" in item)
+                        citation = {field: row[field] for field in ("id", "title", "page", "metadata") if field in row}
+                        self.catalogue_datasets[key] = dict(citation, platform=platform)
+                        self.catalogue_files.update((item["url"], key) for item in row.get("resources", ()) if "url" in item)
                     rows = [{key: value for key, value in row.items() if key != "availability"} for row in rows]
                     if scoped:
                         for row in rows:
@@ -1562,7 +1572,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         handlers_of_case[USE_TOOLS] = use_tools_handler(
             hidden, lambda now: (session.offer(now), executor.offer(now)), known=offered | {USE_TOOLS}, skills=held,
             refused=unavailable)
-    executor = ToolExecutor(tools, handlers_of_case)
+    executor = ToolExecutor(tools, handlers_of_case, checks=project.check_catalogue_call)
     executor.hold(held)
 
     def auto_offer(name):

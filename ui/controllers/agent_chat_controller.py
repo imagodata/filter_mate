@@ -3684,7 +3684,8 @@ class AgentChatController(QObject):
         self._engine_context = self._session_context(values)
         # A call certain to fail is not asked about (no card before an error): the chat only, a recipe asks as before.
         executor = ToolExecutor(tools, self._chat_owned(handlers), checks=CallChecks(
-            lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now))
+            lambda: bool(getattr(self, "_opens_web", False)), self._export_root_now,
+            getattr(self, "_catalogue_sources", None)))
         executor.hold(held)
         return ChatEngine(session, executor, QtTransport(self), self,
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
