@@ -3359,6 +3359,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>未比较要素的值。</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>获取前的文件检查 · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>范围</translation>

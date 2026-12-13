@@ -4088,6 +4088,11 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Les valeurs des entités n’ont pas été comparées.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Contrôles des fichiers avant acquisition · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="940"/>
         <source>https://... or a portal address</source>
         <translation>https://... ou adresse d'un portail</translation>

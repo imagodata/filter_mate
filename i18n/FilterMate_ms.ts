@@ -3359,6 +3359,11 @@ Jika memilih Tidak, data kekal dalam folder sementara QGIS dan akan hilang apabi
         <translation>Nilai fitur tidak dibandingkan.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Pemeriksaan fail sebelum pemerolehan · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Liputan</translation>

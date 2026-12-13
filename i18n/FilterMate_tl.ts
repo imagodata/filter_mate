@@ -3359,6 +3359,11 @@ Kung pipiliin ang Hindi, mananatili sa pansamantalang folder ng QGIS ang data at
         <translation>Hindi pinagkumpara ang mga value ng feature.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Mga pagsusuri ng file bago i-load · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Extent</translation>

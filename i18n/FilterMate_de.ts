@@ -3359,6 +3359,11 @@ Bei „Nein“ bleiben diese Daten im temporären Ordner von QGIS und gehen beim
         <translation>Die Werte der Objekte wurden nicht verglichen.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Dateiprüfungen vor dem Laden · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Ausdehnung</translation>

@@ -3359,6 +3359,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Значения объектов не сравнивались.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Проверки файлов перед загрузкой · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Экстент</translation>

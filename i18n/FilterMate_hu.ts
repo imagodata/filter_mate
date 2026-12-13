@@ -3359,6 +3359,11 @@ Ha a Nemet választja, az adatok a QGIS ideiglenes mappájában maradnak, és a 
         <translation>Az elemek értékeit nem hasonlítottuk össze.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Fájlellenőrzések betöltés előtt · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Kiterjedés</translation>

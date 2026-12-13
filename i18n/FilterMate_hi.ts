@@ -3359,6 +3359,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>फ़ीचर के मानों की तुलना नहीं की गई।</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>अधिग्रहण से पहले फ़ाइलों की जाँच · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>विस्तार</translation>

@@ -3359,6 +3359,11 @@ Om du väljer Nej ligger dessa data kvar i den tillfälliga mappen i QGIS och f�
         <translation>Objektens värden jämfördes inte.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Filkontroller före inläsning · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Utbredning</translation>

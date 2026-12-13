@@ -3359,6 +3359,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Οι τιμές των στοιχείων δεν συγκρίθηκαν.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Έλεγχοι αρχείων πριν από τη φόρτωση · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Έκταση</translation>

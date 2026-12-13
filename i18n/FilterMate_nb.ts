@@ -3359,6 +3359,11 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
         <translation>Objektverdiene ble ikke sammenlignet.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Filkontroller før innlasting · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Utstrekning</translation>

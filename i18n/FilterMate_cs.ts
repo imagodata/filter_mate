@@ -3359,6 +3359,11 @@ Pokud zvolíte Ne, data zůstanou v dočasné složce QGIS a při zavření proj
         <translation>Hodnoty prvků nebyly porovnávány.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Kontroly souborů před načtením · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Rozsah</translation>

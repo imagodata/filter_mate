@@ -27,6 +27,7 @@ _CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_WFS, KIND_WMS, 
 _FILE_CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT}
 _candidates = OrderedDict()
 _catalogue_datasets = OrderedDict()
+_file_previews = OrderedDict()
 _project = None
 
 
@@ -313,25 +314,43 @@ def _catalogue_key(platform, identifier):
     return platform.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/"), identifier.strip()
 
 
+def _file_preview_id(resource_url):
+    return f"file:{_source_digest(resource_url.split('#', 1)[0])[:24]}"
+
+
+def catalogue_file_preview(selected, resource_url, kind):
+    """Return the cached check of this exact replacement file and layer kind."""
+    key = (*_catalogue_key(selected["platform"], selected["id"]), _file_preview_id(resource_url))
+    return _file_previews.get(key, {}).get(kind, {})
+
+
 def remember_file_preview(platform, dataset, resource_url):
-    """Retain the most recently checked asset of each kind for a catalogue dataset."""
+    """Retain checks by file and the latest observation of each kind for a dataset citation."""
     key = _catalogue_key(platform, dataset["id"])
     row = _catalogue_datasets.get(key)
     if row is None:
         return
     availability = dataset["availability"]
-    asset_id = f"file:{_source_digest(resource_url.split('#', 1)[0])[:24]}"
+    asset_id = _file_preview_id(resource_url)
     common = {"asset_id": asset_id, "checked_at": availability.get("checked_at"),
               "bbox": dataset["metadata"].get("requested_bbox")}
     updated = dict(row)
-    for field, preview in (("raster_preview", _raster_preview(dict(common, grid=availability.get("grid_observation")))),
-                           ("vector_preview", _vector_preview(dict(common, schema=availability.get("vector_schema"))))):
+    previews = {"raster": _raster_preview(dict(common, grid=availability.get("grid_observation"))),
+                "vector": _vector_preview(dict(common, schema=availability.get("vector_schema")))}
+    for kind, preview in previews.items():
+        field = f"{kind}_preview"
         if preview:
             updated[field] = preview
         elif row.get(field, {}).get("asset_id") == asset_id:
             updated.pop(field, None)
     _catalogue_datasets[key] = updated
     _catalogue_datasets.move_to_end(key)
+    file_key = (*key, asset_id)
+    _file_previews.pop(file_key, None)
+    if any(previews.values()):
+        _file_previews[file_key] = previews
+        if len(_file_previews) > MAX_CANDIDATES:
+            _file_previews.popitem(last=False)
 
 
 def prepare_catalogue_fallback(selected_key, reference):
@@ -439,6 +458,7 @@ def _grid_observation(value, requested=None):
 def _clear_candidates(*_):
     _candidates.clear()
     _catalogue_datasets.clear()
+    _file_previews.clear()
 
 
 def _cache():

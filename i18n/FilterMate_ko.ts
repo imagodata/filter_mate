@@ -3359,6 +3359,11 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>객체의 값은 비교하지 않았습니다.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>가져오기 전 파일 확인 · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>범위</translation>

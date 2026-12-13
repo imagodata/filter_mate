@@ -491,17 +491,23 @@ def _imagery_fallback_details(source):
     return lines
 
 
-def _catalogue_fallback_details(source, *, show_area=True):
+def _catalogue_fallback_details(source, *, show_area=True, before_acquisition=False):
     from ...adapters.agent.source_metadata import catalogue_comparison
 
+    replacement = source.get("replacement_preview", {}) if before_acquisition else {}
+    grid = replacement.get("grid") or source.get("grid_observation")
+    schema = replacement.get("schema") or source.get("vector_schema")
     comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"),
-                                      source.get("vector_observation"), grid=source.get("grid_observation"),
-                                      schema=source.get("vector_schema"))
+                                      source.get("vector_observation"), grid=grid, schema=schema)
     if not comparison:
         return []
     reference = comparison["reference"]
     before = " · ".join(value for value in (reference["platform"], reference["id"]) if value)
     lines = [_tr("Catalogue replacement · {} → {}").format(before, source.get("id", ""))]
+    reference_preview = reference.get("raster_preview" if "grid" in replacement else "vector_preview")
+    if replacement and reference_preview:
+        lines.append(_tr("File checks before acquisition · {} → {}").format(
+            reference_preview["checked_at"], replacement["checked_at"]))
     labels = {"start": _tr("Declared start date"), "end": _tr("Declared end date"),
               "updated": _tr("Catalogue update"), "resolution_metres": _tr("Declared resolution (m)"),
               "licence": _tr("Licence"), "bbox": _tr("Declared bounds (EPSG:4326)")}
@@ -544,14 +550,15 @@ def _catalogue_fallback_details(source, *, show_area=True):
                        "equal": _tr("Measured pixel dimensions match."),
                        "different_crs": _tr("The grids use different coordinate systems or units."),
                        "unverified": _tr("Comparable pixel dimensions could not be verified.")}
-        lines.append(resolutions[raster["resolution"]])
+        if not before_acquisition or "grid" in replacement:
+            lines.append(resolutions[raster["resolution"]])
         if coverage := raster.get("coverage"):
             lines.append(_tr("Coverage of the observed raster bounds · {} → {}").format(
                 relative[coverage["reference"]], relative[coverage["acquired"]]))
     if schema := comparison.get("vector_schema"):
-        if schema["status"] == "unverified":
+        if schema["status"] == "unverified" and not before_acquisition:
             lines.append(_tr("The replacement vector schema could not be verified."))
-        else:
+        elif schema["status"] != "unverified":
             lines.append(_tr("Vector geometry · {} → {}").format(schema["reference_geometry"], schema["acquired_geometry"]))
             fields = (schema["fields_added"], schema["fields_removed"], schema["field_types_changed"])
             lines.append(_tr("Vector fields · added {} · removed {} · changed type {}").format(

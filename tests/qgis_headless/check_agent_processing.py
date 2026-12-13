@@ -744,15 +744,55 @@ def catalogue_file_check():
           and 'reference value' not in json.dumps(original) and set(project.mapLayers()) == before)
 
     vector_url = 'https://alternate.example.org/files/tracks.geojson'
+    sibling_url = 'https://alternate.example.org/files/stops.geojson'
     vector_data = json.dumps({'type': 'FeatureCollection', 'features': [{
         'type': 'Feature', 'properties': {'code': 'sample-alternative-value', 'route': 'branch'},
         'geometry': {'type': 'LineString', 'coordinates': [[5.005, 47.24], [5.015, 47.26]]},
     }]}).encode()
     extra_domains = 'alternate.example.org:datagouv'
-    vector_catalogue = {'data': [{'id': 'tram-tracks', 'resources': [{'url': vector_url, 'format': 'geojson'}]}]}
+    source_platform = 'alternate.example.org'
+    vector_catalogue = {'data': [{'id': 'tram-tracks', 'resources': [
+        {'url': vector_url, 'format': 'geojson'}, {'url': sibling_url, 'format': 'geojson'}]}]}
     with patch.object(project_control, '_json_answer', side_effect=[payload, vector_catalogue]):
         project_control.search_open_data('tram stops')
-        project_control.search_open_data('tram tracks', platform='alternate.example.org', extra_domains=extra_domains)
+        project_control.search_open_data('tram tracks', platform=source_platform, extra_domains=extra_domains)
+
+    def check_replacement_file(identifier, address, filename, data, bounds):
+        download = SimpleNamespace(status=200, content=data, headers={'content-type': 'application/octet-stream'})
+        with patch.object(project_control, '_probe', return_value=(address, RemoteFile(filename, False, len(data)))), \
+                patch.object(file_availability, 'fetch', return_value=download):
+            result = project_control.search_open_data(identifier, platform=source_platform, extra_domains=extra_domains,
+                                                      area=bounds, resource_url=address)
+        return result['datasets'][0]['availability']
+
+    def card(address, reference_id, kind):
+        host = SimpleNamespace(_catalogue_sources=({}, extra_domains))
+        call = ToolCallPart('replace', 'add_layer', {
+            'source': address, 'kind': kind, 'fallback_from': {'platform': 'datagouv', 'id': reference_id},
+        })
+        with patch.object(project_control, '_probe') as probe:
+            text = AgentChatController._source_confirmation_text(host, call)
+        assert not probe.called
+        return text
+
+    inspection = check_replacement_file('tram-tracks', vector_url, 'tracks.geojson', vector_data, area)
+    check_replacement_file('tram-tracks', sibling_url, 'stops.geojson', content, area)
+    vector_card = card(vector_url, 'tram-stops', 'vector')
+    sibling_card = card(sibling_url, 'tram-stops', 'vector')
+    check('the vector confirmation compares the exact selected file even after checking a sibling file',
+          'Vector geometry · Point → LineString' in vector_card and 'Vector geometry · Point → Point' in sibling_card
+          and 'Vector fields · added route · removed old_zone · changed type code' in vector_card
+          and f'File checks before acquisition · {original["datasets"][0]["availability"]["checked_at"]} → '
+              f'{inspection["checked_at"]}' in vector_card
+          and 'Vector geometry' not in card(vector_url, 'tram-stops', 'raster')
+          and set(project.mapLayers()) == before)
+    with patch.object(project_control, '_probe', return_value=(
+            vector_url, RemoteFile('tracks.geojson', False, file_availability.MAX_BYTES + 1))):
+        project_control.search_open_data('tram-tracks', platform=source_platform, extra_domains=extra_domains,
+                                         area=area, resource_url=vector_url)
+    check('an unavailable recheck clears the approval evidence for that file only',
+          'File checks before acquisition' not in card(vector_url, 'tram-stops', 'vector')
+          and 'Vector geometry · Point → Point' in card(sibling_url, 'tram-stops', 'vector'))
 
     def download_vector(_url, **kwargs):
         kwargs['sink'](vector_data)
@@ -823,6 +863,11 @@ def catalogue_file_check():
     check('an exact raster preflight includes native pixel dimensions without adding a layer',
           all(abs(size - 0.01) < 1e-10 for size in preview['grid_observation']['pixel_size'])
           and set(project.mapLayers()) == before)
+    check_replacement_file('new-grid', replacement_url, 'new.tif', reference_bytes, compared)
+    raster_card = card(replacement_url, 'earlier-grid', 'raster')
+    check('raster confirmation compares measurements in cached files without acquiring the replacement',
+          'File checks before acquisition' in raster_card and 'Measured pixel dimensions match.' in raster_card
+          and 'Measured pixel dimensions changed.' not in raster_card and set(project.mapLayers()) == before)
 
     finer = work / 'catalogue-file-evidence-finer.tif'
     raster = gdal.GetDriverByName('GTiff').Create(str(finer), 1, 2, 1, gdal.GDT_Float32)
@@ -863,6 +908,7 @@ def catalogue_file_check():
     markdown = _markdown_report(report, encoded)
     check('the actual Processing report retains the checked reference, acquired grid and extent comparison',
           report['sources'] == [source] and 'Measured pixel dimensions changed.' in markdown
+          and 'File checks before acquisition' not in markdown
           and 'Within bounds → Partial overlap' in markdown and 'edition=initial' not in markdown)
     project.removeMapLayer(grid.id())
 

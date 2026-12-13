@@ -56,9 +56,9 @@ def work_area_bounds(arguments):
 
 def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases: Mapping[str, str],
                                 domains: str) -> Dict[str, Any]:
-    """The declarations already in the project catalogue cache, before any acquisition."""
+    """Catalogue declarations and file inspections available before any acquisition."""
     from ...core.agent.open_data import KIND_WFS, resolve_platform
-    from .source_metadata import prepare_catalogue_fallback
+    from .source_metadata import catalogue_file_preview, prepare_catalogue_fallback
 
     reference = arguments["fallback_from"]
     earlier = reference.get("platform", "")
@@ -79,7 +79,12 @@ def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases
         metadata.pop("requested_bbox", None)
         if bounds := _wfs_request_bounds(service_kind, base, arguments):
             metadata["requested_bbox"] = bounds
-    return dict(selected, metadata=metadata, catalogue_fallback=comparison)
+    facts = dict(selected, metadata=metadata, catalogue_fallback=comparison)
+    if tool == "add_layer":
+        preview = catalogue_file_preview(selected, key, arguments.get("kind") or "vector")
+        if preview:
+            facts["replacement_preview"] = preview
+    return facts
 
 
 def removal_facts(references: Sequence[Any]) -> Tuple[List[str], List[str], int]:

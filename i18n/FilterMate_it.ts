@@ -3359,6 +3359,11 @@ Se scegli No, questi dati rimangono nella cartella temporanea di QGIS e andranno
         <translation>I valori delle entità non sono stati confrontati.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Verifiche dei file prima dell’acquisizione · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Estensione</translation>

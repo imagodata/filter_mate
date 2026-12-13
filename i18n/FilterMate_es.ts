@@ -3359,6 +3359,11 @@ Si elige No, estos datos permanecen en la carpeta temporal de QGIS y se perderá
         <translation>No se compararon los valores de las entidades.</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="509"/>
+        <source>File checks before acquisition · {} → {}</source>
+        <translation>Comprobaciones de los archivos antes de la carga · {} → {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="565"/>
         <source>Extent</source>
         <translation>Extensión</translation>

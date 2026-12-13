@@ -6086,7 +6086,7 @@ class AgentChatController(QObject):
                 bbox = source["metadata"].get("requested_bbox") if service else None
                 area = source["catalogue_fallback"].get("bbox")
                 comparison = [one_line(line, 450) for line in _catalogue_fallback_details(
-                    source, show_area=not bbox or (area is not None and area != bbox))]
+                    source, show_area=not bbox or (area is not None and area != bbox), before_acquisition=True)]
         elif service:
             try:
                 bbox = card_facts.service_request_bounds(arguments, aliases, domains)
