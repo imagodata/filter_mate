@@ -77,7 +77,7 @@ def test_zip_delivery_is_scored_against_the_filter_used_when_the_files_were_writ
     [case] = bench.load_cases(["deliver_zip_qgis_styles"])
     project = bench.SimulatedProject()
     handlers = project.handlers()
-    filter_step, export_step = case["expect"][0]
+    filter_step, export_step = case["expect"][1]
     export = handlers["export_layers"](export_step["call_args"])
     handlers["apply_filter"](filter_step["call_args"])
     assert export["package"] == "communes_31.zip"
@@ -92,7 +92,7 @@ def test_simulated_zip_with_shared_geopackage_keeps_qml_inside_it(bench):
     assert result["package"] == "livraison.zip"
     assert result["outputs"] == {"batiments": "livraison.gpkg", "parcelles": "livraison.gpkg"}
     assert result["tables"] == {"batiments": "batiments", "parcelles": "parcelles"}
-    assert "styles" not in result
+    assert result["styles"] == {"batiments": "livraison.gpkg", "parcelles": "livraison.gpkg"}
     assert project.exports[0]["qml_layers"] == ["batiments", "parcelles"]
 
 

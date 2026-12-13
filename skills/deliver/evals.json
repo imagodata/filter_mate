@@ -6,6 +6,14 @@
       "expect": [
         [
           {
+            "tool": "filter_and_export_zip",
+            "args": {"layer_name": "communes", "expression": {"contains": ["dept", "31"]}, "styles": "qml"},
+            "call_args": {"layer_name": "communes", "expression": "\"dept\" = '31'", "styles": "qml",
+                          "package_name": "communes_31"}
+          }
+        ],
+        [
+          {
             "tool": "apply_filter",
             "args": {"layer_name": "communes", "expression": {"contains": ["dept", "31"]}},
             "call_args": {"layer_name": "communes", "expression": "\"dept\" = '31'"}

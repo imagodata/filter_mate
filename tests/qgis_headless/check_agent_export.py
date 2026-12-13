@@ -212,8 +212,9 @@ def main():
     # --- through the tool of the agent: paths from the sub-folder only
     from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.core.agent.filtered_zip import filtered_zip
     from filter_mate.core.agent.messages import ToolCallPart
-    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_catalog import FILTER_AND_EXPORT_ZIP, chat_tools
     from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
@@ -274,6 +275,45 @@ def main():
     result = executor.execute(ToolCallPart("c", "export_layers", {"layers": ["routes"], "subfolder": "plain"}))
     check("tool: a plain export answers as before", not result.is_error and json.loads(result.content).get("outputs")
           == {"routes": "routes.gpkg"} and "package" not in json.loads(result.content), result.content)
+
+    expression = "\"dept\" = '31'"
+    delivery = ToolCallPart("zip-flow", FILTER_AND_EXPORT_ZIP, {
+        "layer_name": communes.id(), "expression": expression, "styles": "qml",
+        "subfolder": "combined", "package_name": "communes_31",
+    })
+    communes.setSubsetString("\"dept\" = '32'")
+    combined = executor.execute(delivery, handler=lambda args: filtered_zip(delivery.call_id, args, executor.execute))
+    archive_path = os.path.join(root, "combined", "communes_31.zip")
+    check("combined tool: the filter succeeds and the archive is written in one call",
+          not combined.is_error and json.loads(combined.content).get("exported") and os.path.isfile(archive_path)
+          and communes.subsetString() == expression, combined.content)
+    if os.path.isfile(archive_path):
+        with zipfile.ZipFile(archive_path) as archive:
+            copied = archive.extract("communes.gpkg", os.path.join(work, "reopen_combined"))
+            archive.extract("communes.qml", os.path.join(work, "reopen_combined"))
+            [entry] = json.loads(archive.read("filtermate-sources.json"))["layers"]
+        data = QgsVectorLayer(copied, "combined delivery", "ogr")
+        check("combined tool: the archive contains exactly the filtered features, their style and their sources",
+              data.isValid() and data.featureCount() == 7 and {row["dept"] for row in data.getFeatures()} == {"31"}
+              and symbol_color(data) == RED and entry["sources"][0]["id"] == "communes-2025")
+
+    def choose_folder_after_filter_changed():
+        communes.setSubsetString("\"dept\" = '32'")
+        return root
+
+    guarded = ToolExecutor(chat_tools(), build_handlers(accessor, choose_folder_after_filter_changed))
+    stale = guarded.execute(delivery, handler=lambda args: filtered_zip(delivery.call_id, args, guarded.execute))
+    receipt = json.loads(stale.content) if not stale.is_error else {}
+    check("combined tool: a changed filter during the folder choice stops the export",
+          receipt.get("exported") is False and receipt["filter"]["expression"] == expression
+          and "filter changed" in receipt["export_error"] and os.listdir(os.path.dirname(archive_path)) == ["communes_31.zip"],
+          stale.content)
+    invalid = ToolCallPart("zip-invalid", FILTER_AND_EXPORT_ZIP,
+                           dict(delivery.arguments, expression="\"dept\" ="))
+    rejected = executor.execute(invalid, handler=lambda args: filtered_zip(invalid.call_id, args, executor.execute))
+    check("combined tool: a rejected filter leaves the previous subset and does not create an archive",
+          rejected.is_error and communes.subsetString() == "\"dept\" = '32'"
+          and os.listdir(os.path.dirname(archive_path)) == ["communes_31.zip"], rejected.content)
 
 
 if __name__ == "__main__":

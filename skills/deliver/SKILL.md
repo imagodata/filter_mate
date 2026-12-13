@@ -3,10 +3,10 @@ name: deliver
 title: Deliver data as files
 description: Export formats, CRS, styles, ZIP
 metadata:
-  version: 5
+  version: 6
   plugin_min: 5.1.2
   audience: chat, mcp
-  tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter, processing_history
+  tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter, filter_and_export_zip, processing_history
   risk: change
   trust: builtin
 ---
@@ -24,10 +24,11 @@ permission to run an export.
 
 1. Export only when the user asks for files ("export", "send me", "give me a file", "for my colleague who uses
    Excel"). A question about the data, a filter or a map is not a request for files.
-2. For a request to filter and deliver, first call apply_filter and wait for its result. On success, call
-   export_layers for that layer as the next action. When the filter fails or is refused, stop that export and
-   report what happened. Use preview_filter to check an uncertain expression and omit operator for a replacement
-   filter. export_layers uses each layer's current filter. A selection alone does not affect the files.
+2. In the chat, use `filter_and_export_zip` when the user asks to filter one vector layer and deliver a GeoPackage ZIP.
+   It applies the expression and writes the archive only after the filter succeeds. Use `styles: "qml"` for QGIS styles.
+   For other deliveries, apply the filter first and wait for its result before calling export_layers. If the filter is
+   refused or fails, report what happened and stop the export. Use preview_filter for an uncertain expression. A selection
+   alone does not affect the files.
 3. The format, for whom the files are (vector_format):
    - GPKG (the default): use it directly for a QGIS colleague when the user has left the format open.
    - GeoJSON or FlatGeobuf: for the web and developers. GeoJSON is text, for small layers; FlatGeobuf is fast for

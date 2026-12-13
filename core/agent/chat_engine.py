@@ -12,6 +12,7 @@ import time
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, Mapping, Optional, Protocol, Sequence, Tuple, Union
 
+from .filtered_zip import filtered_zip
 from .messages import (
     ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, ProviderError, RequestNotSent,
     StreamEvent, StreamFailure, TextDelta, ToolCallPart, ToolResultPart, TurnComplete,
@@ -19,7 +20,8 @@ from .messages import (
 from .providers.base import HttpRequest
 from .session import (CAUSE_FAILED, CAUSE_STOPPED, NOT_RUN, STATUS_CONTINUE, STATUS_DONE, STATUS_RUN_TOOLS,
                       AgentSession, TurnDecision)
-from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, TURNED_OFF, PermissionPolicy, asked_alone
+from .permissions import ASK, MAX_ASKED_TOGETHER, PROTECTED, REFUSE, RULE_ASK, TURNED_OFF, PermissionPolicy, asked_alone
+from .tool_catalog import FILTER_AND_EXPORT_ZIP
 from .tool_executor import Handler, ToolExecutor, connector_gate, skill_noted
 from .skill_commands import requested_skill
 
@@ -473,7 +475,10 @@ class ChatEngine:
             answered = None
         # A No given on the card of the batch stays a No: "allow the rest of this request", answered since on the card
         # of another call, turns the verdict of this one into RUN, and its answer was then never read (5.1.4).
-        if verdict == ASK and answered is None:
+        delegates = call.name == FILTER_AND_EXPORT_ZIP
+        # A combined delivery uses each action's own card. An explicit Ask rule on the combined tool also applies.
+        ask = verdict == ASK and (not delegates or self._policy.rules.get(call.name) == RULE_ASK)
+        if ask and answered is None:
             answered = self._confirmed_as_it_runs(call)
         if self._cancelled or generation != self._generation:
             return ToolResultPart(call.call_id, NOT_RUN, is_error=True)
@@ -488,6 +493,8 @@ class ChatEngine:
         verdict_now = self._executor.verdict(call, self._policy)
         if verdict_now in (REFUSE, PROTECTED, TURNED_OFF):
             return self._executor.refused(call, self._policy)
+        if delegates:
+            return self._executor.execute(call, handler=lambda args: filtered_zip(call.call_id, args, self._run_one))
         spec = self._executor.spec(call.name)
         began = spec is not None and not spec.read_only and not spec.manages_history
         if began:

@@ -164,7 +164,9 @@ RULES: Tuple[Rule, ...] = (
        tools="find_place"),
     _r("address", r"\b(?:adresse|address|geocod\w*|ou (?:se trouve|est)|where is)\b", "find_place"),
     # --- styles and labels
-    _r("style", r"\b(?:colo[ru]\w*|colour\w*|couleur\w*|colorie\w*|symbolog\w*|style\w*|gradu\w*|categoris\w*|degrade\w*|choropleth\w*|"
+    _r("style", r"\b(?:colo[ru]\w*|colour\w*|couleur\w*|colorie\w*|symbolog\w*|"
+       r"(?<!avec leurs )(?<!avec ses )(?<!avec leur )(?<!avec son )(?<!with their )(?<!with its )style\w*|"
+       r"gradu\w*|categoris\w*|degrade\w*|choropleth\w*|"
        r"opacit\w*|transparen\w*|heat ?map|carte de chaleur|proportionn?\w*|semis de points|dot ?(?:density|map)|2\.5 ?d|repartition|"
        r"un point pour|one dot|carte (?:thematique|de la population|de population|de densite)|thematic map|"
        r"(?:en|in) \d+ classes?|classes? (?:de|d')|epais\w*|thick\w*|thinner|plus fin\w*|dark (?:blue|red|green|grey|gray)|\b3d\b|"
@@ -348,6 +350,8 @@ RULES: Tuple[Rule, ...] = (
     _r("active_layer", r"\b(?:rends .{0,25}active|make .{0,25}active|couche active|active layer)\b", "set_active_layer"),
     _r("message", r"\b(?:affiche\w* un message|show a message|message de (?:reussite|succes|erreur)|barre de qgis|qgis (?:message )?bar)\b", "show_message"),
     # --- tasks of a domain: their own words, specific enough to join the instructions
+    _r("filter_zip", r"\b(?:filtre(?:r|z)?|filter)\b", "filter_and_export_zip", skill="deliver", needs="vector",
+       also=r"\bzip\b"),
     _r("deliver", r"\b(?:zip|excel|google earth|collegue|colleague|bureau d'etudes|consultan\w*|prestataire|pour un client|for a client|"
        r"(?:quel|which|what) format|format .{0,15}(?:conseill|recommend))", "", skill="deliver", needs="layer",
        also=r"\b(?:export\w*|envo\w*|send|partag\w*|share|fichier|file|format|mets|put)"),
@@ -364,7 +368,16 @@ RULES: Tuple[Rule, ...] = (
 )
 
 _ASKING_RE = re.compile(_ASKING)
+_FILTER_ZIP = re.compile(r"\b(?:filtre(?:r|z)?|filter)\b")
+_ZIP = re.compile(r"\bzip\b")
+_DELIVERY = re.compile(r"\b(?:export\w*|envoi\w*|envoy\w*|send|deliver|partag\w*|share)\b")
 _COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
+
+
+def wants_filtered_zip(text: str) -> bool:
+    words = plain(text[:MAX_TEXT])
+    return bool(_FILTER_ZIP.search(words) and _ZIP.search(words) and _DELIVERY.search(words)
+                and not _QUESTION.search(words) and not _ASKING_RE.search(words))
 
 
 def _compiled(rule: Rule) -> Tuple[Optional[re.Pattern], ...]:

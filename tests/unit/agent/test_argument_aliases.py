@@ -83,8 +83,14 @@ class TestSourceOfApplyFilter:
     def test_the_other_tools_are_the_catalog_as_it_is(self):
         offered = {tool.name: tool for tool in chat_tools()}
         for tool in load_catalog():
-            if tool.name in offered and tool.name not in NOT_IN_CHAT_ARGUMENTS:
-                assert offered[tool.name].input_schema == tool.input_schema, tool.name
+            if tool.name not in offered or tool.name in NOT_IN_CHAT_ARGUMENTS:
+                continue
+            actual = offered[tool.name].input_schema
+            if tool.name == "export_layers":
+                properties = dict(actual["properties"])
+                assert properties.pop("expected_subset")["type"] == "string"
+                actual = dict(actual, properties=properties)
+            assert actual == tool.input_schema, tool.name
 
     def test_a_call_that_still_gives_one_runs_and_none_is_made_up(self):
         seen = []

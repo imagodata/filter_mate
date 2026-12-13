@@ -60,7 +60,7 @@ from agent.request_context import protected_part  # noqa: E402
 from agent.skills import CONNECTOR_PREFIX  # noqa: E402
 from agent.sources import (  # noqa: E402
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_USER, Source, all_sources, database_sources, enabled, model_name)
-from agent.tool_catalog import ADD_TABLE, ASK_USER, LIST_TABLES, LOAD_SKILL, USE_TOOLS, skill_tool  # noqa: E402
+from agent.tool_catalog import ADD_TABLE, ASK_USER, FILTER_AND_EXPORT_ZIP, LIST_TABLES, LOAD_SKILL, USE_TOOLS, skill_tool  # noqa: E402
 from agent.tool_executor import ToolExecutor, ToolFailure, connector_gate  # noqa: E402
 
 ANSWERS = ("yes", "no", "rest", "conversation", "always")
@@ -93,6 +93,8 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
     layer of a web service, no local copy."""
     kinds = {source.kind for source in active}
     left = {name for name, rule in clean_rules(dict(rules)).items() if rule == "never"}
+    if {"apply_filter", "export_layers"} & left:
+        left.add(FILTER_AND_EXPORT_ZIP)
     if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS}:
         left.add(OPEN_DATA_TOOL)
     if KIND_WEB_SEARCH not in kinds:

@@ -107,7 +107,8 @@ from ...core.agent.code_checks import (
 from ...core.agent.project_notes import added as note_added, notes_block, removed as note_removed
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
-    ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, RUN_CHART_CODE, SHOW_CHART,
+    ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
+    RUN_CHART_CODE, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS, ToolSpec,
@@ -2125,6 +2126,8 @@ class AgentChatController(QObject):
         data_sources = [source for source in active if not source.is_connector and source.kind != KIND_DATABASE]
         databases = {source.id: source.address for source in active if source.kind == KIND_DATABASE}
         left_out = {name for name, rule in values.rules.items() if rule == "never"} | DISABLED_TOOLS
+        if {"apply_filter", "export_layers"} & left_out:
+            left_out.add(FILTER_AND_EXPORT_ZIP)
         if not values.send_values:
             left_out.update(VALUES_TOOLS)
         if not values.expert_python:
@@ -4735,7 +4738,8 @@ class AgentChatController(QObject):
             "point_cloud_filter": lambda: _tr("Filter on the points of {}").format(self._names(args.get("layers"))),
             "clear_filters": lambda: _tr("Filters removed from {}").format(self._names(args.get("layers"))),
             "apply_favorite": lambda: _tr("Favorite applied"),
-            "export_layers": lambda: _tr("Export of {}").format(self._names(args.get("layers"))),
+            "export_layers": lambda: _tr("Export of {}").format(self._names(self._layer_names(call))),
+            FILTER_AND_EXPORT_ZIP: lambda: _tr("Filter and export a ZIP for {}").format(layer),
             "zoom_to": lambda: _tr("Zoom on {}").format(layer or (_tr("an area") if args.get("extent_wkt") else _tr("everything"))),
             "select_features": lambda: (_tr("Selection cleared on {}") if args.get("clear") else _tr("Selection on {}")).format(layer),
             "set_layers_visibility": lambda: (_tr("Shown: {}") if args.get("visible") else _tr("Hidden: {}")).format(

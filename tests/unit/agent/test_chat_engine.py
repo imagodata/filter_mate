@@ -11,10 +11,12 @@ from core.agent.messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, ProviderError,
     StreamFailure, TextDelta, TextPart, ToolCallPart, TurnComplete,
 )
+from core.agent.permissions import PermissionPolicy
+from core.agent.postures import posture_level
 from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import NOT_RUN, REASON_NO_ANSWER, AgentSession
-from core.agent.tool_catalog import ToolSpec, skill_tool
+from core.agent.tool_catalog import FILTER_AND_EXPORT_ZIP, ToolSpec, chat_tools, skill_tool
 from core.agent.tool_executor import ToolExecutor, ToolFailure
 
 pytestmark = pytest.mark.unit
@@ -107,6 +109,80 @@ def setup():
     transport, listener, checkpoint = Transport(), Listener(), Checkpoint()
     engine = ChatEngine(session, ToolExecutor(tools, handlers), transport, listener, checkpoint)
     return engine, session, transport, listener, checkpoint, seen
+
+
+@pytest.mark.parametrize("mode, refuse, rules, expected", [
+    ("respond", "", {}, []),
+    ("propose", "", {}, ["apply_filter", "export_layers"]),
+    ("act", "", {}, ["export_layers"]),
+    ("auto", "", {}, []),
+    ("propose", "apply_filter", {}, ["apply_filter"]),
+    ("act", "export_layers", {}, ["export_layers"]),
+    ("auto", "", {"export_layers": "never"}, []),
+    ("auto", "", {"apply_filter": "never"}, []),
+    ("auto", "", {FILTER_AND_EXPORT_ZIP: "ask"}, [FILTER_AND_EXPORT_ZIP]),
+    ("auto", "protected", {}, []),
+    ("auto", "mode_changed", {}, []),
+])
+def test_filtered_zip_uses_each_actions_policy(mode, refuse, rules, expected):
+    expression = '"dept" = \'31\''
+    actions = []
+
+    class DeliveryListener(Listener):
+        def confirm(self, tool_call):
+            self.log.append(("confirm", tool_call.name))
+            return tool_call.name != refuse
+
+        def on_tool_end(self, tool_call, result):
+            super().on_tool_end(tool_call, result)
+            if refuse == "mode_changed" and tool_call.name == "apply_filter":
+                policy.set_posture("respond")
+                engine.update_context("Mode changed to Respond.")
+
+    class ProtectedLayer:
+        def name_of(self, reference):
+            return "Communes" if reference == "Communes" else None
+
+    def apply(arguments):
+        actions.append("apply_filter")
+        assert arguments["layer_name"] == "Communes" and arguments["expression"] == expression
+        return {"success": True, "layer_id": "layer-1", "layer_name": "Communes", "expression": expression}
+
+    def export(arguments):
+        actions.append("export_layers")
+        assert arguments["layers"] == ["layer-1"] and arguments["expected_subset"] == expression
+        assert arguments["zip"] is True and arguments["styles"] == "qml"
+        return {"package": "communes_31.zip"}
+
+    names = {FILTER_AND_EXPORT_ZIP, "apply_filter", "export_layers"}
+    tools = tuple(tool for tool in chat_tools() if tool.name in names)
+    session = AgentSession(create_provider(ProviderConfig("anthropic", "m")), tools, "S")
+    executor = ToolExecutor(tools, {"apply_filter": apply, "export_layers": export})
+    policy = PermissionPolicy(posture_level(mode), rules=rules,
+                              protector=ProtectedLayer() if refuse == "protected" else None)
+    policy.set_posture(mode)
+    transport, listener, checkpoint = Transport(), DeliveryListener(), Checkpoint()
+    engine = ChatEngine(session, executor, transport, listener, checkpoint, policy=policy)
+    assert engine.send("Filter and deliver a zip")
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("zip", FILTER_AND_EXPORT_ZIP, {
+        "layer_name": "Communes", "expression": expression, "styles": "qml", "package_name": "communes_31",
+    })))
+    result = next(part for message in session.messages for part in message.parts
+                  if getattr(part, "call_id", None) == "zip" and hasattr(part, "is_error"))
+    transport.emit(turn(STOP_END, TextPart("Done")))
+    assert [row[1] for row in listener.log if row[0] == "confirm"] == expected
+    assert checkpoint.begins == len(actions)
+    if mode == "respond" or "never" in rules.values() or refuse in ("apply_filter", "protected"):
+        assert actions == [] and result.is_error
+    elif refuse in ("export_layers", "mode_changed"):
+        answer = json.loads(result.content)
+        assert actions == ["apply_filter"] and not result.is_error and not answer["exported"]
+        reason = "declined" if refuse == "export_layers" else "Answer mode"
+        assert answer["filter"]["expression"] == expression and reason in answer["export_error"]
+    else:
+        answer = json.loads(result.content)
+        assert actions == ["apply_filter", "export_layers"] and not result.is_error and answer["exported"]
+        assert answer["package"] == "communes_31.zip"
 
 
 @pytest.mark.parametrize("tool, response, model, effort", [

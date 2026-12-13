@@ -44,6 +44,7 @@ from .open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
 )
 from .skills import CONNECTOR_PREFIX
+from .tool_catalog import FILTER_AND_EXPORT_ZIP
 
 CONNECTOR_TOOL_PREFIX = "mcp_"  # the names of the tools of the external connectors (mcp_client.PREFIX)
 
@@ -131,7 +132,8 @@ SETTINGS_TOOLS = frozenset({"change_settings", "apply_settings_profile", "turn_o
 # before and after (a card, applied by the user). Each is asked alone, in its own words, as code is.
 ASKED_ALONE = CODE_TOOLS | SETTINGS_TOOLS | frozenset({
     "add_layer", "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
-    "add_database_table", "delete_features", "export_layout", "local_copy", "export_chart", "export_infographic"})
+    "add_database_table", "delete_features", "export_layout", "local_copy", "export_chart", "export_infographic",
+    FILTER_AND_EXPORT_ZIP})
 
 # The tools of the plugin that bring data from the network into the project, each from one place it names. In Auto
 # they run alone, wherever that place is; in Act, only from a source the user enabled (SOURCE_KINDS). Never a connector
@@ -418,6 +420,8 @@ class PermissionPolicy:
         return self.rules.get(name)
 
     def turned_off(self, name: str) -> bool:
+        if name == FILTER_AND_EXPORT_ZIP and RULE_NEVER in (self._tool_rule("apply_filter"), self._tool_rule("export_layers")):
+            return True
         return self._tool_rule(name) == RULE_NEVER
 
     def offers_tool(self, spec) -> bool:

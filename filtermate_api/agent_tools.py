@@ -364,7 +364,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         target, name, total, applied, replaced = _resolved_layer(args["layer_name"], expression, args.get("operator"))
         if not accessor.apply_filter(target, applied, SOURCE):
             raise ToolFailure(_not_applied(target))
-        answer = {"success": True, "layer_name": name, "expression": applied, "active_filters": _active_after_change()}
+        answer = {"success": True, "layer_id": target, "layer_name": name, "expression": applied,
+                  "active_filters": _active_after_change()}
         if replaced and replaced != applied:
             answer["replaced_filter"] = replaced  # the model sees a filter it may have meant to keep
         try:
@@ -748,6 +749,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def export_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         if not valid_subfolder(args["subfolder"]):  # before the export folder is asked for or made
             raise ToolFailure("Invalid subfolder.")
+        expected = args.get("expected_subset")
+        if expected is not None and (not isinstance(expected, str) or not expected or len(args["layers"]) != 1):
+            raise ToolFailure("An expected filter requires one vector layer and a non-empty expression.")
         try:
             folder = resolve_export_folder(prepare_export_root(export_root), args["subfolder"])
         except ExportRootError as exc:
@@ -755,6 +759,10 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             raise ToolFailure("The export folder is not available.") from None
         except ValueError:
             raise ToolFailure("Invalid subfolder.") from None
+        if expected is not None:
+            current = accessor.describe_layer(args["layers"][0])
+            if current is None or current.layer_kind != "vector" or current.subset != expected:
+                raise ToolFailure("The filter changed before export. No files were written.")
         answer = _report("Export", accessor.export_layers(
             layers=args["layers"], folder=str(folder), vector_format=args["vector_format"],
             raster_format=args["raster_format"], point_cloud_format=args["point_cloud_format"],

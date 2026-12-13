@@ -650,7 +650,7 @@ class SimulatedProject:
             self.filters[name] = (f"({previous}) {operator} ({args['expression']})" if operator and previous
                                   else args["expression"])
             total = layer.get("count", 30)
-            answer = {"success": True, "layer_name": name, "expression": args["expression"],
+            answer = {"success": True, "layer_id": layer["id"], "layer_name": name, "expression": args["expression"],
                       "active_filters": dict(self.filters), "feature_count": max(total // 4, 1)}
             if unfiltered:
                 answer["total_count"] = total
@@ -719,6 +719,9 @@ class SimulatedProject:
 
         def export_layers(args):
             done = self._targets(args["layers"])
+            expected = args.get("expected_subset")
+            if expected is not None and (len(done) != 1 or self.filters.get(done[0]) != expected):
+                raise ToolFailure("The filter changed before export. No files were written.")
             vector_format = args.get("vector_format", "GPKG")
             single_file = args.get("single_file", False)
             if single_file and vector_format != "GPKG":
@@ -740,9 +743,8 @@ class SimulatedProject:
             styled = []
             if style in ("qml", "sld") and vector_format not in ("CSV", "XLSX"):
                 styled = [name for name in done if self.layers[name]["kind"] == "vector"]
-                sidecars = {name: f"{name}.{style}" for name in styled if name not in tables or style == "sld"}
-                if sidecars:
-                    answer["styles"] = sidecars
+                answer["styles"] = {name: f"{package}.gpkg" if name in tables and style == "qml"
+                                    else f"{name}.{style}" for name in styled}
             self.exports.append(dict(answer, filters={name: self.filters.get(name) for name in done},
                                      qml_layers=styled if style == "qml" else []))
             return answer

@@ -12,14 +12,16 @@ from dataclasses import dataclass, field, replace
 from typing import Callable, Collection, Dict, List, Optional, Protocol, Sequence, Tuple, Union
 
 from .compaction import _size, compact, trim_results
+from .filtered_zip import filtered_zip
 from .mcp_client import PREFIX as CONNECTOR_TOOL_PREFIX
 from .messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
     ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
+from .preoffer import wants_filtered_zip
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
-from .tool_catalog import ToolSpec, documented_arguments
+from .tool_catalog import FILTER_AND_EXPORT_ZIP, ToolSpec, documented_arguments
 from .tool_executor import ToolExecutor, skill_noted
 from .tool_schema import for_model
 
@@ -167,6 +169,7 @@ class AgentSession:
         self._turns = 0
         self._request_start = 0
         self._summary_only = False
+        self._zip_pending = False
         self.usage = Usage()
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
@@ -263,6 +266,7 @@ class AgentSession:
         self._restored = False
         self._turns = 0
         self._summary_only = False
+        self._zip_pending = wants_filtered_zip(text)
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
             begin()
@@ -309,6 +313,7 @@ class AgentSession:
         """
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
         self._summary_only = False
+        self._zip_pending = False
 
     def keep_partial_answer(self, text: str) -> None:
         """Keep the text already shown before a user correction interrupts the provider stream."""
@@ -495,6 +500,14 @@ class AgentSession:
                 shortened.append(result)
             results = shortened
         parts = tuple(results)
+        if self._zip_pending:
+            if any(call.name in ("export_layers", FILTER_AND_EXPORT_ZIP) for call in calls):
+                self._zip_pending = False
+            elif any(call.name == "apply_filter" and not result.is_error for call, result in zip(calls, results)):
+                self._zip_pending = False
+                parts += (TextPart("The filter succeeded. If the requested ZIP is still due, call export_layers "
+                                   "for the filtered layer with zip true and the requested style. "
+                                   "Use the applied filter as expected_subset. Then report the actual delivery."),)
         left = self._limits.max_model_turns - self._turns
         if 0 < left <= self._limits.warn_turns_left:
             parts += (TextPart(TURNS_LEFT_NOTE.format(left)),)
@@ -567,6 +580,8 @@ def run_exchange(session: AgentSession, text: str, transport: Transport, executo
             return result
 
         def run(call: ToolCallPart) -> ToolResultPart:
+            if call.name == FILTER_AND_EXPORT_ZIP:
+                return executor.execute(call, handler=lambda args: filtered_zip(call.call_id, args, run))
             if executor.needs_confirmation(call):
                 result.confirmations.append(call)
                 if not confirm(call):

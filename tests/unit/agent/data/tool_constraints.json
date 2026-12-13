@@ -2013,6 +2013,11 @@
     ],
     "default": null
    },
+   "expected_subset": {
+    "maxLength": 500000,
+    "minLength": 1,
+    "type": "string"
+   },
    "layers": {
     "items": {
      "type": "string"
@@ -2184,6 +2189,44 @@
   "required": [
    "layer",
    "field"
+  ],
+  "type": "object"
+ },
+ "filter_and_export_zip": {
+  "additionalProperties": false,
+  "properties": {
+   "expression": {
+    "maxLength": 500000,
+    "minLength": 1,
+    "type": "string"
+   },
+   "layer_name": {
+    "maxLength": 1000,
+    "minLength": 1,
+    "type": "string"
+   },
+   "package_name": {
+    "default": "export",
+    "maxLength": 100,
+    "type": "string"
+   },
+   "styles": {
+    "default": "none",
+    "enum": [
+     "none",
+     "qml"
+    ],
+    "type": "string"
+   },
+   "subfolder": {
+    "default": "export",
+    "maxLength": 300,
+    "type": "string"
+   }
+  },
+  "required": [
+   "layer_name",
+   "expression"
   ],
   "type": "object"
  },

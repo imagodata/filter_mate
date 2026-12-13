@@ -27,6 +27,7 @@ from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_SCHEMA
 from .skills import Approved, names as skill_names, skill_list
 
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
+FILTER_AND_EXPORT_ZIP = "filter_and_export_zip"
 
 # Left out of the chat. undo_filter / redo_filter only walk the dock's history, not what
 # the agent did (a turn is undone as a whole by the dock); filter_status is a vector-only
@@ -87,12 +88,15 @@ def load_catalog(path: Optional[Path] = None) -> Tuple[ToolSpec, ...]:
 
 
 def _for_chat(tool: ToolSpec) -> ToolSpec:
-    """``tool`` without the arguments its handler in the plugin never reads (``NOT_IN_CHAT_ARGUMENTS``)."""
-    left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name)
-    if not left_out:
+    """The schema a chat client uses for a shared tool."""
+    left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name, ())
+    if not left_out and tool.name != "export_layers":
         return tool
     properties = {name: value for name, value in tool.input_schema.get("properties", {}).items()
                   if name not in left_out}
+    if tool.name == "export_layers":
+        properties["expected_subset"] = {"type": "string", "minLength": 1, "maxLength": 500000,
+                                         "description": "Optional exact current filter for one vector layer."}
     return replace(tool, input_schema={**tool.input_schema, "properties": properties})
 
 
@@ -188,6 +192,18 @@ _PROPOSAL_OBJECTIVE = {'type': 'string', 'maxLength': 250, 'default': ''}
 
 # Tools of the chat alone: the history of the agent lives in QGIS, not behind the REST API.
 CHAT_ONLY = (
+    ToolSpec(
+        FILTER_AND_EXPORT_ZIP,
+        'Filter one vector layer and deliver the filtered features in a GeoPackage ZIP in this call. '
+        'Use when the user asks for both actions. Use styles qml for QGIS styles.',
+        {'type': 'object', 'additionalProperties': False, 'required': ['layer_name', 'expression'], 'properties': {
+            'layer_name': {'type': 'string', 'minLength': 1, 'maxLength': 1000, 'description': 'Vector layer ID or name.'},
+            'expression': {'type': 'string', 'minLength': 1, 'maxLength': 500000,
+                           'description': 'SQL expression without WHERE. Replaces the current filter.'},
+            'styles': {'type': 'string', 'enum': ['none', 'qml'], 'default': 'none'},
+            'package_name': {'type': 'string', 'maxLength': 100, 'default': 'export'},
+            'subfolder': {'type': 'string', 'maxLength': 300, 'default': 'export'},
+        }}, title='Filter and export a ZIP', destructive=True, manages_history=True, chat_only=True),
     ToolSpec(
         'bathymetry_sources',
         'Read local recommendations for bathymetric grids, surveys and WMS sources. Optional bounds describe '
@@ -1030,7 +1046,7 @@ FILTERING_TOOLS = frozenset({
     "list_layers", "filter_state", "list_favorites", "describe_layer", "field_values", "layer_statistics",
     "sample_features", "preview_filter", "map_context", "apply_filter", "cross_filter", "geometry_filter",
     "point_cloud_filter", "clear_filters", "apply_favorite", "save_favorite", "zoom_to", "select_features",
-    "set_layers_visibility", "export_layers", "undo_agent_step", "save_recipe", "add_project_note", "ask_user",
+    "set_layers_visibility", "export_layers", FILTER_AND_EXPORT_ZIP, "undo_agent_step", "save_recipe", "add_project_note", "ask_user",
 })
 FILTERING_NOTE = ("\n\nOnly the tools for reading and filtering the project are offered with this local model. For "
                   "styles, Processing, editing, layouts, layers to add or remove, widgets: say so, and that the user can "
@@ -1084,7 +1100,7 @@ for _name in ("update_features", "delete_features", "add_features", "add_field",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",
               "run_algorithm", "open_model", "contour_lines", "segment_objects", "similar_objects", "add_layer",
               "add_service_layer", "add_basemap", "add_elevation", "add_population", "add_osm_features",
-              "add_database_table", "export_layers", "add_project_note", "remove_project_note", "save_recipe",
+              "add_database_table", "export_layers", FILTER_AND_EXPORT_ZIP, "add_project_note", "remove_project_note", "save_recipe",
               "remove_recipe", "run_recipe", "bookmark", "map_theme", "set_project_crs", "flash_features", "set_active_layer",
               "show_message", "set_export_options", 'control_qgis'):
     _FAMILY_OF[_name] = FAMILY_DATA

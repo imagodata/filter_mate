@@ -41,6 +41,30 @@ def turn(stop, *parts, usage=Usage(1, 2)):
     return TurnComplete(Message(ROLE_ASSISTANT, parts), stop, usage)
 
 
+@pytest.mark.parametrize("prompt, successful, other_tool, correction, reminder", [
+    ("Filtre les communes et envoie-les en ZIP.", True, "", "", True),
+    ("Filter the communes and export a ZIP.", True, "filter_and_export_zip", "", False),
+    ("Filter the communes and export a ZIP.", True, "export_layers", "", False),
+    ("Filter the communes and export a ZIP.", False, "", "", False),
+    ("Filter the communes and export a ZIP.", True, "", "Only filter them.", False),
+    ("Filtre les communes.", True, "", "", False),
+])
+def test_the_remaining_zip_is_noted_only_after_a_separate_successful_filter(prompt, successful, other_tool,
+                                                                         correction, reminder):
+    chat = session()
+    chat.add_user_text(prompt)
+    if correction:
+        chat.add_followup_text(correction)
+    calls = [call("apply_filter")]
+    results = [ToolResultPart("c1", '{"ok": true}', is_error=not successful)]
+    if other_tool:
+        calls.append(call(other_tool, "c2"))
+        results.append(ToolResultPart("c2", "Declined", is_error=True))
+    chat.accept_turn(turn(STOP_TOOL_USE, *calls))
+    chat.add_tool_results(results)
+    assert ("ZIP is still due" in chat.messages[-1].text) == reminder
+
+
 class TestValidate:
     @pytest.mark.parametrize("value,schema", [
         (1, {"type": "integer"}), (1.0, {"type": "integer"}), (True, {"type": "boolean"}), (None, {"type": "null"}),

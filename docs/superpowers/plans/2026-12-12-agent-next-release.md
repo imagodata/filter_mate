@@ -266,6 +266,8 @@ La matrice consolidée suivante avec `copilot-agent` passe 16 cas sur 21 en 71 r
 
 Le scénario accepte un fichier QML dans l’archive ou un style intégré au GeoPackage partagé. Le skill précise le format QGIS par défaut et la façon de nommer l’archive. Sur trois nouveaux essais locaux, le modèle livre le ZIP une fois. Les deux autres s’arrêtent après avoir filtré les communes.
 
+`filter_and_export_zip` exécute le filtre et l’export dans le même appel. Chaque action conserve les permissions et la confirmation de son mode. L’écriture vérifie l’identité de la couche et le filtre appliqué après le choix du dossier. Un refus de l’export conserve le filtre et le bilan signale l’archive manquante. Les 32 contrôles d’export passent sous QGIS 3.22, 3.44 et 4.4 ainsi que sous QGIS 4.4.0 natif Windows. Avec un rappel de la livraison lorsqu’un filtre a été appliqué seul, les six essais Ollama livrent le ZIP dans le projet simulé. Trois utilisent l’outil combiné. Cinq respectent le budget et la sixième livraison utilise six requêtes au lieu de cinq. [Banc QGIS de livraison](../../../tests/qgis_headless/check_agent_export.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

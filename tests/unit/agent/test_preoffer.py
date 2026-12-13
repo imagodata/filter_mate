@@ -244,6 +244,12 @@ def test_the_section_of_the_dock_open_gives_weight_to_its_words():
     assert "set_export_options" in decide(plain_words, exporting).tools
 
 
+def test_a_filter_and_zip_request_offers_the_combined_delivery():
+    delivery = decide("Filtre les communes du 31 et envoie-les-moi en zip avec leurs styles.")
+    assert delivery.tools == ("filter_and_export_zip",) and delivery.skills == ("deliver",)
+    assert "filter_and_export_zip" not in decide("Exporte les communes filtrées en zip.").tools
+
+
 def test_a_prefered_official_source_goes_to_the_service_not_to_osm():
     official = po.Facts(kinds=frozenset({"vector"}), layers=2, sources=frozenset({"ign_wfs", "overpass_fr"}), posture="act", prefers_osm=False)
     offer = decide("Ajoute les bâtiments de Toulouse.", official)
