@@ -187,12 +187,20 @@ def _read_module(value):
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
             "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value),
-            **_auto(value), **_zoom(value)}
+            **_auto(value), **_zoom(value), **_dashboard(value)}
 
 
 def _applied_settings(module):
     stamp = module.get("applied_settings")
     return {"applied_settings": stamp} if isinstance(stamp, str) and re.fullmatch(r"[0-9a-f]{16}", stamp) else {}
+
+
+def _dashboard(module):
+    """``dashboard``: the fingerprint of the widgets of the dashboard of AGENT this panel was made of when a project of
+    5.1 opened (core/modules/dashboard.py): the same widgets found in the project again are this panel's, whatever
+    was done with it since. Written only on such a panel; a copy of it is another panel, without it."""
+    stamp = module.get("dashboard")
+    return {"dashboard": stamp} if isinstance(stamp, str) and re.fullmatch(r"[0-9a-f]{16}", stamp) else {}
 
 
 def _invalid_constant(value):
@@ -290,7 +298,7 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
                **_applied_settings(module), **_presentation(module, strict=True), **_auto(module, strict=True),
-               **_zoom(module, strict=True)}
+               **_zoom(module, strict=True), **_dashboard(module)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a panel.")
     result = _copy(list(modules))

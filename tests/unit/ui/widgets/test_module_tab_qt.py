@@ -712,11 +712,16 @@ def host(monkeypatch):
         cleared = QtCore.pyqtSignal()
         readProject = QtCore.pyqtSignal()
 
+        file_name = "project.qgz"
+
         def mapLayer(self, _key):
             return None
 
         def mapLayers(self):
             return {}
+
+        def fileName(self):
+            return self.file_name
 
     project = Project()
     state = types.SimpleNamespace(data=[module()], writable=True, writes=0)
@@ -2079,28 +2084,71 @@ def test_right_after_a_go_back_undo_and_redo_of_a_panel_are_on_for_it_whatever_t
         assert (states["undo"], states["redo"]) == expected, walk
 
 
-def test_the_dashboard_of_a_project_of_5_1_opens_as_a_panel_and_the_project_is_said_changed(host, monkeypatch):
-    """PR 5: the panels are read once the dashboard is converted (adapters/modules/dashboard.py); QGIS says a project it
-    just read is unchanged, so it is said changed after, and only when there was something to convert."""
+def dashboard_conversion(host, monkeypatch, kept=0):
+    """A conversion of the dashboard of the project read (adapters/modules/dashboard.py) that makes one panel, once;
+    what the project is said and what the message bar says, in order."""
     ctrl, state, project, dock, driver = host
-    dirty = []
-    project.setDirty = dirty.append
-    converted = dict(model.make_module(state.data, "Dashboard", auto=True), rows=[])
+    said = []
+    project.setDirty = lambda dirty: said.append(("dirty", dirty))
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *args: said.append(("info", text)))
+    converted = dict(model.make_module(state.data, "Communes", auto=True), rows=[])
+    conversion = importlib.import_module(PKG + ".adapters.modules.dashboard").Conversion
 
     def convert(given):
         assert given is project
-        if any(module["id"] == converted["id"] for module in state.data):
-            return False
+        if project.file_name != "project.qgz" or any(module["id"] == converted["id"] for module in state.data):
+            return None
         state.data = state.data + [converted]
-        return True
+        return conversion("Communes", kept)
 
     monkeypatch.setitem(sys.modules, PKG + ".adapters.modules.dashboard", types.SimpleNamespace(convert=convert))
+    return ctrl, state, project, converted, said
+
+
+def test_the_dashboard_of_a_project_of_5_1_opens_as_a_panel_and_the_project_is_said_changed(host, monkeypatch):
+    """PR 5: the panels are read once the dashboard is converted (adapters/modules/dashboard.py); QGIS says a project it
+    just read is unchanged once its signals are over, so it is said changed after that, and only when there was
+    something to convert; the message bar says once which panel the dashboard is now (review of 2026-12-13)."""
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch)
     project.readProject.emit()
+    assert ctrl.tab(converted["id"]) is not None and said == []  # nothing said within the signals of the reading
+    project.setDirty(False)  # what QGIS does once it read a project
     _APP.processEvents()
-    assert ctrl.tab(converted["id"]) is not None and dirty == [True]
+    assert said[-2:] == [("dirty", True), ("info", "The dashboard of this project is now the panel “Communes”.")]
+    said.clear()
     project.readProject.emit()  # opened again: nothing more to convert, nothing said
     _APP.processEvents()
-    assert dirty == [True] and [module["id"] for module in state.data] == ["m1", converted["id"]]
+    assert said == [] and [module["id"] for module in state.data] == ["m1", converted["id"]]
+
+
+def test_a_project_read_twice_before_the_event_loop_is_said_changed_once(host, monkeypatch):
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch)
+    project.readProject.emit()
+    state.data = state.data[:1]  # read again from its file: its dashboard is there again, and converted again
+    project.cleared.emit()
+    project.readProject.emit()
+    _APP.processEvents()
+    assert [kind for kind, _value in said] == ["dirty", "info"]
+
+
+def test_widgets_left_in_the_old_entry_are_said_with_the_panel(host, monkeypatch):
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch, kept=1)
+    project.readProject.emit()
+    _APP.processEvents()
+    assert said[-1][0] == "info" and "their layer is unavailable" in said[-1][1]
+
+
+def test_a_project_read_after_the_converted_one_is_not_said_changed(host, monkeypatch):
+    """Review of 2026-12-13: the project said changed later is the one QGIS holds then, another project read in the
+    meantime (QgsProject.read twice without the event loop between) was said changed with nothing to save."""
+    ctrl, state, project, converted, said = dashboard_conversion(host, monkeypatch)
+    project.readProject.emit()  # the project of 5.1, converted
+    project.file_name = "other.qgz"
+    project.cleared.emit()
+    project.readProject.emit()  # another one, read before the event loop ran: nothing to convert in it
+    _APP.processEvents()
+    assert said == []
 
 
 def test_a_dashboard_that_fails_to_convert_never_keeps_the_panels_from_being_read(host, monkeypatch):

@@ -6,7 +6,7 @@ from core.agent.widgets import dumps, layer_conditions, parse, recomposed
 from core.modules import kinds, model, pass_state
 from core.modules.apply_plan import settings, steps
 from core.modules.cross import fingerprint
-from core.modules.dashboard import converted_already, dashboard_panel
+from core.modules.dashboard import converted_already, dashboard_panel, stamp
 
 pytestmark = pytest.mark.unit
 
@@ -105,9 +105,44 @@ def test_other_panels_keep_their_ids_and_the_new_one_comes_last():
 
 
 def test_a_panel_made_by_hand_with_the_same_widgets_is_not_taken_for_the_converted_one():
-    """It does not apply by itself: the dashboard still becomes a panel, its choices and conditions kept."""
+    """Not marked as made of them, applying by itself or not (one the agent made while the project could take no more
+    panel, say): the dashboard still becomes a panel, its choices and conditions kept, held by someone."""
     widgets = dashboard()
-    by_hand = model.with_module([], dict(dashboard_panel([], widgets, "Communes", {}), auto=False))
-    assert not converted_already(by_hand, widgets)
-    panel = dashboard_panel(by_hand, widgets, "Communes", {})
-    assert panel is not None and panel["id"] == "m2" and panel["auto"] is True
+    made = {key: value for key, value in dashboard_panel([], widgets, "Communes", {}).items() if key != "dashboard"}
+    for auto in (True, False):
+        by_hand = model.with_module([], dict(made, auto=auto))
+        assert not converted_already(by_hand, widgets)
+        panel = dashboard_panel(by_hand, widgets, "Communes", {})
+        assert panel is not None and panel["id"] == "m2" and panel["auto"] is True
+
+
+def test_the_converted_panel_is_known_by_its_mark_whatever_was_done_with_it():
+    """Its option to apply by itself turned off, its rows edited: still the panel these widgets made (C4 of the review
+    of 2026-12-13: a second panel was made); a copy of it is another panel."""
+    widgets = dashboard()
+    panel = dashboard_panel([], widgets, "Communes", {})
+    assert panel["dashboard"] == stamp(widgets)
+    used = model.changed_module(model.with_module([], panel), "m1", auto=False, title="Mine")
+    used = model.with_row(used, "m1", dict(used[0]["rows"][0], low=900))
+    used = model.without_row(used, "m1.w2")
+    assert model.parse(model.dumps(used))[0] == used  # kept by the project
+    assert converted_already(used, widgets) and dashboard_panel(used, widgets, "Communes", {}) is None
+    copied = model.copy_module(used, "m1", "Copy")
+    assert "dashboard" not in copied and not converted_already([copied], widgets)
+
+
+def test_other_widgets_are_not_those_of_the_converted_panel():
+    widgets = dashboard()
+    converted = model.with_module([], dashboard_panel([], widgets, "Communes", {}))
+    other = [dict(widgets[0], low=200)] + widgets[1:]  # the same widgets, another choice applied
+    assert not converted_already(converted, other)
+    assert dashboard_panel(converted, other, "Communes", {})["id"] == "m2"
+
+
+def test_the_mark_is_of_the_widgets_as_the_project_kept_them():
+    """The widgets as their layers left them (a bound let go) make the rows; the mark is of those read."""
+    widgets = dashboard()
+    rows = [dict(widgets[0], low=widgets[0]["minimum"])] + widgets[1:]
+    panel = dashboard_panel([], rows, "Communes", {}, widgets)
+    assert panel["rows"][0]["low"] == widgets[0]["minimum"] and panel["dashboard"] == stamp(widgets)
+    assert converted_already([panel], widgets) and not converted_already([panel], rows)

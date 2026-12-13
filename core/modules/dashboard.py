@@ -5,32 +5,31 @@ each applying its conditions to its layer at once. They are the rows of a panel 
 applies each choice by itself (``auto``), and holds on their layers what they applied there (``applied``), so that it
 reads as applied and its next pass takes their conditions out before it writes its own (no condition twice).
 """
+import json
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from . import model
 from .apply_plan import settings
-
-# What a row is, whatever was chosen or applied since, or how it is shown: a panel converted before, used since, is
-# still the one these widgets make.
-_CHOSEN = ("id", "on", "low", "high", "chosen", "applied_pick", "title", "show_title", "collapsed", "icon")
+from .cross import fingerprint
 
 
-def _definition(row: Mapping[str, Any]) -> Dict[str, Any]:
-    return {key: value for key, value in row.items() if key not in _CHOSEN}
+def stamp(widgets: Sequence[Mapping[str, Any]]) -> str:
+    """What marks the panel made of ``widgets`` (its ``dashboard``): they themselves, as the project kept them."""
+    return fingerprint(json.dumps(list(widgets), ensure_ascii=False, sort_keys=True))
 
 
-def converted_already(modules: Sequence[Mapping[str, Any]], rows: Sequence[Mapping[str, Any]]) -> bool:
-    """Whether a panel of ``modules`` holds ``rows`` already, in that order: the conversion ran and its entry stayed
-    (a project saved by a version that does not convert, then opened again). Only a panel that applies by itself, as
-    the conversion makes it: one made by hand with the same widgets is another, and the dashboard still becomes a
-    panel (its choices, and the conditions it holds on its layers, are not lost)."""
-    wanted = [_definition(row) for row in rows]
-    return any(module.get("auto") and [_definition(row) for row in module.get("rows", [])] == wanted
-               for module in modules)
+def converted_already(modules: Sequence[Mapping[str, Any]], widgets: Sequence[Mapping[str, Any]]) -> bool:
+    """Whether a panel of ``modules`` was made of ``widgets`` already, used since or not: the conversion ran and these
+    widgets came back in the project (a copy of the project from before, a version that writes them again). Only the
+    panel the conversion marked: one made by hand or by the agent with the same widgets is another, and the dashboard
+    still becomes a panel (its choices, and the conditions it holds on its layers, are not lost)."""
+    wanted = stamp(widgets)
+    return any(module.get("dashboard") == wanted for module in modules)
 
 
 def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[str, Any]], title: str,
-                    applied: Mapping[str, Mapping[str, Any]]) -> Optional[Dict[str, Any]]:
+                    applied: Mapping[str, Mapping[str, Any]], read: Sequence[Mapping[str, Any]] = ()
+                    ) -> Optional[Dict[str, Any]]:
     """The panel the widgets of a dashboard become; None when ``modules`` hold it already.
 
     Args:
@@ -40,14 +39,18 @@ def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[st
         title: The title of the panel.
         applied: What the widgets hold on their layers, by layer id, as a pass of a panel records it (``print``,
             ``conditions``, ``base``): the panel holds it from now on.
+        read: The widgets as the project kept them, before what their layers say changed them (``stamp``);
+            ``widgets`` when not given.
 
     Returns:
-        The panel, last of the project, applying by itself, its criteria those applied (nothing left to apply).
+        The panel, last of the project, applying by itself, its criteria those applied (nothing left to apply), marked
+        as made of these widgets (``dashboard``).
 
     Raises:
         model.ModuleError: The project holds as many panels as it may (``model.MAX_MODULES``).
     """
-    if converted_already(modules, widgets):  # before the limit: a full project may hold it already
+    read = read or widgets
+    if converted_already(modules, read):  # before the limit: a full project may hold it already
         return None
     module = model.make_module(modules, title, auto=True)
     rows: List[Dict[str, Any]] = []
@@ -55,7 +58,7 @@ def dashboard_panel(modules: Sequence[Dict[str, Any]], widgets: Sequence[Dict[st
         row = model._copy(widget)
         row["id"] = model.new_row_id(dict(module, rows=rows))
         rows.append(row)
-    module = dict(module, rows=rows, applied=model._copy(dict(applied)))
+    module = dict(module, rows=rows, applied=model._copy(dict(applied)), dashboard=stamp(read))
     module = model.with_module([], module)[0]
     module["applied_settings"] = settings(module)
     return module
