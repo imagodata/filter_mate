@@ -80,6 +80,16 @@ def _presentation(module, strict=False):
     return {"layout": value} if value == "groups" else {}
 
 
+def _auto(module, strict=False):
+    """``auto``: the panel filters by itself when a choice changes. Kept only when true, as ``layout`` only when it
+    is not the default: a panel that never asked for it is written as before, and a version that does not know the
+    key reads the panel without it (``_read_module`` keeps the keys it knows)."""
+    value = module.get("auto", False)
+    if strict and not isinstance(value, bool):
+        raise ModuleError("auto must be true or false.")
+    return {"auto": True} if value is True else {}
+
+
 def _icon(value):
     if value not in ICONS:
         raise ModuleError("Choose an existing plugin icon filename.")
@@ -165,7 +175,8 @@ def _read_module(value):
             break
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
-            "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value)}
+            "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value),
+            **_auto(value)}
 
 
 def _applied_settings(module):
@@ -214,7 +225,8 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
         raise ModuleError("Panels must contain finite JSON data.") from exc
 
 
-def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows") -> Dict[str, Any]:
+def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows",
+                auto: bool = False) -> Dict[str, Any]:
     if len(modules) >= MAX_MODULES:
         raise ModuleError(f"There are already {MAX_MODULES} panels.")
     taken = {module["id"] for module in modules}
@@ -222,7 +234,8 @@ def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_
     while f"m{number}" in taken:
         number += 1
     return {"id": f"m{number}", "title": _title(title), "place": _place(place), "icon": _icon(icon),
-            "rows": [], "applied": {}, **_presentation({"layout": layout}, strict=True)}
+            "rows": [], "applied": {}, **_presentation({"layout": layout}, strict=True),
+            **_auto({"auto": auto}, strict=True)}
 
 
 def copy_module(modules, module_id: str, title: str, place=None, icon=None, order=()) -> Dict[str, Any]:
@@ -233,7 +246,8 @@ def copy_module(modules, module_id: str, title: str, place=None, icon=None, orde
     """
     source = modules[_index(modules, module_id)]
     copied = make_module(modules, title, source["place"] if place is None else place,
-                         source["icon"] if icon is None else icon, source.get("layout", "rows"))
+                         source["icon"] if icon is None else icon, source.get("layout", "rows"),
+                         source.get("auto", False))
     rank = {row_id: index for index, row_id in enumerate(order)}
     for row in sorted(source["rows"], key=lambda row: rank.get(row["id"], len(rank))):
         candidate = _copy(row)
@@ -263,7 +277,7 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
     cleaned = {"id": module_id, "title": _title(module.get("title")),
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
-               **_applied_settings(module), **_presentation(module, strict=True)}
+               **_applied_settings(module), **_presentation(module, strict=True), **_auto(module, strict=True)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a panel.")
     result = _copy(list(modules))
@@ -280,7 +294,8 @@ def without_module(modules, module_id: str) -> List[Dict[str, Any]]:
     return result
 
 
-def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None) -> List[Dict[str, Any]]:
+def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None,
+                   auto=None) -> List[Dict[str, Any]]:
     result = _copy(list(modules))
     index = _index(result, module_id)
     module = result[index]
@@ -290,6 +305,9 @@ def changed_module(modules, module_id: str, title=None, place=None, icon=None, p
     if layout is not None:
         module.pop("layout", None)
         module.update(_presentation({"layout": _layout(layout)}, strict=True))
+    if auto is not None:
+        module.pop("auto", None)
+        module.update(_auto({"auto": auto}, strict=True))
     if position is not None:
         position = _position(position)
         result.insert(min(position, len(result) - 1), result.pop(index))

@@ -17,6 +17,8 @@ from ..widgets.module_tab import ModuleTab
 from ..widgets.section_rail import RAIL_HEIGHT
 
 logger = logging.getLogger("FilterMate.Modules")
+# A panel that applies by itself (``auto``) and finds FilterMate busy asks again after this pause (ms).
+AUTO_RETRY_MS = 500
 
 
 def _tr(text):
@@ -61,6 +63,15 @@ class ModulesController(QObject):
         self._action_timer.setSingleShot(True)
         self._action_timer.setInterval(0)
         self._action_timer.timeout.connect(self._sync_actions)
+        # The panels that apply by themselves (``auto``): a choice that changes what they write asks for their
+        # pass, started once the controls are read and the operation under way is over (``_auto_apply``).
+        self._auto = set()  # the panels whose pass is asked
+        self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
+        self._slow = {}  # panel id -> (target names, settings) of a choice not applied by itself: Filter applies it
+        self._drawing = False  # the tabs draw saved descriptions (``_sync``): what their rows say meanwhile is no choice
+        self._auto_timer = QTimer(self)
+        self._auto_timer.setSingleShot(True)
+        self._auto_timer.timeout.connect(self._auto_apply)
         self._application = QApplication.instance()
         self._application.focusChanged.connect(self._focus_changed)
         self._project = QgsProject.instance()
@@ -263,6 +274,9 @@ class ModulesController(QObject):
                 self._action_timer.start()
         self._rendered.pop(module_id, None)
         self._stages.pop(module_id, None)
+        self._auto.discard(module_id)
+        self._held.pop(module_id, None)
+        self._slow.pop(module_id, None)
         tab.blockSignals(True)
         self._driver.remove_host(tab.host_id())
         self._dock._fm_sections.remove_section(tab.host_id())
@@ -277,6 +291,10 @@ class ModulesController(QObject):
             editor.before_project_change()
         self._generation += 1
         self._action_timer.stop()
+        self._auto_timer.stop()  # nothing asked of the old project is applied to the next one
+        self._auto.clear()
+        self._held.clear()
+        self._slow.clear()
         self._loading = True
         try:
             self._end_pass(restore=False)  # the layers of the old project are not put back into the next one
@@ -302,9 +320,11 @@ class ModulesController(QObject):
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None:
             editor.before_modules_change()
+        drawing, self._drawing = self._drawing, True
         try:
             self._sync_modules(modules)
         finally:
+            self._drawing = drawing
             if editor is not None:
                 editor.modules_changed()
             self._inline.refresh()
@@ -568,16 +588,62 @@ class ModulesController(QObject):
     def _row_changed(self, generation, tab, row):
         if self._closed or self._loading or generation != self._generation or self._tabs.get(tab.module_id()) is not tab:
             return
+        module_id = tab.module_id()
+        before = next((module for module in self.modules() if module["id"] == module_id), None)
+        result = getattr(self, "_saving_result", False) or self._drawing
+        if self._feedback is not None and not result and before is not None and before.get("auto"):
+            # A panel that applies by itself loses no choice to an operation under way: the row is saved when it is
+            # over, the last value of each row only, and its pass follows (``_auto_apply``).
+            self._held.setdefault(module_id, {})[row["id"]] = model._copy(row)
+            return
         try:
             modules = model.replaced_row(self.modules(), row)
-            if self._handing_stages == tab.module_id():
-                modules = self._keep_applied(modules, tab.module_id())
+            if self._handing_stages == module_id:
+                modules = self._keep_applied(modules, module_id)
             self.save(modules)
         except model.ModuleError as exc:
-            saved = next((module for module in self.modules() if module["id"] == tab.module_id()), None)
+            saved = next((module for module in self.modules() if module["id"] == module_id), None)
             if saved is not None:
                 tab.set_module(saved)
             tab.set_status(str(exc), error=True)
+            return
+        after = next((module for module in modules if module["id"] == module_id), None)
+        # Only a choice of the user that changes what the panel writes: neither a row folded or titled, nor what a
+        # pass, an Undo or an Unfilter hands back to the rows (their stages, an operation's own result, a saved
+        # description drawn again).
+        if (before is not None and before.get("auto") and after is not None and self._handing_stages != module_id
+                and not result and settings(before) != settings(after)):
+            self._auto.add(module_id)
+            self._auto_timer.start(0)
+
+    def _auto_apply(self):
+        """Start the pass of the panels that apply by themselves and asked for it, as Filter would.
+
+        One pass at a time: the others wait for it (``_release``), as a pass asked while FilterMate is busy waits
+        for it to be free. Never during the editing session of the panel, nor for a panel whose choice is invalid.
+        """
+        if self._closed or self._loading or not (self._auto or self._held):
+            return
+        if self._feedback is not None or self._filtering_busy():
+            self._auto_timer.start(AUTO_RETRY_MS)
+            return
+        for module_id, rows in list(self._held.items()):
+            del self._held[module_id]
+            tab = self._tabs.get(module_id)
+            for row in rows.values():
+                if tab is not None:
+                    self._row_changed(self._generation, tab, row)
+        for module_id in list(self._auto):
+            if self._feedback is not None:
+                return  # a pass started: the next ones when it is over
+            self._auto.discard(module_id)
+            module = next((item for item in self.modules() if item["id"] == module_id), None)
+            if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
+                continue
+            hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
+            if any(self._panel_editing(host) for host in hosts):
+                continue
+            self.run(module_id, "filter", auto=True)
 
     def can_move_row(self, source, target, row_id):
         if (self._closed or self._loading or self._feedback is not None or not store.writable()
@@ -727,13 +793,27 @@ class ModulesController(QObject):
             state = runner.state_of(module, self._project)
             if not tab._status.property("error"):
                 pending = "applied_settings" in module and module["applied_settings"] != settings(module)
-                tab.set_status(_tr("Changes to apply · click Filter") if pending else
-                               _tr("Filter applied · {count} layer(s)").format(count=len(module["applied"]))
-                               if state == "applied" else _tr("The layers no longer carry this filter")
-                               if state == "changed" else "")
+                slow = self._slow.get(module["id"])
+                if slow is not None and slow[1] == settings(module):
+                    text = _tr("Slow on {names} · click Filter").format(names=", ".join(dict.fromkeys(slow[0])))
+                elif pending:
+                    text = _tr("Changes to apply · click Filter")
+                else:
+                    text = (_tr("Filter applied · {count} layer(s)").format(count=len(module["applied"]))
+                            if state == "applied" else _tr("The layers no longer carry this filter")
+                            if state == "changed" else "")
+                    if module.get("auto"):
+                        text = " · ".join(part for part in (text, _tr("Applies automatically")) if part)
+                tab.set_status(text)
         self.update_actions()
 
-    def run(self, module_id, command, confirmed=False):
+    def run(self, module_id, command, confirmed=False, auto=False):
+        """Filter, Unfilter, Undo or Redo of a panel.
+
+        Args:
+            auto: Asked by the panel itself (``auto``): no dialog ever. A pass on large targets is not started, and the
+                panel says to click Filter.
+        """
         if self._panel_editing(model.section_key(module_id)):
             from ...infrastructure.feedback import show_warning
             show_warning(_tr("This panel is being edited: click Done first."))
@@ -748,11 +828,21 @@ class ModulesController(QObject):
             control = tab.control(row["id"])
             if hasattr(control, "flush"):
                 control.flush()
+        for row in self._held.pop(module_id, {}).values():
+            self._row_changed(self._generation, tab, row)
+        # What the controls held is in this operation: no pass of its own after it (an Undo is not undone by one).
+        self._auto.discard(module_id)
         if command == "filter" and not tab.is_valid():
             return None
         module = next(item for item in self.modules() if item["id"] == module_id)
         if command == "filter":
+            self._slow.pop(module_id, None)
             slow = [] if confirmed else self._slow_targets(module)
+            if slow and auto:
+                self._slow[module_id] = (slow, settings(module))
+                tab.set_status("", False)
+                self.refresh_status()
+                return None
             if slow:
                 self._confirm_filter(module_id, slow)
                 return None
@@ -806,6 +896,8 @@ class ModulesController(QObject):
         request = getattr(self._dock, "undoRedoStateRequested", None)
         if request is not None:
             request.emit()
+        if self._auto or self._held:
+            self._auto_timer.start(0)  # what was asked during the operation, once: after its result is handed
 
     def _apply_report(self, module_id, tab, report, built_on=()):
         """Save what an operation of the panel left (its ``applied``, its settings) and say how it went.
@@ -1054,13 +1146,14 @@ class ModulesController(QObject):
         tab = self.tab(module_id)
         if tab is None:
             return
-        if command in ("layout_rows", "layout_groups"):
+        if command in ("layout_rows", "layout_groups", "auto_on", "auto_off"):
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None and not editor.begin_panel(tab.host_id()):
                 return
             self._flush_tabs()
+            change = dict(layout=command[7:]) if command.startswith("layout_") else dict(auto=command == "auto_on")
             try:
-                self.save(model.changed_module(self.modules(), module_id, layout=command[7:]))
+                self.save(model.changed_module(self.modules(), module_id, **change))
             except model.ModuleError as exc:
                 tab.set_status(str(exc), error=True)
             return
@@ -1144,6 +1237,7 @@ class ModulesController(QObject):
             return
         self._closed, self._loading = True, True
         self._action_timer.stop()
+        self._auto_timer.stop()
         self._application.focusChanged.disconnect(self._focus_changed)
         self._end_pass(restore=True)
         self.cancel()

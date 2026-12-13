@@ -12221,6 +12221,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>बदलाव लागू करने हैं · फ़िल्टर करें पर क्लिक करें</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>{names} पर धीमा · फ़िल्टर करें पर क्लिक करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>अपने आप लागू होता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>अपने आप लागू करें</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>फ़िल्टरिंग पूरी होने की प्रतीक्षा करें।</translation>

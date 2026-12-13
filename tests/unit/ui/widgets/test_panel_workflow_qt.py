@@ -111,7 +111,7 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
     assert set(found) == {
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
         "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
-        "action_layout_panel_delete", "action_layout_every_panel"}
+        "action_layout_panel_auto", "action_layout_panel_delete", "action_layout_every_panel"}
     assert found["action_layout_panel_layout_rows"].isChecked()
     found["action_layout_panel_layout_groups"].trigger()
     assert ctrl.modules()[0].get("layout") == "groups" and editor.is_editing("module_m1")

@@ -287,3 +287,30 @@ def test_model_keeps_what_a_spatial_pass_left():
     assert model.parse(model.dumps([dict(tab(), applied=text)])) == (modules, 1)
     odd = dict(applied, T=dict(applied["T"], left=["x"]))
     assert "left" not in model.parse(model.dumps([dict(tab(), applied=odd)]))[0][0]["applied"]["T"]
+
+
+def test_a_panel_that_applies_by_itself_is_project_data_older_versions_still_read():
+    plain = tab()
+    assert "auto" not in plain and "auto" not in model.dumps([plain])  # a panel that never asked: written as before
+    modules = model.changed_module([plain], "m1", auto=True)
+    assert modules[0]["auto"] is True and "auto" not in plain
+    assert model.parse(model.dumps(modules)) == (modules, model.VERSION)
+    assert model.copy_module(modules, "m1", "Copy")["auto"] is True
+    assert model.make_module([], "Zones", auto=True)["auto"] is True
+    assert "auto" not in model.changed_module(modules, "m1", auto=False)[0]
+    assert model.changed_module(modules, "m1", title="Other")[0]["auto"] is True  # other edits keep it
+    with pytest.raises(model.ModuleError):
+        model.changed_module(modules, "m1", auto="yes")
+    with pytest.raises(model.ModuleError):
+        model.with_module([], dict(plain, auto=1))
+    # Read leniently: only a true boolean turns it on.
+    for stored in ("yes", 1, None, False):
+        text = json.dumps({"version": 1, "modules": [dict(plain, auto=stored)]})
+        assert "auto" not in model.parse(text)[0][0]
+    # The format version is unchanged: a version that does not know the key keeps the panel and leaves the key.
+    assert json.loads(model.dumps(modules))["version"] == 1
+
+
+def test_applying_by_itself_is_no_change_to_apply():
+    from core.modules.apply_plan import settings
+    assert settings(model.changed_module([tab()], "m1", auto=True)[0]) == settings(tab())

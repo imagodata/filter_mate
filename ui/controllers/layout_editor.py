@@ -1346,6 +1346,11 @@ class LayoutEditor(QObject):
                                lambda mode=value: modules.menu_command(module_id, "layout_" + mode))
                 action.setCheckable(True)
                 action.setChecked(value == shown)
+            # A panel replayed again and again: a changed choice filters without a click on Filter.
+            automatic = entry(menu, "auto", QCoreApplication.translate("Modules", "Apply automatically"),
+                              lambda: modules.menu_command(module_id, "auto_on" if automatic.isChecked() else "auto_off"))
+            automatic.setCheckable(True)
+            automatic.setChecked(any(module["id"] == module_id and module.get("auto") for module in modules.modules()))
             pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
             pictures.setObjectName("menu_layout_panel_icon")
             from ..widgets.icon_grid import IconGrid, shown_icons

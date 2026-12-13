@@ -12214,6 +12214,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Změny čekají · klikněte na Filtrovat</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>U {names} pomalé · klikněte na Filtrovat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>Použije se automaticky</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Použít automaticky</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>Počkejte na dokončení filtrování.</translation>
