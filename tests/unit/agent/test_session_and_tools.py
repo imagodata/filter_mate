@@ -205,7 +205,8 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
 @pytest.mark.parametrize("tool,arguments,report,expected", [
     ("check_dataset_file", {"dataset_id": "stops"}, {"datasets": [{"availability": {
         "status": "sample_readable", "features_read": 1, "bounds_relation": "partial"}}]},
-     ("1 vector feature.", "file bounds cover only part", "full coverage remain unverified")),
+     ("1 vector feature.", "file bounds cover only part", "total number of features or pixels",
+      "in the area and data completeness remain unknown")),
     ("describe_layer", {"layer": "Bâtiments"}, {"source_records": [{"service": "wfs", "vector_observation": {
         "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
         "outside_count": 1, "copy_complete": True, "area_filter_applied": True}}]},
