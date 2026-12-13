@@ -1633,7 +1633,16 @@ def service_area_check():
     searchable_plugin = diagnose({'plugin_id': 'filtermate-test-plugin'}, search_offered=True)
     check('empty capability results explicitly describe the searched QGIS registry',
           local_catalogue['scope'] == 'registered Processing algorithms in this QGIS session'
-          and local_catalogue['total'] == 0 and 'matches these filters' in local_catalogue['summary'])
+          and local_catalogue['total'] == 0 and 'matches these filters' in local_catalogue['summary']
+          and 'matches_with_other_outputs' not in local_catalogue)
+    polygon = catalogue_tool({'query': 'native:serviceareafrompoint', 'geometry': 'polygon', 'provider': 'native'})
+    check('geometry checking keeps the exact matches separate from other declared outputs in the same registry',
+          polygon['total'] == 0 and polygon['algorithms'] == [] and polygon['requested_output_geometry'] == 'polygon'
+          and polygon['matches_with_other_outputs'][0]['id'] == 'native:serviceareafrompoint'
+          and polygon['matches_with_other_outputs'][0]['geometries'] == ['line', 'point'])
+    check('the auxiliary geometry check still limits results to the requested provider',
+          'matches_with_other_outputs' not in catalogue_tool({
+              'query': 'native:serviceareafrompoint', 'geometry': 'polygon', 'provider': 'missing-provider'}))
     check('local plugin diagnosis points to the official repository tool only when offered',
           local_plugin['scope'] == 'local QGIS session' and not local_plugin['plugin']['loaded']
           and 'official_plugin_search' not in local_plugin

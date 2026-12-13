@@ -125,10 +125,18 @@ def processing_run_reference(record):
     }
 
 
-def local_catalogue_scope(result):
+def local_catalogue_scope(result, *, geometry="", other_matches=()):
     result["scope"] = "registered Processing algorithms in this QGIS session"
+    if geometry:
+        result["requested_output_geometry"] = geometry
     if not result["total"]:
         result["summary"] = "No registered algorithm matches these filters."
+        other_outputs = [{key: row[key] for key in ("id", "name", "status", "geometries")}
+                         for row in other_matches if row["geometries"]]
+        if other_outputs:
+            result["matches_with_other_outputs"] = other_outputs
+            result["output_note"] = ("These algorithms match the search words and other filters. "
+                                     "Their declared outputs do not match the requested geometry.")
     return result
 
 

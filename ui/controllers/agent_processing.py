@@ -36,7 +36,13 @@ def catalogue_tool(arguments):
     algorithm_id = options.pop("algorithm_id", "")
     if algorithm_id:
         return index.detail(algorithm_id)
-    return local_catalogue_scope(index.search(check=not options.get("status"), **options))
+    answer = index.search(check=not options.get("status"), **options)
+    geometry = options.get("geometry", "")
+    related = ()
+    if geometry and (options.get("query") or "").strip() and not answer["total"]:
+        related = index.search(options["query"], provider=options.get("provider", ""), status=options.get("status", ""),
+                               include_hidden=options.get("include_hidden", True), limit=3)["algorithms"]
+    return local_catalogue_scope(answer, geometry=geometry, other_matches=related)
 
 
 def diagnose(arguments, *, search_offered=False):

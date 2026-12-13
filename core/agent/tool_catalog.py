@@ -346,6 +346,7 @@ CHAT_ONLY = (
         'processing_catalogue',
         'Browse all registered QGIS Processing algorithms, including unavailable and hidden entries. '
         'Search by intent or id and filter by provider, output geometry and known availability. '
+        'An empty geometry search can also show matching algorithms with other declared outputs. '
         'Pass an exact algorithm_id to check its current eligibility and read its inputs and outputs. '
         'Continue a search with its next_offset and revision.',
         {'type': 'object', 'properties': {

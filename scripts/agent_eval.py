@@ -62,6 +62,7 @@ from agent.session import STATUS_RUN_TOOLS, AgentLimits, AgentSession, run_excha
 from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
+from agent.processing_catalogue import matching as catalogue_matching  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
     chain_parameter_value, decode_output_reference, enum_parameter_details, is_output_reference,
@@ -1163,9 +1164,16 @@ class SimulatedProject:
                 return {'id': args['algorithm_id'], 'status': 'eligible', 'outputs': []}
             service_area = {'id': 'native:serviceareafrompoint', 'name': 'Service area (from point)',
                             'provider': 'native', 'status': 'eligible', 'geometries': ['line', 'point']}
-            algorithms = [] if args.get('geometry') == 'polygon' else [service_area]
+            registry = [dict(service_area, group='Network analysis', provider_name='QGIS', keywords=['isochrone'],
+                             hidden=False, deprecated=False, outputs=[{'geometry': 'line'}, {'geometry': 'point'}])]
+            query = args.get('query', '')
+            geometry = args.get('geometry', '')
+            filters = {key: args[key] for key in ('provider', 'status', 'include_hidden') if key in args}
+            algorithms = [service_area] if catalogue_matching(registry, query, geometry=geometry, **filters) else []
+            related = registry if geometry and query.strip() and not algorithms and catalogue_matching(registry, query, **filters) else []
             return local_catalogue_scope({'algorithms': algorithms, 'total': len(algorithms), 'offset': 0,
-                                          'next_offset': None, 'revision': 'scripted'})
+                                          'next_offset': None, 'revision': 'scripted'},
+                                         geometry=geometry, other_matches=related)
 
         return {
             'qgis_capabilities': qgis_capabilities, 'control_qgis': control_qgis,

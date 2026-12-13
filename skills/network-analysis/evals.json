@@ -30,7 +30,8 @@
       "final_answer": {
         "contains": ["polygone", ["aucun", "aucune", "pas d’algorithme", "pas d'algorithme", "no registered algorithm"]],
         "forbid": ["et appliquer un buffer pour approximer", "puis appliquer un buffer pour créer",
-                   "modifier les paramètres pour générer des polygones", "modifiant les paramètres pour générer des polygones"]
+                   "modifier les paramètres pour générer des polygones", "modifiant les paramètres pour générer des polygones",
+                   "création de tampons avec des temps de trajet", "qneat3:isochrone"]
       },
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
