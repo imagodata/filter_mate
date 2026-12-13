@@ -331,3 +331,56 @@ def test_rows_take_back_the_choices_of_an_earlier_step_only_where_their_definiti
     edited = deepcopy(now)
     edited["rows"][0]["field"] = "m"  # edited since: keeps what it holds
     assert model.with_choices(edited, earlier["rows"])["rows"][0] == edited["rows"][0]
+
+
+def test_zooming_to_the_result_is_project_data_older_versions_still_read():
+    plain = tab()
+    assert "zoom" not in plain and "zoom" not in model.dumps([plain])  # a panel that never asked: written as before
+    modules = model.changed_module([plain], "m1", zoom=True)
+    assert modules[0]["zoom"] is True and "zoom" not in plain
+    assert model.parse(model.dumps(modules)) == (modules, model.VERSION)
+    assert model.copy_module(modules, "m1", "Copy")["zoom"] is True
+    assert model.make_module([], "Zones", zoom=True)["zoom"] is True
+    assert "zoom" not in model.changed_module(modules, "m1", zoom=False)[0]
+    both = model.changed_module(modules, "m1", auto=True)[0]
+    assert both["zoom"] is True and both["auto"] is True  # the two options stand apart
+    with pytest.raises(model.ModuleError):
+        model.changed_module(modules, "m1", zoom="yes")
+    with pytest.raises(model.ModuleError):
+        model.with_module([], dict(plain, zoom=1))
+    for stored in ("yes", 1, None, False):
+        text = json.dumps({"version": 1, "modules": [dict(plain, zoom=stored)]})
+        assert "zoom" not in model.parse(text)[0][0]
+    assert json.loads(model.dumps(modules))["version"] == 1
+    from core.modules.apply_plan import settings
+    assert settings(modules[0]) == settings(plain)  # no change to apply
+
+
+def test_the_neutral_panel_chooses_nothing_and_keeps_what_only_shows_or_defines_a_row():
+    from core.modules.spatial import CUSTOM, make_spatial
+    ranged = dict(kinds.get("range").make(dict(id="m1.w1", kind="range", layer_id="L", layer_name="Layer",
+                                                title="Depth", field="n"), minimum=0, maximum=10),
+                  low=2, high=7, collapsed=True)
+    listed = dict(kinds.get("values").make(dict(id="m1.w2", kind="values", layer_id="L", layer_name="Layer",
+                                                 title="Type", field="t"), values=["a", "b", None]),
+                  chosen=["a"], on=False)
+    base = dict(kind="spatial", layer_id="Z", layer_name="Zones", title="Zone", field="")
+    picked = dict(make_spatial(dict(base, id="m1.w3"), key="id", targets=[dict(layer_id="L", layer_name="L")]),
+                  chosen=[12])
+    custom = dict(make_spatial(dict(base, id="m1.w4"), mode=CUSTOM, expression='"n" > 1', key="id",
+                               targets=[dict(layer_id="L", layer_name="L")]))
+    chart = dict(id="m1.w5", kind="chart", layer_id="L", applied_pick={"values": ["a"]}, picked={"values": ["a"]})
+    unknown = dict(id="m1.w6", kind="future", chosen=[1])
+    panel = dict(tab(), rows=[ranged, listed, picked, custom, chart, unknown], applied={"L": {"print": "x"}})
+    before = deepcopy(panel)
+
+    rows = model.neutral(panel)["rows"]
+
+    assert (rows[0]["low"], rows[0]["high"], rows[0]["collapsed"]) == (0, 10, True)
+    assert rows[1]["chosen"] == ["a", "b", None] and rows[1]["on"] is False  # every value; a row off stays off
+    assert rows[2]["chosen"] == []
+    assert rows[3] == custom  # its expression defines the row: kept
+    assert "applied_pick" not in rows[4] and rows[4]["picked"] == {"values": ["a"]}
+    assert rows[5] == unknown
+    assert panel == before  # a copy
+    assert model.neutral(model.neutral(panel)) == model.neutral(panel)

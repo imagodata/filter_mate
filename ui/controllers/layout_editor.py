@@ -1351,6 +1351,11 @@ class LayoutEditor(QObject):
                               lambda: modules.menu_command(module_id, "auto_on" if automatic.isChecked() else "auto_off"))
             automatic.setCheckable(True)
             automatic.setChecked(any(module["id"] == module_id and module.get("auto") for module in modules.modules()))
+            # After a pass that changed the layers, the map goes to the choice of the last spatial filter of the panel.
+            zoom = entry(menu, "zoom", QCoreApplication.translate("Modules", "Zoom to the result"),
+                         lambda: modules.menu_command(module_id, "zoom_on" if zoom.isChecked() else "zoom_off"))
+            zoom.setCheckable(True)
+            zoom.setChecked(any(module["id"] == module_id and module.get("zoom") for module in modules.modules()))
             pictures = menu.addMenu(QCoreApplication.translate("Modules", "Icon"))
             pictures.setObjectName("menu_layout_panel_icon")
             from ..widgets.icon_grid import IconGrid, shown_icons

@@ -8,7 +8,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 
 from ...adapters.modules import store
 from ...core.modules import model
-from ...core.modules.apply_plan import settings
+from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
 from ...core.modules.widget_types import pick_criterion, pick_refusal
@@ -367,6 +367,7 @@ class ModulesController(QObject):
                 tab.shown.connect(lambda host=key: self.section_opened(host))
                 tab.widget_command.connect(lambda command, row_id, token=generation, page=tab:
                                            self.widget_command(token, page, command, row_id))
+                tab.reset_asked.connect(lambda token=generation, page=tab: self._reset_asked(token, page))
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
                 self._driver.add_host(tab)
             elif self._rendered.get(module_id) != module:
@@ -849,9 +850,10 @@ class ModulesController(QObject):
                 continue
             # Its own conditions still standing: a filter another panel or FILTERING added to is still applied.
             state = runner.state_of(module, self._project)
+            picked = self._picked(module, tab)
             if not tab._status.property("error"):
                 # A choice a chart shows and does not apply yet is a change to apply, as a list ticked
-                shown = settings(self._picked(module, tab))
+                shown = settings(picked)
                 pending = "applied_settings" in module and module["applied_settings"] != shown
                 slow = self._slow.get(module["id"])
                 if slow is not None and slow[1] == shown:
@@ -868,10 +870,15 @@ class ModulesController(QObject):
                 if left:  # its click selects, as before Filtrer took choices: said, not as an error
                     text = " · ".join(part for part in (text, QCoreApplication.translate("AgentWidgets", left)) if part)
                 tab.set_status(text)
+            # « Reset all » while there is something to take back: a filter on the layers, or a choice
+            tab.set_resettable(bool(module.get("applied")) or model.neutral(picked) != picked)
         self.update_actions()
 
     def run(self, module_id, command, confirmed=False, auto=False):
-        """Filter, Unfilter, Undo or Redo of a panel.
+        """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.
+
+        « Reset all » is Unfilter and the choices of the rows taken back (``model.neutral``), in one step that Undo
+        takes back whole, its layers and its choices; no pass follows it, even in a panel that applies by itself.
 
         Args:
             auto: Asked by the panel itself (``auto``): no dialog ever. A pass on large targets is not started, and the
@@ -881,7 +888,7 @@ class ModulesController(QObject):
             from ...infrastructure.feedback import show_warning
             show_warning(_tr("This panel is being edited: click Done first."))
             return None
-        if self._closed or self._feedback is not None or command not in ("filter", "unfilter", "undo", "redo"):
+        if self._closed or self._feedback is not None or command not in ("filter", "unfilter", "undo", "redo", "reset"):
             return None
         from ...adapters.modules import runner
         tab = self.tab(module_id)
@@ -914,20 +921,32 @@ class ModulesController(QObject):
         self._set_busy()
         result, handed = None, False
         try:
-            result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
+            if command == "reset":
+                self._slow.pop(module_id, None)
+                result = runner.unfilter(module, rows=model.neutral(module)["rows"])
+            else:
+                result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
             self._apply_report(module_id, tab, result)
             handed = not result.error
+            if handed and command == "reset":
+                tab.clear_picks(None)  # a bar clicked and not applied yet is a choice too
             return result
         finally:
             self._release()
             if handed and not self._closed and generation == self._generation and self.tab(module_id) is tab:
                 # What the sources held before their steps: of the pass Undo or Redo went to, else worked out
                 # from what the panel holds now (None); Unfilter put the layers back, they are read as they are.
-                stages = None if command == "unfilter" else getattr(result, "stages", None)
-                self._set_notes(module_id, None if command == "unfilter" else getattr(result, "replaced", None))
+                cleared = command in ("unfilter", "reset")
+                stages = None if cleared else getattr(result, "stages", None)
+                self._set_notes(module_id, None if cleared else getattr(result, "replaced", None))
                 self._hand_stages(module_id, stages)
+
+    def _reset_asked(self, generation, tab):
+        """« Reset all » clicked in a panel (``ModuleTab.reset_asked``)."""
+        if not self._closed and generation == self._generation and self.tab(tab.module_id()) is tab:
+            self.run(tab.module_id(), "reset")
 
     def _slow_targets(self, module):
         """The names of the targets of the spatial filters that run, holding more features than ``SLOW_KEPT``.
@@ -1012,7 +1031,10 @@ class ModulesController(QObject):
                     # choice is kept only once its pass is done, and an Undo, a Redo or an Unfilter hands it back.
                     updated = model.with_applied_picks(updated, charts)
                 rows = getattr(report, "rows", None)
-                if rows is not None and current.get("auto"):
+                if rows is not None and getattr(report, "choices", False):
+                    # « Reset all », its Undo or its Redo: the choices of the step, even those not applied yet
+                    updated = model.with_choices(updated, rows)
+                elif rows is not None and current.get("auto"):
                     # Undo or Redo of a panel that applies by itself: its rows say again what its layers hold, or
                     # the next choice would apply the step undone with it.
                     restored = model.with_choices(updated, rows)
@@ -1099,7 +1121,7 @@ class ModulesController(QObject):
         try:
             run = panel_pass.PanelPass(
                 module, project=self._project, launch=self._launch, environment=self._environment,
-                on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto),
+                on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto, ran=module),
                 order=self._displayed_order(module), rows_before=rows_before)
             self._pass = run
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))
@@ -1121,13 +1143,14 @@ class ModulesController(QObject):
         if run.running:  # waiting for its task: it ends the pass when it is over
             self._cancel_native()
 
-    def _pass_done(self, run, generation, module_id, tab, report, auto=False):
+    def _pass_done(self, run, generation, module_id, tab, report, auto=False, ran=None):
         """The pass reported: its result is applied to the panel, which is free again.
 
         Args:
             auto: The panel asked for the pass itself: refused because FilterMate had not read a layer yet or was
                 busy, it is asked again a few times (``AUTO_TRIES``), without a word; then the panel says to click
                 Filter.
+            ran: The panel as the pass ran it (« Zoom to the result » goes to the choice of its last spatial filter).
         """
         from ...adapters.modules import runner
         from ...adapters.modules.panel_pass import CANCELED, CHANGED, NOT_READY
@@ -1160,6 +1183,24 @@ class ModulesController(QObject):
                 self._auto_timer.start(AUTO_RETRY_MS)
         if handed:
             self._hand_stages(module_id, self._stages.get(module_id))
+            if ran is not None:
+                self._zoom_to_result(module_id, ran, report)
+
+    def _zoom_to_result(self, module_id, ran, report):
+        """« Zoom to the result » (``zoom``): after a pass that changed its layers, the map goes to the features the
+        last spatial filter of the pass chose (``result_zoom``). Never after a pass that changed nothing, nor after
+        Unfilter, Undo, Redo or « Reset all »: the map stays where the user put it."""
+        current = next((item for item in self.modules() if item["id"] == module_id), None)
+        if current is None or not current.get("zoom") or not getattr(report, "done", None):
+            return
+        row = last_spatial(ran, self._displayed_order(ran))
+        if row is None:
+            return
+        from ...adapters.modules.result_zoom import zoom_to_choice
+        try:
+            zoom_to_choice(row, self._project)
+        except Exception as exc:  # the filter is applied: a map that could not move is not an error of the panel
+            logger.warning(f"Panel '{current['title']}': no zoom to the result: {exc}", exc_info=True)
 
     def _hand_stages(self, module_id, stages):
         """Hand the stages to the spatial filters of a panel that is free again (``_set_stages``): a key the stage no
@@ -1316,12 +1357,15 @@ class ModulesController(QObject):
         tab = self.tab(module_id)
         if tab is None:
             return
-        if command in ("layout_rows", "layout_groups", "auto_on", "auto_off"):
+        if command in ("layout_rows", "layout_groups", "auto_on", "auto_off", "zoom_on", "zoom_off"):
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None and not editor.begin_panel(tab.host_id()):
                 return
             self._flush_tabs()
-            change = dict(layout=command[7:]) if command.startswith("layout_") else dict(auto=command == "auto_on")
+            if command.startswith("layout_"):
+                change = dict(layout=command[7:])
+            else:
+                change = {command.split("_")[0]: command.endswith("_on")}
             try:
                 self.save(model.changed_module(self.modules(), module_id, **change))
                 if command == "auto_off":

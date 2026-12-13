@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from . import kinds
 from .cross import fingerprint
+from .spatial import CUSTOM
 from .widget_types import MAX_TITLE as MAX_ROW_TITLE, pick_criterion
 
 if __package__ == "modules":  # standalone evaluation imports core/ as its root
@@ -88,6 +89,16 @@ def _auto(module, strict=False):
     if strict and not isinstance(value, bool):
         raise ModuleError("auto must be true or false.")
     return {"auto": True} if value is True else {}
+
+
+def _zoom(module, strict=False):
+    """``zoom``: after a pass that changed its layers, the map goes to the choice of its last spatial filter. Kept
+    only when true, as ``auto``: a panel that never asked for it is written as before, and a version that does not
+    know the key reads the panel without it."""
+    value = module.get("zoom", False)
+    if strict and not isinstance(value, bool):
+        raise ModuleError("zoom must be true or false.")
+    return {"zoom": True} if value is True else {}
 
 
 def _icon(value):
@@ -176,7 +187,7 @@ def _read_module(value):
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
             "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value),
-            **_auto(value)}
+            **_auto(value), **_zoom(value)}
 
 
 def _applied_settings(module):
@@ -226,7 +237,7 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
 
 
 def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows",
-                auto: bool = False) -> Dict[str, Any]:
+                auto: bool = False, zoom: bool = False) -> Dict[str, Any]:
     if len(modules) >= MAX_MODULES:
         raise ModuleError(f"There are already {MAX_MODULES} panels.")
     taken = {module["id"] for module in modules}
@@ -235,7 +246,7 @@ def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_
         number += 1
     return {"id": f"m{number}", "title": _title(title), "place": _place(place), "icon": _icon(icon),
             "rows": [], "applied": {}, **_presentation({"layout": layout}, strict=True),
-            **_auto({"auto": auto}, strict=True)}
+            **_auto({"auto": auto}, strict=True), **_zoom({"zoom": zoom}, strict=True)}
 
 
 def copy_module(modules, module_id: str, title: str, place=None, icon=None, order=()) -> Dict[str, Any]:
@@ -247,7 +258,7 @@ def copy_module(modules, module_id: str, title: str, place=None, icon=None, orde
     source = modules[_index(modules, module_id)]
     copied = make_module(modules, title, source["place"] if place is None else place,
                          source["icon"] if icon is None else icon, source.get("layout", "rows"),
-                         source.get("auto", False))
+                         source.get("auto", False), source.get("zoom", False))
     rank = {row_id: index for index, row_id in enumerate(order)}
     for row in sorted(source["rows"], key=lambda row: rank.get(row["id"], len(rank))):
         candidate = _copy(row)
@@ -278,7 +289,8 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
     cleaned = {"id": module_id, "title": _title(module.get("title")),
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
-               **_applied_settings(module), **_presentation(module, strict=True), **_auto(module, strict=True)}
+               **_applied_settings(module), **_presentation(module, strict=True), **_auto(module, strict=True),
+               **_zoom(module, strict=True)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a panel.")
     result = _copy(list(modules))
@@ -296,7 +308,7 @@ def without_module(modules, module_id: str) -> List[Dict[str, Any]]:
 
 
 def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None,
-                   auto=None) -> List[Dict[str, Any]]:
+                   auto=None, zoom=None) -> List[Dict[str, Any]]:
     result = _copy(list(modules))
     index = _index(result, module_id)
     module = result[index]
@@ -309,6 +321,9 @@ def changed_module(modules, module_id: str, title=None, place=None, icon=None, p
     if auto is not None:
         module.pop("auto", None)
         module.update(_auto({"auto": auto}, strict=True))
+    if zoom is not None:
+        module.pop("zoom", None)
+        module.update(_zoom({"zoom": zoom}, strict=True))
     if position is not None:
         position = _position(position)
         result.insert(min(position, len(result) - 1), result.pop(index))
@@ -370,6 +385,27 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
             choice = {key: _copy(old[key]) for key in _CHOICE_KEYS if key in old}
             result["rows"][index] = dict({key: value for key, value in row.items() if key not in _CHOICE_KEYS},
                                          **choice)
+    return result
+
+
+def neutral(module: Dict[str, Any]) -> Dict[str, Any]:
+    """A copy of ``module`` whose rows choose nothing (« Reset all »): every value of a list ticked (none ticked keeps
+    no feature), a range over the whole field, no feature of a spatial filter, no bar of a chart.
+
+    Only the choices change: what shows a row, a row turned off, the expression of a custom spatial choice (part of
+    the definition of its row, as for ``with_choices``) and a row of an unknown kind stay as they are.
+    """
+    result = _copy(module)
+    for row in result["rows"]:
+        name = row.get("kind")
+        if name == "range" and "minimum" in row and "maximum" in row:
+            row.update(low=row["minimum"], high=row["maximum"])
+        elif name == "values" and isinstance(row.get("values"), list):
+            row["chosen"] = list(row["values"])
+        elif name == "spatial" and row.get("mode") != CUSTOM:
+            row["chosen"] = []
+        elif name == "chart":
+            row.pop("applied_pick", None)
     return result
 
 

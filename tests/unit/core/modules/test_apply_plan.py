@@ -163,3 +163,13 @@ def test_steps_run_in_the_order_the_panel_shows_not_the_order_of_storage():
     repeated = steps(tab, repr, repr, order=["m1.w3", "m1.w3", "m1.w2"])
     assert [type(step) for step in repeated] == [FieldStep, SpatialStep, FieldStep]
     assert repeated[0] == steps(tab, repr, repr)[2] and repeated[1].row["id"] == "m1.w2"
+
+
+def test_the_last_spatial_filter_is_the_one_whose_step_runs_last():
+    from core.modules.apply_plan import last_spatial
+    first, second = _spatial("m1.w1", chosen=[7]), _spatial("m1.w3", chosen=[8])
+    tab = dict(model.make_module([], "Zones"), rows=[first, _range(), second])
+    assert last_spatial(tab) == second
+    assert last_spatial(tab, order=["m1.w3", "m1.w2", "m1.w1"]) == first  # the order the panel shows
+    assert last_spatial(dict(tab, rows=[first, dict(second, chosen=[])])) == first  # no choice: no step
+    assert last_spatial(dict(tab, rows=[_range()])) is None

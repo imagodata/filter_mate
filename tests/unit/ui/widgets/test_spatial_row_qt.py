@@ -261,9 +261,9 @@ def press(widget):
     QTest.mouseClick(widget, QtCore.Qt.MouseButton.LeftButton)
 
 
-def key(widget):
-    """The user types at ``widget``."""
-    QTest.keyClick(widget, QtCore.Qt.Key.Key_A)
+def key(widget, which=QtCore.Qt.Key.Key_A):
+    """The user presses a key at ``widget``."""
+    QTest.keyClick(widget, which)
 
 
 @pytest.fixture
@@ -807,7 +807,9 @@ def test_the_user_acting_at_the_picker_is_heard_by_a_press_or_a_key(world):
     press(control.control.edit)  # the mouse
     control.control.pick(7)
     assert sent[-1]["chosen"] == [7] and control.applied["chosen"] == [7]
-    key(control.control.edit)  # the keyboard, then a clear (the button of the line edit is one of its children)
+    # The keyboard, then a clear (the button of the line edit is one of its children). A key that writes is a name
+    # being typed, which waits for Enter (test_panel_gestures_qt): this one moves in the text only.
+    key(control.control.edit, QtCore.Qt.Key.Key_End)
     control.control.defer(NullFeature(None))
     settle()
     assert sent[-1]["chosen"] == [] and control.applied["chosen"] == []
@@ -860,7 +862,7 @@ def test_a_widget_the_picker_makes_later_is_watched_too(world):
     late = QtWidgets.QLineEdit(control.control)  # a child made after the row was built
     QtWidgets.QApplication.sendPostedEvents(None, 0)
     settle()
-    key(late)
+    key(late, QtCore.Qt.Key.Key_End)  # a key that writes would be a name being typed, waiting for Enter
     control.control.pick(3)
     assert sent[-1]["chosen"] == [3]
 

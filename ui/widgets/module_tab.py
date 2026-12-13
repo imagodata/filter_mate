@@ -20,6 +20,9 @@ KEYS_NAME = "widget_module_keys"
 STARTERS = (("values", "Values"), ("range", "Numeric range"), ("spatial", "Spatial filter"))
 ROW_BUTTON_PREFIX = "pushButton_checkable_module_"
 BAR_NAME = "frame_actions"
+RESET_NAME = "pushButton_module_reset"
+# The icons of the buttons a row control holds (spatial_row.STEP_BUTTONS), drawn by the theme as the row tools are.
+STEP_ICONS = {"pushButton_spatial_previous": "layout_up.svg", "pushButton_spatial_next": "layout_down.svg"}
 
 
 def _tr(text):
@@ -52,6 +55,7 @@ class ModuleTab(QWidget):
     widget_command = pyqtSignal(str, str)
     row_dropped = pyqtSignal(object, str, int)
     picks_changed = pyqtSignal(str)
+    reset_asked = pyqtSignal()
 
     def __init__(self, module, icons, parent=None):
         super().__init__(parent)
@@ -136,11 +140,28 @@ class ModuleTab(QWidget):
         body_layout.addWidget(self.starters)
         body_layout.addStretch(1)
         layout.addWidget(body, 1)
+        # What the panel says, and « Reset all » beside it while there is something to take back (``set_resettable``):
+        # a panel at rest shows neither.
+        footer = QHBoxLayout()
+        footer.setSpacing(ROW_GAP)
         self._status = QLabel(self)
         self._status.setTextFormat(Qt.TextFormat.PlainText)
         self._status.setWordWrap(True)
         self._status.hide()
-        layout.addWidget(self._status)
+        footer.addWidget(self._status, 1)
+        self.reset_button = QPushButton(self)
+        self.reset_button.setObjectName(RESET_NAME)
+        self.reset_button.setFlat(True)
+        self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reset_button.setToolTip(_tr("Reset all: unfilter the layers of this panel and clear its choices. "
+                                         "Undo puts both back."))
+        self.reset_button.setAccessibleName(_tr("Reset all"))
+        self.reset_button.setText("⟲")
+        self.reset_button.clicked.connect(self.reset_asked.emit)
+        self.reset_button.hide()
+        footer.addWidget(self.reset_button, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        layout.addLayout(footer)
+        self._resettable = False
         self.buttons = {}
         self._aligner = _ColumnAligner(self, self._keys, [], self._values)
         self._scroll_margin = _ScrollBarMargin(self, layout, (0, 0, 0))
@@ -257,6 +278,7 @@ class ModuleTab(QWidget):
         # is offered the first ones, in its middle.
         new = not has_rows and not self._rows
         self.starters.setVisible(new)
+        self.reset_button.setVisible(self._resettable and not editing and bool(self._rows))
         if self.body_margin != new:
             self.body_margin = new
             self._body_layout.setContentsMargins(*((12, 24, 12, 12) if new else (0, 0, 0, 0)))
@@ -355,7 +377,14 @@ class ModuleTab(QWidget):
         self._status.setProperty("error", bool(error))
         self._status.setVisible(bool(text))
 
+    def set_resettable(self, resettable):
+        """Offer « Reset all » (a filter on the layers of the panel, or a choice of its rows to take back)."""
+        if bool(resettable) != self._resettable:
+            self._resettable = bool(resettable)
+            self.reset_button.setVisible(self._resettable and not self._editing() and bool(self._rows))
+
     def set_busy(self, busy):
+        self.reset_button.setEnabled(not busy)
         self.add_widget.setEnabled(not busy)
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
@@ -586,6 +615,7 @@ class ModuleTab(QWidget):
             if row_id not in self._views:
                 self._views[row_id] = self._make_view(row)
                 self._stage_row(row_id)
+                self._step_icons(self._views[row_id][1])
             button, control, error, holder = self._views[row_id]
             self._attach_editor(row_id)
             known = kinds.get(row.get("kind"))
@@ -672,6 +702,18 @@ class ModuleTab(QWidget):
         self.refresh_look()
         self.shown.emit()
 
+    def _step_icons(self, control):
+        """The icons of the buttons a row control holds (the previous and next of a spatial filter), from the theme;
+        their arrow characters stay where no icon is found."""
+        if self._icons is None:
+            return
+        for button in control.findChildren(QPushButton):
+            filename = STEP_ICONS.get(button.objectName())
+            if filename is not None:
+                self._icons.set_button_icon(button, filename)
+                if not button.icon().isNull():
+                    button.setText("")
+
     def refresh_look(self):
         # Detached tabs are no longer descendants of the dock: its global icon scan cannot reach their buttons.
         if self._icons is not None:
@@ -680,6 +722,10 @@ class ModuleTab(QWidget):
                 descriptor = kinds.get(row.get("kind"))
                 icon = row.get("icon") if row.get("icon") in model.ICONS else (descriptor.icon if descriptor else model.DEFAULT_ICON)
                 self._icons.set_button_icon(view[0], icon)
+                self._step_icons(view[1])
+            self._icons.set_button_icon(self.reset_button, "reset_properties.png")
+            if not self.reset_button.icon().isNull():
+                self.reset_button.setText("")
         dock = getattr(self._icons, "dockwidget", None)
         reference = getattr(dock, "widget_filtering_keys", None)
         if reference is not None:
@@ -694,6 +740,7 @@ class ModuleTab(QWidget):
                 for tool in view[3].findChildren(QPushButton):
                     if tool.objectName().startswith("toolButton_module_row_"):
                         tool.setFixedSize(button.height(), button.height())
+            self.reset_button.setFixedSize(button.height(), button.height())
         if dock is not None:
             self.setFont(dock.font())
         values = getattr(getattr(self._icons, "dockwidget", None), "verticalLayout_filtering_values", None)
