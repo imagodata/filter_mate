@@ -3,7 +3,7 @@ name: deliver
 title: Deliver data as files
 description: Export formats, CRS, styles, ZIP
 metadata:
-  version: 3
+  version: 4
   plugin_min: 5.1.2
   audience: chat, mcp
   tools: export_layers, filter_state, list_layers, describe_layer, preview_filter, apply_filter, processing_history
@@ -60,9 +60,11 @@ permission to run an export.
 
 ## Processing reports in QGIS
 
-In the chat, use processing_history to find the run for the named output. Report its checks, discrepancies and
-recorded sources, including the edition or access date if available. The **Processing details** menu of the output
-opens **Export report…** for Markdown or JSON. Use export_layers only for a separate request for layer files.
+In the chat, call processing_history with the named output as `layer` before giving any facts from its report.
+Copy source IDs exactly and give the observed values, discrepancies and dates from the trace. A failed check is
+included in the report. Open **Processing details** (**Détails du traitement**) from the chat or the output layer's
+context menu and click **Export report…** (**Exporter le rapport…**) for Markdown or JSON.
+Use export_layers only for a separate request for layer files.
 If the run is missing, tell the user which output has no recorded trace and ask for the correct output or run.
 
 ## Never

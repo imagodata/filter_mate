@@ -59,7 +59,7 @@ from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
-    LAYER_DESTINATIONS, ZONAL_STATISTICS, is_output_reference, normalize_proposal, resolve_output_reference,
+    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, ZONAL_STATISTICS, is_output_reference, normalize_proposal, resolve_output_reference,
     zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
@@ -947,7 +947,7 @@ class SimulatedProject:
                 return result
             if found is None:
                 raise ToolFailure("There is no matching Processing run in this project.")
-            return found
+            return dict(found, report_export=PROCESSING_REPORT_NOTE)
 
         def processing_catalogue(args):
             if args.get('algorithm_id'):

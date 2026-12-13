@@ -15,7 +15,7 @@ from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available
                                                          reviewed, revise, revise_chain, service_area)
 from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
-from ...core.agent.processing_policy import normalize_proposal
+from ...core.agent.processing_policy import PROCESSING_REPORT_NOTE, normalize_proposal
 from ...core.agent.tool_executor import ToolFailure
 
 
@@ -340,7 +340,7 @@ def history_tool(arguments):
         record = processing_trace.for_layer(resolve_layer(layer)) if layer else processing_trace.find(run_id)
         if record is None:
             raise ToolFailure("There is no matching Processing run in this project.")
-        result = _visible_trace(record)
+        result = dict(_visible_trace(record), report_export=PROCESSING_REPORT_NOTE)
         if record.get("checks"):
             result["checks"] = record["checks"][:30]
         if record.get("sources") or record.get("references"):
@@ -356,10 +356,10 @@ def history_tool(arguments):
     return result
 
 
-def link_trace(chat, result):
+def link_trace(chat, result, *, run_key="trace_id"):
     try:
         value = json.loads(result.content)
-        run_id = value.get("trace_id")
+        run_id = value.get(run_key)
     except (ValueError, AttributeError):
         return
     if run_id:

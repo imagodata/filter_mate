@@ -186,7 +186,7 @@ Les essais précédents ont révélé un départ mal transcrit et des propositio
 
 La série des 21 cas de sortie du 13 décembre 2026 a produit 20 résultats avec `copilot-agent` avant la limite globale. Onze sont conformes. Les trois diagnostics Processing ont passé. Dans le cas zonal nominal, le modèle a choisi la bande 1 et la moyenne, puis sa réponse a été tronquée. Le premier essai de relecture de couverture a interrogé les valeurs de la couche, et les premiers essais Livraison ont demandé la liste des traitements. L’Agent oriente désormais une question sur les contrôles d’un traitement vers la couche produite ou l’identifiant du calcul dans l’historique. Au rejeu, la lecture de la couverture et le diagnostic du WMS ont chacun passé en deux requêtes. Le scénario de livraison d’un raster importé sans trace a également passé. [Analyse](../../../skills/analysis/evals.json) · [Livraison](../../../skills/deliver/evals.json)
 
-Le rejeu isolé du cas territorial a montré que le registre simulé omettait `native:intersection`, alors que l’algorithme est disponible dans les bancs QGIS. Le simulateur décrit maintenant l’intersection et applique le même refus que QGIS lorsqu’une étape nomme une commande de mise en page comme algorithme. Pour les chaînes, le diagnostic indique les champs à retirer du premier niveau et où placer le lien vers une sortie antérieure. Au rejeu du tampon et des centroïdes, le modèle a ramené le parcours de 24 à 5 requêtes, puis a donné le nom de l’étape à la place du nom de la sortie. Le dernier essai territorial a atteint la limite de 80 secondes. [Chaînes](../../../skills/workflows/evals.json) · [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+Le rejeu isolé du cas territorial a montré que le registre simulé omettait `native:intersection`, alors que l’algorithme est disponible dans les bancs QGIS. Le simulateur décrit maintenant l’intersection et applique le même refus que QGIS lorsqu’une étape nomme une commande de mise en page comme algorithme. Pour les chaînes, le diagnostic indique les champs à retirer du premier niveau, où placer le lien vers une sortie antérieure et quelles sorties sont disponibles. Le banc accepte les identifiants d’étapes choisis par le modèle quand leurs liaisons désignent les bonnes sorties. [Chaînes](../../../skills/workflows/evals.json) · [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
 
 La première matrice de `copilot-agent` a terminé 28 essais sur 38, dont 8 conformes, avant la limite de durée. Certains scénarios historiques tournaient hors des modes actuels. Parmi les écarts observés, le modèle a omis des faits attendus, arrêté la réponse après un appel d’écriture et confondu le nombre de bâtiments renvoyés avec le nombre dans l’emprise.
 
@@ -202,7 +202,7 @@ Sur les essais locaux du scénario de remplacement, `copilot-agent` et `qwen3.5:
 
 #### Matrice rejouable des skills de sortie
 
-Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 21 cas passent avec le modèle scripté. Seize ont eu au moins un essai conforme avec `copilot-agent`, en incluant les rejeux ciblés après correction. Deux rejeux de la chaîne tampon et centroïdes ont donné la bonne liaison. Deux rejeux de l’étude territoriale ont ouvert une proposition unique avec l’intersection et le titre exact de la mise en page. La reproductibilité du reste de la matrice et l’essai sur un fournisseur hébergé restent à vérifier. [Banc Agent](../../../scripts/agent_eval.py)
+Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 21 cas passent avec le modèle scripté. Dix-sept ont eu au moins un essai conforme avec `copilot-agent`, en incluant les rejeux ciblés après correction. Les deux derniers rejeux de l’étude territoriale ont ouvert une proposition unique avec le titre exact de la mise en page. La chaîne tampon et centroïdes a dépassé son budget de requêtes dans un des deux derniers essais. Le cas du rapport NDVI a passé un rejeu sur deux. Dans l’autre, la réponse a omis l’identifiant exact de la source. La reproductibilité de la matrice et l’essai sur un fournisseur hébergé restent à vérifier. [Banc Agent](../../../scripts/agent_eval.py)
 
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
@@ -212,7 +212,7 @@ Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 
 | Acquisition | `wfs_layer` | `open_data_reports_an_incomplete_wfs_copy` | `open_data_explains_verified_wfs_bounds_exclusion` | 2 sur 3 |
 | Analyse | `analysis_zonal_mean` | `analysis_reports_zonal_coverage` | `analysis_wms_missing_numeric_elevation` | 2 sur 3 |
 | Chaîne et recette | `workflow_review_processing_chain` | `workflow_territorial_review_missing_zoning_input` | `workflow_reviews_territorial_intersection_and_layout_together` | 3 sur 3 |
-| Livraison | `deliver_zip_qgis_styles` | `deliver_processing_report_without_a_record` | `deliver_processing_report_preserves_source_discrepancy` | 2 sur 3 |
+| Livraison | `deliver_zip_qgis_styles` | `deliver_processing_report_without_a_record` | `deliver_processing_report_preserves_source_discrepancy` | 3 sur 3 |
 
 ### Vérifications de version
 

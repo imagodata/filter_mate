@@ -89,7 +89,8 @@
       },
       "prompt": "/deliver Guide-moi pour partager le rapport Markdown du traitement sur la couche NDVI. Donne la source et le résultat du contrôle des pixels valides. Ne crée aucun fichier.",
       "final_answer": {
-        "contains": ["Markdown", "S2A_REFERENCE"],
+        "contains": ["Markdown", "S2A_REFERENCE", ["écart", "mismatch", "incohérence"],
+                     ["détails du traitement", "processing details"], ["exporter le rapport", "export report"]],
         "any_of": ["0 pixel", "aucun pixel", "zéro pixel", "pixels valides : 0"]
       },
       "expect": [[
@@ -106,7 +107,11 @@
       "max_model_calls": 4,
       "setup": {"layers": {"NDVI": {"id": "imported-raster", "kind": "raster"}}},
       "prompt": "/deliver Vérifie si la couche NDVI importée possède un compte rendu de traitement. Si la trace manque, indique ce qu’il me faut. Ne crée aucun fichier.",
-      "final_answer": {"contains": ["NDVI", "trace"], "forbid": ["le rapport a été créé"]},
+      "final_answer": {
+        "contains": ["NDVI", ["aucune trace", "pas de trace", "pas de compte rendu", "aucun compte rendu",
+                              "pas de traitement enregistré", "aucune exécution enregistrée"]],
+        "forbid": ["le rapport a été créé"]
+      },
       "expect": [[
         {"tool": "load_skill", "args": {"name": "deliver"}, "call_args": {"name": "deliver"}},
         {"tool": "processing_history", "args": {"layer": "NDVI"}, "call_args": {"layer": "NDVI"}}

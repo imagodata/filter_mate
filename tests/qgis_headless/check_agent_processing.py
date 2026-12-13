@@ -1201,10 +1201,11 @@ def zonal_statistics_check():
               and coverage['status'] == 'mismatch' and '2 of 4 checked zones have no raster result' in markdown
               and coverage in answer['output_discrepancies'])
         summary = history_tool({})
+        details = history_tool({'layer': result.id()})
         check('Processing history directs the model to the original run for the checked counts',
               summary['runs'][0]['run_id'] == answer['trace_id'] and 'checks' not in summary['runs'][0]
               and 'output layer or run_id' in summary['detail_note']
-              and coverage in history_tool({'layer': result.id()})['checks'])
+              and coverage in details['checks'] and 'including discrepancies' in details['report_export'])
 
     zones.selectByIds([feature.id() for feature in zones.getFeatures() if feature['code'] in ('zero', 'mean')])
     selected = {'layer': zones.id(), 'selected_only': True}

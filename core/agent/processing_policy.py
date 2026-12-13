@@ -43,6 +43,10 @@ MEMORY_PROVIDERS = frozenset({"native", "qgis"})
 # What makes a layer: FilterMate gives each a managed destination, never a path from the model.
 LAYER_DESTINATIONS = frozenset({"sink", "vectorDestination", "rasterDestination", "pointCloudDestination"})
 MAX_PROPOSAL_STEPS = 6
+PROCESSING_REPORT_NOTE = (
+    "This recorded run can be exported with all of its checks, including discrepancies. "
+    "Open Processing details and choose Export report to save Markdown or JSON."
+)
 SERVICE_AREA = "native:serviceareafrompoint"
 SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
     'network': {'type': 'string', 'maxLength': 300, 'minLength': 1},
