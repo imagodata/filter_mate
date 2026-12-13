@@ -2090,7 +2090,8 @@
     "default": "COG",
     "enum": [
      "COG",
-     "GTiff"
+     "GTiff",
+     "none"
     ],
     "type": "string"
    },
