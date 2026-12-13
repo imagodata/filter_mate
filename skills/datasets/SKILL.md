@@ -72,10 +72,9 @@ that review.
 
 ### An authorized catalogue
 
-1. search_open_data on the enabled portal or service with the theme and place; search_imagery by area, date and
-   cloud cover; list_database_tables for an authorized database. A narrow query; empty: say so, try a clear synonym
-   or another enabled source. An empty or failed search is never a dataset found. Omit `area` when looking up a
-   known file catalogue entry without a coverage check.
+1. search_open_data on the enabled portal or service with the requested theme and place; search_imagery by area,
+   date and cloud cover; list_database_tables for an authorized database. For an empty result, report it and try a
+   clear synonym or another allowed source. Leave out `area` and `resource_url` for a plain catalogue search.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
    The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update

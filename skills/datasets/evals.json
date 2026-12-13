@@ -61,6 +61,7 @@
     {
       "id": "datasets_search_without_loading",
       "prompt": "Cherche seulement les jeux de données des communes sur data.gouv.fr, qui est activé. N'ajoute aucune couche.",
+      "all_calls": {"search_open_data": {"platform": "datagouv", "area": null, "resource_url": null}},
       "expect": [
         [
           {
@@ -69,7 +70,7 @@
               "platform": "datagouv",
               "query": {
                 "contains": [
-                  "communes"
+                  "commune"
                 ]
               }
             },

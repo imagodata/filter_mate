@@ -80,6 +80,16 @@ def test_one_processing_step_preserves_its_output_name_and_layout():
         normalize_proposal(dict(proposal, steps=[dict(step, algorithm_id="")]))
 
 
+def test_empty_steps_preserve_a_single_proposal_but_do_not_define_a_chain():
+    separate = {"algorithm_id": "native:intersection", "layout_name": "Exposure map",
+                "parameters": {"INPUT": "Buildings", "OVERLAY": "Zoning"}}
+    assert normalize_proposal(dict(separate, steps=[])) == separate
+    with pytest.raises(ValueError, match="Give algorithm_id, steps or a complete top-level service_area"):
+        normalize_proposal({"steps": []})
+    with pytest.raises(ValueError, match="algorithm_id in the step"):
+        normalize_proposal(dict(separate, steps=[{"id": "overlay"}]))
+
+
 def test_plain_output_labels_only_name_managed_layer_destinations():
     given = {"OUTPUT": "Altitude moyenne", "FILE_OUTPUT": "table", "INPUT": "communes"}
     assert named_layer_destinations(given, {"OTHER": "Other layer"}, ("OUTPUT",)) == (

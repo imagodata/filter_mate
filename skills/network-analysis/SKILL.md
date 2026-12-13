@@ -36,7 +36,7 @@ outcome and the geometry checked. Search for extensions or open their review whe
    before answering. The card asks for approval to run. Pass the duration in minutes and the speed in km/h.
    Example arguments: `{"service_area":{"network":"footpaths","origin":{"x":710000,"y":6610000,"crs":"EPSG:2154"},"minutes":15,"speed_kmh":4}}`.
    For this form, omit `algorithm_id` and `parameters`. Copy both coordinates exactly into `service_area.origin`.
-   FilterMate supplies the QGIS algorithm and native parameters.
+   FilterMate supplies the QGIS algorithm and native parameters. Use `layout_name` only for a requested print layout.
 3. If the user needs polygons, search processing_catalogue for a polygon output. Inspect the exact candidate and
    describe_algorithm before passing the generic algorithm_id and parameters to propose_processing. Validate the
    time units, source network and the role of interpolation. Native service area tools return reachable lines and

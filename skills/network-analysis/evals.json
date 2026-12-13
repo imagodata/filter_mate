@@ -10,8 +10,8 @@
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "propose_processing",
-         "args": {"service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}},
-         "call_args": {"service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}}
+         "args": {"layout_name": {"any_of": [null, ""]}, "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}},
+         "call_args": {"steps": [], "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}}
       ]],
       "forbid": ["run_algorithm", "run_pyqgis", "show_code"]
     },

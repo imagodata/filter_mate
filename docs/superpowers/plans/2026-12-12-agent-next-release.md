@@ -242,6 +242,8 @@ Le ZIP de livraison joint `filtermate-sources.json` lorsque les couches exporté
 
 La matrice complète `copilot-agent` avec les familles d’outils passe 12 cas sur 21 en 85 requêtes. Les trois cas d’analyse passent. La desserte arrive à une proposition avec la bonne coordonnée après un appel contenant `steps: []`. Elle dépasse son budget, tout comme l’export ZIP et la chaîne tampon et centroïdes. Dans l’étude territoriale, le modèle ajoute une étape de centroïdes hors du besoin. La qualification avec un modèle hébergé reste ouverte.
 
+Une liste `steps: []` accompagnant un traitement ou une desserte ouvre la revue du traitement seul. Une liste vide seule reste insuffisante. Le panneau valide ce contrat sous QGIS 3.22, 3.44 et 4.4. Pour une recherche de catalogue simple, le banc vérifie que tous les appels omettent l’emprise et l’URL de contrôle. Deux essais Ollama sur trois passent. Les trois essais de desserte transmettent les coordonnées attendues et ajoutent tous une mise en page que le scénario écarte.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

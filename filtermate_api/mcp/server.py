@@ -1491,8 +1491,8 @@ def build_server(client: FilterMateClient) -> Any:
         limit: Annotated[int, Field(ge=1, le=20, description="Maximum number of datasets")] = 10,
         area: Annotated[Optional[Union[Annotated[str, Field(min_length=1, max_length=100_000)],
                                        Annotated[List[float], Field(min_length=4, max_length=4)]]], Field(description=(
-            "Optional check area. For coordinates, pass [west, south, east, north] as an array of four numbers "
-            "in degrees. A project layer name or WKT extent also works."))] = None,
+            "Omit for a keyword search. For a coverage check, use [west, south, east, north] as four numbers "
+            "in degrees, a project layer name or a WKT extent."))] = None,
         resource_url: Annotated[Optional[str], Field(min_length=1, max_length=2000, description=(
             "HTTPS file URL from an earlier result of the same data.gouv.fr, Opendatasoft or CKAN catalogue. "
             "Pass it with area and the exact dataset identifier in query to verify a file without adding it."))] = None,

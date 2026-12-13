@@ -1475,6 +1475,8 @@ def zonal_statistics_check():
 
 
 def service_area_check():
+    import json
+
     from qgis.PyQt.QtCore import QTranslator
     from qgis.PyQt.QtWidgets import QToolBox
     from filter_mate.adapters.agent import processing_trace, source_metadata
@@ -1485,7 +1487,9 @@ def service_area_check():
     from filter_mate.adapters.public_api.processing_catalogue import catalogue
     from filter_mate.adapters.public_api.processing_proposals import revise
     from filter_mate.adapters.public_api.wfs_catalog import parse_capabilities
-    from filter_mate.core.agent.tool_executor import ToolFailure
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor, ToolFailure
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
     from filter_mate.ui.controllers.agent_processing import catalogue_tool, diagnose, propose
 
@@ -1560,10 +1564,13 @@ def service_area_check():
         repeated = {'network': network.name(), 'origin_x': origin['x'], 'origin_y': origin['y'],
                     'minutes': 10, 'speed_kmh': 4.5, 'snap_tolerance_metres': 25}
         proposal = {'algorithm_id': plan['algorithm_id'], 'parameters': repeated, 'service_area': arguments}
-        answer = propose(chat, proposal)
-        check('equivalent flat and typed service-area values prepare the same reviewed output',
-              answer['proposed'] and answer['units'] == plan['units'] and answer['outputs'] == plan['outputs']
-              and set(project.mapLayers()) == before)
+        tool = next(spec for spec in chat_tools() if spec.name == 'propose_processing')
+        executor = ToolExecutor((tool,), {tool.name: lambda args: propose(chat, args)})
+        result = executor.execute(ToolCallPart('reachable-lines', tool.name, dict(proposal, steps=[])))
+        answer = json.loads(result.content) if not result.is_error else {}
+        check('a service area with an empty step list prepares the same reviewed output through the tool',
+              answer.get('proposed') and answer['units'] == plan['units'] and answer['outputs'] == plan['outputs']
+              and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)
         problem = ''
         try:
             propose(chat, dict(proposal, parameters=dict(repeated, origin_y=660000)))

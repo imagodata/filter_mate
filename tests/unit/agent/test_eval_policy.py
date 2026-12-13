@@ -73,6 +73,17 @@ def test_final_answer_accepts_equivalent_phrases_and_rejects_unreconciled_counts
     assert "forbidden" in bench.answer_problem(expected, "Copie presque complète. 930 entités et 1 entité hors emprise.")
 
 
+def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
+    [case] = bench.load_cases(["datasets_search_without_loading"])
+    search = {"query": "commune", "platform": "datagouv"}
+    plain = bench.ToolCallPart("plain", "search_open_data", search)
+    checked = bench.ToolCallPart("scoped", "search_open_data", dict(search, area=[4.5, 47.1, 4.6, 47.2]))
+    resource = bench.ToolCallPart("file", "search_open_data", dict(search, resource_url="https://example.org/a.gpkg"))
+    assert not bench.score_case(case, [plain], {}, ())
+    assert "Every search_open_data call" in bench.score_case(case, [checked, plain], {}, ())
+    assert "Every search_open_data call" in bench.score_case(case, [resource, plain], {}, ())
+
+
 @pytest.mark.parametrize("families", [False, True])
 def test_every_case_passes_with_a_perfect_model_and_within_its_ceiling(bench, families):
     ceilings = json.loads(bench.BUDGET_PATH.read_text("utf-8"))["ceilings"]

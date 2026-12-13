@@ -1300,6 +1300,10 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
     for once in case.get("once", ()):  # a tool a case wants called one time at most (a look at the map, not one per step)
         if names.count(once) > 1:
             return f"{once} called {names.count(once)} times, once is enough"
+    all_calls = case.get("all_calls", {})
+    for call in calls:
+        if call.name in all_calls and not matches(all_calls[call.name], call.arguments, by_ref):
+            return f"Every {call.name} call must match {all_calls[call.name]}; got {call.arguments}"
     writes = [call for call in calls if call.name in write_tools]
     alternatives = case.get("expect", [])
     if not alternatives:

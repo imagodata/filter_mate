@@ -203,6 +203,8 @@ def _service_area_inputs(sources, resolve_network):
 
 def normalize_proposal(arguments, *, resolve_network=None):
     """Validate the proposal envelope and normalize single steps and service areas."""
+    if arguments.get("steps") == []:
+        arguments = {key: value for key, value in arguments.items() if key != "steps"}
     if "steps" in arguments:
         repeated = {key: arguments[key] for key in ("algorithm_id", "parameters", "names") if arguments.get(key)}
         steps = arguments["steps"]

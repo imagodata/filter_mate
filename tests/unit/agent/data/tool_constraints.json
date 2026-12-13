@@ -3230,7 +3230,6 @@
      "type": "object"
     },
     "maxItems": 6,
-    "minItems": 1,
     "type": "array"
    }
   },

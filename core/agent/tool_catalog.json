@@ -4438,7 +4438,7 @@
        }
       ],
       "default": null,
-      "description": "Optional check area. For coordinates, pass [west, south, east, north] as an array of four numbers in degrees. A project layer name or WKT extent also works."
+      "description": "Omit for a keyword search. For a coverage check, use [west, south, east, north] as four numbers in degrees, a project layer name or a WKT extent."
      },
      "resource_url": {
       "anyOf": [

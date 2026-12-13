@@ -34,8 +34,7 @@ named mcp_..., from the next turn on.
 
 ## Open data
 
-1. search_open_data finds datasets on the platforms the user allowed (data.gouv.fr, the Opendatasoft hub, and those
-   they added).
+1. search_open_data finds datasets on enabled catalogues. For a keyword search, omit `area` and `resource_url`.
 2. add_layer adds one of their resources (GeoJSON or GeoPackage first) or a local data file; the user confirms it, except
    from the host of a source they ticked, or in the Auto mode of the chat.
    A local las, laz or copc.laz file is added as a point cloud.
