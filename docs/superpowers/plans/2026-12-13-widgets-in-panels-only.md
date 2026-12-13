@@ -85,7 +85,14 @@ visibles, fil des filtres actifs), relations entre couches par clé, lien entre 
   n'est pas relancée, Undo et Redo remettent les choix sur les lignes, essais bornés quand FILTERING est occupé.
 - PR 3 : faite sur `claude/panel-chart-filter` (`condition_chart`, rôle `SHOWS_PICKS`).
 - `claude/panels-local` : branche d'intégration, PR 2 puis PR 3 fusionnées ; les PR suivantes partent d'elle.
-- PR 4 et 5 : regroupées, à faire sur `claude/agent-widgets-in-panels`.
+- PR 4 et 5 : faites sur `claude/agent-widgets-in-panels` (locale, non poussée). `create_widget` sans `module` vise
+  le panneau ouvert, sinon un nouveau panneau au nom de la couche qui s'applique tout seul ; la réponse dit lequel.
+  `remove_widget` reste, avec un identifiant de panneau (`m1.w1`). Skill `dashboards` fondue dans `modules`. À
+  l'ouverture, `FilterMateAgent/widgets` devient un panneau (`adapters/modules/dashboard.py`, appelé par
+  `ModulesController.reload`) ; un panneau fait à la main avec les mêmes widgets n'est pas pris pour lui. Bandeau,
+  `DashboardWidgetsHost`, effet `widgets` et contexte des widgets retirés ; un ancien effet `widgets` est ignoré à
+  l'annulation. Nouveau banc : `check_dashboard_conversion.py`. Reste : notes de version, chaînes `AgentWidgets`
+  inutilisées dans les catalogues.
 - PR 7 : le profilage du projet (sans modèle) est commencé sur `claude/panel-profile` ; l'outil de l'agent et la
   carte de proposition suivent les PR 4 et 5.
 - PR 6 : à faire.
