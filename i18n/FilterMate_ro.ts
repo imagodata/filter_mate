@@ -4233,6 +4233,11 @@ Activați serverul MCP?</translation>
         <translation>Surse</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Nu există nicio rulare de prelucrare înregistrată pentru {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Oprește (Esc)</translation>

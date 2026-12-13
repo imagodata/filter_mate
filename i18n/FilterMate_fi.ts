@@ -4233,6 +4233,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Lähteet</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Kohteelle {} ei ole tallennettu käsittelyajoa.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Pysäytä (Esc)</translation>

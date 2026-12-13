@@ -4233,6 +4233,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>소스</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>{}에 대해 기록된 처리 실행이 없습니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>중지 (Esc)</translation>

@@ -4233,6 +4233,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>Sumber</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Tiada pelaksanaan pemprosesan yang direkodkan untuk {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Henti (Esc)</translation>

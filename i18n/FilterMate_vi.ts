@@ -4233,6 +4233,11 @@ Bật máy chủ MCP?</translation>
         <translation>Nguồn</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Không có lần chạy xử lý nào được ghi lại cho {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Dừng (Esc)</translation>

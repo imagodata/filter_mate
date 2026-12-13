@@ -4233,6 +4233,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Kaynaklar</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>{} için kayıtlı bir işleme çalıştırması yok.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Durdur (Esc)</translation>

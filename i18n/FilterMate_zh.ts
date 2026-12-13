@@ -4233,6 +4233,11 @@ Turn the MCP server on?</source>
         <translation>来源</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>没有 {} 的处理运行记录。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>停止（Esc）</translation>

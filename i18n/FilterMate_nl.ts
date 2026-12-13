@@ -4233,6 +4233,11 @@ De MCP-server inschakelen?</translation>
         <translation>Bronnen</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Er is geen verwerkingsuitvoering vastgelegd voor {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Stoppen (Esc)</translation>

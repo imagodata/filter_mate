@@ -13,6 +13,7 @@ from ...adapters.public_api.processing_catalogue import catalogue
 from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available_layout_name, console_command,
                                                          layer_fingerprint, prepare, prepare_chain, recipe_steps,
                                                          reviewed, revise, revise_chain, service_area)
+from ...core.agent.mcp_server import one_line
 from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
 from ...core.agent.processing_policy import (
@@ -388,16 +389,53 @@ def history_tool(arguments):
     return result
 
 
-def link_trace(chat, result, *, run_key="trace_id"):
+def _link_trace(chat, run_id):
+    chat.panel.add_link(_tr("Processing details"), lambda: open_trace(chat.panel, run_id, lambda: chat))
+
+
+def link_trace(chat, result):
     try:
         value = json.loads(result.content)
-        run_id = value.get(run_key)
+        run_id = value.get("trace_id")
     except (ValueError, AttributeError):
         return
     if run_id:
-        chat.panel.add_link(_tr("Processing details"), lambda: open_trace(chat.panel, run_id, lambda: chat))
+        _link_trace(chat, run_id)
         if value.get("output_discrepancies") or any(check.get("status") == "mismatch" for check in (value.get("checks") or ())):
             chat.panel.add_note(_tr("Processing reported a discrepancy. Open Processing details to see what was observed."))
+
+
+def show_history(chat, result):
+    """Show recorded facts in the thread as soon as the read completes."""
+    try:
+        value = json.loads(result.content)
+    except ValueError:
+        return
+    if not isinstance(value, dict):
+        return
+    run_id = value.get("run_id")
+    if value.get("status") == "no_recorded_run":
+        note = _tr("No recorded Processing run for {}.").format(one_line(value["layer_name"], 150))
+    elif run_id:
+        name = one_line(value.get("name") or value["algorithm_id"], 150)
+        lines = [f"{_tr('Processing report')} · {name}"]
+        sources = dict.fromkeys(source for row in value.get("sources", ())
+                                if isinstance(source := row.get("id"), str) and source.isprintable()
+                                and 0 < len(source) <= 160 and source != "[redacted]")
+        if sources:
+            lines.append(f"{_tr('Sources')} · {', '.join(sources)}")
+        # Keep the observations that explain the outcome. The details dialog retains the full trace.
+        rules = {"ndvi_valid_pixels", "zonal_raster_coverage", "service_area_connectivity",
+                 "service_area_reached_points", "service_area_non_routable", "planar_area_m2", "duplicate_geometries"}
+        checks = [row for row in value.get("checks", ()) if row["rule"] in rules or row["status"] == "mismatch"]
+        lines.extend(one_line(text, 220) for text in _check_lines(checks[:4]))
+        note = "\n".join(lines)
+    else:
+        return
+    chat.panel.add_note(note)
+    chat._record("note", note)
+    if run_id:
+        _link_trace(chat, run_id)
 
 
 def _pixel_coverage_text(observed):

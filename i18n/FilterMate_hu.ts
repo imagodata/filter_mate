@@ -4233,6 +4233,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Források</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>Ehhez nincs rögzített feldolgozási futás: {}.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>Leállítás (Esc)</translation>

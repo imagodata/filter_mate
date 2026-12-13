@@ -1359,6 +1359,45 @@ def check_chat(provider, layer, authcfg, work):
     check("undoing the turn removes its layer", not set(QgsProject.instance().mapLayers()) - layers_before,
           set(QgsProject.instance().mapLayers()) - layers_before)
 
+    from unittest.mock import patch
+    from filter_mate.adapters.agent import processing_trace
+
+    project = QgsProject.instance()
+    report_layer = QgsVectorLayer("Polygon?crs=epsg:2154", "Altitudes contrôlées", "memory")
+    project.addMapLayer(report_layer)
+    run_id = "1" * 32
+    processing_trace._append(project, {
+        "run_id": run_id, "algorithm_id": "native:zonalstatisticsfb", "name": "Altitudes contrôlées",
+        "status": "succeeded", "sources": [{"id": "test-elevation-2024"}, {"id": "/private/source.tif"}],
+        "checks": [{"output": "OUTPUT", "rule": "zonal_raster_coverage", "status": "mismatch", "expected": 0,
+                    "observed": {"zones_checked": 4, "zones_without_values": 2, "complete": True}}],
+    })
+    report_layer.setCustomProperty(processing_trace.LAYER_PROPERTY, run_id)
+    links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
+    provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
+    check("the chat reads a Processing record whose observations the model omits",
+          ask('Lis le rapport du traitement de la couche "Altitudes contrôlées".'))
+    report_note = next((item["text"] for item in reversed(chat._transcript)
+                        if item.get("kind") == "note" and "Processing report" in item.get("text", "")), "")
+    check("the report cites the exact source and observed coverage in the thread and transcript",
+          "Sources · test-elevation-2024" in report_note and "Discrepancy" in report_note
+          and "2 of 4 checked zones have no raster result" in report_note
+          and "/private/source.tif" not in report_note and report_note in panel.thread.toPlainText(), report_note)
+    report_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    with patch("filter_mate.ui.controllers.agent_processing.open_trace") as opened:
+        for button in report_links:
+            button.click()
+    check("the report button opens the exact recorded run",
+          len(report_links) == 1 and opened.call_count == 1 and opened.call_args.args[1] == run_id)
+    project.removeMapLayer(report_layer.id())
+
+    links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
+    provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
+    check("a known layer without a recorded run gets a factual notice and no report button",
+          ask('Lis le rapport du traitement de la couche "communes".')
+          and "No recorded Processing run for communes." in panel.thread.toPlainText()
+          and set(panel.thread.findChildren(_Button, "pushButton_agent_link")) == links_before)
+
     renderer_before = layer.renderer().type()
     provider.reset((200, {}, tool_turn("set_layer_style", {"layer": "communes", "mode": "graduated", "field": "pop",
                                                            "classes": 3})),

@@ -4233,6 +4233,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>स्रोत</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>{} के लिए कोई प्रोसेसिंग रन दर्ज नहीं है।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>रोकें (Esc)</translation>

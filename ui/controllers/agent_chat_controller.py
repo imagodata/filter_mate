@@ -4906,9 +4906,9 @@ class AgentChatController(QObject):
         self.panel.finish_steps(not result.is_error)
         self._log_action(call, result, self._describe(call))
         if call.name == "processing_history" and not result.is_error and (call.arguments.get("layer") or call.arguments.get("run_id")):
-            from .agent_processing import link_trace
+            from .agent_processing import show_history
             self._flush_answer()
-            link_trace(self, result, run_key="run_id")
+            show_history(self, result)
         self._show_chart_card(call, result)
         self._show_infographic_card(call, result)
         self._show_code_card(call, result)

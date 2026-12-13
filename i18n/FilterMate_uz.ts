@@ -4233,6 +4233,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Manbalar</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="418"/>
+        <source>No recorded Processing run for {}.</source>
+        <translation>{} uchun qayd etilgan ishlov berish jarayoni yo‘q.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="588"/>
         <source>Stop (Esc)</source>
         <translation>To'xtatish (Esc)</translation>
