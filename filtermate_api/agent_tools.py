@@ -709,11 +709,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         if first == second:
             raise ToolFailure("Choose two different catalogues for the year search.")
 
-        def lookup(platform, query, *, retain_failure=False):
+        def lookup(platform, query):
             try:
                 return search_open_data({"platform": platform, "query": query, "limit": args["limit"]})
             except FilterRejected as exc:
-                if retain_failure and not str(exc).endswith(": stopped"):
+                if not str(exc).endswith(": stopped"):
                     return None
                 raise
 

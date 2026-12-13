@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 16
+  version: 17
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -76,7 +76,8 @@ that review.
    For an explicitly requested second data.gouv.fr, Opendatasoft or CKAN catalogue when a year is missing,
    pass `fallback` with its `platform` and the user's target `year` on the first search. An older edition
    found in the results does not change `fallback.year`. The tool reuses the query and returns both catalogues'
-   results, each row with its platform. Use search_imagery for scenes and
+   results, each row with its platform. The second search also runs when the first catalogue is unavailable.
+   Use search_imagery for scenes and
    list_database_tables for an authorized database.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.

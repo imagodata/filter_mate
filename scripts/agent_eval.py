@@ -890,13 +890,13 @@ class SimulatedProject:
             if fallback is None:
                 return search_open_data(args)
 
-            def lookup(platform, query, *, retain_failure=False):
+            def lookup(platform, query):
                 try:
                     return search_open_data(dict(args, platform=platform, query=query))
-                except ToolFailure:
-                    if retain_failure:
-                        return None
-                    raise
+                except ToolFailure as exc:
+                    if str(exc).endswith(": stopped"):
+                        raise
+                    return None
 
             return catalogue_year_search(lookup, query=args["query"], platform=args["platform"], fallback=fallback)
 

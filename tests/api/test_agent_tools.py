@@ -739,13 +739,15 @@ class TestHandlers:
         explicit = executor.execute(ToolCallPart("explicit", "search_open_data", dict(check, query="WFS:roads")))
         assert not explicit.is_error and accessor.calls[-1][1]["query"] == "WFS:roads"
 
+    @pytest.mark.parametrize("primary_down", [False, True])
     @pytest.mark.parametrize("secondary, status", [
         (FilterRejected("opendatasoft returned HTTP 503"), "unavailable"),
         ([], "no_match_in_results"),
         ([{"id": "undated", "metadata": {"updated": "2025-02-01"}}], "year_unverified"),
         ([{"id": "2025", "metadata": {"start": "2025-02-01", "end": "2025-08-31"}}], "declared_year"),
     ])
-    def test_keyword_fallback_uses_unchanged_criteria_and_keeps_each_catalogue_evidence(self, api, secondary, status):
+    def test_keyword_fallback_uses_unchanged_criteria_and_keeps_each_catalogue_evidence(
+            self, api, primary_down, secondary, status):
         from filtermate_api.accessors.results import OpenDataResult
 
         accessor, root = api
@@ -754,6 +756,8 @@ class TestHandlers:
         def search(query, *, platform, limit, extra_domains):
             calls.append((platform, query, limit))
             if platform == "datagouv":
+                if primary_down:
+                    raise FilterRejected("datagouv returned HTTP 503")
                 rows = [{"id": "old", "metadata": {"start": "2023-01-01", "end": "2023-12-31", "updated": "2025-03-01"}}]
             elif isinstance(secondary, Exception):
                 raise secondary
@@ -769,11 +773,17 @@ class TestHandlers:
         assert not result.is_error, result.content
         answer = json.loads(result.content)
         assert calls == [("datagouv", "bâtiments Dijon 2025", 4), ("opendatasoft", "bâtiments Dijon 2025", 4)]
-        assert answer["primary"]["status"] == "no_match_in_results" and answer["fallback"]["status"] == status
-        assert answer["primary"]["scope"] == "returned_results"
-        assert "entire catalogue is unknown" in answer["primary"]["note"]
-        former = next(row for row in answer["datasets"] if row["id"] == "old")
-        assert former["platform"] == "datagouv" and former["year_status"] == "outside_requested_year"
+        assert answer["fallback"]["status"] == status
+        if primary_down:
+            assert answer["primary"]["status"] == "unavailable"
+            assert "remains unknown" in answer["primary"]["note"]
+            assert all(row["platform"] == "opendatasoft" for row in answer["datasets"])
+        else:
+            assert answer["primary"]["status"] == "no_match_in_results"
+            assert answer["primary"]["scope"] == "returned_results"
+            assert "entire catalogue is unknown" in answer["primary"]["note"]
+            former = next(row for row in answer["datasets"] if row["id"] == "old")
+            assert former["platform"] == "datagouv" and former["year_status"] == "outside_requested_year"
         if status == "declared_year":
             assert answer["datasets"][0]["platform"] == "opendatasoft"
         elif status == "unavailable":

@@ -211,7 +211,7 @@ CHAT_ONLY = (
     ToolSpec(
         SEARCH_DATASETS,
         'Search an enabled catalogue by keywords. Put the subject and place in query. '
-        'If asked to check a second catalogue when a requested year is missing, give fallback with its platform and year. '
+        'For a requested second catalogue, give fallback with its platform and the target year in the first call. '
         'The tool reuses the query and reports both catalogues and any unavailable source in this call.',
         {'type': 'object', 'additionalProperties': False, 'required': ['query'], 'properties': {
             'query': {'type': 'string', 'minLength': 1, 'maxLength': 200},

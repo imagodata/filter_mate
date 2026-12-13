@@ -441,26 +441,27 @@ def parse_results(kind: str, payload: Any, base: str) -> List[Dict[str, Any]]:
 
 
 def catalogue_year_search(lookup, *, query: str, platform: str, fallback: Mapping[str, Any]) -> Dict[str, Any]:
-    """Use identical keywords in both catalogues. A failed secondary lookup returns None."""
+    """Use identical keywords in both catalogues. A failed lookup returns None."""
     year = fallback["year"]
     secondary = fallback["platform"]
     year_term = f"{year:04d}"
     if not re.search(rf"\b{year_term}\b", query):
         query = f"{query} {year_term}"
 
-    primary = lookup(platform, query)
-    primary_rows = _catalogue_year_rows(primary["datasets"], platform, year)
-    primary_summary = _catalogue_year_summary(primary_rows)
+    def examine(portal):
+        result = lookup(portal, query)
+        if result is None:
+            return [], {"status": "unavailable", "note": (
+                "The catalogue search failed. Whether it has the requested year remains unknown.")}
+        rows = _catalogue_year_rows(result["datasets"], portal, year)
+        return rows, _catalogue_year_summary(rows)
+
+    primary_rows, primary_summary = examine(platform)
     alternative = {"platform": secondary, "status": "not_needed"}
     secondary_rows = []
     if primary_summary["status"] != "declared_year":
-        result = lookup(secondary, query, retain_failure=True)
-        if result is None:
-            alternative = {"platform": secondary, "status": "unavailable", "note": (
-                "The catalogue search failed. Whether it has the requested year remains unknown.")}
-        else:
-            secondary_rows = _catalogue_year_rows(result["datasets"], secondary, year)
-            alternative = {"platform": secondary, **_catalogue_year_summary(secondary_rows)}
+        secondary_rows, summary = examine(secondary)
+        alternative = {"platform": secondary, **summary}
 
     rows = sorted(primary_rows + secondary_rows, key=lambda row: row["year_status"] != "declared_year")
     return {"platform": platform, "query": query, "requested_year": year, "primary": primary_summary,
