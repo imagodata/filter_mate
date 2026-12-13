@@ -26,8 +26,8 @@ leave out the steps the project already answers.
 ## Review a Processing chain
 
 In the chat, when a user asks to review consecutive Processing steps, use `describe_algorithm` to check the parameter
-and output names, then call `propose_processing_chain` with `steps` to open the review card before answering. Use
-`propose_processing` with `steps` and `layout_name` when the request includes a print layout. A buffer uses `native:buffer`
+and output names, then call `propose_processing_chain` with `steps` to open the review card before answering. In the
+chat, use `propose_processing` with `steps` and `layout_name` when the request includes a print layout. A buffer uses `native:buffer`
 with `INPUT` and `DISTANCE`. Centroids use `native:centroids`. Give each step an `id` and `algorithm_id`.
 Use `{"step":"buffer","output":"OUTPUT"}` to bind a downstream parameter to the corresponding output. Check named
 input layers and required fields first. If one is missing, identify its role so the user can supply it. Report

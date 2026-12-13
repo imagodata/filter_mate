@@ -258,6 +258,8 @@ Les cartes d’acquisition affichent l’emprise résolue pour OpenStreetMap, l�
 
 Les chaînes de deux à six traitements disposent de `propose_processing_chain`. L’outil ouvre la revue avec les dépendances entre sorties. La proposition générale couvre les demandes de mise en page. Le banc vérifie que la revue conserve les entrées et laisse le projet intact jusqu’à la validation sous QGIS 3.22, 3.44 et 4.4, ainsi que sous QGIS 4.4.0 natif Windows. [Banc Processing](../../../tests/qgis_headless/check_agent_processing.py)
 
+Les essais ciblés sous Ollama avec `copilot-agent` ouvrent les trois revues territoriales en trois ou quatre requêtes. Deux revues tampon et centroïdes passent dans le budget. La troisième aboutit à la sixième requête après avoir utilisé deux fois le nom de la couche tampon à la place de la clé `OUTPUT`.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
