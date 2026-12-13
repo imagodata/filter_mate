@@ -268,6 +268,10 @@ RULES: Tuple[Rule, ...] = (
        "propose_processing processing_catalogue describe_layer", skill="network-analysis"),
     _r("imagery_analysis", r"\b(?:ndvi|indice de vegetation normalise|normalized difference vegetation index)\b",
        "describe_layer describe_algorithm propose_processing", skill="imagery-analysis"),
+    _r("processing_history", r"\b(?:trace (?:de la couche|du traitement|du calcul|d'execution)|"
+       r"historique (?:des traitements|processing)|compte rendu (?:du traitement|de traitement|d'execution)|"
+       r"processing (?:history|trace|report)|(?:trace|report) of (?:the |this )?processing run)\b",
+       "processing_history"),
     _r("processing_diagnostics", r"\b(?:diagnos\w*|disponib\w*|introuvab\w*|manqu\w*|bloqu\w*|"
        r"unsupported|unavailable|missing|installed|inspects?|dependanc\w*|dependenc\w*)\b",
        "diagnose_processing processing_catalogue find_algorithms describe_algorithm", skill="processing-diagnostics",

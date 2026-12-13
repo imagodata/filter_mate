@@ -349,7 +349,11 @@ def history_tool(arguments):
                 if key in report:
                     result[key] = report[key][:8]
         return result
-    return {"runs": [_visible_trace(row) for row in reversed(processing_trace.read()[-10:])]}
+    runs = [_visible_trace(row) for row in reversed(processing_trace.read()[-10:])]
+    result = {"runs": runs}
+    if runs:
+        result["detail_note"] = "Give the output layer or run_id to read its recorded checks and sources."
+    return result
 
 
 def link_trace(chat, result):

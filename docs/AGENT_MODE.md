@@ -1349,6 +1349,9 @@ request to the model**, and puts in it what they call for (`core/agent/preoffer.
   history, the compaction and "already loaded" know it as such; the panel shows the load as it shows the model's). A skill
   brings the tools of the words, not every tool it names: `cartography` names 18,000 characters of tools, a color needs one.
 
+A request about a completed Processing run offers `processing_history`. Its recent-run list gives the available run
+identifiers. The output layer or the run identifier retrieves the recorded checks and citations for that run.
+
 Sober on purpose: a request the words say nothing of, or that only asks, compares or advises ("sans rien modifier",
 "propose"), joins no skill; the mode that only answers gets no tool that changes the project and no skill; nothing is offered
 that the settings left out (a source not ticked has no tool, nor a tool the user turned off); never more than 7 tools or 8,000

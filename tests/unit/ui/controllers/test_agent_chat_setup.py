@@ -55,9 +55,10 @@ GOLDEN = {  # (length, sha256 of the UTF-8 text); 2026-11-16, lot 1 of the token
     # 2026-12-12: refresh the fingerprints and include the two public-search tools when web search is enabled.
     # Distinguish instructions from reviewed skills from project values or other data in a tool result.
     # The all-source prompt also lists the Copernicus Data Space catalogue.
-    "default": (3980, "5f6079ad659c008085aa246e134e260d5bd007dbc576d699203a653acabffe43"),
-    "no_values_local": (4464, "2e534b99ad1488d03ed623400ca78302757c8c004b34564289637dca295600b3"),
-    "every_source": (6889, "57b3215f153e80ea2fbd9ff035e91151a34562149f47dae2cf7a6bee1919ee05"),
+    # 2026-12-13: distinguish layer counts from the checks of a recorded Processing run.
+    "default": (4135, "fd0cdfee3113f472a40e70c2c1bb8dc9a06245feec7a1bf71063ad77f604780b"),
+    "no_values_local": (4619, "566c7dc6959009501f977426bd5f0fcaa46760b32c86541913780b0a11013914"),
+    "every_source": (7044, "ee5fc506b1c1b61ddd594a6a43075a97927b6d3215baa89bf9c84d234712478e"),
 }
 _EVERY = tuple(source.id for source in sources.BUILT_IN)
 CONFIGS = {

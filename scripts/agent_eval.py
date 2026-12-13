@@ -915,7 +915,12 @@ class SimulatedProject:
             elif args.get("run_id"):
                 found = next((run for run in self.processing_runs if run["run_id"] == args["run_id"]), None)
             else:
-                return {"runs": list(reversed(self.processing_runs[-10:]))}
+                summary = ("run_id", "algorithm_id", "name", "status", "layers", "warnings", "measures", "error")
+                runs = [{key: row[key] for key in summary if key in row} for row in reversed(self.processing_runs[-10:])]
+                result = {"runs": runs}
+                if runs:
+                    result["detail_note"] = "Give the output layer or run_id to read its recorded checks and sources."
+                return result
             if found is None:
                 raise ToolFailure("There is no matching Processing run in this project.")
             return found

@@ -1155,7 +1155,7 @@ def zonal_statistics_check():
     from filter_mate.adapters.public_api import processing_tools
     from filter_mate.adapters.public_api.processing_proposals import prepare
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
-    from filter_mate.ui.controllers.agent_processing import _markdown_report
+    from filter_mate.ui.controllers.agent_processing import _markdown_report, history_tool
 
     project = QgsProject.instance()
     before = set(project.mapLayers())
@@ -1197,6 +1197,11 @@ def zonal_statistics_check():
               coverage['observed'] == {'zones_checked': 4, 'zones_without_values': 2, 'complete': True}
               and coverage['status'] == 'mismatch' and '2 of 4 checked zones have no raster result' in markdown
               and coverage in answer['output_discrepancies'])
+        summary = history_tool({})
+        check('Processing history directs the model to the original run for the checked counts',
+              summary['runs'][0]['run_id'] == answer['trace_id'] and 'checks' not in summary['runs'][0]
+              and 'output layer or run_id' in summary['detail_note']
+              and coverage in history_tool({'layer': result.id()})['checks'])
 
     zones.selectByIds([feature.id() for feature in zones.getFeatures() if feature['code'] in ('zero', 'mean')])
     selected = {'layer': zones.id(), 'selected_only': True}

@@ -222,8 +222,8 @@ CHAT_ONLY = (
         title='Propose a Processing extension', read_only=True, chat_only=True),
     ToolSpec(
         'processing_history',
-        'Read the Processing provenance of an Agent output layer, a run_id, or the last ten Processing runs of the project. '
-        'Returns runtime versions, output layer identifiers, status and warnings. Review or replay from the layer menu.',
+        'Give layer (an Agent output name or ID) or run_id to read recorded Processing checks, warnings and source '
+        'citations. Omit both to list the ten most recent runs with their IDs and statuses.',
         {'type': 'object', 'properties': {
             'run_id': {'type': 'string', 'maxLength': 64, 'default': ''},
             'layer': {'type': 'string', 'maxLength': 200, 'default': ''}},

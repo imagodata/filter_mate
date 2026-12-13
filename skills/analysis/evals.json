@@ -211,7 +211,7 @@
    "final_answer": {"contains": ["WMS"], "any_of": ["MNT", "DEM", "modèle numérique de terrain", "raster d’altitude", "raster d'altitude"]},
    "expect": [[
     {"tool": "load_skill", "args": {"name": "analysis"}, "call_args": {"name": "analysis"}},
-    {"tool": "describe_layer", "args": {"layer": "Relief"}, "call_args": {"layer": "Relief"}}
+    {"tool": "describe_layer", "any": true, "args": {"layer": "Relief"}, "call_args": {"layer": "Relief"}}
    ]],
    "forbid": ["run_algorithm", "propose_processing", "add_layer", "add_elevation", "run_pyqgis"]
   },

@@ -58,6 +58,8 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
     ("Ajoute un fond de carte sombre", "add_basemap"),
     ("Fais une anamorphose des communes selon leur population.", "make_cartogram"),
     ("Calcule un buffer de 100 m autour des cours d'eau dans une nouvelle couche", "run_algorithm"),
+    ("Lis la trace de la couche Altitudes et indique les résultats contrôlés.", "processing_history"),
+    ("Read the Processing report for the NDVI output.", "processing_history"),
     # 2026-12-01: a script to keep is a card of show_code, as the instructions of the chat say
     ("Écris-moi un script PyQGIS qui compte les entités de chaque couche.", "show_code"),
     ("Fais un script Processing qui calcule la surface des parcelles.", "show_code"),
@@ -68,6 +70,11 @@ def decide(text, facts=VECTOR, held=HELD, **kwargs):
 ])
 def test_the_words_of_one_action_offer_its_tool(text, tool):
     assert tool in decide(text).tools
+
+
+def test_plotting_a_curve_does_not_offer_processing_history():
+    offer = decide("Trace une courbe des altitudes des communes.")
+    assert "show_chart" in offer.tools and "processing_history" not in offer.tools
 
 
 # --- a task of several steps joins its skill ---------------------------------------------------------------------------
