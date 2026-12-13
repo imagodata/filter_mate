@@ -1158,7 +1158,7 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
             if observation.get('encoding') == 'geojson':
                 source['format'] = 'geojson'
             source = dict(source, vector_observation=observation)
-            source_metadata.keep(layer, [source])
+            source_metadata.keep(layer, [source], keep_binding=True)
         answer.update(_summary(layer, count_features=False))  # the layer reads its copy now, or is cut to the area
         answer.update(found)
         notes.append(answer.pop('zone_note', ''))

@@ -290,6 +290,13 @@ def check_features(project, work):
         apply_effects(effects, undo=False)
         back = sorted(layer.name() for layer in project.mapLayers().values() if layer.name().startswith("Ville"))
         check("features: redoing opens them again", back == ["Ville (points)", "Ville (polygons)"], back)
+        points = project.mapLayer(made["layers"][0]["layer_id"])
+        polygons = project.mapLayer(made["layers"][1]["layer_id"])
+        check("acquisition: redo retains the distinct bindings for both OSM tables",
+              sources_of(points) == sources_of(polygons) == [source])
+        points.setDataSource(polygons.source(), points.name(), 'ogr')
+        check("acquisition: switching tables in the same GeoPackage does not keep the previous binding",
+              points.isValid() and not sources_of(points) and sources_of(polygons) == [source])
         project.removeMapLayers([layer.id() for layer in project.mapLayers().values() if layer.id() != data.id()])
 
         made = ask(tags=HOSPITALS, geometry="points")

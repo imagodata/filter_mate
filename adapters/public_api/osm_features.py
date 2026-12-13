@@ -297,7 +297,7 @@ def _add(path: str, kind: str, title: str, source):
     metadata = layer.metadata()
     metadata.setRights([ATTRIBUTION])
     layer.setMetadata(metadata)
-    source_metadata.keep(layer, [source])
+    source_metadata.keep_acquisition(layer, source)
     return layer, map_coherence.settle(layer)
 
 

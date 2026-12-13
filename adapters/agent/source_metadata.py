@@ -546,10 +546,11 @@ def attach(layer, key, *, fallback=None, requested_bbox=None, catalogue_fallback
         if isinstance(layer, QgsVectorLayer) and layer.isValid():
             source["vector_schema"] = vector_file_schema(layer)
     source = acquired(source)
-    keep(layer, [source])
-    if source.get("file_access") or (stac_raster and source.get("collection_id") and source.get("id")):
-        project = layer.project()
-        _bind_source(layer, layer.source(), project.fileName() if project else "")
+    if (source.get("file_access") or source.get("service") in (KIND_WFS, KIND_WMS, KIND_WMTS)
+            or (stac_raster and source.get("collection_id") and source.get("id"))):
+        keep_acquisition(layer, source)
+    else:
+        keep(layer, [source])
     return source
 
 
@@ -578,11 +579,18 @@ def candidate(resource):
     return _cache().get(resource) if _candidates else None
 
 
-def keep(layer, sources):
+def keep(layer, sources, *, keep_binding=False):
     if sources:
-        if layer.customProperty(ACQUIRED_SOURCE_PROPERTY, ""):
+        if not keep_binding and layer.customProperty(ACQUIRED_SOURCE_PROPERTY, ""):
             layer.removeCustomProperty(ACQUIRED_SOURCE_PROPERTY)
         layer.setCustomProperty(LAYER_PROPERTY, json.dumps(sources[:MAX_SOURCES], ensure_ascii=False))
+
+
+def keep_acquisition(layer, source):
+    """Record the provenance of the resource a newly acquired layer actually uses."""
+    keep(layer, [source])
+    project = layer.project()
+    _bind_source(layer, _acquired_layer_source(layer), project.fileName() if project else "")
 
 
 def _source_digest(source):
@@ -632,18 +640,30 @@ def relocate_acquired_source(layer, previous_source, project_file, *, original_s
         _bind_source(layer, original_sources[1], project_file)
 
 
+def _acquired_layer_source(layer):
+    from ..qgis.stream_copy import record_of, stream_base
+
+    if copy := record_of(layer):
+        return stream_base(copy.stream_source, copy.stream_provider)
+    return stream_base(layer.source(), layer.providerType())
+
+
 def _matches_asset_binding(layer, binding):
     if not isinstance(binding, str):
         return False
     project = layer.project()
     project_file = project.fileName() if project else ""
-    source = layer.source()
-    if _source_matches_binding(source, binding, project_file):
+    if _source_matches_binding(_acquired_layer_source(layer), binding, project_file):
         return True
     from ..qgis.coverage_layers.snapshots import registry
+    from ..qgis.stream_copy import saved_record, stream_base
+
     derived = registry().get(layer.id())
-    return bool(derived is not None and derived.source == source
-                and _source_matches_binding(derived.base_source, binding, project_file))
+    if derived is None or derived.source != layer.source():
+        return False
+    if copy := saved_record(layer):
+        return _source_matches_binding(stream_base(copy.stream_source, copy.stream_provider), binding, project_file)
+    return _source_matches_binding(stream_base(derived.base_source, derived.base_provider), binding, project_file)
 
 
 def stac_asset(layer):

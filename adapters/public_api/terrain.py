@@ -495,7 +495,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
                          'licence_reference': 'https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf'},
             'grid_observation': source_metadata.grid_observation(layer, include_bounds=True),
         })
-        source_metadata.keep(layer, [record])
+        source_metadata.keep_acquisition(layer, record)
         arranged = map_coherence.settle(layer, 'elevation')  # over the images, under the data, in colours by height
         kept = True
     except OSError:

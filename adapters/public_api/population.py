@@ -259,7 +259,7 @@ def add_population(platform: str = 'meta_population', extent_wkt: str = '', crs:
                          'licence_reference': 'https://creativecommons.org/licenses/by/4.0/'},
             'grid_observation': source_metadata.grid_observation(layer, include_bounds=True),
         })
-        source_metadata.keep(layer, [record])
+        source_metadata.keep_acquisition(layer, record)
         arranged = map_coherence.settle(layer, 'population')  # over the images, under the data, as a ramp
         kept = True
     except OSError:
