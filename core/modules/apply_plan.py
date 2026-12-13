@@ -57,8 +57,9 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
             Without it, every field condition uses ``quote_value``.
 
     Returns:
-        A FieldStep for a field widget with a condition, a SpatialStep for a spatial filter that chooses features
-        (keys chosen with their field, or an expression that selects): an empty choice is no step.
+        A FieldStep for a field widget with a condition (a chart with the choice it applied), a SpatialStep for a
+        spatial filter that chooses features (keys chosen with their field, or an expression that selects): an empty
+        choice is no step.
     """
     found = []
     for row in _ordered(module["rows"], order):
@@ -67,7 +68,7 @@ def steps(module, quote_field, quote_value, *, order: Optional[Sequence[str]] = 
             continue
         if kind.role == kinds.SPATIAL and chooses(row):
             found.append(SpatialStep(row))
-        elif kind.role == kinds.FIELD and kind.condition is not None:
+        elif kind.role in kinds.FILTERS and kind.condition is not None:
             quote = quote_value_for_layer(row["layer_id"]) if quote_value_for_layer is not None else quote_value
             condition = kind.condition(row, quote_field, quote)
             if condition:

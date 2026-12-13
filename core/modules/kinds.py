@@ -9,6 +9,10 @@ from .errors import WidgetError  # noqa: F401 - public compatibility export
 from . import widget_types as builtin
 
 SHOWS, FIELD, CROSS, SPATIAL, ACTION = "shows", "field", "cross", "spatial", "action"
+# Shows its layer, and filters it with the choice Filtrer applied (a chart): a field condition, but not the one row
+# that filters its field (a chart and a list of values of one field add their conditions).
+SHOWS_PICKS = "shows_picks"
+FILTERS = (FIELD, SHOWS_PICKS)  # the roles whose condition a pass writes into the filter of their layer
 
 
 @dataclass(frozen=True)
@@ -33,7 +37,7 @@ def register(kind: Kind) -> None:
     """Register a name once, with one of the known roles."""
     if not isinstance(kind.name, str) or not kind.name or kind.name in _KINDS:
         raise ValueError(f"Invalid or already registered widget kind: {kind.name!r}")
-    if kind.role not in (SHOWS, FIELD, CROSS, SPATIAL, ACTION):
+    if kind.role not in (SHOWS, FIELD, SHOWS_PICKS, CROSS, SPATIAL, ACTION):
         raise ValueError(f"Unknown widget role: {kind.role!r}")
     _KINDS[kind.name] = kind
 
@@ -50,7 +54,7 @@ def names(dashboard: Optional[bool] = None) -> Tuple[str, ...]:
 
 for _name, _role, _icon in (
     ("range", FIELD, "filter.png"), ("values", FIELD, "filter.png"),
-    ("stat", SHOWS, "identify_alt.png"), ("chart", SHOWS, "identify_alt.png"),
+    ("stat", SHOWS, "identify_alt.png"), ("chart", SHOWS_PICKS, "identify_alt.png"),
 ):
     register(Kind(
         _name, _role, _icon, getattr(builtin, f"make_{_name}"), getattr(builtin, f"clean_{_name}"),

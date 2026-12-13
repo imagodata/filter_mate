@@ -129,7 +129,7 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
         if kind is None or not row.get("on", True):
             continue
         layer_id = row.get("layer_id")
-        if kind.role == kinds.FIELD and kind.condition is not None:
+        if kind.role in kinds.FILTERS and kind.condition is not None:
             quote = quote_value_for_layer(layer_id) if quote_value_for_layer is not None else quote_value
             placed.setdefault(layer_id, []).extend(conjuncts(kind.condition(row, quote_field, quote)))
         elif kind.role == kinds.SPATIAL:
@@ -141,3 +141,29 @@ def derived_stages(module: Mapping, quote_field, quote_value, carried, order: Op
                 if row.get("filter_source", True):
                     filtered.add(layer_id)
     return found
+
+
+def without_unapplied_picks(module: Mapping, quote_field, quote_value_for_layer, layer_id_of=None) -> dict:
+    """The panel without the chart choices that its applied conditions do not hold (spec § 3 bis), for a project read:
+    such a choice would come back without the selection that showed it, and without the filter that made it a
+    criterion (the pass that took it failed, or an Undo or an Unfilter took it back before the project was saved).
+
+    Args:
+        module: The panel, with its ``applied``.
+        quote_field: Quotes a field name, as for ``apply_plan.steps``.
+        quote_value_for_layer: The value-quoting function of a layer id, as in the pass.
+        layer_id_of: The id of the layer of a row in the project, None when it is gone (its choice is kept: nothing
+            says it is not applied); ``row["layer_id"]`` when not given.
+    """
+    applied, rows = module.get("applied") or {}, []
+    for row in module.get("rows", ()):
+        kind = kinds.get(row.get("kind"))
+        if row.get("applied_pick") and kind is not None and kind.condition is not None:
+            layer_id = layer_id_of(row) if layer_id_of is not None else row.get("layer_id")
+            if layer_id is not None:
+                own = conjuncts(kind.condition(row, quote_field, quote_value_for_layer(layer_id)))
+                held = _own(applied.get(layer_id) or {})
+                if not own or any(part not in held for part in own):
+                    row = {key: value for key, value in row.items() if key != "applied_pick"}
+        rows.append(row)
+    return dict(module, rows=rows)

@@ -16,10 +16,12 @@ pytestmark = pytest.mark.unit
 
 def test_the_four_dashboard_kinds_keep_their_roles_and_icons():
     assert kinds.names(dashboard=True) == widgets.KINDS == ("range", "values", "stat", "chart")
-    assert [kinds.get(name).role for name in widgets.KINDS] == [kinds.FIELD, kinds.FIELD, kinds.SHOWS, kinds.SHOWS]
+    assert [kinds.get(name).role for name in widgets.KINDS] == [kinds.FIELD, kinds.FIELD, kinds.SHOWS,
+                                                                    kinds.SHOWS_PICKS]
     assert kinds.get("range").icon == kinds.get("values").icon == "filter.png"
     assert kinds.get("stat").icon == kinds.get("chart").icon == "identify_alt.png"
     assert kinds.get("values").condition is not None and kinds.get("stat").condition is None
+    assert kinds.get("chart").condition is not None  # a chart filters with the choice Filtrer applied
     assert widgets.WidgetError is kinds.WidgetError
 
 

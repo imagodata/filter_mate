@@ -473,6 +473,8 @@ class WidgetsDriver(QObject):
                     total = self._summary(row, summaries, extent) if scope != EXTENT or extent is not None else None
                     if self._hosts.get(host_id) is not host:
                         break
+                    if row["kind"] == CHART and scope != EXTENT and not host.immediate():
+                        total = self._chart_shown(host_id, row, total)
                     selected = self._selected_summary(row, total, selections) if scope == SELECTION else None
                     if self._hosts.get(host_id) is not host:
                         break  # a provider callback may have closed/replaced the panel during the read
@@ -633,6 +635,36 @@ class WidgetsDriver(QObject):
                 return self._range_shown(widget, kept[1])
             del self._opened[opened_id]  # edited since: read again once wide open
         return self._range_shown(widget, now, unknown_bins(widget))
+
+    def _chart_shown(self, host_id, widget, bars):
+        """The bars of a chart of a panel, ``bars`` read on its layer as filtered now: filtered by everything but the
+        chart while the choice it applied filters the layer (spec § 3 bis), so that the categories or the classes
+        it leaves out stay, pale, to widen or change it without unfiltering.
+
+        As for a range (``_range_bars``), its layer is never filtered otherwise nor copied to be read: the bars read
+        while the chart does not filter it, with the rest of its filter (``other_filters``) and the changes of its
+        features seen, are kept here (not in the project, ten bars at most). While its choice filters the layer, they
+        are shown as long as what the choice keeps of them is what the layer holds now; else, or before any reading
+        without the choice (a project opened again, another condition of the same pass), the bars read now.
+        """
+        layer = agent_widgets.widget_layer(widget)
+        if layer is None or bars is None or not widget.get("field"):
+            return bars
+        from ...core.modules.chart_picks import picked_count
+        key = (layer.id(), widget["field"], widget.get("mode", ""), widget.get("label_expression", ""),
+               agent_widgets.other_filters(widget), self._layer_changes.get(layer.id(), 0))
+        opened_id = (host_id, widget["id"])
+        kept = self._opened.get(opened_id)
+        if kept is not None and kept[0] != key:
+            del self._opened[opened_id]
+            kept = None
+        if not agent_widgets.filters_now(widget):
+            self._opened[opened_id] = (key, deepcopy(bars))  # read with the layer filtered by all but the chart
+            return bars
+        if kept is not None and picked_count(kept[1], widget["applied_pick"]) == sum(bar["count"] for bar in bars):
+            return deepcopy(kept[1])
+        self._opened.pop(opened_id, None)  # none, or its features changed without a signal of the layer
+        return bars
 
     @staticmethod
     def _range_shown(widget, reading, unknown=None) -> dict:

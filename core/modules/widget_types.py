@@ -10,11 +10,12 @@ import math
 from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
+from .chart_picks import pick_expression
 from .errors import WidgetError
 
 RANGE, VALUES, STAT, CHART = "range", "values", "stat", "chart"
 KINDS = (RANGE, VALUES, STAT, CHART)
-# Widgets that show the layer and filter nothing.
+# Widgets that show the layer; a chart filters only with a choice that Filtrer applied (``applied_pick``).
 SHOWING = (STAT, CHART)
 CATEGORIES, HISTOGRAM = "categories", "histogram"
 CHART_MODES = (CATEGORIES, HISTOGRAM)
@@ -32,6 +33,11 @@ MAX_TITLE = 60
 MAX_WIDGET_EXPRESSION = 1000
 MAX_DECIMALS = 15  # what a float holds
 NOTHING = "1 = 0"  # every value unticked: the layer shows nothing, as the user asked
+# Why Filtrer cannot write the choice of a chart: the words of the dashboard's « Filter this choice », translated
+# where they are shown (context AgentWidgets).
+PICK_SCOPE = "Direct filtering is available for field charts outside the map extent scope."
+PICK_FIELD = "The chart field is no longer available."
+PICK_INVALID = "This chart choice cannot be saved as a filter."
 
 Quote = Callable[[Any], str]
 
@@ -274,6 +280,40 @@ def clean_chart_filter(pick):
     return None
 
 
+def picked_rows(rows, picks, has_field):
+    """The rows of a panel once Filtrer takes the choice each of its charts shows: the choice becomes what the chart
+    applies (``applied_pick``, frozen by ``clean_chart_filter``), a chart without one applies nothing. A chart that is
+    off keeps what it had, as its control cannot be clicked.
+
+    Args:
+        rows: The rows of the panel.
+        picks: ``{row id: choice}`` of its charts that have one.
+        has_field: ``has_field(row)``, whether the field of a chart is still in its layer.
+
+    Raises:
+        WidgetError: ``PICK_SCOPE``, ``PICK_FIELD`` or ``PICK_INVALID``: a choice that no condition can say.
+    """
+    result = []
+    for row in rows:
+        if row.get("kind") != CHART or not row.get("on", True):
+            result.append(row)
+            continue
+        pick = picks.get(row["id"])
+        row = {key: value for key, value in row.items() if key != "applied_pick"}
+        if pick is not None:
+            # Over the map extent, the bars count the features in view: a condition would keep them everywhere.
+            if row.get("scope") == EXTENT or row.get("data_expression"):
+                raise WidgetError(PICK_SCOPE)
+            if not row.get("field") or not has_field(row):
+                raise WidgetError(PICK_FIELD)
+            criterion = clean_chart_filter(pick)
+            if criterion is None:
+                raise WidgetError(PICK_INVALID)
+            row["applied_pick"] = criterion
+        result.append(row)
+    return result
+
+
 def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     """The type-specific fields the model may see."""
     row = {"mode": widget["mode"], "shape": chart_format(widget), "scope": widget.get("scope", SELECTION)}
@@ -284,6 +324,13 @@ def summary_chart(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
 def condition_range(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
     """The quoted expression this filtering row asks of its layer."""
     return " AND ".join(part for part in _range_bounds(widget, quote_field) if part)
+
+
+def condition_chart(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
+    """The quoted expression the choice a chart applied asks of its layer, as the dashboard writes it; "" without
+    one: a chart without a choice filters nothing."""
+    pick = widget.get("applied_pick")
+    return pick_expression(widget["field"], pick, quote_field, quote_value) if pick and widget.get("field") else ""
 
 
 def condition_values(widget: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:

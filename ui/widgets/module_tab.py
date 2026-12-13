@@ -179,17 +179,44 @@ class ModuleTab(QWidget):
                 if self._rows.get(key, {}).get("kind") == "chart" and getattr(view[1], "picked", None) is not None}
 
     def clear_picks(self, layer_id, *, scope=None):
+        """A selection made elsewhere takes back the choices of the charts of ``layer_id`` that wait for Filtrer; a
+        choice Filtrer applied, which filters the layer, is a criterion: it stays, or comes back (spec § 3)."""
+        from ...adapters.agent.agent_widgets import filters_now
         for row in self.widgets():
             if (row.get("kind") == "chart" and row["id"] in self._views
                     and (layer_id is None or row.get("layer_id") == layer_id)
                     and (scope is None or row.get("scope") == scope)):
-                self.control(row["id"]).clear_pick()
+                control = self.control(row["id"])
+                control.clear_pick()
+                if row.get("applied_pick") and filters_now(row):
+                    control.chart.set_picked(row["applied_pick"])
+
+    def hold_rows(self, rows):
+        """Take ``rows``, the rows of this panel with only the choices its charts apply changed, without building
+        the charts again: they keep their bars and the choices they show."""
+        self._module["rows"] = _copy(rows)
+        for row in self.widgets():
+            if row.get("kind") == "chart" and row["id"] in self._views:
+                self._rows[row["id"]] = row
+                self.control(row["id"]).applied = _copy(row)
 
     def set_module(self, module):
+        applied = module.get("applied") != self._module.get("applied")
         self._module = _copy(module)
         self._title.setText(module["title"])
         self.set_widgets(self.widgets())
+        if applied:
+            self._show_applied_picks()
         self._configure()
+
+    def _show_applied_picks(self):
+        """What the panel applies changed (a pass, Undo, Redo, Unfilter): each chart shows the choice its row applies,
+        as a list shows its ticks, whatever selection the layers took meanwhile."""
+        for row in self.widgets():
+            if row.get("kind") == "chart" and row["id"] in self._views:
+                control = self.control(row["id"])
+                control.clear_pick()
+                control.chart.set_picked(row.get("applied_pick"))
 
     def flush(self):
         for row_id in list(self._views):
@@ -479,6 +506,7 @@ class ModuleTab(QWidget):
         if kinds.get(row.get("kind")) is not None:
             control.changed.connect(lambda value, key=row_id: self._changed(key, value))
             if hasattr(control, "picked_changed"):
+                control.chart.set_picked(row.get("applied_pick"))  # the choice Filtrer applied, shown as chosen
                 control.picked_changed.connect(lambda _picked, key=row_id: self.picks_changed.emit(key))
             if hasattr(control, "validity_changed"):
                 control.validity_changed.connect(lambda _valid: self.validity_changed.emit())

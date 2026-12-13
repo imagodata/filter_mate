@@ -9,7 +9,7 @@ from qgis.core import QgsExpression, QgsProject, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, Qt
 
 from ...core.agent.widgets import (
-    CATEGORIES, CHART, MAX_VALUES, RANGE, STAT, VALUES, WidgetError, category_bars, dumps, histogram_bars,
+    CATEGORIES, CHART, MAX_VALUES, RANGE, STAT, VALUES, WidgetError, category_bars, conjuncts, dumps, histogram_bars,
     RangeReading, label_bars, layer_conditions, make, parse, read_range, recomposed, reflected, rest_of_filter,
     widget_conditions,
 )
@@ -438,3 +438,14 @@ def other_filters(widget: Dict[str, Any]) -> Tuple[str, ...]:
     layer = widget_layer(widget)
     subset = filter_of(layer) if layer is not None else ""
     return rest_of_filter(subset, widget_conditions(widget, quote_field, value_quoter(layer)))
+
+
+def filters_now(widget: Dict[str, Any]) -> bool:
+    """Whether the filter of its layer holds every condition the widget applied (a widget that applies none: False):
+    a chart's choice that filters the layer is a criterion, no longer a choice a selection elsewhere takes back."""
+    layer = widget_layer(widget)
+    if layer is None:
+        return False
+    own = widget_conditions(widget, quote_field, value_quoter(layer))
+    held = conjuncts(filter_of(layer))
+    return bool(own) and all(part in held for part in own)

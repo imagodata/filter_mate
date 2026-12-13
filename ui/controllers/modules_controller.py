@@ -185,7 +185,7 @@ class ModulesController(QObject):
                 or getattr(self._dock, "_filtering_in_progress", False) is True
                 or getattr(self._dock, "_plugin_busy", False) is True
                 or self._panel_editing(model.section_key(module_id)))
-        can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial")
+        can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial", "chart")
                                                       for row in module["rows"])
         # H7: right after a go-back of the history panel, Undo and Redo take it, whatever the panel holds
         # (HistoryController.focus): on while they have it to take. None: they walk the history of the panel.
@@ -286,7 +286,7 @@ class ModulesController(QObject):
             self._close_menus()
             for module_id in list(self._tabs):
                 self._remove(module_id)
-            self._sync(self.modules())
+            self._sync(self._applied_picks_only())
         finally:
             self._loading = False
             self._needs_select = True
@@ -756,7 +756,8 @@ class ModulesController(QObject):
             if slow:
                 self._confirm_filter(module_id, slow)
                 return None
-            return self._start_pass(module, tab)
+            module = self._take_picks(module, tab)
+            return None if module is None else self._start_pass(module, tab)
         generation = self._generation
         self._feedback = QgsFeedback()
         self._set_busy()
@@ -1010,6 +1011,35 @@ class ModulesController(QObject):
         finally:
             if self._pass is run:
                 self._release()
+
+    def _take_picks(self, module, tab):
+        """Filtrer takes the choice each chart of the panel shows as the condition it applies (spec § 3), saved with
+        the panel before its pass. None, said in the panel, for a choice that no condition can say."""
+        from ...adapters.modules.rows import with_picks
+        try:
+            rows = with_picks(module["rows"], tab.picks(), self._project)
+            if rows == module["rows"]:
+                return module
+            tab.hold_rows(rows)  # its charts keep their bars: only the choices they show became their rows'
+            self.save(model.with_module(self.modules(), dict(module, rows=rows)))
+        except WidgetError as exc:  # in the words of the dashboard's « Filter this choice »
+            tab.set_status(QCoreApplication.translate("AgentWidgets", str(exc)), True)
+            return None
+        except model.ModuleError as exc:  # not saved: the panel shows its rows as stored
+            tab.set_module(next(item for item in self.modules() if item["id"] == module["id"]))
+            tab.set_status(str(exc), True)
+            return None
+        return next(item for item in self.modules() if item["id"] == module["id"])
+
+    def _applied_picks_only(self):
+        """The panels of the project read, without the chart choices that their applied conditions do not hold
+        (spec § 3 bis): the project entry is written again only when one is taken out."""
+        from ...adapters.modules.rows import applied_picks_only
+        modules = self.modules()
+        kept = applied_picks_only(modules, self._project)
+        if kept != modules:
+            store.write_modules(kept)
+        return self.modules()
 
     def _confirm_filter(self, module_id, names):
         generation = self._generation

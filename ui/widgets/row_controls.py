@@ -18,6 +18,7 @@ from qgis.PyQt.QtWidgets import (
     QToolTip, QVBoxLayout, QWidget,
 )
 
+from ...core.modules.chart_picks import picked_bars
 from ...core.modules.widget_types import BARS, CATEGORIES, COLUMNS, EXTENT, HISTOGRAM, LAYER, PIE, SELECTION, decimals
 from .coverage_panels.histogram_widget import RangeHistogramWidget
 from .checkable_menu import CheckableMenu
@@ -188,14 +189,7 @@ class ChartView(QWidget):
 
     def highlighted(self):
         """The current bars represented by the choice, matched by value or exact numeric endpoints."""
-        if self.picked is None:
-            return []
-        if self.mode == CATEGORIES:
-            return [index for index, bar in enumerate(self.bars)
-                    if (self.picked.get("others", False) if bar.get("others")
-                        else bar.get("value") in self.picked.get("values", []))]
-        return [index for index, bar in enumerate(self.bars)
-                if bar["low"] >= self.picked["low"] and bar["high"] <= self.picked["high"]]
+        return picked_bars(self.bars, self.picked)
 
     def _category_pick(self, index, control):
         bar = self.bars[index]
