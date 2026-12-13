@@ -668,17 +668,20 @@ def test_processing_evaluation_accepts_repeated_first_step_arguments_only_when_i
         assert passes or any("remove these top-level fields: parameters" in error for error in result["tool_errors"])
 
 
-def test_processing_evaluation_rejects_an_output_label_in_a_link(bench):
+@pytest.mark.parametrize("encoded", [False, True])
+def test_processing_evaluation_uses_the_output_key_for_processing_links(bench, encoded):
     case = bench.load_cases(["workflow_review_processing_chain"])[0]
     script = bench.expected_script(case)
     original = script[1]["args"]
     first, last = original["steps"]
-    link = dict(last["parameters"]["INPUT"], output=first["id"])
-    script[1] = dict(script[1], call_args=dict(original, steps=[first, dict(last, parameters={"INPUT": link})]))
     provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
-    result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
-    assert not result["passed"]
-    assert any('"step": "buffer", "output": "OUTPUT"' in error for error in result["tool_errors"])
+    for key, passes in [("OUTPUT", True), (first["id"], False)]:
+        reference = dict(last["parameters"]["INPUT"], output=key)
+        link = json.dumps(reference) if encoded else reference
+        script[1] = dict(script[1], call_args=dict(original, steps=[first, dict(last, parameters={"INPUT": link})]))
+        result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
+        assert result["passed"] == passes
+        assert passes or any('"step": "buffer", "output": "OUTPUT"' in error for error in result["tool_errors"])
 
 
 def test_processing_step_matching_uses_the_link_and_allows_renamed_ids(bench):
@@ -687,6 +690,7 @@ def test_processing_step_matching_uses_the_link_and_allows_renamed_ids(bench):
     first, last = wanted["processing_steps"]
     for link, passes in [
         ({"step": "stage_1", "output": "OUTPUT"}, True),
+        ('{"step": "stage_1", "output": "OUTPUT"}', True),
         ({"step": "stage_1", "output": "output"}, False),
         ({"step": "stage_2", "output": "OUTPUT"}, False),
         ({"step": "buffer", "output": "OUTPUT"}, False),

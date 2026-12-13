@@ -62,8 +62,9 @@ from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
-    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
-    is_output_reference, layer_destination_choice, layer_destination_problem, local_catalogue_scope, local_plugin_diagnosis,
+    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
+    chain_parameter_members, decode_output_reference, enum_parameter_details, is_output_reference,
+    layer_destination_choice, layer_destination_problem, local_catalogue_scope, local_plugin_diagnosis,
     named_layer_destinations, normalize_proposal, processing_run_reference, resolve_output_reference, unknown_parameter_problem,
     zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
@@ -1108,15 +1109,23 @@ class SimulatedProject:
                     if algorithm := step.get("algorithm_id"):
                         schema = describe_algorithm({"algorithm_id": algorithm})
                         parameters = step.get("parameters") or {}
-                        check_zonal_raster(algorithm, parameters)
-                        for name, value in parameters.items():
-                            for member in value if isinstance(value, list) else (value,):
-                                if is_output_reference(member):
-                                    resolve_output_reference(name, member, outputs)
                         if "id" in step:
+                            kinds = {field["name"]: field["type"] for field in schema["parameters"]}
+                            normalized = {}
+                            for name, value in parameters.items():
+                                try:
+                                    members = chain_parameter_members(kinds.get(name, ""), value, self.by_ref.get)
+                                except ValueError as exc:
+                                    raise ValueError(f"{name}: {exc}") from None
+                                for member in members:
+                                    if is_output_reference(member):
+                                        resolve_output_reference(name, member, outputs)
+                                normalized[name] = members if isinstance(value, list) else members[0]
+                            parameters = normalized
                             outputs.update({(step["id"], field["name"]): field for field in schema["parameters"]
                                             if field["type"] in LAYER_DESTINATIONS
                                             and parameters.get(field["name"]) is not False})
+                        check_zonal_raster(algorithm, parameters)
             except ValueError as exc:
                 raise ToolFailure(str(exc)) from None
             result = {'proposed': True}
@@ -1344,7 +1353,9 @@ def _processing_steps_match(expected, actual, by_ref):
         return False
     ids = {}
 
-    def relink(value):
+    def relink(value, expects_link=False):
+        if expects_link and isinstance(value, str) and value not in by_ref:
+            value = decode_output_reference(value)
         if is_output_reference(value) and isinstance(value["step"], str):
             return dict(value, step=ids.get(value["step"]))
         return value
@@ -1355,7 +1366,9 @@ def _processing_steps_match(expected, actual, by_ref):
         parameters = step.get("parameters", {})
         if not isinstance(parameters, dict):
             return False
-        mapped = {key: [relink(item) for item in value] if isinstance(value, list) else relink(value)
+        expected_parameters = wanted.get("parameters", {})
+        mapped = {key: [relink(item) for item in value] if isinstance(value, list)
+                  else relink(value, is_output_reference(expected_parameters.get(key)))
                   for key, value in parameters.items()}
         if not matches(wanted, dict(step, id=wanted["id"], parameters=mapped), by_ref):
             return False

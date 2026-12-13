@@ -10,7 +10,8 @@ from uuid import uuid4
 
 from ...core.agent.processing_policy import (INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
                                               MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS, SERVICE_AREA,
-                                              is_output_reference, layer_destination_choice, resolve_output_reference)
+                                              chain_parameter_members, is_output_reference, layer_destination_choice,
+                                              resolve_output_reference)
 from . import processing_tools as tools
 from .processing_catalogue import catalogue
 
@@ -207,15 +208,14 @@ def _chain_parameters(algorithm, parameters, outputs):
     fields = {row["name"]: row for row in catalogue().detail(algorithm.id())["inputs"]}
     plain, linked = {}, {}
     for name, value in parameters.items():
-        members = value if isinstance(value, list) else [value]
+        field = fields.get(name, {})
+        try:
+            members = chain_parameter_members(field.get("type", ""), value, tools.resolve_layer)
+        except ValueError as exc:
+            raise ValueError(f"{name}: {exc}") from None
         if not any(is_output_reference(member) for member in members):
             plain[name] = value
             continue
-        field = fields.get(name, {})
-        kind = field.get("type", "")
-        permitted = MULTI_LAYER_INPUTS if isinstance(value, list) else LAYER_INPUTS | {"extent", "crs"}
-        if kind not in permitted:
-            raise ValueError(f"{name}: this parameter cannot take a Processing layer reference in that form")
         resolved = []
         for member in members:
             if not is_output_reference(member):

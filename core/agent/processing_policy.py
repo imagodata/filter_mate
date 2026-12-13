@@ -295,6 +295,35 @@ def is_output_reference(value):
     return isinstance(value, dict) and set(value) == {"step", "output"}
 
 
+def decode_output_reference(value):
+    """Recover a Processing link a model encoded as JSON text."""
+    if not isinstance(value, str) or len(value) > 400 or not value.lstrip().startswith("{"):
+        return value
+    try:
+        reference = json.loads(value)
+    except (ValueError, RecursionError):
+        return value
+    if is_output_reference(reference) and all(isinstance(key, str) and key for key in reference.values()):
+        return reference
+    return value
+
+
+def chain_parameter_members(kind, value, has_project_layer):
+    """Normalize linked inputs using the parameter type and the project's layer names."""
+    multiple = isinstance(value, list)
+    members = value if multiple else [value]
+    permitted = MULTI_LAYER_INPUTS if multiple else LAYER_INPUTS | {"extent", "crs"}
+    if kind not in permitted:
+        if any(is_output_reference(member) for member in members):
+            raise ValueError("this parameter cannot take a Processing layer reference in that form")
+        return members
+    normalized = []
+    for member in members:
+        decoded = decode_output_reference(member)
+        normalized.append(member if decoded is not member and has_project_layer(member) else decoded)
+    return normalized
+
+
 def resolve_output_reference(parameter, reference, outputs):
     """Resolve a link by its Processing output key and give a usable correction for a broken link."""
     step, output = reference["step"], reference["output"]

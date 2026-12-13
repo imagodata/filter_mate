@@ -469,6 +469,14 @@ def chain_check():
     check('a Processing chain inspects real inputs and its earlier-output dependency without making layers',
           set(project.mapLayers()) == before and plan['steps'][0]['inputs'][0]['layer'] == point.id()
           and plan['steps'][1]['verification'] == 'linked_inputs_pending')
+    encoded = json.dumps(steps[1]['parameters']['INPUT'])
+    text_steps = [steps[0], dict(steps[1], parameters={'INPUT': encoded})]
+    check('a JSON-encoded link has the same Processing chain signature as the corresponding object',
+          prepare_chain(text_steps)['signature'] == plan['signature'])
+    homonym.setName(encoded)
+    check('a layer named like a JSON link remains a direct Processing input',
+          prepare_chain(text_steps)['steps'][1]['inputs'][0]['layer'] == homonym.id())
+    homonym.setName('Reviewed buffer')
     check('a Processing chain refuses future outputs and non-layer connections',
           'earlier' in refuses(prepare_chain, list(reversed(steps)))
           and 'cannot take' in refuses(prepare_chain, [steps[0], dict(steps[1], parameters={
@@ -496,10 +504,13 @@ def chain_check():
     refused_fields = executor.execute(ToolCallPart('wrong', chain_tool.name, dict(chain, service_area={})))
     refused_layout = executor.execute(ToolCallPart('layout', chain_tool.name, dict(chain, layout_name='Unrequested')))
     result = executor.execute(ToolCallPart('prepare', chain_tool.name, chain))
+    text_result = executor.execute(ToolCallPart('prepare_text', chain_tool.name, dict(chain, steps=text_steps)))
     check('the dedicated chain tool reviews both steps and rejects fields of another operation',
           refused_fields.is_error and 'service_area' in refused_fields.content
           and refused_layout.is_error and 'layout_name' in refused_layout.content
-          and not result.is_error and json.loads(result.content) == answer and set(project.mapLayers()) == before)
+          and not result.is_error and json.loads(result.content) == answer
+          and not text_result.is_error and json.loads(text_result.content) == answer
+          and set(project.mapLayers()) == before)
 
     def review():
         dialog = QApplication.activeModalWidget()
