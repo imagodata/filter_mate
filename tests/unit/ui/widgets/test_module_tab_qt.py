@@ -2077,3 +2077,38 @@ def test_right_after_a_go_back_undo_and_redo_of_a_panel_are_on_for_it_whatever_t
         dock._agent_turn_walk = lambda walk=walk: walk
         states = ctrl.action_states()
         assert (states["undo"], states["redo"]) == expected, walk
+
+
+def test_the_dashboard_of_a_project_of_5_1_opens_as_a_panel_and_the_project_is_said_changed(host, monkeypatch):
+    """PR 5: the panels are read once the dashboard is converted (adapters/modules/dashboard.py); QGIS says a project it
+    just read is unchanged, so it is said changed after, and only when there was something to convert."""
+    ctrl, state, project, dock, driver = host
+    dirty = []
+    project.setDirty = dirty.append
+    converted = dict(model.make_module(state.data, "Dashboard", auto=True), rows=[])
+
+    def convert(given):
+        assert given is project
+        if any(module["id"] == converted["id"] for module in state.data):
+            return False
+        state.data = state.data + [converted]
+        return True
+
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.modules.dashboard", types.SimpleNamespace(convert=convert))
+    project.readProject.emit()
+    _APP.processEvents()
+    assert ctrl.tab(converted["id"]) is not None and dirty == [True]
+    project.readProject.emit()  # opened again: nothing more to convert, nothing said
+    _APP.processEvents()
+    assert dirty == [True] and [module["id"] for module in state.data] == ["m1", converted["id"]]
+
+
+def test_a_dashboard_that_fails_to_convert_never_keeps_the_panels_from_being_read(host, monkeypatch):
+    ctrl, state, project, dock, driver = host
+
+    def convert(_project):
+        raise RuntimeError("damaged entry")
+
+    monkeypatch.setitem(sys.modules, PKG + ".adapters.modules.dashboard", types.SimpleNamespace(convert=convert))
+    project.readProject.emit()
+    assert ctrl.tab("m1") is not None

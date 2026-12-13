@@ -315,6 +315,7 @@ class ModulesController(QObject):
             self._close_menus()
             for module_id in list(self._tabs):
                 self._remove(module_id)
+            self._convert_dashboard()
             self._sync(self._applied_picks_only())
         finally:
             self._loading = False
@@ -326,6 +327,18 @@ class ModulesController(QObject):
             # No pass of this session explains the sources of the project read: worked out from what it holds
             # (a choice made before saving can be made again after the project is opened, spec §3).
             self._hand_stages(module_id, None)
+
+    def _convert_dashboard(self):
+        """The dashboard of AGENT a project of 5.1 kept becomes a custom panel (adapters/modules/dashboard.py). The
+        project is said changed once its signals are over: QGIS says a project it just read is unchanged."""
+        try:
+            from ...adapters.modules.dashboard import convert
+            changed = convert(self._project)
+        except Exception:  # the panels of the project are read whatever happens to its dashboard
+            logger.warning("The dashboard of this project was not made a custom panel", exc_info=True)
+            return
+        if changed and callable(getattr(self._project, "setDirty", None)):
+            QTimer.singleShot(0, lambda project=self._project: project.setDirty(True))
 
     def _sync(self, modules):
         editor = getattr(self._dock, "_fm_layout_editor", None)
