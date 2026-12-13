@@ -67,6 +67,21 @@ SERVICE_AREA_SCHEMA = {'type': 'object', 'properties': {
     'required': ['network', 'origin', 'minutes', 'speed_kmh'], 'additionalProperties': False}
 
 
+def layer_destination_choice(value):
+    """Treat an empty layer destination as the managed default."""
+    return None if value == "" else value
+
+
+def unknown_parameter_problem(given, known):
+    unknown = sorted(set(given) - set(known))
+    if not unknown:
+        return ""
+    names = ", ".join(unknown)
+    if len(known) <= 10:
+        return f"unknown parameter(s) {names}. Use the exact parameter names: {', '.join(known)}"
+    return f"unknown parameter(s) {names}. Use the exact parameter names from describe_algorithm"
+
+
 def normalize_proposal(arguments):
     """Validate the proposal envelope and normalize explicit service-area arguments."""
     if "steps" in arguments:

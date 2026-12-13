@@ -60,7 +60,8 @@ from agent.settings_reference import (  # noqa: E402
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
-    is_output_reference, normalize_proposal, resolve_output_reference, zonal_raster_problem)
+    is_output_reference, layer_destination_choice, normalize_proposal, resolve_output_reference, unknown_parameter_problem,
+    zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -540,11 +541,15 @@ class SimulatedProject:
                     raise ToolFailure(f"INPUT_RASTER: {problem}")
 
         def run_algorithm(args):
-            name, _, _ = algorithms.get(args["algorithm_id"]) or (None, None, None)
+            algorithm_id = args["algorithm_id"]
+            name, _, fields = algorithms.get(algorithm_id) or (None, None, None)
             if name is None:
-                raise ToolFailure(f"no Processing algorithm {args['algorithm_id']!r}")
+                raise ToolFailure(f"no Processing algorithm {algorithm_id!r}")
             parameters = args.get("parameters") or {}
-            check_zonal_raster(args["algorithm_id"], parameters)
+            if algorithm_id == ZONAL_STATISTICS:
+                if problem := unknown_parameter_problem(parameters, [field["name"] for field in fields]):
+                    raise ToolFailure(problem)
+            check_zonal_raster(algorithm_id, parameters)
             reference = parameters.get("INPUT", "")
             _, layer = self._layer(reference.get("layer", "") if isinstance(reference, dict) else str(reference))
             if args["algorithm_id"] == "native:rasterlayerstatistics":
@@ -553,27 +558,24 @@ class SimulatedProject:
             row = {"output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": (args.get("names") or {}).get("OUTPUT", name),
                    "layer_kind": "vector", "feature_count": layer.get("count", 0)}
             result = {"algorithm": args["algorithm_id"], "name": name, "layers": [row]}
-            if args["algorithm_id"] == ZONAL_STATISTICS:
-                unknown = sorted(set(parameters) - {field["name"] for field in algorithms[ZONAL_STATISTICS][2]})
-                if unknown:
-                    raise ToolFailure(f"Unknown parameter(s) {', '.join(unknown)}. Use the names from describe_algorithm.")
+            if algorithm_id == ZONAL_STATISTICS:
                 if layer["kind"] != "vector" or "Polygon" not in layer.get("geometry", ""):
                     raise ToolFailure("INPUT: give a polygon layer of the project.")
                 _, raster = self._layer(parameters.get("INPUT_RASTER", ""))
                 if raster["kind"] != "raster":
                     raise ToolFailure("INPUT_RASTER: give a numeric raster layer of the project.")
-                output_flag = parameters.get("OUTPUT")
+                output_flag = layer_destination_choice(parameters.get("OUTPUT"))
                 if output_flag is False:
                     raise ToolFailure("OUTPUT is a required output: it cannot be skipped.")
                 if output_flag is not None and type(output_flag) is not bool:
-                    raise ToolFailure("OUTPUT is a required layer output. Omit it to create the layer.")
+                    raise ToolFailure(f"OUTPUT: {REQUIRED_LAYER_DESTINATION_NOTE}")
                 suffix = 1
                 while row["layer_id"] in self.by_ref:
                     suffix += 1
                     row["layer_id"] = f"{name.lower()}_{suffix}"
                 # The local fixture supplies one mean per zone, as read from an actual output by the QGIS bench.
                 output = dict(copy.deepcopy(layer), id=row["layer_id"], provider_type="ogr")
-                option = next(field for field in algorithms[ZONAL_STATISTICS][2] if field["name"] == "STATISTICS")
+                option = next(field for field in fields if field["name"] == "STATISTICS")
                 chosen = parameters.get("STATISTICS")
                 if chosen is None:
                     chosen = option["default"]

@@ -21,8 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
     MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
-    enum_parameter_details, forced_values, matches, outside_value_problem, refusal, restore_enum_parameters, runs_outside,
-    zonal_raster_problem,
+    enum_parameter_details, forced_values, layer_destination_choice, matches, outside_value_problem, refusal,
+    restore_enum_parameters, runs_outside, unknown_parameter_problem, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 try:
@@ -706,21 +706,24 @@ def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tup
         ValueError: An unknown parameter, or a value that cannot be given.
     """
     definitions = {item.name(): item for item in algorithm.parameterDefinitions()}
-    unknown = sorted(set(given) - set(definitions))
-    if unknown:
-        raise ValueError(f"unknown parameter(s) {', '.join(unknown)}: describe_algorithm lists them")
+    if problem := unknown_parameter_problem(given, definitions):
+        raise ValueError(problem)
     values: Dict[str, Any] = {}
     made: List[Any] = []
     outside = _runs_outside(algorithm)
     for name, definition in definitions.items():
         kind = definition.type()
         if kind in LAYER_DESTINATIONS:
-            wanted = given.get(name)
+            wanted = layer_destination_choice(given.get(name))
+            optional = _optional(definition)
             if wanted is not None and not isinstance(wanted, bool):
-                raise ValueError(f"{name} is an output: FilterMate stores it in the temporary folder of QGIS; pass true or false")
-            if wanted is False and not _optional(definition):
+                if not optional:
+                    raise ValueError(f"{name}: {REQUIRED_LAYER_DESTINATION_NOTE}")
+                raise ValueError(f"{name} is an optional layer output: omit it for the default, pass true to create it "
+                                 "or false to skip it")
+            if wanted is False and not optional:
                 raise ValueError(f"{name} is a required output: it cannot be skipped")
-            if wanted is True or (wanted is None and (not _optional(definition) or definition.createByDefault())):
+            if wanted is True or (wanted is None and (not optional or definition.createByDefault())):
                 # Models rebuild destination definitions when children change or run. Keep an owned copy, not
                 # a borrowed C++ pointer (a dangling definition can crash older QGIS after a nested model).
                 made.append(definition.clone())

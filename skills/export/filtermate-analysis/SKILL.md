@@ -31,12 +31,13 @@ The layers it makes are added to the project and undone with the turn. Every out
 is a file in QGIS' temporary folder, lost when the project closes: Save project and layers in the agent menu, where
 the user chooses a destination, keeps them. export_layers also keeps a layer when explicitly requested. Distances are in the units of the layer's CRS
 (describe_layer says it): a geographic CRS counts in degrees, so reproject or say so.
-For a new zonal layer, report its name and use zonal_coverage from run_algorithm for the measured coverage and the
-mean field. Give the polygons as INPUT and the numeric raster as INPUT_RASTER. Omit the required OUTPUT parameter
-and put a display name in names when needed. The run result confirms the creation. Read the attributes only when the
-user asks for their values. A zone without a usable raster result has no measured mean. Zero is a valid mean. When inspection stopped
+For a band 1 mean per polygon, use native:zonalstatisticsfb with parameters
+`{"INPUT": "polygon layer ID", "INPUT_RASTER": "DEM layer ID", "RASTER_BAND": 1, "STATISTICS": ["Mean"]}`.
+Replace both layer strings with the project layer IDs or names and copy the exact option label from describe_algorithm.
+Pass the band as a separate number. Omit OUTPUT for managed storage and use names.OUTPUT for a display name if needed.
+Report the created layer and the mean field and counts from zonal_coverage. Read individual attributes when the user asks
+for their values. A zone without a usable raster result has no measured mean. Zero is a valid mean. When inspection stops
 at its limit, report the counts for the zones inspected. Choose Count if the user asks how many pixels contributed.
-For a mean alone, give STATISTICS as a one-item list with the exact Mean label from describe_algorithm.
 In the chat, use processing_history for questions about a previous run. Report recorded discrepancies and unverified checks.
 
 For a reusable chain or the graphical model editor, load processing-models when offered.

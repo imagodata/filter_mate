@@ -110,10 +110,13 @@ def test_a_simulated_zonal_output_retains_its_name_mean_field_and_missing_zones(
     assert statistics == {"count": 2, "nulls": 2, "minimum": 0, "maximum": 50, "sum": 50, "mean": 25}
     for changed, message in [({"INPUT": "mnt"}, "polygon layer"), ({"OUTPUT": False}, "required output"),
                              ({"INPUT_RASTER": {"layer": "mnt"}}, "project layer name or id"),
-                             ({"FIELD_ALIGNED_OUTPUTS": True}, "Unknown parameter")]:
+                             ({"FIELD_ALIGNED_OUTPUTS": True}, "unknown parameter.*INPUT_RASTER")]:
         invalid = dict(request, parameters=dict(request["parameters"], **changed))
         with pytest.raises(bench.ToolFailure, match=message):
             handlers["run_algorithm"](invalid)
+    guessed = {"zone_layer": "communes", "input": "mnt", "aggregate": "mean"}
+    with pytest.raises(bench.ToolFailure, match="unknown parameter.*aggregate, input, zone_layer.*RASTER_BAND"):
+        handlers["run_algorithm"](dict(request, parameters=guessed))
     again, = handlers["run_algorithm"](dict(request, names={"OUTPUT": "Altitudes 2"}))["layers"]
     assert again["layer_id"] != output["layer_id"]
 

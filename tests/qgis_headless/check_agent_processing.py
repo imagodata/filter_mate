@@ -1285,6 +1285,27 @@ def zonal_statistics_check():
     editor.deleteLater()
     read_only.deleteLater()
 
+    automatic = dict(parameters, STATISTICS=[2], OUTPUT='')
+    proposal = prepare(ZONAL_STATISTICS, automatic)
+    canonical = prepare(ZONAL_STATISTICS, dict(automatic, OUTPUT=None))
+    check('an empty managed destination has the same review and signature as the default',
+          proposal['parameters']['OUTPUT'] is None and proposal['signature'] == canonical['signature']
+          and [row['name'] for row in proposal['outputs']] == ['OUTPUT'])
+    before_invalid = set(project.mapLayers())
+    for invalid, message in ((False, 'cannot be skipped'), ('terrain.gpkg', 'managed storage')):
+        request = dict(automatic, OUTPUT=invalid)
+        review_error = refuses(prepare, ZONAL_STATISTICS, request)
+        execution_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, request)
+        check(f'zonal review and execution reject {invalid!r} as a required destination',
+              message in review_error and review_error == execution_error and set(project.mapLayers()) == before_invalid)
+    guessed = {'zone_layer': zones.id(), 'input': elevation.id(), 'aggregate': 'mean'}
+    review_error = refuses(prepare, ZONAL_STATISTICS, guessed)
+    execution_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, guessed)
+    check('incorrect zonal parameter names return the exact spelling before any layer lookup',
+          'unknown parameter(s) aggregate, input, zone_layer' in review_error
+          and all(key in review_error for key in ('INPUT', 'INPUT_RASTER', 'RASTER_BAND', 'STATISTICS'))
+          and review_error == execution_error and set(project.mapLayers()) == before_invalid)
+
     for statistics in ([2], [2, 0]):
         chosen = dict(parameters, STATISTICS=statistics)
         reviewed = prepare(ZONAL_STATISTICS, chosen)
@@ -1325,10 +1346,13 @@ def zonal_statistics_check():
 
     zones.selectByIds([feature.id() for feature in zones.getFeatures() if feature['code'] in ('zero', 'mean')])
     selected = {'layer': zones.id(), 'selected_only': True}
-    answer = processing_tools.run_algorithm(ZONAL_STATISTICS, dict(parameters, INPUT=selected), record_trace=True)
+    answer = processing_tools.run_algorithm(ZONAL_STATISTICS, dict(parameters, INPUT=selected, OUTPUT=''), record_trace=True)
     result = project.mapLayer(answer['layers'][0]['layer_id'])
     journal = processing_trace.for_layer(result)
     coverage = next(row for row in journal['checks'] if row['rule'] == 'zonal_raster_coverage')
+    check('an empty destination writes one managed layer and records the default for replay',
+          len(answer['layers']) == 1 and answer['layers'][0]['output'] == 'OUTPUT'
+          and journal['parameters']['OUTPUT'] is None and _replay_plan(journal)['parameters']['OUTPUT'] is None)
     check('the default zonal statistics report verifies only the selected zones actually processed',
           coverage['status'] == 'passed' and coverage['observed']['zones_checked'] == 2
           and coverage['observed']['zones_without_values'] == 0 and 'output_discrepancies' not in answer

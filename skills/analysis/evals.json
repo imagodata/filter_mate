@@ -183,7 +183,7 @@
         "INPUT": "communes",
         "INPUT_RASTER": "mnt",
         "RASTER_BAND": {"any_of": [1, null]},
-        "OUTPUT": {"any_of": [true, null]},
+        "OUTPUT": {"any_of": [true, null, ""]},
         "STATISTICS": {"any_of": [[2], ["Mean"]]}
        }
       },
@@ -193,6 +193,7 @@
         "INPUT": "communes",
         "INPUT_RASTER": "mnt",
         "RASTER_BAND": 1,
+        "OUTPUT": "",
         "STATISTICS": [
          2
         ]

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from ...core.agent.processing_policy import (INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
                                               MAX_PROPOSAL_STEPS, MULTI_LAYER_INPUTS, SERVICE_AREA,
-                                              is_output_reference, resolve_output_reference)
+                                              is_output_reference, layer_destination_choice, resolve_output_reference)
 from . import processing_tools as tools
 from .processing_catalogue import catalogue
 
@@ -135,7 +135,7 @@ def prepare(algorithm_id, parameters=None, names=None, *, objective="", assumpti
             continue
         if kind in LAYER_DESTINATIONS:
             if name in given:
-                portable[name] = given[name]
+                portable[name] = layer_destination_choice(given[name])
             fields.append(field)
             continue
         value = values.get(name, definition.defaultValue())

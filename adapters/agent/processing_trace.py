@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from qgis.core import Qgis, QgsProcessingParameters, QgsProject, QgsWkbTypes
 
-from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS, ZONAL_STATISTICS
+from ...core.agent.processing_policy import FILE_DESTINATIONS, LAYER_DESTINATIONS, ZONAL_STATISTICS, layer_destination_choice
 from ..public_api import processing_tools as tools
 from ..public_api.processing_catalogue import _outputs, _source_shapes
 from ..public_api.processing_proposals import _portable_value, bindings
@@ -371,7 +371,7 @@ class ProcessingAttempt:
         for key, item in definitions.items():
             if item.type() in LAYER_DESTINATIONS:
                 if key in given:
-                    parameters[key] = given[key]
+                    parameters[key] = layer_destination_choice(given[key])
                 continue
             if item.type() in FILE_DESTINATIONS or (tools._hidden(item) and key not in values):
                 continue
