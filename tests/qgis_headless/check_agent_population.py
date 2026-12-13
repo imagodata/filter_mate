@@ -195,6 +195,14 @@ def check_population(project, work):
               made["name"] == "Population (65 x 93 m)" and layer.metadata().rights() == [real.attribution]
               and made["attribution"] == real.attribution and "census" in made["note"] and "zonalstatisticsfb" in made["note"],
               made)
+        from filter_mate.adapters.agent.source_metadata import sources_of
+
+        source, = sources_of(layer)
+        check("population: the HRSL acquisition records its access date and licence on the layer",
+              source['id'] == 'hrsl_general-latest' and source['accessed']
+              and source['metadata']['licence'] == 'CC BY 4.0'
+              and source['metadata']['requested_bbox'] == [4.77, 45.70, 4.90, 45.81]
+              and abs(source['grid_observation']['pixel_size'][0] - step) < 1e-12, source)
         kept = written() - already
         check("population: one raster kept in the store, temporary for QGIS", layer.isTemporary() and len(kept) == 1 and data_store.is_managed(layer.source()) and data_store.exists(layer.source())
               and os.path.basename(os.path.dirname(layer.source())) in kept, layer.source())
@@ -204,8 +212,9 @@ def check_population(project, work):
         check("population: drawn", layer.dataProvider().bandStatistics(1).maximumValue == 9.0)
         # The people of a polygon, in another CRS: what the skill says to run.
         sys.path.append("/usr/share/qgis/python/plugins")
-        import processing
         from processing.core.Processing import Processing
+        from filter_mate.adapters.agent.processing_trace import for_layer, report_payload
+        from filter_mate.adapters.public_api.processing_tools import run_algorithm
         Processing.initialize()
         zones = QgsVectorLayer("Polygon?crs=EPSG:32631", "zones", "memory")
         whole, first = QgsFeature(), QgsFeature()
@@ -213,11 +222,15 @@ def check_population(project, work):
                                               "620000 5080000, 620000 5060000))"))
         first.setGeometry(QgsGeometry.fromWkt("POLYGON((4.79 45.71, 4.84 45.71, 4.84 45.76, 4.79 45.76, 4.79 45.71))"))
         zones.dataProvider().addFeatures([whole])
-        counted = processing.run("native:zonalstatisticsfb", {
-            "INPUT": zones, "INPUT_RASTER": layer, "RASTER_BAND": 1, "COLUMN_PREFIX": "pop_", "STATISTICS": [1],
-            "OUTPUT": "memory:"})["OUTPUT"]
+        project.addMapLayer(zones)
+        result = run_algorithm("native:zonalstatisticsfb", {
+            "INPUT": zones.id(), "INPUT_RASTER": layer.id(), "RASTER_BAND": 1, "COLUMN_PREFIX": "pop_", "STATISTICS": [1],
+        }, record_trace=True)
+        counted = project.mapLayer(result['layers'][0]['layer_id'])
         sums = [feature["pop_sum"] for feature in counted.getFeatures()]
         check("population: native:zonalstatisticsfb sums it in a polygon of another CRS", sums == [people], sums)
+        check("population: Processing report cites the exact acquired raster", report_payload(for_layer(counted))['sources'] == [source])
+        project.removeMapLayers([zones.id(), counted.id()])
         json.dumps(made)
         effects = recorder.finish()
         apply_effects(effects, undo=True)

@@ -10,7 +10,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from ...core.agent.bathymetry import GMRT_PRODUCTS
 from ...core.agent.library_products import DECLARATIONS
-from ...core.agent.open_data import (EXTENT_NOTES, FOOTPRINT_NOTES, KIND_STAC, KIND_WFS, RASTER_GRID_NOTES,
+from ...core.agent.open_data import (EXTENT_NOTES, FOOTPRINT_NOTES, KIND_ELEVATION, KIND_POPULATION, KIND_STAC, KIND_WFS, RASTER_GRID_NOTES,
                                      RASTER_RESOLUTION_NOTE, _metadata, _text, extent_note, extent_relation,
                                      geographic_bounds, raster_metadata, source_problem)
 from .processing_checks import raster_pixel_coverage
@@ -41,6 +41,8 @@ def _source(row):
     extras = _metadata(metadata.get("licence"), metadata.get("updated"), metadata.get("start"),
                        metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"),
                        metadata.get("requested_bbox"))
+    if licence_reference := _catalogue_link(metadata.get("licence_reference")):
+        extras["licence_reference"] = licence_reference
     footprint = metadata.get("footprint_relation")
     if extras.get("requested_bbox") and isinstance(footprint, str) and (footprint in FOOTPRINT_NOTES or footprint == "unknown"):
         extras["footprint_relation"] = footprint
@@ -66,7 +68,7 @@ def _source(row):
         clean["vertical_datum"] = "unknown"
         # GridServer's COARDS NetCDF declares the same altitude grid in metres. The GeoTIFF lacks this tag.
         clean["value_unit"] = "m"
-    if clean.get("service") == KIND_STAC or "grid_product" in clean:
+    if clean.get("service") in (KIND_STAC, KIND_ELEVATION, KIND_POPULATION) or "grid_product" in clean:
         observed = _grid_observation(row.get("grid_observation"), extras.get("requested_bbox"))
         if observed:
             clean["grid_observation"] = observed
@@ -207,18 +209,23 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     metadata = {**(fallback or {}).get("metadata", {}), **evidence.get("metadata", {})}
     if requested_bbox is not None:
         metadata["requested_bbox"] = requested_bbox
-    source = dict(evidence, metadata=metadata, accessed=datetime.now(timezone.utc).isoformat())
+    source = dict(evidence, metadata=metadata)
     from qgis.core import QgsRasterLayer
 
     stac_raster = source.get("service") == KIND_STAC and isinstance(layer, QgsRasterLayer) and layer.isValid()
     if stac_raster:
         declared = raster_metadata(source.get("raster")).get("spatial_resolution")
-        source["grid_observation"] = _raster_grid(layer, include_bounds=True, declared_metres=declared)
-    source = _source(source)
+        source["grid_observation"] = grid_observation(layer, include_bounds=True, declared_metres=declared)
+    source = acquired(source)
     keep(layer, [source])
     if stac_raster and source.get("collection_id") and source.get("id"):
         layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer))
     return source
+
+
+def acquired(record):
+    """Stamp evidence once for an acquisition."""
+    return _source(dict(record, accessed=datetime.now(timezone.utc).isoformat()))
 
 
 def candidate(resource):
@@ -245,7 +252,7 @@ def stac_asset(layer):
     return rows[0] if len(rows) == 1 and rows[0].get("service") == KIND_STAC else {}
 
 
-def _raster_grid(layer, *, include_bounds=False, declared_metres=None):
+def grid_observation(layer, *, include_bounds=False, declared_metres=None):
     """Read the QGIS grid geometry without sampling any pixels."""
     from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsCsException, QgsProject, QgsUnitTypes
 
@@ -269,7 +276,7 @@ def _raster_grid(layer, *, include_bounds=False, declared_metres=None):
 
 def observe_gmrt_grid(layer, source):
     """Record the loaded asset's pixel size and coverage. Finite pixels in topo may be background data."""
-    if grid := _raster_grid(layer):
+    if grid := grid_observation(layer):
         grid["coverage"] = raster_pixel_coverage(layer, include_value_range=True)
         keep(layer, [_source(dict(source, grid_observation=grid))])
 

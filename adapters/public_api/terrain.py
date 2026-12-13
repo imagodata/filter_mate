@@ -21,7 +21,7 @@ from ...core.agent.elevation import (
     quiet_message, resolution_for, tile_url, tiles_for, tiles_for_grid, utm_authid,
 )
 from ...core.agent.open_data import KIND_ELEVATION, megabytes, resolve_platform
-from ..agent import data_store
+from ..agent import data_store, source_metadata
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
@@ -486,6 +486,16 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
         metadata = layer.metadata()
         metadata.setRights([source.attribution])
         layer.setMetadata(metadata)
+        record = source_metadata.acquired({
+            'platform': source.id, 'id': 'COP-DEM-GLO-30-F', 'title': 'Copernicus DEM GLO-30 Public',
+            'publisher': source.attribution, 'service': KIND_ELEVATION, 'format': 'GeoTIFF',
+            'page': 'https://registry.opendata.aws/copernicus-dem/',
+            'metadata': {'requested_bbox': list(bbox), 'resolution_metres': source.resolution,
+                         'licence': 'Copernicus DEM GLO-30 public licence',
+                         'licence_reference': 'https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM/resources/license/License-COPDEM-30.pdf'},
+            'grid_observation': source_metadata.grid_observation(layer, include_bounds=True),
+        })
+        source_metadata.keep(layer, [record])
         arranged = map_coherence.settle(layer, 'elevation')  # over the images, under the data, in colours by height
         kept = True
     except OSError:
@@ -688,6 +698,7 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
     # The loop of events turns while the raster is read, and the user may remove the layer meanwhile: its object is
     # then destroyed and any call on it raises a RuntimeError. What is needed of it later is taken now (a CRS is a copy).
     source_name, source_crs = found.name(), found.crs()
+    origin = source_metadata.sources_of(found)
     path = data_store.new_path('contours.gpkg')
     contours = None
     kept = False
@@ -708,6 +719,7 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
             raise ValueError("the contours were drawn but QGIS cannot open the layer written")
         if not contours.crs().isValid() and source_crs.isValid():
             contours.setCrs(source_crs)
+        source_metadata.keep(contours, origin)
         _contour_style(contours, index_interval is not None)
         arranged = map_coherence.settle(contours, 'placed')  # its own style (brown, the index ones thicker): placed only
         kept = True

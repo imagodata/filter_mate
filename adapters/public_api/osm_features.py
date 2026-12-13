@@ -16,10 +16,10 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from urllib.parse import quote
 
 from ...core.agent.open_data import KIND_OVERPASS, megabytes, resolve_platform
-from ..agent import data_store
+from ..agent import data_store, source_metadata
 from ...core.agent.osm import (
     ANOTHER as _ANOTHER, ATTRIBUTION, GEOMETRIES, LAYER_KINDS, MAX_BYTES, OSM_TYPES, Tag, area_problem, closed_way_is_area,
-    columns, cut_problem, default_name, gdal_config, layer_title, matches, overpass_query, read_tags, remark_problem,
+    SERVERS, columns, cut_problem, default_name, gdal_config, layer_title, matches, overpass_query, read_tags, remark_problem,
     status_problem, status_refusal, way_tags,
 )
 from ...core.agent.elevation import quiet_message
@@ -286,7 +286,7 @@ def _is_closed_ring(ogr, shape) -> bool:
     return count >= 4 and shape.GetPoint_2D(0) == shape.GetPoint_2D(count - 1)
 
 
-def _add(path: str, kind: str, title: str):
+def _add(path: str, kind: str, title: str, source):
     """The layer ``kind`` of the GeoPackage at ``path``, added to the project where its kind goes in the tree, in a
     colour of its own (``map_coherence.settle``); ``(layer, what was done)``, ``(None, '')`` when it cannot be
     opened."""
@@ -297,6 +297,7 @@ def _add(path: str, kind: str, title: str):
     metadata = layer.metadata()
     metadata.setRights([ATTRIBUTION])
     layer.setMetadata(metadata)
+    source_metadata.keep(layer, [source])
     return layer, map_coherence.settle(layer)
 
 
@@ -355,8 +356,15 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
                              "OpenStreetMap writes them (amenity=hospital, building, highway=primary), or ask for a "
                              "larger area")
         title = (name or '').strip()[:180] or default_name(asked)
+        source = source_metadata.acquired({
+            'platform': next((server.id for server in SERVERS if server.url == url), 'openstreetmap'),
+            'id': 'openstreetmap', 'title': 'OpenStreetMap', 'publisher': ATTRIBUTION, 'service': KIND_OVERPASS,
+            'format': 'GeoPackage', 'page': 'https://www.openstreetmap.org/copyright',
+            'metadata': {'requested_bbox': list(bbox), 'licence': 'Open Database License 1.0',
+                         'licence_reference': 'https://opendatacommons.org/licenses/odbl/1-0/'},
+        })
         for kind in found:
-            layer, arranged = _add(path, kind, layer_title(title, kind, len(found) > 1))
+            layer, arranged = _add(path, kind, layer_title(title, kind, len(found) > 1), source)
             if layer is None:
                 raise ValueError("the features were read but QGIS cannot open the layer written")
             made.append({'layer_id': layer.id(), 'name': layer.name(), 'geometry': kind,
