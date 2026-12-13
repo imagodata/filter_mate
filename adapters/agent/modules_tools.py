@@ -8,6 +8,10 @@ from ..modules import rows, runner, store
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
                    "editing the layout. Nothing was changed; try again later.")
 NEWER_FORMAT = "This project uses a newer custom tab format."
+# Where create_widget without module put the widget, for the model to tell the user: the panel open, or a new one.
+WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
+                "new": "Added to a new custom panel, {title} ({id}), that applies each choice by itself."}
+UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
 # The refusals of the panels proposed (create_proposed): the card says them in the words of the user.
 PROPOSALS_STALE = "The layers of the project changed since these panels were proposed: ask for them again."
 PROPOSALS_THERE = "The project has one of these panels already: ask for the panels again."
@@ -120,13 +124,34 @@ class ModuleTools:
             raise ToolFailure(str(exc)) from None
         return made
 
+    def _open_panel(self, modules):
+        """The id of the custom panel open in the dock, None when none is: a section of FilterMate is never one."""
+        controller = getattr(self.dock, "_fm_modules", None)
+        active = getattr(controller, "active_id", None)
+        module_id = active() if callable(active) else None
+        return module_id if isinstance(module_id, str) and any(tab["id"] == module_id for tab in modules) else None
+
     def run(self, name, arguments, share_values=True):
         modules = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
-        if name in ("set_module", "remove_module", "create_widget"):
+        new_panel = False
+        if name == "create_widget" and not module_id:
+            # No panel named: the custom panel open, else a new one named after the layer that applies by itself
+            # (2026-12-13: the widgets live in the panels, the agent hosts none).
+            module_id = self._open_panel(modules)
+            new_panel = module_id is None
+        elif name in ("set_module", "remove_module", "create_widget"):
             module_id = self._panel(modules, module_id)
+        if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
+            raise ToolFailure(UNSCOPED_WIDGET)
         made = None
         try:
+            if new_panel:
+                tab = model.make_module(modules, "panel", auto=True)
+                # Nothing applied yet, as a panel made in the dock (ModulesController.create)
+                tab["applied_settings"] = settings(tab)
+                modules = model.with_module(modules, tab)
+                module_id = tab["id"]
             if name == "create_module":
                 tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", "bottom"),
                                         arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", "rows"))
@@ -141,6 +166,8 @@ class ModuleTools:
             elif name == "create_widget":
                 row = rows.create_row(modules, module_id, **{key: value for key, value in arguments.items()
                                                             if key not in ("module", "position")})
+                if new_panel:
+                    modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
                 made = row["id"]
             elif name == "remove_widget":
@@ -157,4 +184,6 @@ class ModuleTools:
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if name == "create_widget" and not arguments.get("module_id", arguments.get("module")):
+            answer["note"] = WIDGET_PLACE["new" if new_panel else "open"].format(**answer["module"])
         return answer

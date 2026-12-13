@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """The context sent with each request of the user: the state of the project, the notes, the memory kept from one
-project to the next, the widgets, the recipes, the layers protected, the settings decided, the mode of the chat.
+project to the next, the custom panels, the recipes, the layers protected, the settings decided, the mode of the chat.
 
 Plain Python, out of ui/controllers/agent_chat_controller.py (token diet, lot 3, 2026-11-16) so that the measuring
 scripts compose it as the chat does.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, fields, replace
-from typing import Any, Optional, Sequence
+from typing import Optional, Sequence
 
 
 @dataclass
@@ -19,7 +19,6 @@ class ContextParts:
     summary: str = ""
     notes: str = ""
     memory: str = ""  # core/agent/memory.py: the notes kept from one project to the next, for this project
-    widgets: str = ""
     modules: str = ""
     recipes: str = ""
     protected: str = ""
@@ -30,11 +29,6 @@ class ContextParts:
 def compose(parts: ContextParts) -> str:
     """The parts that say something, one paragraph each, in their order."""
     return "\n\n".join(getattr(parts, item.name) for item in fields(parts) if getattr(parts, item.name))
-
-
-def widgets_part(widgets: Sequence[Any]) -> str:
-    return ("Widgets of the panel (data, made with create_widget): " + json.dumps(list(widgets), ensure_ascii=False)
-            if widgets else "")
 
 
 def modules_part(modules):
@@ -58,12 +52,11 @@ def decided_part(outcomes: Sequence[str]) -> str:
 # Said once when a part that was sent is gone, instead of nothing (the model would keep the last one it read).
 REMOVED = {"notes": "The notes of this project were all removed.",
            "memory": "The notes kept from one project to the next are no longer sent: do not rely on them.",
-           "widgets": "The widgets of the panel were all removed.",
            "modules": "The custom tabs of this project were all removed.",
            "recipes": "No recipe is kept in this project any more.",
            "protected": "No layer is protected from the agent any more."}
 # The mode accompanies every request, including after a change within the previous request or a history rewrite.
-_REPEATED = ("notes", "memory", "widgets", "modules", "recipes", "protected")
+_REPEATED = ("notes", "memory", "modules", "recipes", "protected")
 
 
 class ContextMemory:

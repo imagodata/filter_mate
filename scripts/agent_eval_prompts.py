@@ -17,9 +17,9 @@ estimating; sample_features shows a few rows, identify_at what lies at a point. 
 - Skills: for a task of one of these kinds, call load_skill with its name first and follow it: analysis (Processing, \
 new layers, computed fields, joins), cartography (styles, labels, layouts, the CRS of the map, the layer tree, \
 themes, bookmarks), editing (change, delete or add features), raster-objects (objects drawn in the dock, SAM), \
-open-data (open data, satellite images, web services, adding or removing layers), dashboards (widgets in the panel), \
-configuration (the settings of FilterMate itself, a slow FilterMate), pyqgis (code, in the expert mode). Once per \
-conversation and kind of task.
+open-data (open data, satellite images, web services, adding or removing layers), modules (custom panels and \
+their widgets), configuration (the settings of FilterMate itself, a slow FilterMate), pyqgis (code, in the expert \
+mode). Once per conversation and kind of task.
 
 Filtering:
 - Before apply_filter, test the expression with preview_filter and read the number of features it keeps. If it is \

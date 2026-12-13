@@ -153,8 +153,8 @@ _FIELD = r'(?:"[^"]+"|(?<![\w$."\'])[A-Za-z_]\w*(?!\s*\())'
 _THRESHOLD = re.compile(rf'{_FIELD}\s*{_OPERATOR}\s*{_NUMBER}|(?<![\w"\'.]){_NUMBER}[\d.]*\s*{_OPERATOR}\s*{_FIELD}'
                         rf'|{_FIELD}\s+(?:NOT\s+)?BETWEEN\s+{_NUMBER}', re.IGNORECASE)
 TUNING_OFFER = ("A threshold the user may want to tune: end your answer with one line offering it, a slider over the "
-                "histogram of the field (load_skill dashboards) or EXPLORING set up for them (load_skill panels). "
-                "Change nothing until they say yes.")
+                "histogram of the field in a custom panel (load_skill modules) or EXPLORING set up for them "
+                "(load_skill panels). Change nothing until they say yes.")
 
 
 def tuning_offer(expression: Any) -> str:

@@ -549,36 +549,38 @@ handlers accept, and their kind):
 
 ## Widgets
 
-`create_widget` and `remove_widget`, tools of the chat alone. A widget is a description, never code
-(`core/agent/widgets.py`, plain Python), drawn by `ui/widgets/agent_widgets_strip.py` under the conversation:
+`create_widget` and `remove_widget` make and remove the widgets of the custom panels (2026-12-13: the agent hosts
+none; the strip of widgets under the conversation, its dashboard, is gone). A widget is a description, never code
+(`core/agent/widgets.py`, `core/modules/kinds.py`, plain Python), drawn by the panel that holds it
+(`ui/widgets/module_tab.py`):
 
 | Kind | Made from | What the user does |
 |---|---|---|
-| `range` | minimum and maximum of a numeric field among the features shown | two bounds; moving them filters the layer |
+| `range` | minimum and maximum of a numeric field among the features shown | two bounds over a histogram of the field |
 | `values` | the values of a field among the features shown (50 at most, NULL included) | tick or untick; All / None |
 | `stat` | count, or sum, mean, min, max of a numeric field | reads a number that follows the filters and edits |
-| `chart` | the features of each value of a field (the 8 most frequent and the others), or a histogram (10 bins) of a numeric field | reads bars that follow the filters and edits; it filters nothing |
+| `chart` | the features of each value of a field (the most frequent and the others), or a histogram of a numeric field | reads bars that follow the filters; a click selects, Filter applies the choice |
 
-- The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: FilterMate builds the
-  filter of a widget from the field and values it holds, quoted by `QgsExpression`, and applies it through the public
-  API of the plugin (`apply_filter`, source `FilterMate widget`), or `setSubsetString` when two layers share a name.
-- The widgets of a layer narrow it together, with the filter the layer has: a widget replaces only the conditions it
-  wrote before (a bound at each end that is not the end of its field, the values ticked when not all are) in the
-  current filter, and keeps every other condition, whoever set it (`recomposed` in `core/agent/widgets.py`: the filter
-  is read as its conditions joined by AND, brackets and quotes respected). When the filter of the layer changes
-  otherwise and a condition of a widget is no longer in it, the widget lets go (`reflected`: the bound goes back to the
-  end of its field, every value is ticked again), unless the widget itself is writing it. One filtering widget per
-  field of a layer; 12 widgets at most. A backend that rewrites the text of a filter it is given would make a widget
-  let go at the next change of that filter: the text is compared as written.
-- What the user does with a widget is the user's own action: it is applied at once, whatever the mode of the chat,
-  and is not a step of the agent's history. Making or removing a widget is (class *project*), undone with the turn
-  (`("widgets", "", before, after)` in `adapters/agent/turn_effects.py`).
-- Kept in the project file (`FilterMateAgent/widgets`), with the state of each one, so they come back with it. A
-  widget whose layer went away says so. Removing a widget (its cross, `remove_widget`, or the Undo of the request that made
-  it) takes its conditions out of the filter of its layer, and only them (5.1.4; it used to leave them).
-- The widgets go with each request, after the project summary, as data: kind, layer, title, field, bounds or the
-  number of ticked values, never the values themselves.
-- The MCP servers do not offer these tools: the widgets live in the panel of the dock.
+- Where it goes: the panel `module` names (id or title); without one, the custom panel open in the dock
+  (`ModulesController.active_id`); without one open, a new panel named after the layer of the widget that applies
+  each choice by itself (`auto`). The answer says which panel (`note`), the panel and the widget made. The limits of
+  the panels hold: 8 panels, 12 widgets each, one filtering widget per field of a layer in a panel; the layout being
+  edited refuses the call.
+- `remove_widget` takes a scoped id (`m1.w1`); an id without its panel is refused. The filter a widget applied stays on
+  its layer until its panel filters again (or Unfilter).
+- The model chooses the kind, the layer, the field, the aggregate and the title, nothing else: the panel builds the
+  filter of a widget from the field and values it holds, and applies it through its Filter (by itself for a panel that
+  applies automatically), as a step of the history of FilterMate.
+- Making or removing a widget is a step of the agent (class *project*), undone with the turn: the panels are read before
+  the call and written back by the undo (`("modules", "", before, after)` in `adapters/agent/turn_effects.py`), a new
+  panel made for the widget going with it.
+- The panels go with each request, after the project summary, as data: ids, kinds, titles, layers, never the values
+  chosen (`modules_part` in `core/agent/request_context.py`).
+- A project of 5.1 kept the dashboard in `FilterMateAgent/widgets`: opened, it becomes one custom panel that applies by
+  itself, named after the layer of its widgets (else « Dashboard »), holding what they applied as it is on the layers
+  (`adapters/modules/dashboard.py`, `core/modules/dashboard.py`); the old entry goes once the panel is saved, the
+  project is then marked modified. A project that holds 8 panels already keeps the entry, as it was, and says so in the
+  log. A turn of the session that changed the dashboard before the update undoes without it (its effect passed over).
 
 ## Custom project tabs
 

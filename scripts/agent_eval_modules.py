@@ -4,9 +4,7 @@ This checks descriptions, destinations and order. It does not simulate Qt, proje
 spatial filtering or Undo; those belong to the QGIS benches. A spatial fixture names its stable ``key``
 explicitly: sample values alone cannot prove that a field uniquely identifies every feature.
 """
-import copy
 
-from agent import widgets
 from agent.tool_executor import ToolFailure
 from modules import kinds, model
 from modules.errors import WidgetError
@@ -18,7 +16,6 @@ class SimulatedPanels:
         self.modules = []
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
-        self.widgets = copy.deepcopy(setup.get("widgets", []))
 
     def _panel(self, reference):
         for panel in self.modules:
@@ -54,9 +51,6 @@ class SimulatedPanels:
         options = dict(aggregate=args.get("aggregate", ""), values=values, numeric=numeric,
                        minimum=min(numbers) if numbers else None, maximum=max(numbers) if numbers else None,
                        integer=bool(numbers) and all(isinstance(value, int) for value in numbers))
-        if panel is None:
-            return widgets.make(self.widgets, kind, layer["id"], name, title=args.get("title", ""),
-                                field=field, **options)
         if descriptor.role == kinds.FIELD and any(row["layer_id"] == layer["id"] and row["field"] == field
                                                   and kinds.get(row["kind"]) is not None
                                                   and kinds.get(row["kind"]).role == kinds.FIELD
@@ -119,18 +113,20 @@ class SimulatedPanels:
             return {"modules": self.summary()}
         elif name == "create_widget":
             reference = args.get("module", args.get("module_id", ""))
-            panel = self._panel(reference) if reference else None
+            # Without a panel: the one open (none on the bench), else a new one named after the layer that applies
+            # by itself, as adapters/agent/modules_tools.py makes it.
+            modules = self.modules
+            panel = self._panel(reference) if reference else model.make_module(
+                modules, self.project._layer(args["layer"])[0], auto=True)
+            if not reference:
+                modules = model.with_module(modules, panel)
             row = self._row(args, panel)
-            if panel is None:
-                self.widgets.append(row)
-                return {"widget": copy.deepcopy(row), "widgets": widgets.summary(self.widgets)}
             module_id, made = panel["id"], row["id"]
-            self.modules = model.with_row(self.modules, module_id, row, args.get("position"))
+            self.modules = model.with_row(modules, module_id, row, args.get("position"))
         elif name == "remove_widget":
             row_id = args["widget_id"]
             if "." not in row_id:
-                self.widgets = [row for row in self.widgets if row["id"] != row_id]
-                return {"widgets": widgets.summary(self.widgets)}
+                raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
             module_id = row_id.split(".")[0]
             self.modules = model.without_row(self.modules, row_id)
         else:

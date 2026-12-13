@@ -9,7 +9,7 @@ from core.agent.widgets import (
     CATEGORIES, CHART, HISTOGRAM, MAX_BARS, MAX_VALUES, MAX_WIDGETS, NOTHING, RANGE, RANGE_BINS, STAT, VALUES,
     WidgetError, category_bars, condition, conjuncts, decimals, dumps, histogram_bars, joined, kept_span,
     layer_conditions, make, parse, range_counts, range_edges, range_histogram, range_reading_holds, read_range,
-    rebased, recomposed, reflected, replaced, rest_of_filter, summary, unknown_bins, wide_open, widget_conditions, without,
+    recomposed, reflected, rest_of_filter, summary, unknown_bins, wide_open, widget_conditions,
 )
 
 pytestmark = pytest.mark.unit
@@ -258,38 +258,6 @@ class TestRecomposed:
         assert recomposed(f'({user}) AND ("pop" >= 100.0)', ['"pop" >= 100.0'], []) == user
 
 
-class TestRebased:
-    def _two(self):
-        first = a_range()
-        return [first, some_values([first], field="type", values=["a", "b"])]
-
-    def test_what_the_turn_made_goes_whatever_the_user_did_with_it(self):
-        made = self._two()
-        moved = [dict(made[0], low=300.0), made[1]]
-        assert rebased(moved, made, []) == []
-        assert rebased(moved, made, [made[1]]) == [made[1]]
-
-    def test_a_widget_moved_since_the_turn_is_the_users(self):
-        before, after = self._two(), [dict(self._two()[0], low=100.0), self._two()[1]]
-        mine = [dict(after[0], low=300.0), after[1]]
-        assert rebased(mine, after, before) == mine  # the turn moved w1, the user moved it again: theirs
-        assert rebased(after, after, before) == before
-
-    def test_the_other_widgets_stay_as_they_are(self):
-        made = self._two()
-        other = dict(a_range(field="len", layer_id="L2"), id="w9", low=5.0)
-        assert rebased([*made, other], made, []) == [other]
-
-    def test_a_widget_the_turn_removed_comes_back_and_goes_again(self):
-        before = self._two()
-        assert rebased([before[1]], [before[1]], before) == [before[1], before[0]]
-        assert rebased(before, before, [before[1]]) == [before[1]]
-
-    def test_a_layer_to_leave_alone_is_left_alone(self):
-        made = self._two()
-        assert rebased(made, made, [], skip=lambda widget: widget["layer_id"] == "L1") == made
-
-
 class TestRestOfFilter:
     def test_what_else_filters_the_layer_in_a_fixed_order(self):
         assert rest_of_filter('("z" = 2) AND ("h" >= 16.5) AND ("a" = 1)', ['"h" >= 16.5']) == ('"a" = 1', '"z" = 2')
@@ -365,16 +333,6 @@ class TestStore:
         assert "low" not in rows[0] and "high" not in rows[0]
         assert rows[0]["kind"] == "range" and rows[0]["widget_id"] == "w1"  # still listed, removable
         assert "1000" not in json.dumps(rows)
-
-    def test_without_and_replaced(self):
-        widgets = [a_range()]
-        widgets.append(some_values(widgets))
-        assert [widget["id"] for widget in without(widgets, "w1")] == ["w2"]
-        with pytest.raises(WidgetError, match="w1, w2"):
-            without(widgets, "w9")
-        moved = replaced(widgets, dict(widgets[0], low=10.0))
-        assert moved[0]["low"] == 10.0 and moved[1] == widgets[1]
-        assert replaced(widgets, {"id": "w1"}) == widgets  # a broken state changes nothing
 
 
 class TestChart:

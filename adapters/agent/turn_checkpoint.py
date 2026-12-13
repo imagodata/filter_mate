@@ -137,7 +137,6 @@ class TurnCheckpoint:
                     raise
                 logger.warning("Agent undo: what %s did beside the filters not recorded: undo restores the "
                                "filters, not that", self._label(call), exc_info=True)
-                self._effects.keep_widgets(effects)  # the filter may move them: never read after it
             try:  # what a step did is for "undo back to here" only: it never keeps a change from being made
                 self._step_recorder.before_call(call)
             except Exception:  # noqa: BLE001

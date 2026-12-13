@@ -646,19 +646,20 @@ def test_a_go_back_that_changed_no_layer_loses_its_place_at_the_next_change():
     assert back_first(timeline(vector_items([older, newer], [], name_of), agent), "agent") == (0, 0)
 
 
-def test_the_layers_of_the_widgets_a_go_back_set_back_are_its_layers():
-    """A go-back that set back the widgets of the panel re-filtered their layers (agent_widgets.apply_layer): a filter
-    on one of them after it ends its place, one on another layer does not."""
+def test_the_widgets_of_the_former_dashboard_a_go_back_holds_set_back_no_layer():
+    """Until 2026-12-13 a go-back that set back the widgets of the dashboard re-filtered their layers; their undo is
+    passed over since (turn_effects): the go-back holds no layer, as one that set back the tree only."""
     import json
     from core.domain.history_timeline import back_first, changed_layers
     widgets = ("widgets", "", json.dumps([{"layer_id": "roads", "kind": "check"}]), json.dumps([]))
     back = gone_back(400, [], effects=(widgets,))
-    assert changed_layers(back) == frozenset({"roads"})
+    assert changed_layers(back) == frozenset()
     agent = cross_items("agent", [back], [], name_of, agent=True)
-    towns = entry(500, ["towns"], [("towns", "")], "T")
-    assert back_first(timeline(vector_items([towns], [], name_of), agent), "agent") == (1, 0)
     roads = entry(500, ["roads"], [("roads", "")], "R")
-    assert back_first(timeline(vector_items([roads], [], name_of), agent), "agent") == (0, 0)
+    tree = cross_items("agent", [gone_back(400, [], effects=(("tree", "", "after", "before"),))], [], name_of,
+                       agent=True)
+    assert (back_first(timeline(vector_items([roads], [], name_of), agent), "agent")
+            == back_first(timeline(vector_items([roads], [], name_of), tree), "agent"))
 
 
 def test_holding_is_the_newest_change_that_keeps_the_go_back_from_being_first():

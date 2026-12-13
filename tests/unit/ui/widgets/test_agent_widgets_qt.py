@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-The widgets strip and the thread of the AGENT section, on real Qt widgets (PyQt5, offscreen).
+The range control of the custom panels and the thread of the AGENT section, on real Qt widgets (PyQt5, offscreen).
 
 Loaded under a private package with ``qgis.PyQt`` pointing at PyQt5 for the import only (the root conftest mocks Qt
 for the other tests). Skipped without PyQt5 (the CI test job has none).
@@ -39,7 +39,7 @@ def _load():
             package.__path__ = [str(path)]
             sys.modules[_PKG + name] = package
         modules = [importlib.import_module(f"{_PKG}.{name}")
-                   for name in ("ui.widgets.agent_widgets_strip", "ui.widgets.agent_thread", "core.agent.widgets",
+                   for name in ("ui.widgets.row_controls", "ui.widgets.agent_thread", "core.agent.widgets",
                                 "ui.layout.action_bar_manager", "ui.widgets.coverage_panels.histogram_widget")]
     finally:
         for name, previous in saved.items():
@@ -50,7 +50,7 @@ def _load():
     return (app, *modules)
 
 
-_APP, strip_module, thread_module, model, action_bar_module, histogram_module = _load()
+_APP, controls_module, thread_module, model, action_bar_module, histogram_module = _load()
 Qt = QtCore.Qt
 
 
@@ -71,8 +71,8 @@ def _range(minimum, maximum, **changes):
 
 
 def _moved(widget, **values):
-    """The state the card emits once its bounds are moved as ``values`` says, in that order."""
-    card = strip_module.WidgetCard(widget)
+    """The state the control emits once its bounds are moved as ``values`` says, in that order."""
+    card = controls_module.build(widget, None)
     emitted = []
     card.changed.connect(emitted.append)
     for name, value in values.items():
@@ -113,10 +113,10 @@ class TestRange:
 
 
 def _shown_card(widget, bars=None, width=380):
-    """A card in a holder as wide as a narrow dock, its bars set, laid out."""
+    """A range control in a holder as wide as a narrow dock, its bars set, laid out."""
     holder = QtWidgets.QWidget()
     layout = QtWidgets.QVBoxLayout(holder)
-    card = strip_module.WidgetCard(widget, holder)
+    card = controls_module.build(widget, holder)
     layout.addWidget(card)
     layout.addStretch(1)
     holder.resize(width, 400)
@@ -155,7 +155,7 @@ class TestRangeHistogram:
         _drop(histogram, 6, target)
         assert card.widget["low"] == expected and card.low.value() == expected and card.widget["high"] == 100.0
         assert emitted == []  # not before the pause
-        _run(strip_module.APPLY_DELAY_MS + 100)
+        _run(controls_module.APPLY_DELAY_MS + 100)
         assert len(emitted) == 1 and emitted[0]["low"] == expected
         assert model.condition(emitted[0], _quote, repr) == f'"f" >= {expected!r}'
         holder.deleteLater()
@@ -168,7 +168,7 @@ class TestRangeHistogram:
         assert card.histogram.range() == (None, 40.0)
         card.low.setValue(60.0)  # past the other one: both bounds on it
         assert card.histogram.range() == (60.0, 60.0)
-        _run(strip_module.APPLY_DELAY_MS + 100)
+        _run(controls_module.APPLY_DELAY_MS + 100)
         assert len(emitted) == 1 and (emitted[0]["low"], emitted[0]["high"]) == (60.0, 60.0)
         holder.deleteLater()
 
@@ -219,15 +219,9 @@ class TestRangeHistogram:
         card.set_bars(self.BARS)
         _run(30)
         assert (card.minimumSizeHint().width(), card.sizeHint().width()) == without
-        assert card.histogram.height() == strip_module.RANGE_HISTOGRAM_HEIGHT
+        assert card.histogram.height() == controls_module.RANGE_HISTOGRAM_HEIGHT
         assert card.histogram.width() > 300  # as wide as the card in a dock of 380 px
         holder.deleteLater()
-
-    def test_the_bars_take_the_accent_of_the_plugin(self, strip):
-        strip.set_widgets([dict(_range(0.0, 100.0), id="w1")])
-        histogram = strip.cards["w1"].histogram
-        palette = importlib.import_module(f"{_PKG}.ui.styles.mockup_design").tokens(False)
-        assert histogram._accent is not None and histogram._accent.name() == QtGui.QColor(palette["fm_accent"]).name()
 
     @pytest.mark.parametrize("minimum, maximum, side", [(0.0234, 0.1234, "high"), (0.0236, 0.1236, "low")])
     def test_a_handle_dropped_near_an_end_shown_as_that_end_is_the_end_itself(self, minimum, maximum, side):
@@ -286,132 +280,14 @@ class TestRangeHistogram:
         assert any(plain.pixel(x, row) != hatched.pixel(x, row) for x in range(10, 240))
         histogram.deleteLater()
 
-    def test_a_range_with_one_value_has_no_histogram_and_emits_nothing(self, strip):
+    def test_a_range_with_one_value_has_no_histogram_and_emits_nothing(self):
         widget = dict(_range(0.0, 1.0), id="w1", minimum=5.0, maximum=5.0, low=5.0, high=5.0)
+        holder, card = _shown_card(widget, self.BARS)
         emitted = []
-        strip.changed.connect(emitted.append)
-        strip.set_widgets([widget])
-        strip.set_widgets([widget, _stat(2)])
-        strip.set_widgets([widget])
-        _run(strip_module.APPLY_DELAY_MS + 100)
-        assert emitted == [] and strip.cards["w1"].histogram is None
-
-    def test_a_card_drawn_again_keeps_its_bars_until_they_are_read(self, strip):
-        widget = dict(_range(0.0, 100.0), id="w1")
-        strip.set_widgets([widget])
-        strip.set_bars("w1", self.BARS)
-        strip.set_widgets([widget, _stat(2)])
-        assert strip.cards["w1"].bars == self.BARS and not strip.cards["w1"].histogram.isHidden()
-        strip.set_widgets([dict(widget, maximum=50.0, high=50.0), _stat(2)])  # other bounds: other bars
-        assert strip.cards["w1"].bars is None
-
-
-def _values(number, chosen=("a",)):
-    return {"id": f"w{number}", "kind": model.VALUES, "title": "", "field": f"k{number}", "layer_id": "L1",
-            "layer_name": "communes", "base": "", "values": ["a", "b", "c"], "chosen": list(chosen)}
-
-
-def _stat(number):
-    return {"id": f"w{number}", "kind": model.STAT, "title": "", "field": "", "layer_id": "L1",
-            "layer_name": "communes", "base": "", "aggregate": "count"}
-
-
-@pytest.fixture
-def strip():
-    holder = QtWidgets.QWidget()
-    layout = QtWidgets.QVBoxLayout(holder)
-    widget = strip_module.WidgetsStrip(holder)
-    layout.addWidget(widget)
-    layout.addStretch(1)
-    holder.resize(400, 700)
-    holder.show()
-    _run()
-    yield widget
-    holder.deleteLater()
-
-
-class TestStrip:
-    def test_nothing_shows_without_a_widget_and_a_widget_is_not_made_by_hand_here(self, strip):
-        # Widgets are made by hand in a custom panel; here the agent offers them (decided 2026-12-13).
-        assert strip.isHidden()
-        assert strip.findChild(QtWidgets.QToolButton, "toolButton_agent_widget_add") is None
-        strip.set_widgets([_stat(1)])
-        assert not strip.isHidden()
-        strip.set_widgets([])
-        assert strip.isHidden()
-
-    def test_the_last_widget_removed_can_still_be_undone(self, strip):
-        strip.set_widgets([_stat(1)])
-        strip.set_widgets([])
-        strip.set_dashboard_state(True, "", "", 0, False)
-        assert not strip.isHidden() and strip.findChild(QtWidgets.QToolButton, "toolButton_agent_widget_undo").isEnabled()
-        strip.set_dashboard_state(False, "", "", 0, False)
-        assert strip.isHidden()
-
-    def test_as_high_as_the_cards_drawn_now_up_to_its_maximum(self, strip):
-        strip.set_widgets([_values(1)])
-        _run()
-        one = strip._area.height()
-        strip.set_widgets([_values(1), _values(2)])
-        _run()
-        assert strip._area.height() == strip_module.STRIP_MAX_HEIGHT > one
-        strip.set_widgets([_stat(1)])
-        _run()
-        assert strip._area.height() == strip._inner.sizeHint().height() < one
-
-    def test_a_value_ticked_just_before_a_redraw_is_applied_and_drawn_again(self, strip):
-        strip.set_widgets([_values(1)])
-        _run()
-        emitted = []
-        strip.changed.connect(emitted.append)
-        strip.cards["w1"].values.item(1).setCheckState(Qt.CheckState.Checked)
-        strip.set_widgets([_values(1), _stat(2)])  # read before the tick, as the controller does
-        assert [state["chosen"] for state in emitted] == [["a", "b"]]
-        card = strip.cards["w1"]
-        assert [card.values.item(row).checkState() == Qt.CheckState.Checked for row in range(3)] == [True, True, False]
-
-    def test_a_value_typed_without_enter_is_applied_before_a_redraw(self, strip):
-        widget = dict(_range(0.0, 10.0), id="w1")
-        strip.set_widgets([widget])
-        _run()
-        emitted = []
-        strip.changed.connect(emitted.append)
-        strip.cards["w1"].low.lineEdit().setText("4")  # typed, Enter not pressed
-        strip.set_widgets([widget, _stat(2)])
-        assert [state["low"] for state in emitted] == [4.0] and strip.cards["w1"].low.value() == 4.0
-
-    def test_a_widget_removed_or_changed_meanwhile_keeps_its_filter(self, strip):
-        strip.set_widgets([_values(1), _values(2)])
-        _run()
-        emitted = []
-        strip.changed.connect(emitted.append)
-        strip.cards["w1"].values.item(1).setCheckState(Qt.CheckState.Checked)
-        strip.set_widgets([_values(2)])  # its ✕ (or an undo) took it out of the project first
-        strip.cards["w2"].values.item(1).setCheckState(Qt.CheckState.Checked)
-        strip.set_widgets([_values(2, chosen=["c"])])  # an undo brought another state back
-        _run(strip_module.APPLY_DELAY_MS + 100)
-        assert emitted == [] and strip.cards["w2"].widget["chosen"] == ["c"]
-
-    def test_what_applying_before_a_redraw_answered_is_shown_on_the_new_card(self, strip):
-        strip.set_widgets([_values(1)])
-        _run()
-        strip.changed.connect(lambda state: strip.set_error(state["id"], "Refused by the layer."))
-        strip.cards["w1"].values.item(1).setCheckState(Qt.CheckState.Checked)
-        strip.set_widgets([_values(1), _stat(2)])
-        assert strip.cards["w1"].error.text() == "Refused by the layer."
-
-    def test_an_error_shown_makes_room_for_itself(self, strip):
-        strip.set_widgets([_stat(1), dict(_range(0.0, 1.0), id="w2")])
-        _run()
-        before = strip._area.height()
-        strip.set_error("w2", "The layer is being edited: save or discard its edits to filter it. " * 2)
-        _run()
-        assert strip._area.height() > before and not strip._area.verticalScrollBar().isVisible()
-
-    def test_the_layer_name_in_a_tooltip_is_not_read_as_html(self, strip):
-        strip.set_widgets([dict(_values(1), layer_name='<img src="file:///x.png">')])
-        tooltip = strip.cards["w1"].title.toolTip()
-        assert "<img" not in tooltip and "&lt;img" in tooltip
+        card.changed.connect(emitted.append)
+        _run(controls_module.APPLY_DELAY_MS + 100)
+        assert emitted == [] and card.histogram is None and not card.flush()
+        holder.deleteLater()
 
 
 def _select_all(label):

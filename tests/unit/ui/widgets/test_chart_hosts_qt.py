@@ -1,4 +1,4 @@
-"""Live chart controls relay transient choices through either host without saving widget rows."""
+"""Live chart controls relay transient choices through their custom panel without saving widget rows."""
 import copy
 import importlib
 
@@ -52,26 +52,3 @@ def test_rebuilt_module_chart_drops_its_old_choice(tab):
     assert tab.picks()
     tab.set_widgets([dict(chart_row("m1.w1"), title="Rebuilt")])
     assert tab.picks() == {}
-
-
-def test_strip_and_dashboard_host_relay_live_choices_and_drop_rebuilt_ones():
-    strip_module = importlib.import_module(support.PKG + ".ui.widgets.agent_widgets_strip")
-    driver_module = importlib.import_module(support.PKG + ".ui.controllers.widgets_driver")
-    strip = strip_module.WidgetsStrip()
-    row = chart_row("w1")
-    strip.set_widgets([row])
-    strip.set_bars("w1", BARS)
-    strip.resize(500, 300)
-    strip.show()
-    support._APP.processEvents()
-    host = driver_module.DashboardWidgetsHost(strip, lambda: True, lambda *_args: None)
-    picked, changed = [], []
-    host.picks_changed.connect(picked.append)
-    strip.changed.connect(changed.append)
-    click(strip.cards["w1"].chart)
-    assert picked == ["w1"] and host.picks()["w1"]["values"] == ["a"] and changed == []
-    assert "picked" not in strip.cards["w1"].widget
-    strip.set_widgets([dict(row, title="Rebuilt")])
-    assert host.picks() == {}
-    strip.close()
-    strip.deleteLater()

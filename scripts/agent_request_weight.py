@@ -60,7 +60,7 @@ from agent_eval import (  # noqa: E402
     ScriptedTransport, SimulatedProject, project_context, project_state_of, project_update_of, skill_loader)
 from agent.memory import MAX_MEMORY_BLOCK, SCOPE_SOURCE, Memory, added, chosen, memory_block  # noqa: E402
 from agent.project_notes import notes_block  # noqa: E402
-from agent.request_context import ContextMemory, ContextParts, compose, widgets_part  # noqa: E402
+from agent.request_context import ContextMemory, ContextParts, compose, modules_part  # noqa: E402
 
 
 # What ui/controllers/agent_chat_controller.py adds to the instructions for the sources ticked, measured in QGIS
@@ -209,7 +209,8 @@ def default_setup(haiku_optimized: bool = False) -> Tuple[str, Tuple[ToolSpec, .
 # filters on attributes, a filter across layers, a statistic, a style, the view, an export.
 CONVERSATION_SETUP = {"selected": ["communes"]}
 # Lot 3 (2026-11-16): five layers like those of the network project of the user (12 fields each, a zone id that links
-# them), two notes and two widgets, so that the bench sees what sending less of the state and of the data saves.
+# them), two notes and two widgets, so that the bench sees what sending less of the state and of the data saves. The
+# two widgets are the rows of a custom panel since the dashboard of AGENT became one (2026-12-13).
 _CITIES = ["Toulouse", "Muret", "Blagnac", "Colomiers", "Tournefeuille", "Balma", "L'Union", "Cugnaux", "Ramonville",
            "Castanet", "Portet", "Plaisance", "Saint-Orens", "Launaguet", "Aucamville", "Fenouillet", "Seilh",
            "Pibrac", "Cornebarrieu", "Beauzelle", "Villeneuve", "Escalquens", "Labège", "Auzeville", "Quint",
@@ -237,8 +238,10 @@ EXTRA_LAYERS = {
 }
 BENCH_NOTES = ["Les couches du réseau se rattachent aux zones POP par le champ zone_pop_id.",
                "Le statut TODO veut dire à construire ; CONSTRUCTED, posé ; AS_BUILT, récolé."]
-BENCH_WIDGETS = [{"id": "w1", "kind": "range", "layer": "cables", "field": "length", "low": 0, "high": 1200},
-                 {"id": "w2", "kind": "values", "layer": "points_demande", "field": "status", "ticked": ["HP"]}]
+BENCH_PANELS = [{"id": "m1", "title": "Dashboard", "place": "bottom", "rows": [
+    {"id": "m1.w1", "kind": "range", "title": "", "layer_name": "cables", "field": "length", "low": 0, "high": 1200},
+    {"id": "m1.w2", "kind": "values", "title": "", "layer_name": "points_demande", "field": "status",
+     "chosen": ["HP"]}]}]
 
 
 def bench_project() -> SimulatedProject:
@@ -275,7 +278,7 @@ def bench_context(project: SimulatedProject, before, memory: Optional[ContextMem
     full = full or memory.empty or before is None
     summary = project_context(project, before=before) if full else project_update_of(project, before)
     return compose(memory.delta(ContextParts(summary=summary, notes=notes_block(BENCH_NOTES), memory=kept,
-                                             widgets=widgets_part(BENCH_WIDGETS)), full))
+                                             modules=modules_part(BENCH_PANELS)), full))
 
 
 # The requests: 13 since lot 3 (three of them read data).

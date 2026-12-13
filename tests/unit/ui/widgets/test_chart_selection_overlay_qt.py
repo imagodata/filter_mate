@@ -175,38 +175,6 @@ def test_module_host_forwards_overlays_and_notes_to_the_current_control(tab):
     assert old.chart.selected == [1, 0] and not current.note.text()
 
 
-def test_dashboard_host_forwards_overlays_and_clears_choices_without_row_edits():
-    strip_module = importlib.import_module(support.PKG + ".ui.widgets.agent_widgets_strip")
-    driver = importlib.import_module(support.PKG + ".ui.controllers.widgets_driver")
-    strip = strip_module.WidgetsStrip()
-    row = hosts.chart_row("w1")
-    strip.set_widgets([row])
-    strip.set_bars("w1", hosts.BARS)
-    host = driver.DashboardWidgetsHost(strip, lambda: True, lambda *_args: None)
-    said = []
-    host.picks_changed.connect(said.append)
-    strip.cards["w1"].chart.set_picked(dict(values=["a"], others=False, named=["a", "b"]))
-    host.set_selection("w1", [1, 0], "note")
-    assert strip.cards["w1"].chart.selected == [1, 0] and strip.cards["w1"].note.text() == "note"
-    host.clear_picks("L")
-    assert host.picks() == {} and said == [] and strip.cards["w1"].widget == row
-    strip.deleteLater()
-
-
-def test_dashboard_options_emit_edits_for_an_existing_widget():
-    module = importlib.import_module(support.PKG + ".ui.widgets.agent_widgets_strip")
-    card = module.WidgetCard(hosts.chart_row("w1"))
-    requested = []
-    card.changed.connect(requested.append)
-    options = card.findChild(support.QtWidgets.QToolButton, "toolButton_agent_widget_options")
-    formats, scopes = [action.menu().actions() for action in options.menu().actions() if action.menu() is not None]
-    formats[-1].trigger()
-    scopes[1].trigger()
-    assert requested[0]["id"] == "w1" and requested[0]["shape"] == "pie"
-    assert requested[1]["id"] == "w1" and requested[1]["scope"] == "extent"
-    card.deleteLater()
-
-
 def test_stat_control_shows_and_clears_a_selection_note():
     control = controls.StatControl(dict(kind="stat", id="s1"))
     control.set_selection(note="limited")

@@ -17,6 +17,9 @@ away (and only them). When the filter of the layer changes otherwise and a condi
 the widget lets go of it (``reflected``): a range goes back to the end of its field, every value is ticked again. What
 a widget writes is built here from the field and values it holds, quoted by the caller's functions (QGIS's), never
 from text a model wrote: a model only chooses the kind, the layer, the field and the title.
+
+Since 2026-12-13 these widgets are rows of the custom panels (core/modules): the dashboard of AGENT that kept them in
+the project is gone, and a project of 5.1 opens it as a custom panel (core/modules/dashboard.py).
 """
 from __future__ import annotations
 
@@ -25,7 +28,7 @@ import json
 import math
 from array import array
 from collections import Counter
-from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 
 if __package__ == "agent":  # the offline benches load agent alone, without core/__init__ and QGIS
     from modules import kinds as widget_kinds
@@ -317,31 +320,6 @@ def reflected(widgets: Sequence[Dict[str, Any]], layer_id: str, subset: str, quo
     return found
 
 
-def rebased(current: Sequence[Dict[str, Any]], leaving: Sequence[Dict[str, Any]], wanted: Sequence[Dict[str, Any]],
-            skip: Callable[[Dict[str, Any]], bool] = lambda widget: False) -> List[Dict[str, Any]]:
-    """The widgets ``current`` with the changes of a turn taken back (or applied again): each widget that differs
-    between ``leaving`` (the state the turn left, or began with) and ``wanted`` is put in its ``wanted`` state, or
-    removed (a widget the turn made goes whatever the user did with it), unless it is not as ``leaving`` has it (the user
-    moved it since), or ``skip`` says its layer is to be left as it is. What the turn did not touch, and the user's moves of other widgets, stay."""
-    here = {widget["id"]: widget for widget in current}
-    left = {widget["id"]: widget for widget in leaving}
-    goal = {widget["id"]: widget for widget in wanted}
-    result = list(current)
-    for widget_id in [*left, *(key for key in goal if key not in left)]:
-        old, new, now = left.get(widget_id), goal.get(widget_id), here.get(widget_id)
-        if old == new or skip(new or old or now):
-            continue
-        if new is None:  # a widget the turn made: it goes, moved since or not
-            result = [widget for widget in result if widget["id"] != widget_id]
-        elif now != old:  # moved since, or put back by the user: theirs
-            continue
-        elif now is None:
-            result.append(new)
-        else:
-            result = [new if widget["id"] == widget_id else widget for widget in result]
-    return result
-
-
 def summary(widgets: Sequence[Dict[str, Any]], share_values: bool = True) -> List[Dict[str, Any]]:
     """The widgets as the model sees them: what they are, not every value they hold.
 
@@ -505,23 +483,3 @@ def unknown_bins(widget: Dict[str, Any], bins: int = RANGE_BINS) -> List[bool]:
     low = _written(widget, "low") if widget["low"] > widget["minimum"] else -math.inf
     high = _written(widget, "high") if widget["high"] < widget["maximum"] else math.inf
     return [not (low <= edges[index] and edges[index + 1] <= high) for index in range(bins)]
-
-
-def without(widgets: Sequence[Dict[str, Any]], widget_id: str) -> List[Dict[str, Any]]:
-    """The widgets less one.
-
-    Raises:
-        WidgetError: No widget has this id.
-    """
-    if not any(widget["id"] == widget_id for widget in widgets):
-        known = ", ".join(widget["id"] for widget in widgets) or "none"
-        raise WidgetError(f"No widget {widget_id!r} (widgets: {known}).")
-    return [widget for widget in widgets if widget["id"] != widget_id]
-
-
-def replaced(widgets: Sequence[Dict[str, Any]], widget: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """The widgets with ``widget`` in place of the one of the same id (its new state)."""
-    cleaned = _clean(widget)
-    if cleaned is None:
-        return list(widgets)
-    return [cleaned if item["id"] == cleaned["id"] else item for item in widgets]

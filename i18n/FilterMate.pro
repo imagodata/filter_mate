@@ -108,13 +108,13 @@ SOURCES = \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \
     ../adapters/agent/cloud_account.py \
+    ../adapters/modules/dashboard.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \
     ../ui/widgets/agent_code.py \
     ../ui/widgets/agent_speech.py \
     ../ui/widgets/agent_thread.py \
-    ../ui/widgets/agent_widgets_strip.py \
     ../ui/widgets/row_controls.py \
     ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \

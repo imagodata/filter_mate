@@ -50,7 +50,7 @@ def filtered(env, host, row, subset="picked"):
 
 
 def opened(env, chart):
-    host = support.Host("module", [chart], immediate=False)
+    host = support.Host("module", [chart])
     env.driver.add_host(host)
     env.driver.refresh_stats()
     return host
@@ -115,10 +115,3 @@ def test_the_rest_of_the_filter_its_bars_were_read_with_is_worked_out_once_for_a
     env.driver.refresh_stats()
     env.driver.refresh_stats()
     assert shown(host) == ALL and read.count("") == 1  # the filter the bars were read with: once
-
-
-def test_the_dashboard_keeps_reading_its_layer_as_filtered(env, chart):
-    host = support.Host("agent", [chart])
-    env.driver.add_host(host)
-    env.driver.refresh_stats()
-    assert filtered(env, host, chart) == ONLY_A

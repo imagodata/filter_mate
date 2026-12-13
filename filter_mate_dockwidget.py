@@ -7369,8 +7369,6 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def install_agent_panel(self, plugin):
         """Add the AGENT section before FILTERING when ``APP.OPTIONS.AGENT.enabled`` is on. Never blocks the dock."""
-        from .ui.controllers.widgets_driver import install_widgets_driver
-        install_widgets_driver(self, plugin.get_public_api)
         if getattr(self, '_agent_chat', None) is not None:
             return
         try:
