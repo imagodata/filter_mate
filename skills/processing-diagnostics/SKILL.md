@@ -16,7 +16,9 @@ metadata:
 
 When the user names a plugin and asks for candidates from the official QGIS repository, first call diagnose_processing
 with the exact `plugin_id`, then call search_processing_extensions with `source: "qgis_plugins"` and a short public
-description of the requested capability. The local Processing catalogue only describes what is registered in QGIS.
+description of the requested capability. When diagnose_processing returns official_plugin_search, follow the
+named tool and source for that repository request. Cite the URLs from its response. The local registry describes
+the current QGIS session.
 
 1. Use diagnose_processing to read the QGIS and Python versions, platform, registered Processing providers and
    known Python plugins. Pass an exact algorithm ID or Python plugin package ID when known. A plugin ID and a

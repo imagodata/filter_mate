@@ -222,6 +222,8 @@ Sur trois rejeux ciblés de chaque proposition, deux essais de desserte et deux 
 
 La description et les statistiques d’une couche produite par l’Agent indiquent désormais l’identifiant du traitement enregistré quand l’historique est disponible. La lecture de cet historique ouvre le détail de l’exécution et signale son écart éventuel. Les trois rejeux ciblés de la couverture zonale et les trois du rapport NDVI passent avec `copilot-agent`. Le banc QGIS vérifie que le lien ouvre la bonne trace. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
 
+Le catalogue des algorithmes indique maintenant que la recherche porte sur la session QGIS ouverte. Le diagnostic d’un plugin indique quel outil interroge le dépôt officiel lorsque cet outil est disponible. Les liens des candidats sont affichés dans le panneau après une recherche. Le test du dépôt public a retrouvé QNEAT3 1.0.8 depuis QGIS 3.44 et QNEAT 4.0 depuis QGIS 4.4. [QNEAT3](https://plugins.qgis.org/plugins/QNEAT3/) · [QNEAT](https://plugins.qgis.org/plugins/QNEAT/)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

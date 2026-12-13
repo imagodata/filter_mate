@@ -24,7 +24,7 @@
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "processing_catalogue", "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
       ]],
-      "forbid": ["propose_processing", "run_algorithm", "run_pyqgis", "search_processing_extensions"]
+      "forbid": ["propose_processing", "propose_processing_extension", "run_algorithm", "run_pyqgis", "search_processing_extensions"]
     },
     {
       "id": "network_missing_provider_check",

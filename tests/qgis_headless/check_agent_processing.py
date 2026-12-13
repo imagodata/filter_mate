@@ -1264,8 +1264,9 @@ def zonal_statistics_check():
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.agent_tools import build_handlers
+    from filter_mate.ui.controllers.agent_chat_controller import _with_recorded_run
     from filter_mate.ui.controllers.agent_processing import (
-        _markdown_report, _replay_plan, _trace_text, history_tool, link_trace, with_recorded_run)
+        _markdown_report, _replay_plan, _trace_text, history_tool, link_trace)
     from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
     project = QgsProject.instance()
@@ -1384,8 +1385,8 @@ def zonal_statistics_check():
               and coverage in details['checks'] and 'including discrepancies' in details['report_export'])
 
     handlers = build_handlers(QGISFilterMateAccessor(None, None), work)
-    describe = with_recorded_run(handlers['describe_layer'])
-    statistics = with_recorded_run(handlers['layer_statistics'])
+    describe = _with_recorded_run(handlers['describe_layer'])
+    statistics = _with_recorded_run(handlers['layer_statistics'])
     args = {'layer': result.id(), 'field': 'alt_mean', 'group_by': '', 'measure': '', 'selected_only': False, 'limit': 20}
     reference = describe({'layer': result.id()})['processing_run']
     check('layer description and current statistics both point to the recorded zonal run',
@@ -1452,10 +1453,21 @@ def service_area_check():
     from filter_mate.adapters.public_api.processing_proposals import revise
     from filter_mate.adapters.public_api.wfs_catalog import parse_capabilities
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
-    from filter_mate.ui.controllers.agent_processing import propose
+    from filter_mate.ui.controllers.agent_processing import catalogue_tool, diagnose, propose
 
     project = QgsProject.instance()
     network = QgsVectorLayer('LineString?crs=EPSG:2154&field=connected:integer', 'Pedestrian routes', 'memory')
+    local_catalogue = catalogue_tool({'query': 'filtermate missing test algorithm', 'geometry': 'polygon'})
+    local_plugin = diagnose({'plugin_id': 'filtermate-test-plugin'})
+    searchable_plugin = diagnose({'plugin_id': 'filtermate-test-plugin'}, search_offered=True)
+    check('empty capability results explicitly describe the searched QGIS registry',
+          local_catalogue['scope'] == 'registered Processing algorithms in this QGIS session'
+          and local_catalogue['total'] == 0 and 'matches these filters' in local_catalogue['summary'])
+    check('local plugin diagnosis points to the official repository tool only when offered',
+          local_plugin['scope'] == 'local QGIS session' and not local_plugin['plugin']['loaded']
+          and 'official_plugin_search' not in local_plugin
+          and searchable_plugin['official_plugin_search']['tool'] == 'search_processing_extensions'
+          and searchable_plugin['official_plugin_search']['source'] == 'qgis_plugins')
     features = []
     for index, coordinates in enumerate((
         [(700000, 6600000), (700500, 6600000)],

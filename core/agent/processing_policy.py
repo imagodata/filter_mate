@@ -82,6 +82,25 @@ def processing_run_reference(record):
     }
 
 
+def local_catalogue_scope(result):
+    result["scope"] = "registered Processing algorithms in this QGIS session"
+    if not result["total"]:
+        result["summary"] = "No registered algorithm matches these filters."
+    return result
+
+
+def local_plugin_diagnosis(result, *, search_offered):
+    if "plugin" in result:
+        result["scope"] = "local QGIS session"
+        if search_offered:
+            result["official_plugin_search"] = {
+                "tool": "search_processing_extensions",
+                "source": "qgis_plugins",
+                "note": "Use this tool with public task keywords when the user requests official repository candidates.",
+            }
+    return result
+
+
 def unknown_parameter_problem(given, known):
     unknown = sorted(set(given) - set(known))
     if not unknown:

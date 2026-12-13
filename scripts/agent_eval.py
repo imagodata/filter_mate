@@ -60,8 +60,8 @@ from agent.settings_reference import (  # noqa: E402
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
-    is_output_reference, layer_destination_choice, normalize_proposal, processing_run_reference, resolve_output_reference,
-    unknown_parameter_problem, zonal_raster_problem)
+    is_output_reference, layer_destination_choice, local_catalogue_scope, local_plugin_diagnosis, normalize_proposal,
+    processing_run_reference, resolve_output_reference, unknown_parameter_problem, zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -1035,8 +1035,8 @@ class SimulatedProject:
             service_area = {'id': 'native:serviceareafrompoint', 'name': 'Service area (from point)',
                             'provider': 'native', 'status': 'eligible', 'geometries': ['line', 'point']}
             algorithms = [] if args.get('geometry') == 'polygon' else [service_area]
-            return {'algorithms': algorithms, 'total': len(algorithms), 'offset': 0, 'next_offset': None,
-                    'revision': 'scripted'}
+            return local_catalogue_scope({'algorithms': algorithms, 'total': len(algorithms), 'offset': 0,
+                                          'next_offset': None, 'revision': 'scripted'})
 
         return {
             'qgis_capabilities': qgis_capabilities, 'control_qgis': control_qgis,
@@ -1046,7 +1046,7 @@ class SimulatedProject:
             'propose_processing': propose_processing,
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
             'processing_catalogue': processing_catalogue,
-            'diagnose_processing': lambda args: {
+            'diagnose_processing': lambda args: local_plugin_diagnosis({
                 'qgis_version': '3.44.15', 'python_version': '3.12.3', 'platform': 'Linux',
                 'providers': [{'id': 'native', 'active': True, 'algorithm_count': 300}],
                 'python_plugins': [{'id': 'processing', 'loaded': True}],
@@ -1054,7 +1054,7 @@ class SimulatedProject:
                 **({'algorithm': {'id': args['algorithm_id'], 'status': 'unavailable',
                                   'reason': 'This algorithm exposes layer source details.'}}
                    if args.get('algorithm_id') else {}),
-            },
+            }, search_offered="search_processing_extensions" in self.offered),
             "ask_user": ask_user,
             "agent_options": agent_options, "turn_off_agent_options": turn_off_agent_options,
             "turn_on_agent_options": turn_on_agent_options,
@@ -1086,7 +1086,9 @@ class SimulatedProject:
             'search_processing_extensions': lambda args: {
                 'query': args['query'], 'source': args['source'],
                 'results': [{'title': 'QNEAT3', 'url': 'https://plugins.qgis.org/plugins/QNEAT3/',
-                             'description': 'QGIS Processing provider for network analysis', 'verified': False}],
+                             'description': 'QGIS Processing provider for network analysis',
+                             'plugin_id': 'QNEAT3', 'version': '1.0.8', 'qgis_min': '3.0.0', 'qgis_max': '3.99.0',
+                             'verified': False}],
                 'note': 'Unverified candidate. No result site visited or extension installed.'},
             "add_service_layer": add_service_layer,
             "find_place": lambda args: {"platform": args["platform"], "query": args["query"], "count": 1, "places": [{

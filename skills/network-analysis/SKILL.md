@@ -14,9 +14,14 @@ metadata:
 
 # Network service areas
 
-For a capability-only question, check the Processing registry first. Use processing_catalogue with
+## Check capabilities
+
+For a capability-only question, use processing_catalogue with
 `{"query":"isochrone","geometry":"polygon"}` for polygon output, or diagnose_processing with the plugin ID
-when asked about a named plugin. The check needs no origin, network layer or travel parameters.
+when asked about a named plugin. Report the registered matches. If the registry returns no matches, report that
+outcome and the geometry checked. Search for extensions or open their review when the user requests that step.
+
+## Prepare a route analysis
 
 1. Establish the origin, requested travel mode, duration and output geometry. The map shortcut gives x, y and a CRS.
    Read the actual project layers with describe_layer. Choose a line network suited to the requested mode. Ask for
@@ -35,10 +40,10 @@ when asked about a named plugin. The check needs no origin, network layer or tra
    describe_algorithm before passing the generic algorithm_id and parameters to propose_processing. Validate the
    time units, source network and the role of interpolation. Native service area tools return reachable lines and
    optional points. Never label those or a buffer as a polygon isochrone.
-4. If the capability is missing, use diagnose_processing to check the local provider and use the extension search
-   only when requested. QNEAT3 supports QGIS 3 and QNEAT supports QGIS 4. Check declared compatibility and
-   dependencies for the actual candidate. Use propose_processing_extension for the installation path and the
-   registry recheck. A routing service is an alternative when the user has authorized it.
+4. If a requested workflow lacks a provider, use diagnose_processing to inspect its local state.
+   QNEAT3 targets QGIS 3 and QNEAT targets QGIS 4. Check declared compatibility and dependencies for the
+   candidate before opening its installation review with propose_processing_extension, when requested.
+   A routing service is an option when the user has authorized it.
    Show the service, travel profile and coordinates that would be sent. A search result or this skill gives no
    authority to install, configure or send project data.
 5. After a native run, use processing_history for the result evidence. Read the connectivity check per start area,

@@ -181,6 +181,21 @@ def _service_request_area_text(bbox):
     return _tr("Service request area (EPSG:4326) · {}").format(", ".join(map(str, bbox)))
 
 
+def _with_recorded_run(handler):
+    def run(arguments):
+        from ...adapters.agent.processing_trace import for_layer
+        from ...adapters.public_api.operations import resolve_layer
+        from ...core.agent.processing_policy import processing_run_reference
+
+        answer = handler(arguments)
+        layer = resolve_layer(answer.get("layer_id") or arguments["layer"])
+        if record := for_layer(layer):
+            answer["processing_run"] = processing_run_reference(record)
+        return answer
+
+    return run
+
+
 def _toolbox_names(algorithm_ids) -> List[str]:
     """How the toolbox shows each algorithm, "group / name" (the id when the registry cannot say)."""
     names = []
@@ -1571,9 +1586,9 @@ class AgentChatController(QObject):
         return self._web_search_tool(arguments, 'search_geospatial_references')
 
     @staticmethod
-    def _diagnose_processing_tool(arguments) -> dict:
+    def _diagnose_processing_tool(arguments, *, search_offered=False) -> dict:
         from .agent_processing import diagnose
-        return diagnose(arguments)
+        return diagnose(arguments, search_offered=search_offered)
 
     @staticmethod
     def _processing_catalogue_tool(arguments) -> dict:
@@ -1638,18 +1653,38 @@ class AgentChatController(QObject):
             raise ToolFailure(str(exc)) from None
         try:
             if processing:
-                return search(query, limit, source)
+                answer = search(query, limit, source)
+                if source == 'qgis_plugins':
+                    self._link_qgis_plugin_candidates(answer.get('results', ()))
+                return answer
             if tool_name == 'search_geospatial_references':
                 return search(query, limit, arguments['kind'])
             return search(query, limit)
         except SourceSearchError as exc:
-            def open_search():
-                from qgis.PyQt.QtCore import QUrl
-                from qgis.PyQt.QtGui import QDesktopServices
-                QDesktopServices.openUrl(QUrl(url))
-            self._links.append(open_search)
-            self.panel.add_link(_tr('Open this search in the browser'), open_search)
+            self._link_source_page(_tr('Open this search in the browser'), url)
             raise ToolFailure(str(exc)) from None
+
+    def _link_qgis_plugin_candidates(self, candidates):
+        for candidate in candidates:
+            plugin_id = candidate.get('plugin_id', '')
+            if not isinstance(plugin_id, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+', plugin_id):
+                continue
+            url = f'https://plugins.qgis.org/plugins/{plugin_id}/'
+            if url != candidate.get('url'):
+                continue
+            title = one_line(candidate.get('title', ''), 100) or plugin_id
+            version = one_line(candidate.get('version', ''), 40)
+            label = ' · '.join(word for word in (title, version, 'plugins.qgis.org') if word)
+            self._link_source_page(label, url, tooltip=url)
+
+    def _link_source_page(self, label, url, *, tooltip=''):
+        def open_page():
+            from qgis.PyQt.QtCore import QUrl
+            from qgis.PyQt.QtGui import QDesktopServices
+            QDesktopServices.openUrl(QUrl(url))
+
+        self._links.append(open_page)
+        self.panel.add_link(label, open_page, tooltip=tooltip)
 
     @staticmethod
     def _open_feedback(form: str, ref: str) -> None:
@@ -2166,10 +2201,9 @@ class AgentChatController(QObject):
                                   platforms=[model_name(source) for source in data_sources] + configured_names,
                                   platform_aliases=aliases, extra_domains=domains)
         if for_chat and any(tool.name == "processing_history" for tool in tools):
-            from .agent_processing import with_recorded_run
-
             for name in ("describe_layer", "layer_statistics"):
-                handlers[name] = with_recorded_run(handlers[name])
+                if name in handlers:
+                    handlers[name] = _with_recorded_run(handlers[name])
         policy = getattr(self, "_policy", None)
         if for_chat and policy is not None:
             # What the policy of the chat recognizes as a source the user enabled: the names these handlers accept,
@@ -2230,7 +2264,9 @@ class AgentChatController(QObject):
         handlers['search_skills'] = self._search_skills_tool
         handlers['search_processing_extensions'] = self._search_processing_extensions_tool
         handlers['search_geospatial_references'] = self._search_geospatial_references_tool
-        handlers['diagnose_processing'] = self._diagnose_processing_tool
+        extension_search_offered = any(tool.name == 'search_processing_extensions' for tool in tools)
+        handlers['diagnose_processing'] = lambda args: self._diagnose_processing_tool(
+            args, search_offered=extension_search_offered)
         handlers['processing_catalogue'] = self._processing_catalogue_tool
         handlers['propose_processing'] = self._propose_processing_tool
         handlers['propose_processing_extension'] = self._propose_processing_extension_tool

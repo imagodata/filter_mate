@@ -15,7 +15,8 @@ from ...adapters.public_api.processing_proposals import (SERVICE_AREA, available
                                                          reviewed, revise, revise_chain, service_area)
 from ...core.agent.open_data import RASTER_GRID_NOTES, RASTER_RESOLUTION_NOTE, extent_note
 from ...core.agent.postures import RESPOND
-from ...core.agent.processing_policy import PROCESSING_REPORT_NOTE, normalize_proposal, processing_run_reference
+from ...core.agent.processing_policy import (
+    PROCESSING_REPORT_NOTE, local_catalogue_scope, local_plugin_diagnosis, normalize_proposal)
 from ...core.agent.tool_executor import ToolFailure
 
 
@@ -35,15 +36,16 @@ def catalogue_tool(arguments):
     algorithm_id = options.pop("algorithm_id", "")
     if algorithm_id:
         return index.detail(algorithm_id)
-    return index.search(check=not options.get("status"), **options)
+    return local_catalogue_scope(index.search(check=not options.get("status"), **options))
 
 
-def diagnose(arguments):
+def diagnose(arguments, *, search_offered=False):
     from ...adapters.agent.skill_sources import approved
     from ...adapters.public_api.processing_tools import diagnose_processing
     from ...core.agent.skills import all_skills
 
-    answer = diagnose_processing(arguments.get("algorithm_id", ""), arguments.get("plugin_id", ""))
+    answer = local_plugin_diagnosis(diagnose_processing(arguments.get("algorithm_id", ""), arguments.get("plugin_id", "")),
+                                    search_offered=search_offered)
     name = arguments.get("skill")
     if not name:
         return answer
@@ -337,20 +339,6 @@ def _visible_trace(row):
     return {key: row[key] for key in ("run_id", "name", "algorithm_id", "provider", "provider_version",
                                      "qgis_version", "status", "started", "elapsed_ms", "layers",
                                      "warnings", "measures", "model_steps", "error") if key in row}
-
-
-def with_recorded_run(handler):
-    from ...adapters.agent import processing_trace
-    from ...adapters.public_api.operations import resolve_layer
-
-    def run(arguments):
-        answer = handler(arguments)
-        layer = resolve_layer(answer.get("layer_id") or arguments["layer"])
-        if record := processing_trace.for_layer(layer):
-            answer["processing_run"] = processing_run_reference(record)
-        return answer
-
-    return run
 
 
 def history_tool(arguments):
