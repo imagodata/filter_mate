@@ -587,7 +587,8 @@ def wfs_availability_findings(result: Any) -> List[str]:
     if type(count := evidence.get("outside_count")) is int and count > 0:
         lines.append(f"Features in the response that QGIS found outside the area: {count}.")
     if status == "sample_readable":
-        lines.append("QGIS read a sample. Full coverage of the area remains unverified.")
+        lines.append("QGIS read a sample in the requested area. The check did not measure what portion of the area "
+                     "contains data. Full coverage of the area remains unverified.")
     return lines
 
 
@@ -607,6 +608,22 @@ def file_availability_findings(result: Any) -> List[str]:
         lines.append("This sample establishes a readable result in the area. The total number of features or pixels "
                      "in the area and data completeness remain unknown.")
     return lines
+
+
+def wfs_acquisition_findings(result: Any) -> List[str]:
+    """Report a completed WFS acquisition using only the service result."""
+    if not isinstance(result, dict) or not result.get("layer_id") or result.get("existing"):
+        return []
+    mode = result.get("mode")
+    if mode == "stream":
+        return ["QGIS added the WFS layer as a live service stream."]
+    if mode == "copy":
+        lines = ["QGIS added a local copy of the WFS layer."]
+        observation = result.get("vector_observation")
+        if isinstance(observation, dict) and (assessment := wfs_copy_assessment(observation)):
+            lines.append(assessment)
+        return lines
+    return []
 
 
 def layer_wfs_copy_findings(result: Any) -> List[str]:

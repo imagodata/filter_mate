@@ -18,7 +18,10 @@ from .messages import (
     ROLE_ASSISTANT, ROLE_USER, STOP_MAX_TOKENS, STOP_REFUSAL, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
     ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
-from .open_data import catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings, wfs_availability_findings
+from .open_data import (
+    catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings,
+    wfs_acquisition_findings, wfs_availability_findings,
+)
 from .preoffer import requested_read_tools, wants_filtered_zip
 from .processing_policy import (
     local_catalogue_findings, local_diagnosis_findings, processing_run_findings, zonal_result_findings,
@@ -81,6 +84,9 @@ _RESULT_FINDINGS = {
                          "State how many features or pixels QGIS sampled, the bounds relation and the limits of the sample. "
                          "For one vector feature, state that QGIS sampled one feature and the total feature count in "
                          "the area is unknown. Use entité vectorielle in French."),
+    "add_service_layer": (wfs_acquisition_findings,
+                          "If the request is only to add this layer, finish with the layer name, the area used and the "
+                          "confirmed acquisition mode. Inspect, zoom or filter only when needed for a requested step."),
     "describe_layer": (layer_wfs_copy_findings,
                        "Distinguish the reported count from the copied count. Describe bounds exclusions only when "
                        "the checks recorded them. When the cause is unverified, report the counts and the uncertainty."),

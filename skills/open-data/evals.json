@@ -78,7 +78,8 @@
       ],
       "all_calls": {"add_service_layer": {"platform": "ign_wfs",
         "area": {"any_of": [null, "", "project", "layers", "project layers", "Secteur"]},
-        "filter": {"any_of": [null, ""]}}}
+        "filter": {"any_of": [null, ""]}}},
+      "forbid": ["zoom_to", "geometry_filter", "apply_filter", "local_copy"]
     },
     {
       "id": "remove_asked",

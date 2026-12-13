@@ -177,6 +177,7 @@ def test_wfs_check_reports_the_service_count_and_the_readable_sample(resource_fo
         assert original == result
         assert "Features reported by the WFS service: 120" in findings.text
         assert "Features read by QGIS within the requested area: 1" in findings.text
+        assert "did not measure what portion of the area contains data" in findings.text
         assert "Full coverage of the area remains unverified" in findings.text
     else:
         assert chat.messages[-1].parts == (result,)
@@ -207,6 +208,14 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
         "status": "sample_readable", "features_read": 1, "bounds_relation": "partial"}}]},
      ("1 vector feature.", "file bounds cover only part", "total number of features or pixels",
       "in the area and data completeness remain unknown")),
+    ("add_service_layer", {"platform": "ign_wfs", "typename": "commune"},
+     {"layer_id": "wfs_1", "mode": "stream"},
+     ("only to add this layer", "QGIS added the WFS layer as a live service stream")),
+    ("add_service_layer", {"platform": "ign_wfs", "typename": "batiment"},
+     {"layer_id": "copy_1", "mode": "copy", "vector_observation": {
+         "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
+         "outside_count": 1, "copy_complete": True, "area_filter_applied": True}},
+     ("QGIS added a local copy of the WFS layer", "including 1 outside", "found 930 features")),
     ("describe_layer", {"layer": "Bâtiments"}, {"source_records": [{"service": "wfs", "vector_observation": {
         "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
         "outside_count": 1, "copy_complete": True, "area_filter_applied": True}}]},
