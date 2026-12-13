@@ -642,6 +642,21 @@ def test_one_widget_keeps_its_title_and_fields_together_in_a_tall_section(tab):
     assert holder.height() == holder.sizeHint().height()
 
 
+def test_reset_all_is_hidden_while_the_panel_is_edited_and_off_while_it_works(tab):
+    tab.set_resettable(True)
+    assert not tab.reset_button.isHidden() and tab.reset_button.isEnabled()
+    tab.set_editing(True)
+    assert tab.reset_button.isHidden()
+    tab.set_editing(False)
+    assert not tab.reset_button.isHidden()
+    tab.set_busy(True)
+    assert not tab.reset_button.isEnabled()
+    tab.set_busy(False)
+    assert tab.reset_button.isEnabled()
+    tab.set_resettable(False)
+    assert tab.reset_button.isHidden()
+
+
 def test_moving_a_tab_releases_the_old_toolbox_scroll_area_before_qt_deletes_it(tab):
     chrome = importlib.import_module(PKG + ".ui.layout.dock_chrome")
     box = QtWidgets.QToolBox()

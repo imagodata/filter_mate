@@ -528,3 +528,26 @@ def test_a_bar_clicked_follows_the_rules_of_the_other_rows(passes, layer, monkey
     click(chart, 1)
     pause()
     assert len(passes.made) == 1 and passes.made[0].module["rows"][0]["applied_pick"]["values"] == ["b"]
+
+
+def test_reset_all_takes_back_a_bar_clicked_and_not_applied_and_its_undo_shows_it_again(passes, layer, monkeypatch):
+    tab = panel(passes)
+    control = tab.control("m1.w1")
+    click(control.chart, 0)
+    clicked = tab.picks()
+    assert clicked["m1.w1"]["values"] == ["a"]
+    runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
+    asked = []
+
+    def unfilter(module, project=None, rows=None, picks=None):
+        asked.append(picks)
+        return runner.RunReport(applied={}, rows=rows, choices=True, picks={})
+    monkeypatch.setattr(runner, "unfilter", unfilter)
+    monkeypatch.setattr(runner, "undo", lambda module_id, project=None: runner.RunReport(
+        applied={}, stages=None, rows=passes.state.data[0]["rows"], choices=True, picks=asked[0]))
+    passes.ctrl.run("m1", "reset")
+    assert asked == [clicked] and tab.picks() == {} and control.chart.highlighted() == []
+    passes.ctrl.run("m1", "undo")
+    assert tab.picks() == clicked and control.chart.highlighted() == [0]
+    passes.ctrl.refresh_status()
+    assert tab._status.text() == "Changes to apply · click Filter"

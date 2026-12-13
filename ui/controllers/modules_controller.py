@@ -883,15 +883,19 @@ class ModulesController(QObject):
                 if left:  # its click selects, as before Filtrer took choices: said, not as an error
                     text = " · ".join(part for part in (text, QCoreApplication.translate("AgentWidgets", left)) if part)
                 tab.set_status(text)
-            # « Reset all » while there is something to take back: a filter on the layers, or a choice
-            tab.set_resettable(bool(module.get("applied")) or model.neutral(picked) != picked)
+            # « Reset all » while there is something to take back: a filter on the layers, or a choice of a row that
+            # is on (a row turned off chooses nothing)
+            rest = model.neutral(picked)["rows"]
+            tab.set_resettable(bool(module.get("applied")) or any(
+                row.get("on", True) and row != still for row, still in zip(picked["rows"], rest)))
         self.update_actions()
 
     def run(self, module_id, command, confirmed=False, auto=False):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.
 
-        « Reset all » is Unfilter and the choices of the rows taken back (``model.neutral``), in one step that Undo
-        takes back whole, its layers and its choices; no pass follows it, even in a panel that applies by itself.
+        « Reset all » is Unfilter and the choices of the rows taken back (``model.neutral``), with the bars its charts
+        show and do not apply yet, in one step that Undo takes back whole, its layers and its choices, even when no
+        layer changed; no pass follows it, even in a panel that applies by itself.
 
         Args:
             auto: Asked by the panel itself (``auto``): no dialog ever. A pass on large targets is not started, and the
@@ -936,15 +940,18 @@ class ModulesController(QObject):
         try:
             if command == "reset":
                 self._slow.pop(module_id, None)
-                result = runner.unfilter(module, rows=model.neutral(module)["rows"])
+                result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks())
             else:
                 result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
             self._apply_report(module_id, tab, result)
             handed = not result.error
-            if handed and command == "reset":
-                tab.clear_picks(None)  # a bar clicked and not applied yet is a choice too
+            picks = getattr(result, "picks", None)
+            if handed and picks is not None:
+                # « Reset all » takes back a bar clicked and not applied yet, a choice too; its Undo shows it again
+                tab.clear_picks(None)
+                tab.show_picks(picks)
             return result
         finally:
             self._release()
