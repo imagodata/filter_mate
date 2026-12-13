@@ -31,7 +31,7 @@ from dataclasses import dataclass
 from typing import Collection, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from .postures import PROPOSE, RESPOND
-from .tool_catalog import PROPOSE_PROCESSING_MAP
+from .tool_catalog import PROPOSE_PROCESSING_MAP, SHOW_SETTINGS_LINK
 
 MAX_TOOLS = 7  # tools one request offers beforehand: the words of one task
 MAX_CHARS = 8_000  # their weight in a request (``tool_weight``)
@@ -103,6 +103,12 @@ _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extr
 _BRING = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch)\b"
 _CATALOGUE = r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)"
 _SOURCE_SETTINGS = r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"
+_PROCESSING_HISTORY_WORDS = (
+    r"\b(?:trace (?:de la couche|du traitement|du calcul|d'execution)|"
+    r"historique (?:des traitements|processing)|compte[ -]rendu (?:du traitement|de traitement|d'execution)|"
+    r"rapport(?: (?:markdown|json))? (?:du traitement|de traitement|du calcul|d'execution)|"
+    r"processing (?:history|trace|report)|(?:trace|report) of (?:the |this )?processing run)\b"
+)
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # A custom panel of the project, as the dock calls it. A panel of QGIS (layers, browser) or a section of FilterMate
 # (AGENT, FILTERING...) is not one; "in the panel Zones" names one a widget goes to.
@@ -278,11 +284,7 @@ RULES: Tuple[Rule, ...] = (
        "propose_service_area processing_catalogue describe_layer", skill="network-analysis"),
     _r("imagery_analysis", r"\b(?:ndvi|indice de vegetation normalise|normalized difference vegetation index)\b",
        "describe_layer describe_algorithm propose_processing", skill="imagery-analysis"),
-    _r("processing_history", r"\b(?:trace (?:de la couche|du traitement|du calcul|d'execution)|"
-       r"historique (?:des traitements|processing)|compte rendu (?:du traitement|de traitement|d'execution)|"
-       r"rapport(?: (?:markdown|json))? (?:du traitement|de traitement|du calcul|d'execution)|"
-       r"processing (?:history|trace|report)|(?:trace|report) of (?:the |this )?processing run)\b",
-       "processing_history"),
+    _r("processing_history", _PROCESSING_HISTORY_WORDS, "processing_history"),
     _r("processing_diagnostics", r"\b(?:diagnos\w*|disponib\w*|introuvab\w*|manqu\w*|bloqu\w*|"
        r"unsupported|unavailable|missing|installed|inspects?|dependanc\w*|dependenc\w*)\b",
        "diagnose_processing processing_catalogue find_algorithms describe_algorithm", skill="processing-diagnostics",
@@ -390,8 +392,16 @@ _SOURCE_SETTINGS_ONLY = re.compile(
 _COMPILED: Dict[str, Tuple[Optional[re.Pattern], ...]] = {}
 
 
-def wants_source_settings_link(text: str) -> bool:
-    return bool(_SOURCE_SETTINGS_ONLY.search(plain(text[:MAX_TEXT])))
+def requested_read_tools(text: str) -> set[str]:
+    """Recognize an explicit navigation request or a question about a recorded output."""
+    clean = plain(text[:MAX_TEXT])
+    tools = set()
+    if _SOURCE_SETTINGS_ONLY.search(clean):
+        tools.add(SHOW_SETTINGS_LINK)
+    output = re.search(r"\b(?:couche|layer|sortie|output|execution|run)\b", clean)
+    if output and re.search(_PROCESSING_HISTORY_WORDS, clean):
+        tools.add("processing_history")
+    return tools
 
 
 def wants_filtered_zip(text: str) -> bool:

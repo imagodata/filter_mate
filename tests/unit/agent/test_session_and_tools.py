@@ -59,6 +59,29 @@ def test_source_navigation_names_only_the_available_link_tool():
     assert hint not in json.loads(chat.next_request().body)["system"][0]["text"]
 
 
+def test_processing_report_guidance_waits_for_the_record_reader_to_be_offered():
+    by_name = {spec.name: spec for spec in chat_tools()}
+    chat = session(tools=[by_name["load_skill"]])
+    chat.add_user_text("/deliver Donne les résultats du rapport Markdown du traitement sur la couche NDVI.")
+    hint = "Read the recorded run for the named output with processing_history."
+
+    def guidance_sent():
+        return hint in json.loads(chat.next_request().body)["system"][0]["text"]
+
+    assert not guidance_sent()
+    chat.accept_turn(turn(STOP_TOOL_USE, call("load_skill", name="deliver")))
+    chat.add_tool_results([ToolResultPart("c1", '{"name":"deliver","instructions":"Read the recorded report."}')])
+    chat.offer([by_name["processing_history"]])
+    assert guidance_sent()
+
+    chat.accept_turn(turn(STOP_TOOL_USE, call("processing_history", layer="NDVI")))
+    chat.add_tool_results([ToolResultPart("c1", "No matching Processing run", is_error=True)])
+    assert not guidance_sent()
+
+    chat.add_user_text("Explique où se trouve l’historique des traitements dans QGIS.")
+    assert not guidance_sent()
+
+
 @pytest.mark.parametrize("prompt, successful, other_tool, correction, reminder", [
     ("Filtre les communes et envoie-les en ZIP.", True, "", "", True),
     ("Filter the communes and export a ZIP.", True, "filter_and_export_zip", "", False),

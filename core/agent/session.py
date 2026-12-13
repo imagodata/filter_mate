@@ -19,7 +19,7 @@ from .messages import (
     ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from .open_data import catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings, wfs_availability_findings
-from .preoffer import wants_filtered_zip, wants_source_settings_link
+from .preoffer import requested_read_tools, wants_filtered_zip
 from .processing_policy import local_catalogue_findings, zonal_result_findings
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
@@ -45,6 +45,14 @@ CAUSE_FAILED = "failed"
 CAUSE_STOPPED = "stopped"
 CAUSE_REFUSED = "refused"
 
+_READ_GUIDANCE = {
+    SHOW_SETTINGS_LINK: ("For the user's request to see the Sources settings, call show_settings_link with "
+                         'target "sources". The button completes this read-only navigation. The user controls it.'),
+    "processing_history": ("Read the recorded run for the named output with processing_history. Base the reply on its "
+                           "checks and exact source IDs. For guidance on sharing, give the steps from Processing details "
+                           "to Export report in the requested format."),
+}
+
 _RESULT_FINDINGS = {
     SEARCH_DATASETS: (catalogue_year_findings,
                       "Report each portal separately and say what the returned results establish. "
@@ -57,8 +65,8 @@ _RESULT_FINDINGS = {
                          "State how many features or pixels QGIS sampled, the bounds relation and the limits of the sample. "
                          "In French, a vector feature is an entité vectorielle."),
     "describe_layer": (layer_wfs_copy_findings,
-                       "Distinguish the reported count from the copied count. State any observed bounds exclusions. "
-                       "When the cause of the count difference is unverified, report that uncertainty."),
+                       "Distinguish the reported count from the copied count. Describe bounds exclusions only when "
+                       "the checks recorded them. When the cause is unverified, report the counts and the uncertainty."),
     "run_algorithm": (zonal_result_findings,
                        "Report the created layer and recorded coverage. Name the mean field if the result has one. "
                        "When the user only asked for the calculation, finish with those facts."),
@@ -201,7 +209,7 @@ class AgentSession:
         self._request_start = 0
         self._summary_only = False
         self._zip_pending = False
-        self._source_settings_link = False
+        self._requested_reads: set[str] = set()
         self.usage = Usage()
         # Requests summed up so far, to say so in the interface.
         self.summarized = 0
@@ -299,7 +307,7 @@ class AgentSession:
         self._turns = 0
         self._summary_only = False
         self._zip_pending = wants_filtered_zip(text)
-        self._source_settings_link = wants_source_settings_link(text)
+        self._requested_reads = requested_read_tools(text)
         begin = getattr(self._provider, 'begin_request', None)
         if callable(begin):
             begin()
@@ -347,7 +355,7 @@ class AgentSession:
         self._messages.append(Message(ROLE_USER, (TextPart(text),)))
         self._summary_only = False
         self._zip_pending = False
-        self._source_settings_link = wants_source_settings_link(text)
+        self._requested_reads = requested_read_tools(text)
 
     def keep_partial_answer(self, text: str) -> None:
         """Keep the text already shown before a user correction interrupts the provider stream."""
@@ -464,9 +472,9 @@ class AgentSession:
                              "Report which actions succeeded, which failed, and what remains pending.")
             return self._provider.build_request(instructions, self._messages, ())
         tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
-        if self._source_settings_link and any(tool.name == SHOW_SETTINGS_LINK for tool in tools):
-            instructions += ("\n\nFor the user's request to see the Sources settings, call show_settings_link with "
-                             'target "sources". The button completes this read-only navigation. The user controls it.')
+        hints = [_READ_GUIDANCE[tool.name] for tool in tools if tool.name in self._requested_reads]
+        if hints:
+            instructions += "\n\n" + "\n".join(hints)
         return self._provider.build_request(instructions, self._messages, tools)
 
     def new_parser(self):
@@ -481,7 +489,6 @@ class AgentSession:
         """
         self.usage = self.usage + turn.usage
         self._turns += 1
-        self._source_settings_link = False
         calls = turn.message.tool_calls
         if turn.stop_reason == STOP_REFUSAL:
             return TurnDecision(STATUS_STOPPED, reason=REASON_REFUSED, kept=self.interrupt_request(CAUSE_REFUSED))
@@ -539,6 +546,7 @@ class AgentSession:
             results = shortened
         parts = tuple(results)
         for call, result in zip(calls, results):
+            self._requested_reads.discard(call.name)
             if result.is_error or call.name not in _RESULT_FINDINGS:
                 continue
             report, instruction = _RESULT_FINDINGS[call.name]
