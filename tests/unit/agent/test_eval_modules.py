@@ -48,17 +48,18 @@ def test_widgets_go_to_their_panel_and_return_the_new_row_even_when_inserted_fir
     assert setup == panel_setup()  # a run must not change the setup or the following run
 
 
-def test_dashboard_and_scoped_panel_ids_cannot_remove_each_others_widgets(bench):
+def test_a_widget_without_a_panel_goes_to_a_new_one_named_after_its_layer_that_applies_by_itself(bench):
     project = bench.SimulatedProject(panel_setup())
     handlers = project.handlers()
     args = {"kind": "stat", "layer": "communes"}
-    assert handlers["create_widget"](args)["widget"]["id"] == "w1"
+    made = handlers["create_widget"](args)
+    assert made["widget"]["id"] == "m2.w1" and made["module"]["title"] == "communes"
+    assert project.custom_panels.modules[-1]["auto"] is True
     assert handlers["create_widget"](dict(args, module="m1"))["widget"]["id"] == "m1.w1"
     handlers["remove_widget"]({"widget_id": "m1.w1"})
-    assert not bench.project_problem({"modules": [{"rows": []}], "widgets": [{"id": "w1"}]}, project)
-    handlers["create_widget"](dict(args, module="m1"))
-    handlers["remove_widget"]({"widget_id": "w1"})
-    assert not bench.project_problem({"modules": [{"rows": [{"id": "m1.w1"}]}], "widgets": []}, project)
+    assert not bench.project_problem({"modules": [{"rows": []}, {"rows": [{"id": "m2.w1"}]}]}, project)
+    with pytest.raises(bench.ToolFailure, match="m1.w1"):  # a bare id names no panel
+        handlers["remove_widget"]({"widget_id": "w1"})
 
 
 @pytest.mark.parametrize("arguments", [

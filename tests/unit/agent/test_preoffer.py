@@ -83,14 +83,15 @@ def test_the_words_of_one_action_offer_its_tool(text, tool):
     ("Style moderne pour les routes, lisible pour les daltoniens.", "styles", {"design_style"}),
     ("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ?", "projections", {"suggest_crs"}),
     ("Corrige la valeur du champ nom pour la commune de Foix", "editing", {"update_features"}),
-    ("Je veux un curseur pour filtrer par année de construction", "dashboards", {"create_widget"}),
+    # 2026-12-13: every widget is a row of a custom panel, and the skill of the panels says how to make it
+    ("Je veux un curseur pour filtrer par année de construction", "modules", {"create_widget"}),
     # 2026-12-08: a panel is a custom tab; its words alone offered nothing, and a widget for one went to the dashboard
     ("Crée un panneau Zones avec une liste des MRO qui filtre le réseau.", "modules", {"create_module", "create_widget"}),
     ("Fais-moi un panneau de filtres pour les communes", "modules", {"create_module", "create_widget"}),
     ("Build a panel with a list of zones that filters the network layers", "modules", {"create_module", "create_widget"}),
     ("Ajoute un widget plage dans le panneau Zones", "modules", {"create_widget"}),
     ("Add a values widget to the panel Zones", "modules", {"create_widget"}),
-    ("Ajoute un curseur dans le panneau AGENT pour l'année de construction", "dashboards", {"create_widget"}),
+    ("Ajoute un curseur dans le panneau AGENT pour l'année de construction", "modules", {"create_widget"}),
     # 2026-12-01: a model is a card of show_code (open_model is disabled), written with the skill processing-models
     ("Fais-moi un modèle Processing réutilisable avec un buffer puis les centroïdes.", "processing-models", {"show_code"}),
     ("Keep my working chain as a reusable model I can install in the toolbox.", "processing-models", {"show_code"}),

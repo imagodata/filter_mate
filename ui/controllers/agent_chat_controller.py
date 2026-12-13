@@ -68,7 +68,7 @@ from ...core.agent.postures import (
 )
 from ...core.agent.permissions import (
     ADVISOR, AGENT_OWN, ASK, AUTONOMOUS, BUFFER, LOCAL, MAX_ASKED_TOGETHER, OUTSIDE, PROJECT, PROTECTED, REFUSE,
-    PROTECTED_REFUSAL, PROTECTION_UNREADABLE, RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
+    RULE_NEVER, RUN, STANDARD, TURNED_OFF, PermissionPolicy,
     ANSWER_ALWAYS, ANSWER_REST, KEY_BOUND_TOOLS, asked_alone, grant_key, https_host, risk_of, standing_key,
 )
 from ...adapters.agent.protected_layers import ProjectProtection, read_ids as read_protected, write_ids as write_protected
@@ -112,9 +112,7 @@ from ...core.agent.tool_catalog import (
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
-from ...core.agent.widgets import (
-    WidgetError, summary as widget_summary, without,
-)
+from ...core.agent.widgets import summary as widget_summary
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
@@ -2877,47 +2875,12 @@ class AgentChatController(QObject):
                                  can_undo=False)
 
     def _create_widget_tool(self, arguments, share_values: bool = True) -> dict:
-        """create_widget: a control in the panel, read from the layer, kept in the project."""
-        if arguments.get("module"):
-            return self._module_tool("create_widget", arguments, share_values)
-        if arguments.get("kind") == "cross":
-            raise ToolFailure("This kind lives in a custom tab: create one first (create_module), then pass its id as module.")
-        try:
-            widget = agent_widgets.create(arguments.get("kind", ""), arguments.get("layer", ""),
-                                          field=arguments.get("field") or "", title=arguments.get("title") or "",
-                                          aggregate=arguments.get("aggregate") or "",
-                                          **{key: arguments[key] for key in ("shape", "scope", "data_expression",
-                                                                             "label_expression") if key in arguments})
-        except WidgetError as exc:
-            raise ToolFailure(str(exc)) from None
-        self._refresh_widgets()
-        return {"widget": widget_summary([widget], share_values=share_values)[0],
-                "widgets": widget_summary(agent_widgets.read_widgets(), share_values=share_values)}
+        """create_widget: a row of a custom panel (the one named, else the one open, else a new one), kept in the
+        project and undone with the turn."""
+        return self._module_tool("create_widget", arguments, share_values)
 
     def _remove_widget_tool(self, arguments, share_values: bool = True) -> dict:
-        widget_id = str(arguments.get("widget_id", ""))
-        if "." in widget_id:
-            return self._module_tool("remove_widget", arguments, share_values)
-        before = agent_widgets.read_widgets()
-        try:
-            widgets = without(before, widget_id)
-        except WidgetError as exc:
-            raise ToolFailure(str(exc)) from None
-        # Taking a widget away takes its conditions out of the filter of its layer: not of a layer the user protected
-        # from the agent (remove_widget names a widget, so the policy sees no layer in the call).
-        layer_id = next((widget["layer_id"] for widget in before if widget["id"] == widget_id), "")
-        if layer_id and agent_widgets.writes_filter(before, widgets, layer_id):
-            try:
-                protected = self._protection.name_of(layer_id)
-            except Exception:  # never let through unchecked
-                raise ToolFailure(PROTECTION_UNREADABLE) from None
-            if protected is not None:
-                raise ToolFailure(PROTECTED_REFUSAL.format(repr(protected))
-                                  + " The user can take this widget away with its cross.")
-        problem = self._widgets_driver.remove_dashboard_widget(self._widgets_host, before, widgets, widget_id, remember=False)
-        if problem:
-            raise ToolFailure(problem)
-        return {"widgets": widget_summary(widgets, share_values=share_values)}
+        return self._module_tool("remove_widget", arguments, share_values)
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools

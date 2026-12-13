@@ -207,7 +207,7 @@ RULES: Tuple[Rule, ...] = (
     # --- charts and widgets
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
-    # 2026-12-08: "panneau" alone offered nothing, and a widget asked for a panel went to the dashboard of AGENT
+    # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel
     _r("panel_make", r"\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*|prepar\w*|genere\w*|make|create|build|set up)\b.{0,30}\b" + _PANEL,
        "create_module create_widget", skill="modules", needs="vector"),
     _r("panel_widget", _IN_PANEL, "create_widget remove_widget", skill="modules", needs="vector"),
@@ -224,7 +224,7 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:graphique|chart|histogram\w*|camembert|diagramme)"),
     _r("infographic", r"\b(?:infograph\w*)", "show_chart show_infographic export_infographic", skill="charts", needs="vector"),
     _r("widget", r"\b(?:widgets?|curseurs?|sliders?|tableau de bord|dashboard|bouton par|button for each|fenetre qt|"
-       r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="dashboards", needs="vector",
+       r"qu'elle suive mes filtres|follow my filters)", "create_widget", skill="modules", needs="vector",
        not_words=_IN_PANEL),
     _r("widget_remove", r"\b(?:retire|supprime|remove|delete)\w* (?:le |the )?widget", "remove_widget"),
     # --- bringing data in

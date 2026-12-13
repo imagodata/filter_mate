@@ -130,3 +130,18 @@ def test_a_favorite_saved_by_the_turn_is_recorded(effects):
     effects.favorites = {"f1": favorite}
     recorder.after_call()
     assert recorder.finish() == (("favorite", "", {"id": "f1", "name": "mine"}, "", "mine"),)
+
+
+@pytest.mark.parametrize("arguments", [{}, {"module": "m1"}])
+def test_a_widget_asked_with_or_without_a_panel_keeps_the_panels_for_the_undo(effects, monkeypatch, arguments):
+    """create_widget without module makes a row of the panel open, or a new panel: undone with the turn (PR 4)."""
+    from fm_turn_effects_required_captures_test.core.modules import model
+    panels = {"now": [{"id": "m1", "title": "Zones", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": []}]}
+    _module(monkeypatch, ".adapters.modules")
+    _module(monkeypatch, ".adapters.modules.store", read_modules=lambda project=None: list(panels["now"]),
+            writable=lambda project=None: True)
+    recorder = effects.new()
+    before = model.dumps(panels["now"])
+    recorder.before_call(_call("create_widget", kind="stat", layer="communes", **arguments))
+    panels["now"] = model.with_module(panels["now"], model.make_module(panels["now"], "communes", auto=True))
+    assert recorder.finish() == (("modules", "", before, model.dumps(panels["now"])),)

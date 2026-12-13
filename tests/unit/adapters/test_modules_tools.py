@@ -97,3 +97,68 @@ def test_two_panels_of_the_same_title_are_told_apart_by_their_id(dock, rows):  #
     with pytest.raises(ToolFailure, match=r"m1 \(Zones\), m2 \(Zones\)"):
         run(dock, "create_widget", module="Zones", **RANGE)
     assert run(dock, "create_widget", module="m2", **RANGE)["widget"]["id"] == "m2.w1"
+
+
+# --- a widget asked without a panel (2026-12-13: the widgets live in the panels) -----------------------------------
+
+def test_a_widget_without_a_panel_goes_to_the_custom_panel_open(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    made = run(dock, "create_widget", **RANGE)
+    assert made["module"]["id"] == "m1" and made["widget"]["id"] == "m1.w1"
+    assert "Zones (m1)" in made["note"]
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
+
+
+@pytest.mark.parametrize("open_id", [None, "m9", MagicMock()])  # none open, one gone, a controller that cannot say
+def test_a_widget_without_a_panel_open_makes_one_named_after_its_layer_that_applies_by_itself(dock, rows, open_id):  # noqa: F811
+    dock._fm_modules.active_id.return_value = open_id
+    made = run(dock, "create_widget", **dict(RANGE, layer="communes de la Haute-Garonne"))
+    panel = dock.saved["modules"][-1]
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2"]
+    assert panel["title"] == "communes de la Haute-Gar"[:model.MAX_TITLE] and panel["auto"] is True
+    assert [row["id"] for row in panel["rows"]] == ["m2.w1"]
+    # Nothing applied yet: the panel reads as one made in the dock, with nothing to apply
+    assert panel["applied"] == {} and panel["applied_settings"] == modules_tools.settings(dict(panel, rows=[]))
+    assert made["module"]["id"] == "m2" and made["widget"]["id"] == "m2.w1"
+    assert "new custom panel" in made["note"] and "(m2)" in made["note"]
+    dock._fm_modules.save.assert_called_once()  # the panel and its widget, saved as one change
+
+
+def test_a_widget_named_to_a_panel_says_no_more_than_before(dock, rows):  # noqa: F811
+    assert "note" not in run(dock, "create_widget", module="m1", **RANGE)
+
+
+def test_a_widget_without_a_panel_is_refused_as_any_when_the_panels_are_full(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock.saved["modules"] = [dict(TAB_OF(n)) for n in range(1, model.MAX_MODULES + 1)]
+    with pytest.raises(ToolFailure, match=str(model.MAX_MODULES)):
+        run(dock, "create_widget", **RANGE)
+    assert len(dock.saved["modules"]) == model.MAX_MODULES
+    dock._fm_modules.save.assert_not_called()
+
+
+def test_a_widget_without_a_panel_is_refused_while_the_layout_is_edited(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = None
+    dock._fm_layout_editor.editing = True
+    with pytest.raises(ToolFailure, match="rearranging"):
+        run(dock, "create_widget", **RANGE)
+    dock._fm_modules.save.assert_not_called()
+
+
+def test_a_widget_open_panel_full_is_refused_rather_than_sent_elsewhere(dock, rows):  # noqa: F811
+    dock._fm_modules.active_id.return_value = "m1"
+    for _ in range(model.MAX_ROWS):
+        run(dock, "create_widget", module="m1", **RANGE)
+    with pytest.raises(ToolFailure, match=str(model.MAX_ROWS)):
+        run(dock, "create_widget", **RANGE)
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]
+
+
+def test_a_bare_widget_id_is_refused_with_the_scoped_form(dock, rows):  # noqa: F811
+    with pytest.raises(ToolFailure, match=r"m1\.w1"):
+        run(dock, "remove_widget", widget_id="w1")
+    dock._fm_modules.save.assert_not_called()
+
+
+def TAB_OF(number):
+    return {"id": f"m{number}", "title": f"Panel {number}", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": []}

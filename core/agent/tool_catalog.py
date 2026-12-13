@@ -546,14 +546,13 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Save one vector-layer widget. Set module for a custom panel. "
-                     "Range and values filter, cross filters targets on Filter. Returns widget and widgets or module."),
+        description=("Save one vector-layer widget in a custom panel: module, else the open one, else a new one. "
+                     "Range and values filter, cross filters targets on Filter. Returns widget and module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
                                                  if name != widget_kinds.SPATIAL]},
-            "module": {"type": "string", "maxLength": 24,
-                       "description": "Custom panel, id (m1) or title; else the dashboard"},
+            "module": {"type": "string", "maxLength": 24, "description": "Custom panel, id (m1) or title"},
             "display": {"type": "string", "maxLength": 1000, "description": "cross: label field or expression"},
             "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
@@ -579,11 +578,10 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=REMOVE_WIDGET, title="Remove a widget",
-        description=("Remove a widget by its widget_id: w1 for one of the dashboard of AGENT (listed with each "
-                     "request), m1.w1 for one of a custom panel. The filter it set stays on its layer until the "
-                     "user or you change it. Returns widgets or module."),
+        description=("Remove a widget of a custom panel. The filter it set stays on its layer until the panel "
+                     "filters again. Returns module."),
         input_schema={"type": "object", "properties": {
-            "widget_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            "widget_id": {"type": "string", "minLength": 1, "maxLength": 20, "description": "m1.w1"}},
             "required": ["widget_id"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
