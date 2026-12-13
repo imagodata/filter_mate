@@ -282,6 +282,8 @@ Le rejeu ciblé suivant exécute neuf essais en 32 requêtes. Le barème initial
 
 Le repli par millésime se fait maintenant en un appel. Les deux portails autorisés reçoivent les mêmes mots-clés et la même limite. Les dates déclarées déterminent si les résultats sont compatibles avec l’année. La carte distingue les dates insuffisantes, une page reçue sans résultat pour l’année et un portail indisponible. Le banc QGIS rejoue une édition 2023 mise à jour en 2025 et un second portail qui renvoie un document d’erreur. Il conserve l’édition de 2023 et qualifie le second résultat d’indisponible. Les trois essais Ollama ciblés passent en huit requêtes. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py) · [Scénarios Sources](../../../skills/datasets/evals.json)
 
+La lecture Processing retrouve un identifiant exact d’exécution donné dans le champ `layer` lorsqu’aucune couche du projet ne correspond. Sur QGIS 3.22, 3.44 et 4.4, le banc retrouve le même contrôle zonal avec les deux formes et vérifie la priorité donnée à une couche réelle homonyme. Sur les six essais Ollama liés à cette modification, les trois comptes rendus zonaux et les trois traces NDVI sont consultés. Deux réponses NDVI donnent la marche à suivre pour exporter le Markdown. La troisième restitue les mesures et la source, puis omet l’action d’export. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py) · [Skill Livraison](../../../skills/deliver/SKILL.md)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

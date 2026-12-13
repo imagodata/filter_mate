@@ -1087,11 +1087,12 @@ class SimulatedProject:
                     'verification': 'inputs_checked'}
 
         def processing_history(args):
-            if args.get("layer"):
-                _, layer = self._layer(args["layer"])
+            layer = self.layers.get(self.by_ref.get(args.get("layer")))
+            reference = args.get("run_id") or args.get("layer")
+            if layer is not None:
                 found = self._processing_run_for(layer["id"])
-            elif args.get("run_id"):
-                found = next((run for run in self.processing_runs if run["run_id"] == args["run_id"]), None)
+            elif reference:
+                found = next((run for run in self.processing_runs if run["run_id"] == reference), None)
             else:
                 summary = ("run_id", "algorithm_id", "name", "status", "layers", "warnings", "measures", "error")
                 runs = [{key: row[key] for key in summary if key in row} for row in reversed(self.processing_runs[-10:])]

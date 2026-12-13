@@ -1359,6 +1359,7 @@ def zonal_statistics_check():
     from filter_mate.adapters.public_api.processing_proposals import prepare, revise
     from filter_mate.core.agent.messages import ToolResultPart
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
+    from filter_mate.core.agent.tool_executor import ToolFailure
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.ui.controllers.agent_chat_controller import _with_recorded_run
@@ -1504,10 +1505,26 @@ def zonal_statistics_check():
           reference == statistics(args)['processing_run'] and reference['run_id'] == record['run_id']
           and reference['algorithm_id'] == ZONAL_STATISTICS and 'processing_history' in reference['details']
           and 'processing_run' not in describe({'layer': zones.id()}))
+    exact_history = history_tool({'run_id': reference['run_id']})
+    check('the exact recorded run is found with its checks when the ID is supplied as the layer',
+          history_tool({'layer': reference['run_id']}) == exact_history and coverage in exact_history['checks'])
+    homonym = QgsVectorLayer('Point?crs=EPSG:4326', reference['run_id'], 'memory')
+    project.addMapLayer(homonym)
+    try:
+        try:
+            history_tool({'layer': reference['run_id']})
+        except ToolFailure as failure:
+            check('a real layer name takes precedence over a same-named run ID',
+                  'no matching Processing run' in str(failure)
+                  and history_tool({'run_id': reference['run_id']}) == exact_history)
+        else:
+            raise AssertionError('a layer without a run matched an unrelated history entry')
+    finally:
+        project.removeMapLayer(homonym.id())
     links, notes = [], []
     chat = SimpleNamespace(panel=SimpleNamespace(add_link=lambda title, action: links.append((title, action)),
                                                 add_note=notes.append))
-    link_trace(chat, ToolResultPart('record', json.dumps(history_tool({'run_id': reference['run_id']}))), run_key='run_id')
+    link_trace(chat, ToolResultPart('record', json.dumps(exact_history)), run_key='run_id')
     with patch('filter_mate.ui.controllers.agent_processing.open_trace') as open_trace:
         title, action = links[0]
         action()

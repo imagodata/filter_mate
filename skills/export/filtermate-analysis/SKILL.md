@@ -19,6 +19,8 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
 
 In the chat, for a completed run, open processing_history with the output layer or the run_id from its description.
 Read its recorded checks before reporting coverage, discrepancies or unverified results.
+For zonal coverage, `zones_checked` includes zones with and without a result. `zones_without_values` counts only
+the checked zones without a result. `layer_statistics` describes the layer's current attributes.
 
 1. The algorithm: one of the list below by its id, or find_algorithms with English words (buffer, centroid,
    dissolve, clip, intersection, join attributes by location, heatmap, slope) for anything else. Search a provider
