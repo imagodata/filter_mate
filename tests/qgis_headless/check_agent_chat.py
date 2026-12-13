@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -32,7 +33,7 @@ from qgis.core import (  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication, QPoint, QSettings, Qt, QTimer  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 from qgis.PyQt.QtWidgets import (  # noqa: E402
-    QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
+    QFileDialog, QFrame, QLabel, QPushButton, QToolBox, QToolButton, QWidget,
 )
 
 
@@ -1375,20 +1376,39 @@ def check_chat(provider, layer, authcfg, work):
     report_layer.setCustomProperty(processing_trace.LAYER_PROPERTY, run_id)
     links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
     provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
-    check("the chat reads a Processing record whose observations the model omits",
-          ask('Lis le rapport du traitement de la couche "Altitudes contrôlées".'))
+    with patch.object(QFileDialog, "getSaveFileName", return_value=("", "")) as save:
+        check("the chat reads a Processing record whose observations the model omits",
+              ask('Lis le rapport du traitement de la couche "Altitudes contrôlées".'))
+        check("reading a Processing report does not open a save dialog", not save.called)
     report_note = next((item["text"] for item in reversed(chat._transcript)
                         if item.get("kind") == "note" and "Processing report" in item.get("text", "")), "")
     check("the report cites the exact source and observed coverage in the thread and transcript",
           "Sources · test-elevation-2024" in report_note and "Discrepancy" in report_note
           and "2 of 4 checked zones have no raster result" in report_note
           and "/private/source.tif" not in report_note and report_note in panel.thread.toPlainText(), report_note)
-    report_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    new_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    report_links = {button.text(): button for button in new_links}
+    check("the report offers details and export", set(report_links) == {"Processing details", "Export report…"})
     with patch("filter_mate.ui.controllers.agent_processing.open_trace") as opened:
-        for button in report_links:
-            button.click()
+        report_links["Processing details"].click()
     check("the report button opens the exact recorded run",
-          len(report_links) == 1 and opened.call_count == 1 and opened.call_args.args[1] == run_id)
+          opened.call_count == 1 and opened.call_args.args[1] == run_id)
+    export_link = report_links["Export report…"]
+    with tempfile.TemporaryDirectory() as destination:
+        directory = Path(destination)
+        report_path = directory / "observations.md"
+        with patch.object(QFileDialog, "getSaveFileName", side_effect=[("", ""), (str(report_path), "Markdown (*.md)")]):
+            export_link.click()
+            check("cancelling the chat report export leaves the directory empty", not list(directory.iterdir()))
+            export_link.click()
+        report_text = report_path.read_text(encoding="utf-8") if report_path.exists() else ""
+        check("the chat saves the exact recorded report to the chosen Markdown path",
+              run_id in report_text and "test-elevation-2024" in report_text
+              and '"zones_without_values": 2' in report_text and "/private/source.tif" not in report_text)
+        with patch.object(chat, "_memory_generation", chat._memory_generation + 1), patch.object(
+                QFileDialog, "getSaveFileName", return_value=("", "")) as save:
+            export_link.click()
+        check("a report link from an earlier project cannot open an export", not save.called)
     project.removeMapLayer(report_layer.id())
 
     links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))

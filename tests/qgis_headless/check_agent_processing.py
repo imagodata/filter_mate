@@ -1793,13 +1793,14 @@ def zonal_statistics_check():
     links, notes, transcript = [], [], []
     chat = SimpleNamespace(panel=SimpleNamespace(add_link=lambda title, action: links.append((title, action)),
                                                 add_note=notes.append),
-                           _record=lambda *entry: transcript.append(entry))
+                           _memory_generation=1, _record=lambda *entry: transcript.append(entry))
     show_history(chat, ToolResultPart('record', json.dumps(exact_history)))
     with patch('filter_mate.ui.controllers.agent_processing.open_trace') as open_trace:
         title, action = links[0]
         action()
-        check('reading a historical discrepancy offers the details of the exact recorded run',
+        check('reading a historical discrepancy offers details and export for the exact recorded run',
               title == 'Processing details' and 'Discrepancy' in notes[0]
+              and [label for label, _ in links] == ['Processing details', 'Export report…']
               and '2 of 4 checked zones have no raster result' in notes[0]
               and transcript == [('note', notes[0])]
               and open_trace.call_args.args[1] == reference['run_id'])

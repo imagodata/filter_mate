@@ -391,8 +391,22 @@ def history_tool(arguments):
     return result
 
 
-def _link_trace(chat, run_id):
-    chat.panel.add_link(_tr("Processing details"), lambda: open_trace(chat.panel, run_id, lambda: chat))
+def _link_trace(chat, run_id, *, export=False):
+    generation = chat._memory_generation
+
+    def show_details():
+        if chat._memory_generation == generation:
+            open_trace(chat.panel, run_id, lambda: chat)
+
+    chat.panel.add_link(_tr("Processing details"), show_details)
+    if export:
+        def save_report():
+            from ...adapters.agent.processing_trace import find
+
+            if chat._memory_generation == generation and (record := find(run_id)) is not None:
+                _export_trace(chat.panel, record)
+
+        chat.panel.add_link(_tr("Export report…"), save_report)
 
 
 def link_trace(chat, result):
@@ -437,7 +451,7 @@ def show_history(chat, result):
     chat.panel.add_note(note)
     chat._record("note", note)
     if run_id:
-        _link_trace(chat, run_id)
+        _link_trace(chat, run_id, export=bool(value.get("report_export")))
     elif value.get("status") == "no_recorded_run":
         from ...adapters.agent.processing_trace import read
 
