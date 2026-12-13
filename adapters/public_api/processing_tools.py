@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
     MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
-    forced_values, matches, outside_value_problem, refusal, runs_outside, zonal_raster_problem,
+    enum_parameter_details, forced_values, matches, outside_value_problem, refusal, runs_outside, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 try:
@@ -421,8 +421,10 @@ def _parameter(definition) -> Dict[str, Any]:
         row['default'] = default
     options = getattr(definition, 'options', None)
     if kind == 'enum' and callable(options):
-        row['options'] = list(options())[:MAX_OPTIONS]
-        row['multiple'] = bool(definition.allowMultiple())
+        labels = list(options())
+        row.update(enum_parameter_details(labels[:MAX_OPTIONS], bool(definition.allowMultiple())))
+        if len(labels) > MAX_OPTIONS:
+            row['options_truncated'] = True
     for name, key in (('parentLayerParameterName', 'parent'), ('allowMultiple', 'multiple')):
         getter = getattr(definition, name, None)
         if callable(getter) and key not in row:

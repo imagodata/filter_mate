@@ -5,8 +5,8 @@ import json
 
 from qgis.PyQt.QtCore import QCoreApplication, Qt, QTimer
 from qgis.PyQt.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
-                                QLineEdit, QPlainTextEdit, QPushButton, QScrollArea, QTabWidget, QTreeWidget, QTreeWidgetItem,
-                                QVBoxLayout, QWidget)
+                                QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit, QPushButton, QScrollArea,
+                                QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ...core.agent.processing_catalogue import GEOMETRIES
 from ...core.agent.processing_policy import LAYER_DESTINATIONS, LAYER_INPUTS, MULTI_LAYER_INPUTS
@@ -380,13 +380,17 @@ class _ProcessingStepForm(QScrollArea):
                 combo.addItem(_tr("No"), False)
             combo.setCurrentIndex(max(0, combo.findData(value)))
             return combo, combo.currentData
-        if kind == "enum" and not field.get("multiple"):
+        if kind == "enum" and not field.get("multiple") and not field.get("options_truncated"):
             combo = QComboBox(parent)
             combo.addItem(_tr("Algorithm default"), None)
             for number, label in enumerate(field.get("options", ())):
                 combo.addItem(str(label), number)
             combo.setCurrentIndex(max(0, combo.findData(value)))
             return combo, combo.currentData
+        if kind == "enum" and field.get("multiple") and field.get("options") and not field.get("options_truncated"):
+            editor = self._enum_editor(parent, field, value)
+            if editor is not None:
+                return editor
         entry = QLineEdit(parent)
         as_json = kind in {"number", "distance", "area", "volume", "band", "scale", "duration", "matrix", "multilayer",
                            "enum", "range", "heatmappixelsize", "interpolationpixelsize"} or isinstance(value, (list, dict))
@@ -395,6 +399,48 @@ class _ProcessingStepForm(QScrollArea):
         if field.get("default") is not None:
             entry.setPlaceholderText(str(field["default"]))
         return entry, lambda: (json.loads(entry.text()) if as_json else entry.text()) if entry.text() else None
+
+    @staticmethod
+    def _enum_editor(parent, field, value):
+        labels = field["options"]
+        initial = field.get("default") if value is None else value
+        selected = initial if isinstance(initial, list) else [] if initial is None else [initial]
+        indices = {str(index): index for index in range(len(labels))}
+        if any(str(item) not in indices for item in selected):
+            return None  # The JSON editor preserves values outside the displayed choices.
+        selected = [indices[str(item)] for item in selected]
+        box = QWidget(parent)
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        default = field.get("default")
+        defaults = default if isinstance(default, list) else [default]
+        default_labels = [labels[indices[str(item)]] for item in defaults if str(item) in indices]
+        caption = _tr("Algorithm default")
+        if default_labels:
+            caption += " · " + ", ".join(default_labels)
+        use_default = QCheckBox(caption, box)
+        layout.addWidget(use_default)
+        choices = QListWidget(box)
+        choices.setObjectName(field["name"])
+        choices.setAccessibleName(field["description"] or field["name"])
+        layout.addWidget(choices)
+        for index, label in enumerate(labels):
+            item = QListWidgetItem(str(label), choices)
+            item.setCheckState(Qt.CheckState.Checked if index in selected else Qt.CheckState.Unchecked)
+        choices.setFixedHeight(min(6, len(labels)) * (choices.sizeHintForRow(0) + 2) + 4)
+
+        def remember(item):
+            index = choices.row(item)
+            if item.checkState() == Qt.CheckState.Checked:
+                if index not in selected:
+                    selected.append(index)
+            else:
+                selected[:] = [entry for entry in selected if entry != index]
+
+        choices.itemChanged.connect(remember)
+        use_default.toggled.connect(lambda checked: choices.setVisible(not checked))
+        use_default.setChecked(value is None)
+        return box, lambda: None if use_default.isChecked() else list(selected)
 
     def arguments(self):
         parameters = {}
@@ -410,6 +456,6 @@ class _ProcessingStepForm(QScrollArea):
     def set_read_only(self):
         for field in self.findChildren(QLineEdit):
             field.setReadOnly(True)
-        for kind in (QComboBox, QCheckBox):
+        for kind in (QComboBox, QCheckBox, QListWidget):
             for field in self.findChildren(kind):
                 field.setEnabled(False)

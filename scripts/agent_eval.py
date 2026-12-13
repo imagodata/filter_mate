@@ -59,8 +59,8 @@ from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
-    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, is_output_reference,
-    normalize_proposal, resolve_output_reference, zonal_raster_problem)
+    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
+    is_output_reference, normalize_proposal, resolve_output_reference, zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -488,7 +488,8 @@ class SimulatedProject:
                 {"name": "COLUMN_PREFIX", "type": "string", "description": "Output column prefix", "optional": True,
                  "default": "_"},
                 {"name": "STATISTICS", "type": "enum", "description": "Statistics to calculate", "optional": True,
-                 "options": ["Count", "Sum", "Mean", "Median", "St dev", "Minimum", "Maximum"], "default": [0, 1, 2]},
+                 **enum_parameter_details(["Count", "Sum", "Mean", "Median", "St dev", "Minimum", "Maximum"], True),
+                 "default": [0, 1, 2]},
                 {"name": "OUTPUT", "type": "sink", "description": "Zonal Statistics", "optional": False,
                  "destination": REQUIRED_LAYER_DESTINATION_NOTE}]),
             # It answers values and makes no layer.
@@ -505,7 +506,8 @@ class SimulatedProject:
             "native:serviceareafrompoint": ("Service area (from point)", "Network analysis", [
                 {"name": "INPUT", "type": "source", "optional": False},
                 {"name": "START_POINT", "type": "point", "optional": False},
-                {"name": "STRATEGY", "type": "enum", "options": ["Shortest", "Fastest"], "optional": False},
+                {"name": "STRATEGY", "type": "enum", "optional": False,
+                 **enum_parameter_details(["Shortest", "Fastest"], False)},
                 {"name": "DEFAULT_SPEED", "type": "number", "optional": False, "default": 50},
                 {"name": "TRAVEL_COST2", "type": "number", "optional": False},
                 {"name": "OUTPUT_LINES", "type": "sink", "optional": True}]),

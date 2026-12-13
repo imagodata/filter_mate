@@ -180,6 +180,14 @@ _SOURCES = ("it writes the source of each layer (a path of this machine, the hos
 ZONAL_STATISTICS = "native:zonalstatisticsfb"
 
 
+def enum_parameter_details(options: Sequence[str], multiple: bool) -> Dict[str, Any]:
+    """Describe the labels and numeric values accepted for a Processing enum."""
+    choice = "an exact option label or its zero-based index from options_by_index"
+    return {"options": list(options), "multiple": multiple,
+            "options_by_index": {str(index): label for index, label in enumerate(options)},
+            "value": f"a list of choices, each {choice}" if multiple else choice}
+
+
 def zonal_raster_problem(provider: str) -> str:
     if provider == "wms":  # QGIS uses this provider for WMS, WMTS and XYZ images.
         return "A rendered WMS, WMTS or XYZ map supplies colours. Zonal statistics need a numeric raster such as a DEM."

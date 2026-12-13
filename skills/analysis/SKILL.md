@@ -3,7 +3,7 @@ name: analysis
 title: Analyse with Processing, fields and joins
 description: Buffers, clips, joins, computed fields
 metadata:
-  version: 8
+  version: 9
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: find_algorithms, describe_algorithm, propose_processing, run_algorithm, add_field, join_layers, apply_filter, layer_statistics, list_layers, describe_layer, processing_history, export_layers
@@ -24,7 +24,7 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
 1. The algorithm: one of the list below by its id, or find_algorithms with English words (buffer, centroid,
    dissolve, clip, intersection, join attributes by location, heatmap, slope) for anything else. Search a provider
    name (GDAL, GRASS, SAGA, PDAL) or model for registered models; installed providers are included.
-2. describe_algorithm for its parameters: never guess a parameter name or a value.
+2. Read describe_algorithm for parameter names and values. Copy exact option labels when possible.
    Check uncertain inputs with list_layers and describe_layer. A WMS or WMTS is a rendered map. Numeric raster
    statistics require a raster with the values to measure, such as a DEM for elevations. If it is missing, ask
    for that input or identify a source before offering the calculation.
@@ -40,6 +40,7 @@ mean field. Give the polygons as INPUT and the numeric raster as INPUT_RASTER. O
 and put a display name in names when needed. The run result confirms the creation. Read the attributes only when the
 user asks for their values. A zone without a usable raster result has no measured mean. Zero is a valid mean. When inspection stopped
 at its limit, report the counts for the zones inspected. Choose Count if the user asks how many pixels contributed.
+For a mean alone, give STATISTICS as a one-item list with the exact Mean label from describe_algorithm.
 In the chat, use processing_history for questions about a previous run. Report recorded discrepancies and unverified checks.
 
 For a reusable chain or the graphical model editor, load processing-models when offered.

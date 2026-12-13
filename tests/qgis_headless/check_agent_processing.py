@@ -1223,11 +1223,14 @@ def zonal_statistics_check():
     import struct
 
     from qgis.core import QgsCoordinateReferenceSystem
+    from qgis.PyQt.QtCore import Qt
+    from qgis.PyQt.QtWidgets import QCheckBox, QListWidget
     from filter_mate.adapters.agent import processing_checks, processing_trace
     from filter_mate.adapters.public_api import processing_tools
-    from filter_mate.adapters.public_api.processing_proposals import prepare
+    from filter_mate.adapters.public_api.processing_proposals import prepare, revise
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
     from filter_mate.ui.controllers.agent_processing import _markdown_report, history_tool
+    from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
     project = QgsProject.instance()
     before = set(project.mapLayers())
@@ -1251,6 +1254,36 @@ def zonal_statistics_check():
     zones.updateExtents()
     project.addMapLayers([zones, elevation])
     parameters = {'INPUT': zones.id(), 'INPUT_RASTER': elevation.id(), 'RASTER_BAND': 1, 'COLUMN_PREFIX': 'alt_'}
+    option = next(row for row in processing_tools.describe_algorithm(ZONAL_STATISTICS)['parameters']
+                  if row['name'] == 'STATISTICS')
+    mean, median = option['options'][2:4]
+    check('the algorithm description maps the exact statistics labels to their zero-based indices',
+          option['multiple'] and option['options_by_index']['2'] == mean
+          and option['options_by_index']['3'] == median and 'zero-based' in option['value'])
+    labelled = prepare(ZONAL_STATISTICS, dict(parameters, STATISTICS=[mean, option['options'][0]]))
+    layers = [{'id': layer.id(), 'name': layer.name()} for layer in (zones, elevation)]
+    editor = ProcessingProposalDialog(labelled, layers, revise)
+    choices = editor.findChild(QListWidget, 'STATISTICS')
+    current = editor.forms[0].arguments()[0]
+    check('zonal review displays the selected labels and keeps the supplied enum order',
+          choices.item(2).text() == mean and choices.item(2).checkState() == Qt.CheckState.Checked
+          and choices.item(3).text() == median and choices.item(3).checkState() == Qt.CheckState.Unchecked
+          and current['STATISTICS'] == [2, 0])
+    choices.item(0).setCheckState(Qt.CheckState.Unchecked)
+    choices.item(3).setCheckState(Qt.CheckState.Checked)
+    editor._validate()
+    check('editing the checked statistics reaches the validated Processing proposal',
+          editor.revised is not None and editor.revised['parameters']['STATISTICS'] == [2, 3])
+    default = choices.parent().findChild(QCheckBox)
+    default.setChecked(True)
+    check('choosing the algorithm default omits the explicit statistics',
+          choices.isHidden() and 'STATISTICS' not in editor.forms[0].arguments()[0])
+    read_only = ProcessingProposalDialog(labelled, layers, revise, read_only=True)
+    check('in Respond mode the statistics remain readable and disabled',
+          not read_only.findChild(QListWidget, 'STATISTICS').isEnabled())
+    editor.deleteLater()
+    read_only.deleteLater()
+
     for statistics in ([2], [2, 0]):
         chosen = dict(parameters, STATISTICS=statistics)
         reviewed = prepare(ZONAL_STATISTICS, chosen)
