@@ -7220,6 +7220,131 @@ Activer le serveur MCP ?</translation>
         <translation>Étude des bâtiments et du zonage</translation>
     </message>
     <message>
+        <location filename="../core/agent/library.py" line="194"/>
+        <source>Regional population in Europe</source>
+        <translation>Population régionale en Europe</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="195"/>
+        <source>Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.</source>
+        <translation>Comparez la population des régions européennes à partir des limites GISCO 2024 et des effectifs Eurostat de 2024.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="196"/>
+        <source>/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat 2024 CSV from the library. First check whether both files are in the project. Verify one table row per code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.</source>
+        <translation>/analysis Aide-moi à comparer la population d’Arlon et de Luxembourg à partir des polygones NUTS 2024 et du CSV Eurostat 2024 de la bibliothèque. Vérifie que les deux fichiers sont dans le projet et que la table contient une ligne par code avant de proposer la jointure de NUTS_ID avec geo pour OBS_VALUE. Signale les codes sans correspondance et cite les deux sources.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="200"/>
+        <source>GISCO NUTS 3 boundaries 2024</source>
+        <translation>Limites NUTS 3 de GISCO, édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="201"/>
+        <source>Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms.</source>
+        <translation>Utilisez les régions statistiques au 1:10 000 000 pour la comparaison régionale. Consultez les conditions d’utilisation de GISCO.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="202"/>
+        <source>Eurostat population by NUTS 3</source>
+        <translation>Population Eurostat par région NUTS 3</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="203"/>
+        <source>The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo.</source>
+        <translation>Le CSV d’exemple donne le nombre total d’habitants au 1ᵉʳ janvier 2024 pour BE341 et LU000. Utilisez le champ geo pour la jointure.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="204"/>
+        <source>NUTS 3 GeoJSON 2024</source>
+        <translation>GeoJSON des régions NUTS 3, édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="205"/>
+        <source>GISCO boundary use terms</source>
+        <translation>Conditions d’utilisation des limites GISCO</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="206"/>
+        <source>Eurostat 2024 CSV for Arlon and Luxembourg</source>
+        <translation>CSV Eurostat 2024 pour Arlon et Luxembourg</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="43"/>
+        <source>Statistical region polygons</source>
+        <translation>Polygones des régions statistiques</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>2024 boundaries</source>
+        <translation>Limites de l’édition 2024</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="44"/>
+        <source>1:10,000,000</source>
+        <translation>1:10 000 000</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="45"/>
+        <source>NUTS level 3 statistical regions. Inspect the selected codes before the join.</source>
+        <translation>Régions statistiques NUTS de niveau 3. Vérifiez les codes sélectionnés avant la jointure.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="46"/>
+        <source>Download the GISCO GeoJSON and open it as a vector layer.</source>
+        <translation>Téléchargez le GeoJSON GISCO et ouvrez-le comme couche vectorielle.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="47"/>
+        <source>Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries.</source>
+        <translation>Conditions GISCO pour usage non commercial. Mentionnez « © EuroGeographics pour les limites administratives ».</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="49"/>
+        <source>Statistical table</source>
+        <translation>Table statistique</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>1 January 2024 in the example</source>
+        <translation>1ᵉʳ janvier 2024 dans l’exemple</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="50"/>
+        <source>Reported population for NUTS 3 regions.</source>
+        <translation>Population publiée pour les régions NUTS 3.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="51"/>
+        <source>One population count per NUTS 3 code and selected date.</source>
+        <translation>Un effectif de population par code NUTS 3 et par date choisie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="52"/>
+        <source>Download a filtered CSV and open it as a table without geometry.</source>
+        <translation>Téléchargez un CSV filtré et ouvrez-le comme table sans géométrie.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="53"/>
+        <source>Eurostat statistical data reuse with attribution.</source>
+        <translation>Réutilisation des statistiques Eurostat avec attribution.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="101"/>
+        <source>QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.</source>
+        <translation>QGIS 4.4 · polygones de BE341 et LU000 ouverts en EPSG:3035.</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library_products.py" line="102"/>
+        <source>QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.</source>
+        <translation>QGIS 4.4 · la jointure de la table 2024 associe 66 355 habitants à BE341 et 672 050 à LU000.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_library.py" line="160"/>
+        <source>Checked bounds (EPSG:4326) · {}</source>
+        <translation>Emprise vérifiée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
         <location filename="../core/agent/library.py" line="113"/>
         <source>/network-analysis Prepare a ten-minute walking service area from the point I supply. Check the network, snap tolerance and output geometry. Show me the parameters to review.</source>
         <translation>/network-analysis Prépare une desserte à pied de dix minutes depuis le point que je fournis. Vérifie le réseau, la tolérance de rattachement et la géométrie de sortie. Montre-moi les paramètres à valider.</translation>

@@ -8,6 +8,7 @@ from datetime import date
 
 from .open_data import source_problem
 from .bathymetry import EMODNET_DTM, GEBCO_GRID, LITTO3D_FINISTERE, LITTO3D_SPEC
+from .library_products import EUROSTAT_EXAMPLE, EUROSTAT_POPULATION, GISCO_GEOJSON, GISCO_TERMS, NUTS_REGIONS
 from .skills import hidden_character
 
 MAX_BYTES = 16_384
@@ -190,6 +191,20 @@ BUILT_IN = (
                      "url": "https://www.georisques.gouv.fr/acceder-la-carte-interactive-aux-bases-de-donnees-et-lapi"},
                     {"title": "PPRN Perrigny-lès-Dijon", "author": "DDT Côte-d’Or",
                      "url": "https://www.data.gouv.fr/datasets/zonage-reglementaire-du-pprn-inondation-de-la-commune-de-perrigny-les-dijon-en-cote-dor-1"}]},
+    {"version": 1, "id": "europe-regional-population", "title": "Regional population in Europe",
+     "description": "Compare population across European regions using GISCO 2024 boundaries and Eurostat counts for 2024.",
+     "prompt": "/analysis Help me compare population in Arlon and Luxembourg using the NUTS 2024 polygons and the Eurostat "
+               "2024 CSV from the library. First check whether both files are in the project. Verify one table row per "
+               "code before proposing a join from NUTS_ID to geo with OBS_VALUE. Report unmatched codes and cite both sources.",
+     "skills": ["analysis", "datasets", "deliver"], "sources": ["gisco", "eurostat"],
+     "products": [{"source": "gisco", "id": NUTS_REGIONS, "title": "GISCO NUTS 3 boundaries 2024",
+                   "use": "Use the statistical regions at 1:10,000,000 for regional comparison. Review the GISCO use terms."},
+                  {"source": "eurostat", "id": "demo_r_pjanaggr3", "title": "Eurostat population by NUTS 3",
+                   "use": "The example CSV selects total residents on 1 January 2024 for BE341 and LU000. Join on geo."}],
+     "references": [{"title": "NUTS 3 GeoJSON 2024", "url": GISCO_GEOJSON},
+                    {"title": "GISCO boundary use terms", "url": GISCO_TERMS},
+                    {"title": "Eurostat 2024 CSV for Arlon and Luxembourg", "url": EUROSTAT_EXAMPLE},
+                    {"title": "Eurostat population by NUTS 3", "url": EUROSTAT_POPULATION}]},
     {"version": 1, "id": "coastal-bathymetry", "title": "Coastal bathymetry",
      "description": "Compare rendered charts, numerical grids and surveys for a coastal area.",
      "prompt": "/bathymetry Compare the bathymetry products for my work area. Check reference datum, resolution, sign "

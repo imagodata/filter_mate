@@ -11,6 +11,14 @@ SENTINEL_BANDS = "https://sentiwiki.copernicus.eu/web/s2-products"
 SENTINEL_LICENCE = "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice"
 GMRT = "https://www.gmrt.org/services/gridserverinfo.php"
 GMRT_LICENCE = "https://www.gmrt.org/about/terms_of_use.php"
+GISCO_NUTS = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units/territorial-units-statistics"
+GISCO_TERMS = "https://ec.europa.eu/eurostat/web/gisco/geodata/statistical-units"
+NUTS_REGIONS = "NUTS_RG_10M_2024_3035_LEVL_3"
+GISCO_GEOJSON = f"https://gisco-services.ec.europa.eu/distribution/v2/nuts/geojson/{NUTS_REGIONS}.geojson"
+EUROSTAT_POPULATION = "https://ec.europa.eu/eurostat/databrowser/view/demo_r_pjanaggr3/default/map?lang=en"
+EUROSTAT_TERMS = "https://ec.europa.eu/eurostat/help/copyright-notice"
+EUROSTAT_EXAMPLE = ("https://ec.europa.eu/eurostat/api/dissemination/sdmx/2.1/data/"
+                    "DEMO_R_PJANAGGR3/A.NR.T.TOTAL.BE341+LU000?format=SDMX-CSV&startPeriod=2024&endPeriod=2024")
 
 _BD_TOPO = {"publisher": "IGN", "kind": "Vector features", "access": "WFS", "format": "GML",
             "resolution": "Metre-level positional accuracy",
@@ -31,6 +39,18 @@ DECLARATIONS = {
         "coverage": "Perrigny-lès-Dijon, Côte-d’Or. Check the published bounds for the requested area.",
         "date": "Plan approved on 2009-12-31", "licence": "Licence Ouverte / Open Licence 2.0",
         "format": "ESRI Shapefile", "access": "Download the archive from the public dataset page."}),),
+    ("gisco", NUTS_REGIONS): (
+        (GISCO_NUTS, {"publisher": "Eurostat · GISCO", "kind": "Statistical region polygons",
+                     "date": "2024 boundaries", "resolution": "1:10,000,000",
+                     "coverage": "NUTS level 3 statistical regions. Inspect the selected codes before the join."}),
+        (GISCO_GEOJSON, {"format": "GeoJSON · EPSG:3035", "access": "Download the GISCO GeoJSON and open it as a vector layer."}),
+        (GISCO_TERMS, {"licence": "Non-commercial GISCO terms. Credit © EuroGeographics for the administrative boundaries."})),
+    ("eurostat", "demo_r_pjanaggr3"): (
+        (EUROSTAT_POPULATION, {"publisher": "Eurostat", "kind": "Statistical table",
+                               "date": "1 January 2024 in the example", "coverage": "Reported population for NUTS 3 regions.",
+                               "resolution": "One population count per NUTS 3 code and selected date."}),
+        (EUROSTAT_EXAMPLE, {"format": "SDMX-CSV", "access": "Download a filtered CSV and open it as a table without geometry."}),
+        (EUROSTAT_TERMS, {"licence": "Eurostat statistical data reuse with attribution."})),
     ("earth_search", "sentinel-2-l2a"): (
         (EARTH_SEARCH, {"publisher": "Copernicus Sentinel-2 · Element 84 Earth Search",
                         "kind": "Satellite reflectance rasters", "format": "Cloud Optimized GeoTIFF",
@@ -71,12 +91,16 @@ DECLARATIONS = {
 # These are observations on a stated extent or asset, independent of the catalogue's declared coverage.
 _PERRIGNY = (4.9985, 47.238, 5.033, 47.269)
 _ATLANTIC = (-30.03, -30.03, -30.0, -30.0)
+_ARLON_LUXEMBOURG = (5.64, 49.43, 6.54, 50.20)
 QGIS_CHECKS = {
     ("ign_wfs", "BDTOPO_V3:batiment"): ("2026-12-12", "QGIS 3.44 · 931 buildings read near Perrigny-lès-Dijon.", _PERRIGNY),
     ("ign_wfs", "BDTOPO_V3:troncon_de_route"): ("2026-12-12", "QGIS 3.44 · 409 road segments read near Perrigny-lès-Dijon.", _PERRIGNY),
     ("georisques_wfs", "ms:PPRN_PERIMETRE_INOND"): ("2026-12-12", "QGIS 3.44 · 7 plan perimeters read near Perrigny-lès-Dijon.",
                                                  (4.98, 47.225, 5.045, 47.285)),
     ("datagouv", "67377699831ee9d824c40cbc"): ("2026-12-12", "QGIS 3.44 · 2 zoning features read from the DDT WFS.", _PERRIGNY),
+    ("gisco", NUTS_REGIONS): ("2026-12-13", "QGIS 4.4 · opened the EPSG:3035 polygons for BE341 and LU000.", _ARLON_LUXEMBOURG),
+    ("eurostat", "demo_r_pjanaggr3"): ("2026-12-13", "QGIS 4.4 · the 2024 table joined 66,355 residents to BE341 and 672,050 to LU000.",
+                                      _ARLON_LUXEMBOURG),
     ("earth_search", "sentinel-2-l2a"): ("2026-12-12", "QGIS 3.44 · both bands opened and NDVI checked on S2A_31TCJ_20210614_0_L2A.",
                                        (1.42, 43.59, 1.44, 43.61)),
     ("emodnet_bathymetry", "emodnet__mean"): (

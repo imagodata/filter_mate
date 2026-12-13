@@ -151,7 +151,18 @@ def library_check():
     dialog.query.setText('zoning')
     check('the library exposes a searchable collection and its Processing dependency',
           dialog.rows.count() == 2 and 'native:intersection' in dialog.details.toPlainText() and dialog.recipe.isEnabled())
+    dialog.query.setText('regional population in Europe')
+    europe, _origin = dialog._entry()
+    check('the Europe collection offers a GISCO download and a dated Eurostat CSV without a service connection',
+          dialog.rows.count() == 1 and europe['id'] == 'europe-regional-population'
+          and any('startPeriod=2024' in row['url'] for row in europe['references'])
+          and any(row['url'].endswith('.geojson') for row in europe['references']))
     dialog.kind.setCurrentIndex(dialog.kind.findData('product'))
+    dialog.query.setText('GISCO 2024')
+    details = dialog.details.toPlainText()
+    check('the GISCO product shows the usage terms and a dated QGIS observation',
+          dialog.rows.count() == 1 and 'Non-commercial' in details and '© EuroGeographics' in details
+          and 'EPSG:3035' in details and 'BE341 and LU000' in details)
     dialog.query.setText('Perrigny-lès-Dijon')
     terms = dialog.details.toPlainText()
     check('the product card shows declared metadata, its reference, unknown fields and actual acquisition evidence',

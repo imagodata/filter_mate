@@ -157,7 +157,7 @@ def _product_detail(product, project):
     lines += ["", _tr("Last reference check in QGIS")]
     if observation:
         date, result, bbox = observation
-        lines += [f"{date} · {_tr(result)}", _tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, bbox)))]
+        lines += [f"{date} · {_tr(result)}", _tr("Checked bounds (EPSG:4326) · {}").format(", ".join(map(str, bbox)))]
     else:
         lines.append(_tr("Unknown"))
     observed = _project_product_details(project, key)
