@@ -1475,20 +1475,29 @@ def build_server(client: FilterMateClient) -> Any:
 
     @mcp.tool(annotations=ToolAnnotations(title="Search open data", readOnlyHint=True, openWorldHint=True))
     async def search_open_data(
-        query: Annotated[str, Field(min_length=1, max_length=200, description="Words to search, in the language of the platform")],
+        query: Annotated[str, Field(min_length=1, max_length=200, description=(
+            "Words to search in the language of the platform, or the exact WFS layer identifier when checking an area"))],
         platform: Annotated[str, Field(max_length=200, description=(
             "datagouv (data.gouv.fr, France), opendatasoft (the public Opendatasoft hub), ign_wfs (IGN Géoplateforme "
             "layers), or a portal the user allowed"))] = "datagouv",
         limit: Annotated[int, Field(ge=1, le=20, description="Maximum number of datasets")] = 10,
+        area: Annotated[Optional[Union[Annotated[str, Field(min_length=1, max_length=100_000)],
+                                       Annotated[List[float], Field(min_length=4, max_length=4)]]], Field(description=(
+            "Optional WFS check area. For coordinates, pass [west, south, east, north] as an array of four numbers "
+            "in degrees. A project layer name or WKT extent also works."))] = None,
     ) -> Dict[str, Any]:
         """Search datasets on an open data platform the user allowed, and get the URLs a layer can be made of.
 
         Returns datasets [{id, title, publisher, description, page, resources: [{title, format, url}]}], the
         resources kept to files add_layer can open (geojson, gpkg, zip, csv, tif...). Then add_layer with a
         resource url (geojson or gpkg first), or add_service_layer with the id on a WFS, WMS or WMTS platform. The query is sent to
-        the platform.
+        the platform. For a WFS, pass its exact layer identifier as query with area to check readability without
+        adding a layer. The availability result reports the checked extent, feature evidence and declared bounds.
         """
-        return await call("POST", "/open-data/search", _body(query=query, platform=platform, limit=limit))
+        body = _body(query=query, platform=platform, limit=limit, area=area)
+        if area is not None:
+            return await call("POST", "/open-data/search", body, timeout=ADD_LAYER_TIMEOUT)
+        return await call("POST", "/open-data/search", body)
 
     @mcp.tool(annotations=ToolAnnotations(title="Find a place", readOnlyHint=True, openWorldHint=True))
     async def find_place(

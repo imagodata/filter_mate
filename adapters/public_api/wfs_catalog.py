@@ -5,6 +5,7 @@ A catalog can hold thousands of layers (5 MB for the IGN Géoplateforme), so it 
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 import json
 import logging
 import time
@@ -16,7 +17,7 @@ from urllib.parse import urlencode, urlsplit
 from qgis.core import QgsDataSourceUri, QgsVectorLayer
 from qgis.PyQt.QtCore import QByteArray, QXmlStreamReader
 
-from ...core.agent.open_data import geographic_bounds
+from ...core.agent.open_data import extent_note, extent_relation, geographic_bounds
 from ..agent.bounded_http import STOPPED, TOO_LONG, HttpFailure, fetch
 
 logger = logging.getLogger(__name__)
@@ -266,11 +267,69 @@ def search(base: str, query: str, limit: int) -> List[Dict[str, Any]]:
         if all(word in text for word in words):
             scored.append((-sum(word in title for word in words), item["name"], item))
     scored.sort(key=lambda entry: entry[:2])
-    return [{"id": item["name"], "title": item["title"][:MAX_TEXT], "publisher": "",
-             "description": item["abstract"][:MAX_TEXT], "page": "",
-             "resources": [{"title": item["title"][:MAX_TEXT], "format": "wfs", "typename": item["name"]}],
-             **({"metadata": {"bbox": item["bbox"]}} if item.get("bbox") else {})}
-            for _score, _name, item in scored[:limit]]
+    return [_dataset(item) for _score, _name, item in scored[:limit]]
+
+
+def _dataset(item):
+    return {"id": item["name"], "title": item["title"][:MAX_TEXT], "publisher": "",
+            "description": item["abstract"][:MAX_TEXT], "page": "",
+            "resources": [{"title": item["title"][:MAX_TEXT], "format": "wfs", "typename": item["name"]}],
+            **({"metadata": {"bbox": item["bbox"]}} if item.get("bbox") else {})}
+
+
+def inspect(base: str, typename: str, zone) -> Dict[str, Any]:
+    """Check one exact WFS resource on a user-specified extent before acquisition."""
+    requested = zone.degrees()
+    item = _feature_type(base, typename)
+    if item is None:
+        raise ValueError("An area check needs the exact WFS layer identifier from search_open_data.")
+    dataset = _dataset(item)
+    metadata = dataset.setdefault("metadata", {})
+    metadata.update(requested_bbox=requested, extent_relation=extent_relation(metadata.get("bbox"), requested))
+    observed = _inspect_features(base, typename, open_layer(base, typename, ""), zone, requested)
+    observed["checked_at"] = datetime.now(timezone.utc).isoformat()
+    observed["declared_bounds_note"] = extent_note(metadata)
+    dataset["availability"] = observed
+    return dataset
+
+
+def _inspect_features(base, typename, layer, zone, requested):
+    from ..qgis import service_area
+
+    if not layer.isValid():
+        return {"status": "unverified", "note": "QGIS could not open this WFS resource."}
+    rect = zone.rect_in(layer.crs())
+    if layer.crs().authid() == 'EPSG:4326' and (window := geojson_window(base, typename, requested, _GEOJSON_CAP)):
+        from ..qgis.stream_copy import geojson_snapshot
+
+        try:
+            snapshot = geojson_snapshot(window, layer.name(), rect, layer.crs(), layer.wkbType())
+        except (ValueError, RuntimeError, OSError):
+            logger.debug("QGIS could not verify the bounded WFS response", exc_info=True)
+        else:
+            count = snapshot.featureCount()
+            return {"status": "response_verified" if count else "empty_in_scope", "encoding": "geojson",
+                    "server_count": window.count,
+                    "outside_count": window.count - count, "features_read": count,
+                    "note": ("QGIS read the complete bounded WFS response and counted the features whose bounds overlap "
+                             "the requested area. The publisher's coverage is recorded separately.")}
+    counted = service_area.count(layer, rect, seconds=8)
+    if counted.reason == "canceled":
+        raise ValueError("WFS area check canceled")
+    result = {"server_count": counted.count} if counted.count is not None else {}
+    if counted.count == 0:
+        return dict(result, status="empty_reported", note="The WFS provider reported zero features for the requested bounds.")
+    try:
+        sample = service_area.read(layer, rect, max_features=1, seconds=8, wait=12)
+    except ValueError as exc:
+        if str(exc).endswith("canceled"):
+            raise
+        sample = None
+    if sample is not None and any(feature.hasGeometry() and feature.geometry().boundingBox().intersects(rect)
+                                  for feature in sample.features):
+        return dict(result, status="sample_readable", features_read=1,
+                    note="QGIS read a feature whose bounds overlap the requested area. The sample leaves full coverage unverified.")
+    return dict(result, status="unverified", note="QGIS could not verify a readable feature in the requested bounds.")
 
 
 def drawn_from(base: str, typename: str) -> Optional[int]:

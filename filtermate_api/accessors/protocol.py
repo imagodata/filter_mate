@@ -311,7 +311,7 @@ class FilterMateAccessor(Protocol):
         ...
 
     def search_open_data(self, query: str, platform: str = "datagouv", limit: int = 10,
-                         extra_domains: Optional[str] = None) -> OpenDataResult:
+                         extra_domains: Optional[str] = None, area=None) -> OpenDataResult:
         """Datasets of an allowed platform; raises FilterRejected on a platform not allowed or unreachable."""
         ...
 

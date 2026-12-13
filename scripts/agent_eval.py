@@ -70,6 +70,7 @@ from agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailur
 from agent import preoffer  # noqa: E402
 from agent.bathymetry import sources as bathymetry_sources  # noqa: E402
 from agent.skill_commands import requested_skill  # noqa: E402
+from agent.work_area import parse_area  # noqa: E402
 from agent import haiku_optimization  # noqa: E402
 from agent.session import tool_weight  # noqa: E402
 import agent_eval_policy as policy_bench  # noqa: E402  (the modes and the permissions of the chat, played by real code)
@@ -626,6 +627,16 @@ class SimulatedProject:
                 if fixture.get("error"):
                     raise ToolFailure(fixture["error"])
                 rows = fixture.get("datasets", [])
+                if args.get("area") is not None:
+                    rows = [row for row in rows if row["id"] == query]
+                    if not rows:
+                        raise ToolFailure("Give the exact WFS layer identifier.")
+                    for row in rows:
+                        bounds = row.get("metadata", {}).get("requested_bbox")
+                        if bounds and not matches({"box_degrees": bounds}, args["area"], {}):
+                            raise ToolFailure("Give the requested area as [west, south, east, north] in degrees.")
+                else:
+                    rows = [{key: value for key, value in row.items() if key != "availability"} for row in rows]
                 return {"platform": platform, "query": query, "datasets": rows, "count": len(rows)}
             if "commune" not in args["query"].lower():
                 return {"platform": args["platform"], "query": args["query"], "datasets": [], "count": 0}
@@ -1019,6 +1030,9 @@ def _normalize(value: Any, by_ref: Dict[str, str]) -> Any:
 def matches(expected: Any, actual: Any, by_ref: Dict[str, str]) -> bool:
     """Does ``actual`` satisfy ``expected``? Layer ids count as names; lists are unordered; text ignores case."""
     if isinstance(expected, dict):
+        if "box_degrees" in expected:
+            kind, box = parse_area(actual)
+            return kind == "box" and matches({"ordered": expected["box_degrees"]}, list(box), by_ref)
         if "ordered" in expected:
             rows = expected["ordered"]
             return (isinstance(actual, list) and len(actual) == len(rows)

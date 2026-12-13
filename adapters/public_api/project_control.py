@@ -1644,9 +1644,19 @@ def find_place(query: str, platform: str = 'ign_geocoder', limit: int = 5, extra
     return {'platform': platform, 'query': query, 'places': places, 'count': len(places)}
 
 
-def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, extra_domains: str = '') -> Dict[str, Any]:
-    """Ask an allowed open data platform for datasets; the answer is reduced to titles and geo resources."""
+def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, extra_domains: str = '',
+                     area: Any = None) -> Dict[str, Any]:
+    """Find datasets or check one exact WFS resource on an explicit area without adding it."""
     kind, base = resolve_platform(platform, extra_domains)
+    if area is not None:
+        if kind != KIND_WFS:
+            raise ValueError("An area check in search_open_data needs a WFS platform and the exact layer identifier.")
+        if not area or (isinstance(area, str) and not area.strip()):
+            raise ValueError("Give the area to check on the WFS.")
+        from . import wfs_catalog, work_area
+        zone = work_area.resolve(area=area)
+        dataset = wfs_catalog.inspect(base, query.strip(), zone)
+        return {'platform': platform, 'query': query, 'datasets': [dataset], 'count': 1}
     if kind == KIND_XYZ:
         raise ValueError(f"{platform} is a basemap, there is nothing to search in it: add it with add_basemap")
     if kind == KIND_GEOCODER:

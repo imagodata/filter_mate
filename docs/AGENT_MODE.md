@@ -844,6 +844,10 @@ address, else its content type), its size, and whether the server gives parts of
   client that gave up earlier would retry a download QGIS is still making.
 
 `search_open_data` blocks the interface until the platform answers or the network timeout of QGIS runs out.
+For a WFS, passing its exact layer identifier as `query` and a layer, WKT or bounding box as `area` checks the
+resource before acquisition. The service receives the requested bounds. The `availability` result records what QGIS
+could read, the check time and the publisher's extent separately. A sample or a reported count alone leaves full
+coverage unverified. No layer is added to the project during this check.
 
 ### Storage of agent geodata (2026-11-26, on disk since 2026-11-29)
 
@@ -1768,7 +1772,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-364 cases in French and English (54 shared, 205 with the skills, 71 of the modes and permissions, 34 of coverage; 364
+365 cases in French and English (54 shared, 206 with the skills, 71 of the modes and permissions, 34 of coverage; 365
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

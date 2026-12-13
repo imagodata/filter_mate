@@ -57,6 +57,9 @@ class Accessor(InMemoryAccessor):
     def describe_layer(self, layer):
         return self._answer("describe", InMemoryAccessor.describe_layer(self, layer), layer=layer)
 
+    def search_open_data(self, query, **kwargs):
+        return self._answer("open_data", InMemoryAccessor.search_open_data(self, query, **kwargs), query=query, **kwargs)
+
     def field_values(self, layer, field_name, search="", limit=50):
         return self._answer("values", FieldValues("communes", field_name, ["x"]), layer=layer, search=search, limit=limit)
 
@@ -126,6 +129,16 @@ class TestHandlers:
         assert run(accessor, root, "filter_state")[1]["layers"][0]["subset"] == "a"
         assert run(accessor, root, "describe_layer", layer="communes")[1]["layer_id"] == "L1"
         assert run(accessor, root, "map_context")[1]["available"] is True
+
+    def test_wfs_area_check_forwards_only_to_an_enabled_platform(self, api):
+        accessor, root = api
+        bbox = [4.9985, 47.238, 5.033, 47.269]
+        query = "BDTOPO_V3:batiment"
+        failed, _answer = run(accessor, root, "search_open_data", query=query, platform="georisques_wfs", area=bbox)
+        assert failed and not accessor.calls
+        failed, answer = run(accessor, root, "search_open_data", query=query, platform="ign_wfs", area=bbox)
+        assert not failed and answer["platform"] == "ign_wfs"
+        assert accessor.calls[-1][1]["area"] == bbox and accessor.calls[-1][1]["query"] == query
 
     def test_describe_layer_explains_wfs_counts_at_acquisition(self, tmp_path):
         observed = {"mode": "copy", "encoding": "geojson", "area_filter_applied": True,
@@ -1201,6 +1214,20 @@ class TestRoutes:
     def test_map_context(self, client):
         response = client.get("/map/context")
         assert response.status_code == 200 and response.json()["available"] is False
+
+    def test_scoped_open_data_route(self, make_client):
+        from filtermate_api.accessors.results import OpenDataResult
+
+        bbox = [4.9985, 47.238, 5.033, 47.269]
+        query = "BDTOPO_V3:batiment"
+        observation = {"status": "sample_readable", "features_read": 1}
+        accessor = Accessor(open_data=OpenDataResult("ign_wfs", query, [{"id": query, "availability": observation}], 1))
+        client = make_client(accessor)
+        payload = {"query": query, "platform": "ign_wfs", "area": bbox}
+        response = client.post("/open-data/search", json=payload)
+        assert response.status_code == 200 and response.json()["datasets"][0]["availability"] == observation
+        assert accessor.calls[-1][1]["area"] == bbox
+        assert client.post("/open-data/search", json=dict(payload, area=[4.9985, 47.238])).status_code == 422
 
     def test_cross_filter_gives_the_measures_of_rasters_and_point_clouds(self, make_client):
         measures = {"dem": {"unit": "pixels", "kept": 50, "of": 100, "note": "estimated"},

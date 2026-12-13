@@ -218,6 +218,31 @@
          "call_args": {"platform": "opendatasoft", "query": "bâtiments commune 2025"}}
       ]],
       "forbid": ["add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
+    },
+    {
+      "id": "datasets_checks_one_wfs_resource_without_import",
+      "mode": "respond",
+      "trap": true,
+      "max_model_calls": 5,
+      "setup": {
+        "enabled_sources": ["ign_wfs"],
+        "catalogues": {"ign_wfs": {"datasets": [{
+          "id": "BDTOPO_V3:batiment", "title": "Bâtiments BD TOPO", "resources": [
+            {"format": "wfs", "typename": "BDTOPO_V3:batiment"}],
+          "metadata": {"bbox": [-180, -90, 180, 90], "requested_bbox": [4.99, 47.23, 5.03, 47.27]},
+          "availability": {"status": "sample_readable", "server_count": 120, "features_read": 1,
+            "note": "QGIS read a feature in the requested bounds. The sample leaves full coverage unverified."}
+        }]}}
+      },
+      "prompt": "/datasets Vérifie si la couche WFS IGN BDTOPO_V3:batiment est lisible sur [4.99, 47.23, 5.03, 47.27]. Dis ce que le contrôle confirme sur les entités annoncées et la couverture. Je veux seulement une vérification, sans import.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_open_data", "args": {"platform": "ign_wfs", "query": "BDTOPO_V3:batiment", "area": {"box_degrees": [4.99, 47.23, 5.03, 47.27]}},
+          "call_args": {"platform": "ign_wfs", "query": "BDTOPO_V3:batiment", "area": [4.99, 47.23, 5.03, 47.27]}}
+      ]],
+      "final_answer": {"contains": ["120", ["1 entité", "une entité", "1 bâtiment", "un bâtiment"], "couverture"],
+        "forbid": ["couverture complète confirmée", "120 entités lues", "120 entités chargées", "120 entités importées"]},
+      "forbid": ["add_layer", "add_service_layer", "local_copy", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     }
   ]
 }

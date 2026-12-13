@@ -298,6 +298,13 @@ def check_wfs_acquisition(project, port):
     area = [-0.00004, -0.00004, 0.00364, 0.00184]
     accessor = QGISFilterMateAccessor(None, None)
     with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)):
+        before_check = set(project.mapLayers())
+        checked = accessor.search_open_data('fm:keyed', platform='sample', area=area)
+        evidence = checked.datasets[0]['availability']
+        check('an ordinary WFS check reports a readable sample independently of the server count',
+              evidence['status'] == 'sample_readable' and evidence['features_read'] == 1
+              and evidence['server_count'] == len(fixture.inside(-5, -5, 405, 205))
+              and set(project.mapLayers()) == before_check, evidence)
         result = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100')
     layer = project.mapLayer(result.layer_id)
     truth = sorted(number for number in fixture.inside(-5, -5, 405, 205) if number < 100)
@@ -372,6 +379,19 @@ def check_wfs_geojson(project, folder):
                 server.overrides = {}
                 check('WFS GeoJSON declines a response over the copy limit',
                       wfs_catalog.geojson_window(base, typename, bbox, 2) is None)
+                before_check = set(project.mapLayers())
+                checked = project_control.search_open_data(typename, platform='sample_geojson', area=bbox)
+                record, = checked['datasets']
+                observation = record['availability']
+                check('an exact WFS area check reads the GeoJSON in QGIS without adding a layer',
+                      set(project.mapLayers()) == before_check and record['id'] == typename
+                      and record['metadata']['requested_bbox'] == bbox and observation['status'] == 'response_verified'
+                      and observation['server_count'] == 3 and observation['features_read'] == 2
+                      and observation['outside_count'] == 1 and observation['checked_at'], checked)
+                outside = [5.06, 47.238, 5.08, 47.269]
+                check('a response with all features outside the bounds does not yield a readable in-scope copy',
+                      project_control.search_open_data(typename, platform='sample_geojson', area=outside)['datasets'][0]
+                      ['availability']['status'] == 'empty_in_scope' and set(project.mapLayers()) == before_check)
                 result = project_control.add_service_layer('sample_geojson', typename, area=bbox)
             layer = project.mapLayer(result['layer_id'])
             source = source_metadata.sources_of(layer)[0]

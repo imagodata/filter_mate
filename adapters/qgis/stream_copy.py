@@ -521,36 +521,13 @@ class StreamCopyTask(QgsTask):
         return self._record(complete=not unread, resolution=plan.resolution, holes=unread, notes=notes)
 
     def _copy_geojson(self) -> rules.LocalCopy:
-        from pathlib import Path
-        from qgis.core import (QgsCoordinateTransformContext, QgsFeatureRequest, QgsVectorFileWriter,
-                               QgsVectorLayer, QgsWkbTypes)
+        from qgis.core import QgsCoordinateTransformContext, QgsVectorFileWriter, QgsVectorLayer
         plan = self.plan
-        with tempfile.TemporaryDirectory(prefix='filtermate-wfs-') as folder:
-            incoming = Path(folder) / 'response.geojson'
-            incoming.write_bytes(plan.geojson.content)
-            source = QgsVectorLayer(str(incoming), plan.layer_name, 'ogr')
-            try:
-                if (not source.isValid() or source.crs() != plan.crs or source.featureCount() != plan.geojson.count
-                        or QgsWkbTypes.geometryType(source.wkbType()) != QgsWkbTypes.geometryType(plan.wkb_type)):
-                    logger.debug('WFS GeoJSON copy check: valid=%s, CRS=%s/%s, count=%s/%s, geometry=%s/%s',
-                                 source.isValid(), source.crs().authid(), plan.crs.authid(), source.featureCount(),
-                                 plan.geojson.count, source.wkbType(), plan.wkb_type)
-                    raise ValueError('QGIS could not verify the geometry, coordinate system and count of the WFS response')
-                inside = []
-                for feature in source.getFeatures():
-                    if self._canceled():
-                        raise RuntimeError(_tr("the copy was canceled"))
-                    if not feature.hasGeometry() or feature.geometry().isEmpty():
-                        raise ValueError('The WFS response contains a feature without geometry')
-                    if feature.geometry().boundingBox().intersects(plan.area):
-                        inside.append(feature.id())
-                if not inside:
-                    raise ValueError('No feature from the WFS response intersects the requested bounds')
-                snapshot = source.materialize(QgsFeatureRequest().setFilterFids(inside))
-            finally:
-                del source   # release the GeoJSON before its temporary directory is removed on Windows
-        if not snapshot.isValid() or snapshot.featureCount() != len(inside):
-            raise ValueError('QGIS could not verify the subset for the requested bounds')
+        snapshot = geojson_snapshot(plan.geojson, plan.layer_name, plan.area, plan.crs, plan.wkb_type,
+                                    canceled=self._canceled)
+        count = snapshot.featureCount()
+        if not count:
+            raise ValueError('No feature from the WFS response intersects the requested bounds')
         options = QgsVectorFileWriter.SaveVectorOptions()
         options.driverName = 'GPKG'
         options.layerName = os.path.splitext(os.path.basename(plan.path))[0]
@@ -560,9 +537,9 @@ class StreamCopyTask(QgsTask):
         if status != QgsVectorFileWriter.WriterError.NoError:
             raise RuntimeError(_tr("the local copy could not be written (the disk may be full): nothing was kept"))
         stored = QgsVectorLayer(plan.path, plan.layer_name, 'ogr')
-        if not stored.isValid() or stored.featureCount() != len(inside):
+        if not stored.isValid() or stored.featureCount() != count:
             raise ValueError('The GeoPackage does not contain every verified feature')
-        return self._record(complete=True, features=len(inside))
+        return self._record(complete=True, features=count)
 
     def _copy_features(self) -> rules.LocalCopy:
         from qgis.core import (QgsCoordinateTransformContext, QgsFeatureRequest, QgsFields, QgsVectorFileWriter,
@@ -794,6 +771,42 @@ class StreamCopyTask(QgsTask):
             self.callback(self)
         except Exception:
             logger.exception("FilterMate local copy: the end of the copy was not handled")
+
+
+def geojson_snapshot(window, name, area, crs, wkb_type, *, canceled=None):
+    """Open a bounded WFS response in QGIS and retain the features whose bounds match the request."""
+    from pathlib import Path
+    from qgis.core import QgsFeatureRequest, QgsVectorLayer, QgsWkbTypes
+
+    with tempfile.TemporaryDirectory(prefix='filtermate-wfs-') as folder:
+        incoming = Path(folder) / 'response.geojson'
+        incoming.write_bytes(window.content)
+        source = QgsVectorLayer(str(incoming), name, 'ogr')
+        try:
+            if not source.isValid():
+                raise ValueError('QGIS could not open the WFS GeoJSON response')
+            count = source.featureCount()
+            if (source.crs() != crs or count != window.count
+                    or QgsWkbTypes.geometryType(source.wkbType()) != QgsWkbTypes.geometryType(wkb_type)):
+                logger.debug('WFS GeoJSON check: CRS=%s/%s, count=%s/%s, geometry=%s/%s',
+                             source.crs().authid(), crs.authid(), count,
+                             window.count, source.wkbType(), wkb_type)
+                raise ValueError('QGIS could not verify the geometry, coordinate system and count of the WFS response')
+            inside = []
+            for feature in source.getFeatures():
+                if canceled is not None and canceled():
+                    raise RuntimeError(_tr("the copy was canceled"))
+                geometry = feature.geometry()
+                if geometry.isEmpty():
+                    raise ValueError('The WFS response contains a feature without geometry')
+                if geometry.boundingBox().intersects(area):
+                    inside.append(feature.id())
+            snapshot = source.materialize(QgsFeatureRequest().setFilterFids(inside))
+        finally:
+            del source  # release the GeoJSON before its temporary directory is removed on Windows
+    if not snapshot.isValid() or snapshot.featureCount() != len(inside):
+        raise ValueError('QGIS could not verify the subset for the requested bounds')
+    return snapshot
 
 
 class _OutOfTime(Exception):

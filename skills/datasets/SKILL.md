@@ -73,6 +73,11 @@ that review.
    requested edition in another enabled catalogue. Identify any changes of date or coverage for an alternative.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
    report the features counted for the requested area and the features actually copied, with the mode and filters.
+   For a candidate WFS, pass its exact layer identifier as `query` and the requested bounds as `area` to
+   `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
+   order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Use `availability` to report the check. A readable sample proves local access; complete
+   coverage still depends on the publisher's coverage and the observed response. Report a count of zero as the
+   service's result for that area. The check leaves the project unchanged.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without
    attributes; a basemap is not a building, road or address dataset; a PDF notice is documentation, not a layer.
 4. Finding, listing or recommending does not authorize adding. Present two or three results and the best match; only

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -657,13 +657,16 @@ class OpenDataBody(BaseModel):
     query: str = Field(..., min_length=1, max_length=200)
     platform: str = Field(default="datagouv", min_length=1, max_length=200)
     limit: int = Field(default=10, ge=1, le=20)
+    area: Optional[Union[Annotated[str, Field(min_length=1, max_length=100_000)],
+                         Annotated[List[float], Field(min_length=4, max_length=4)]]] = None
 
 
 @router.post("/open-data/search", response_model=OpenDataResult)
 def search_open_data(payload: OpenDataBody, request: Request) -> OpenDataResult:
     """Datasets of an allowed open data platform. A POST: a web page must not be able to trigger it."""
     try:
-        return _accessor(request).search_open_data(payload.query, platform=payload.platform, limit=payload.limit)
+        return _accessor(request).search_open_data(payload.query, platform=payload.platform, limit=payload.limit,
+                                                  **({"area": payload.area} if payload.area is not None else {}))
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
