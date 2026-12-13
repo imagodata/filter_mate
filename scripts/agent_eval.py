@@ -60,8 +60,8 @@ from agent.settings_reference import (  # noqa: E402
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
     LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, enum_parameter_details,
-    is_output_reference, layer_destination_choice, local_catalogue_scope, local_plugin_diagnosis, normalize_proposal,
-    processing_run_reference, resolve_output_reference, unknown_parameter_problem, zonal_raster_problem)
+    is_output_reference, layer_destination_choice, layer_destination_problem, local_catalogue_scope, local_plugin_diagnosis,
+    normalize_proposal, processing_run_reference, resolve_output_reference, unknown_parameter_problem, zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -586,10 +586,8 @@ class SimulatedProject:
                 if raster["kind"] != "raster":
                     raise ToolFailure("INPUT_RASTER: give a numeric raster layer of the project.")
                 output_flag = layer_destination_choice(parameters.get("OUTPUT"))
-                if output_flag is False:
-                    raise ToolFailure("OUTPUT is a required output: it cannot be skipped.")
-                if output_flag is not None and type(output_flag) is not bool:
-                    raise ToolFailure(f"OUTPUT: {REQUIRED_LAYER_DESTINATION_NOTE}")
+                if problem := layer_destination_problem("OUTPUT", output_flag, optional=False):
+                    raise ToolFailure(problem)
                 suffix = 1
                 while row["layer_id"] in self.by_ref:
                     suffix += 1

@@ -210,13 +210,21 @@ def main():
               "no Parquet driver" in report.error and not os.listdir(folder), (report, os.listdir(folder)))
 
     # --- through the tool of the agent: paths from the sub-folder only
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.tool_catalog import chat_tools
     from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     root = os.path.join(work, "exports")
-    executor = ToolExecutor(chat_tools(), build_handlers(QGISFilterMateAccessor(None, None), root))
+    accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
+    executor = ToolExecutor(chat_tools(), build_handlers(accessor, root))
+    communes.setSubsetString("\"dept\" = '32'")
+    filtered = executor.execute(ToolCallPart("filter-delivery", "apply_filter", {
+        "layer_name": communes.id(), "expression": "\"dept\" = '31'", "operator": ""}))
+    check("tool: an empty operator replaces the previous filter before the ZIP export",
+          not filtered.is_error and json.loads(filtered.content).get("replaced_filter") == "\"dept\" = '32'"
+          and communes.featureCount() == 7, filtered.content)
     result = executor.execute(ToolCallPart("c", "export_layers", {
         "layers": ["communes", "mnt"], "subfolder": "envoi", "styles": "qml", "zip": True, "package_name": "envoi"}))
     answer = json.loads(result.content) if not result.is_error else {}
@@ -224,6 +232,15 @@ def main():
           answer.get("package") == "envoi.zip" and answer.get("outputs") == {"communes": "communes.gpkg",
                                                                              "mnt": "mnt.tif"}
           and work not in result.content and os.path.isfile(os.path.join(root, "envoi", "envoi.zip")), result.content)
+    if not result.is_error:
+        with zipfile.ZipFile(os.path.join(root, "envoi", "envoi.zip")) as archive:
+            copied = archive.extract("communes.gpkg", os.path.join(work, "reopen"))
+            archive.extract("communes.qml", os.path.join(work, "reopen"))
+        delivered = QgsVectorLayer(copied, "delivered", "ogr")
+        check("tool: the ZIP reopens with the seven selected-department features and their QGIS style",
+              delivered.isValid() and delivered.featureCount() == 7
+              and {feature["dept"] for feature in delivered.getFeatures()} == {"31"}
+              and symbol_color(delivered) == RED)
     result = executor.execute(ToolCallPart("c", "export_layers", {"layers": ["routes"], "subfolder": "plain"}))
     check("tool: a plain export answers as before", not result.is_error and json.loads(result.content).get("outputs")
           == {"routes": "routes.gpkg"} and "package" not in json.loads(result.content), result.content)

@@ -445,11 +445,14 @@ class TestHandlers:
         error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1")
         assert not error and answer["feature_count"] == 12 and answer["total_count"] == 12 and "warning" not in answer
 
-    def test_apply_filter_has_no_total_on_a_layer_already_filtered(self, tmp_path):
+    @pytest.mark.parametrize("operator", [None, ""])
+    def test_apply_filter_replaces_a_previous_filter_without_reporting_a_total(self, tmp_path, operator):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=3,
                                                   subset="b = 2"))
-        error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1")
+        error, answer = run(accessor, tmp_path, "apply_filter", layer_name="communes", expression="a = 1",
+                            operator=operator)
         assert not error and answer["feature_count"] == 3 and "total_count" not in answer
+        assert answer["expression"] == "a = 1" and answer["replaced_filter"] == "b = 2"
 
     def test_apply_filter_that_keeps_nothing_says_so(self, tmp_path):
         accessor = Accessor(describe=LayerDetails("L1", "communes", "vector", provider_type="postgres", feature_count=0))

@@ -22,7 +22,8 @@ permission to run an export.
    Excel"). A question about the data, a filter or a map is not a request for files.
 2. The data first. export_layers writes what the filter of each layer keeps now, every feature of a layer with no
    filter; a selection alone is not used. filter_state tells what is filtered. When the user wants a part ("only the
-   communes of 31"), filter first with apply_filter (preview_filter to check the count), then export.
+   communes of 31"), filter first with apply_filter (preview_filter to check the count), then export. Omit operator
+   for a replacement filter. Export the kept features after the filter succeeds.
 3. The format, for whom the files are (vector_format):
    - GPKG (the default): for QGIS and most GIS software; several layers, long field names, any CRS.
    - GeoJSON or FlatGeobuf: for the web and developers. GeoJSON is text, for small layers; FlatGeobuf is fast for

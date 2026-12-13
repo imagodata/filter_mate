@@ -64,6 +64,21 @@ def test_layout_misidentified_as_a_processing_step_points_to_the_review_field():
     assert normalize_proposal({"steps": steps}) == {"steps": steps}
 
 
+def test_one_processing_step_preserves_its_output_name_and_layout():
+    parameters = {"INPUT": "Buildings", "OVERLAY": "Zoning"}
+    step = {"algorithm_id": "native:intersection", "id": "overlay",
+            "parameters": parameters, "names": {"OUTPUT": "Exposed buildings"}}
+    proposal = {"algorithm_id": step["algorithm_id"], "parameters": parameters,
+                "steps": [step], "layout_name": "Map of exposed buildings"}
+    assert normalize_proposal(proposal) == {
+        "algorithm_id": step["algorithm_id"], "parameters": parameters,
+        "names": step["names"], "layout_name": proposal["layout_name"]}
+    with pytest.raises(ValueError, match="conflicts.*parameters"):
+        normalize_proposal(dict(proposal, parameters=dict(parameters, OVERLAY="Other")))
+    with pytest.raises(ValueError, match="algorithm_id in the step"):
+        normalize_proposal(dict(proposal, steps=[dict(step, algorithm_id="")]))
+
+
 def test_nested_service_area_is_normalized_only_when_both_layer_references_agree():
     service_area = {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"},
                     "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}

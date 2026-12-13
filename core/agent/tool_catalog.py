@@ -244,7 +244,7 @@ CHAT_ONLY = (
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {},
                            'description': 'Native inputs for algorithm_id. Put service_area at the top level.'},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
-            'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
+            'steps': {'type': 'array', 'minItems': 1, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
                 'type': 'object', 'properties': {
                     'id': {'type': 'string', 'pattern': '^[A-Za-z][A-Za-z0-9_]{0,39}$'},
                     'algorithm_id': {'type': 'string', 'minLength': 1, 'maxLength': 200},

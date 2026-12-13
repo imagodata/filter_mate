@@ -430,7 +430,7 @@
        }
       ],
       "default": null,
-      "description": "Values by parameter name, as describe_algorithm says: layers by name or id, {\"layer\": ..., \"selected_only\": true} for the selected features of a source, numbers, text, the index or the text of an option. Outputs are written by FilterMate: leave them out, or pass false to skip an optional one."
+      "description": "Values by parameter name from describe_algorithm. Give layers by name or id, or {\"layer\": ..., \"selected_only\": true} for the selection. Use option labels or indices. Omit layer destinations for managed storage. Pass false to skip an optional output."
      },
      "names": {
       "anyOf": [
@@ -447,7 +447,7 @@
        }
       ],
       "default": null,
-      "description": "Name of the layer made by each output, by output name (OUTPUT...)"
+      "description": "Display names by output key, for example {\"OUTPUT\": \"Mean elevation\"}."
      }
     },
     "required": [
@@ -533,7 +533,8 @@
         "enum": [
          "AND",
          "AND NOT",
-         "OR"
+         "OR",
+         ""
         ],
         "type": "string"
        },
@@ -542,7 +543,7 @@
        }
       ],
       "default": null,
-      "description": "With the current filter: AND narrows, OR widens, AND NOT takes the condition out; omit to replace"
+      "description": "With the current filter, AND narrows, OR widens, AND NOT takes the condition out. Leave empty or omit to replace."
      }
     },
     "required": [

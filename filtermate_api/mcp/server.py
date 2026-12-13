@@ -406,12 +406,11 @@ def build_server(client: FilterMateClient) -> Any:
     async def run_algorithm(
         algorithm_id: Annotated[str, Field(min_length=1, max_length=200, description="Id from find_algorithms")],
         parameters: Annotated[Optional[Dict[str, Any]], Field(description=(
-            "Values by parameter name, as describe_algorithm says: layers by name or id, "
-            '{"layer": ..., "selected_only": true} for the selected features of a source, numbers, text, the index '
-            "or the text of an option. Outputs are written by FilterMate: leave them out, or pass false to skip an "
-            "optional one."))] = None,
+            "Values by parameter name from describe_algorithm. Give layers by name or id, or "
+            '{"layer": ..., "selected_only": true} for the selection. Use option labels or indices. Omit layer '
+            "destinations for managed storage. Pass false to skip an optional output."))] = None,
         names: Annotated[Optional[Dict[str, Annotated[str, Field(min_length=1, max_length=200)]]], Field(
-            description="Name of the layer made by each output, by output name (OUTPUT...)")] = None,
+            description='Display names by output key, for example {"OUTPUT": "Mean elevation"}.')] = None,
     ) -> Dict[str, Any]:
         """Run a Processing algorithm of QGIS on layers of the project; the layers it makes are added to the project.
 
@@ -460,8 +459,9 @@ def build_server(client: FilterMateClient) -> Any:
             "SQL WHERE clause without WHERE: \"population\" > 10000 AND \"dep\" = '31'. Comparisons, IN, LIKE, "
             "BETWEEN, IS NULL, simple functions; no subquery"))],
         source: Annotated[str, Field(max_length=200, description="Tag in the FilterMate log")] = "mcp",
-        operator: Annotated[Optional[Operator], Field(description=(
-            "With the current filter: AND narrows, OR widens, AND NOT takes the condition out; omit to replace"))]
+        operator: Annotated[Optional[Literal[Operator, ""]], Field(description=(
+            "With the current filter, AND narrows, OR widens, AND NOT takes the condition out. "
+            "Leave empty or omit to replace."))]
             = None,
     ) -> Dict[str, Any]:
         """Set the filter (subset string) of one vector layer by its attributes; revert with clear_filters.

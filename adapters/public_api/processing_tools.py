@@ -21,8 +21,8 @@ from typing import Any, Dict, List, Optional, Tuple
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
     MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
-    enum_parameter_details, forced_values, layer_destination_choice, matches, outside_value_problem, refusal,
-    restore_enum_parameters, runs_outside, unknown_parameter_problem, zonal_raster_problem,
+    enum_parameter_details, forced_values, layer_destination_choice, layer_destination_problem, matches,
+    outside_value_problem, refusal, restore_enum_parameters, runs_outside, unknown_parameter_problem, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
 try:
@@ -716,13 +716,8 @@ def _resolve_parameters(algorithm, given: Dict[str, Any], *, deferred=()) -> Tup
         if kind in LAYER_DESTINATIONS:
             wanted = layer_destination_choice(given.get(name))
             optional = _optional(definition)
-            if wanted is not None and not isinstance(wanted, bool):
-                if not optional:
-                    raise ValueError(f"{name}: {REQUIRED_LAYER_DESTINATION_NOTE}")
-                raise ValueError(f"{name} is an optional layer output: omit it for the default, pass true to create it "
-                                 "or false to skip it")
-            if wanted is False and not optional:
-                raise ValueError(f"{name} is a required output: it cannot be skipped")
+            if problem := layer_destination_problem(name, wanted, optional=optional):
+                raise ValueError(problem)
             if wanted is True or (wanted is None and (not optional or definition.createByDefault())):
                 # Models rebuild destination definitions when children change or run. Keep an owned copy, not
                 # a borrowed C++ pointer (a dangling definition can crash older QGIS after a nested model).

@@ -72,6 +72,16 @@ def layer_destination_choice(value):
     return None if value == "" else value
 
 
+def layer_destination_problem(name, choice, *, optional):
+    if choice is False and not optional:
+        return f"{name} is a required output: it cannot be skipped"
+    if choice is None or isinstance(choice, bool):
+        return ""
+    default = ("Optional layer. Omit it for managed storage, pass true to create it or false to skip it."
+               if optional else REQUIRED_LAYER_DESTINATION_NOTE)
+    return f"{name}: {default} Use names.{name} for the display name."
+
+
 def processing_run_reference(record):
     """Point layer readers at the execution journal for the recorded checks."""
     return {
@@ -111,8 +121,27 @@ def unknown_parameter_problem(given, known):
     return f"unknown parameter(s) {names}. Use the exact parameter names from describe_algorithm"
 
 
+def _single_step_proposal(arguments, step):
+    fields = ("algorithm_id", "parameters", "names")
+    if not isinstance(step, dict) or set(step) - {*fields, "id"}:
+        raise ValueError("A Processing step takes id, algorithm_id, parameters and names.")
+    if not isinstance(step.get("algorithm_id"), str) or not step["algorithm_id"].strip():
+        raise ValueError("Give the Processing algorithm_id in the step and use top-level layout_name for its map.")
+    if any(key in step and not isinstance(step[key], dict) for key in ("parameters", "names")):
+        raise ValueError("The step's parameters and names must be objects.")
+    if arguments.get("service_area"):
+        raise ValueError("Choose either a Processing step or top-level service_area for one proposal.")
+    if conflicts := [key for key in fields if arguments.get(key) and step.get(key) and arguments[key] != step[key]]:
+        raise ValueError(f"The Processing step conflicts with these top-level fields: {', '.join(conflicts)}.")
+    proposal = {key: value for key, value in arguments.items() if key != "steps"}
+    for key in fields:
+        if key in step and not proposal.get(key):
+            proposal[key] = step[key]
+    return proposal
+
+
 def normalize_proposal(arguments, *, resolve_network=None):
-    """Validate the proposal envelope and normalize explicit service-area arguments."""
+    """Validate the proposal envelope and normalize single steps and service areas."""
     if "steps" in arguments:
         repeated = {key: arguments[key] for key in ("algorithm_id", "parameters", "names") if arguments.get(key)}
         steps = arguments["steps"]
@@ -121,6 +150,8 @@ def normalize_proposal(arguments, *, resolve_network=None):
                 {"create_layout", "qgis:create_layout", "qgis_interface:create_layout"} for step in steps):
             raise ValueError("Set layout_name at the top level and remove the create_layout step. "
                              "For one algorithm and its map, use algorithm_id, parameters and layout_name without steps.")
+        if isinstance(steps, list) and len(steps) == 1:
+            return normalize_proposal(_single_step_proposal(arguments, steps[0]), resolve_network=resolve_network)
         first = steps[0] if isinstance(steps, list) and steps and isinstance(steps[0], dict) else {}
         conflicts = [key for key, value in repeated.items() if first.get(key) != value]
         if arguments.get("service_area"):

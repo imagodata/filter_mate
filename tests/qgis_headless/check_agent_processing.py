@@ -262,6 +262,7 @@ def library_check():
 
 
 def library_recipe_check(project, proposal, collection, buildings):
+    import json
     from dataclasses import replace
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QToolBox
@@ -270,8 +271,11 @@ def library_recipe_check(project, proposal, collection, buildings):
     from filter_mate.adapters.agent.settings import load_settings
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.core.agent import library
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
-    from filter_mate.ui.controllers.agent_processing import _review
+    from filter_mate.ui.controllers.agent_processing import _review, propose
 
     host = QToolBox()
     api = FilterMatePublicAPI(None)
@@ -290,6 +294,20 @@ def library_recipe_check(project, proposal, collection, buildings):
             dialog.reject()
 
     try:
+        tool = next(spec for spec in chat_tools() if spec.name == 'propose_processing')
+        executor = ToolExecutor((tool,), {tool.name: lambda args: propose(chat, args)})
+        step = {'id': 'overlay', 'algorithm_id': 'native:intersection', 'parameters': proposal['parameters'],
+                'names': {'OUTPUT': 'Exposed buildings'}}
+        with patch('filter_mate.ui.controllers.agent_processing._show_proposal') as show:
+            result = executor.execute(ToolCallPart('single-overlay-review', tool.name, {
+                'steps': [step], 'algorithm_id': step['algorithm_id'], 'parameters': step['parameters'],
+                'layout_name': layout_name}))
+        plan = show.call_args.args[1] if show.called else {}
+        check('one intersection step opens a single review with its output name and map title',
+              not result.is_error and json.loads(result.content)['layout_name'] == layout_name
+              and 'steps' not in plan and plan['names'] == step['names']
+              and plan['parameters']['INPUT'] == buildings.id()
+              and set(project.mapLayers()) == before and project.layoutManager().layoutByName(layout_name) is None)
         QTimer.singleShot(0, save)
         _review(chat, None, proposal, chat._memory_generation)
         recipe = next(row for row in read_recipes(project) if row['name'] == 'Local study copy')
@@ -1328,7 +1346,8 @@ def zonal_statistics_check():
           proposal['parameters']['OUTPUT'] is None and proposal['signature'] == canonical['signature']
           and [row['name'] for row in proposal['outputs']] == ['OUTPUT'])
     before_invalid = set(project.mapLayers())
-    for invalid, message in ((False, 'cannot be skipped'), ('terrain.gpkg', 'managed storage')):
+    for invalid, message in ((False, 'cannot be skipped'), ('terrain.gpkg', 'managed storage'),
+                             ('Mean elevation', 'names.OUTPUT')):
         request = dict(automatic, OUTPUT=invalid)
         review_error = refuses(prepare, ZONAL_STATISTICS, request)
         execution_error = refuses(processing_tools.run_algorithm, ZONAL_STATISTICS, request)
