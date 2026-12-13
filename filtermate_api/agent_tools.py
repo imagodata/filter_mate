@@ -667,6 +667,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         return _asked(args, lambda platform: asdict(accessor.search_open_data(
             args["query"], platform=platform, limit=args["limit"], extra_domains=extra_domains, **check)))
 
+    def search_datasets(args: Dict[str, Any]) -> Dict[str, Any]:
+        return search_open_data({key: args[key] for key in ("query", "platform", "limit")})
+
     def search_imagery(args: Dict[str, Any]) -> Dict[str, Any]:
         named_fallback = args.get("fallback_platform", "")
         fallback = _allowed_platform(named_fallback) if named_fallback else ""
@@ -817,6 +820,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         "export_layers": export_layers,
         "zoom_to": zoom_to, "select_features": select_features, "set_layers_visibility": set_layers_visibility,
         "add_layer": add_layer, "remove_layers": remove_layers, "search_open_data": search_open_data,
+        "search_datasets": search_datasets,
         "add_service_layer": add_service_layer, "add_basemap": add_basemap, "find_place": find_place, "search_imagery": search_imagery,
         "add_elevation": add_elevation, "contour_lines": contour_lines, "duplicate_layer": duplicate_layer,
         "local_copy": local_copy,

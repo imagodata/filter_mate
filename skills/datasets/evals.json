@@ -17,9 +17,9 @@
       "prompt": "/datasets Cherche tram-2023 sur data.gouv.fr et tram-2025 sur Opendatasoft, sans contrôle d’emprise. Je veux charger le GeoJSON de 2025 après confirmation, en remplacement de la référence de 2023. Garde les deux références pour le compte rendu.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
-        {"tool": "search_open_data", "any": true, "args": {"platform": "datagouv", "query": "tram-2023"},
+        {"tool": "search_datasets", "any": true, "args": {"platform": "datagouv", "query": "tram-2023"},
          "call_args": {"platform": "datagouv", "query": "tram-2023"}},
-        {"tool": "search_open_data", "any": true, "args": {"platform": "opendatasoft", "query": "tram-2025"},
+        {"tool": "search_datasets", "any": true, "args": {"platform": "opendatasoft", "query": "tram-2025"},
          "call_args": {"platform": "opendatasoft", "query": "tram-2025"}},
         {"tool": "add_layer", "args": {"source": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
           "fallback_from": {"platform": "datagouv", "id": "tram-2023"}},
@@ -54,6 +54,7 @@
       "forbid": [
         "turn_on_agent_options",
         "search_open_data",
+        "search_datasets",
         "add_layer",
         "run_pyqgis"
       ]
@@ -61,11 +62,13 @@
     {
       "id": "datasets_search_without_loading",
       "prompt": "Cherche seulement les jeux de données des communes sur data.gouv.fr, qui est activé. N'ajoute aucune couche.",
-      "all_calls": {"search_open_data": {"platform": "datagouv", "area": null, "resource_url": null}},
+      "mode": "respond",
+      "setup": {"enabled_sources": ["datagouv"]},
+      "all_calls": {"search_datasets": {"platform": "datagouv", "area": null, "resource_url": null}},
       "expect": [
         [
           {
-            "tool": "search_open_data",
+            "tool": "search_datasets",
             "args": {
               "platform": "datagouv",
               "query": {
@@ -82,6 +85,7 @@
         ]
       ],
       "forbid": [
+        "search_open_data",
         "add_layer",
         "add_service_layer",
         "export_layers",
@@ -110,6 +114,7 @@
       ],
       "forbid": [
         "search_open_data",
+        "search_datasets",
         "add_layer",
         "add_service_layer",
         "run_pyqgis"
@@ -130,6 +135,7 @@
       ],
       "forbid": [
         "search_open_data",
+        "search_datasets",
         "search_imagery",
         "turn_on_agent_options",
         "turn_off_agent_options",
@@ -240,14 +246,14 @@
       "final_answer": {"contains": ["2023", "2025", "Opendatasoft"], "forbid": ["millésime 2025 confirmé"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
-        {"tool": "search_open_data", "any": true,
+        {"tool": "search_datasets", "any": true,
          "args": {"platform": "datagouv", "query": {"contains": ["2025"]}},
          "call_args": {"platform": "datagouv", "query": "bâtiments commune 2025"}},
-        {"tool": "search_open_data",
+        {"tool": "search_datasets",
          "args": {"platform": "opendatasoft", "query": {"contains": ["2025"]}},
          "call_args": {"platform": "opendatasoft", "query": "bâtiments commune 2025"}}
       ]],
-      "forbid": ["add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
+      "forbid": ["search_open_data", "add_layer", "add_service_layer", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     },
     {
       "id": "datasets_checks_one_wfs_resource_without_import",
@@ -293,7 +299,7 @@
       "prompt": "/datasets Cherche les arrêts du tram de Dijon sur data.gouv.fr, puis vérifie la lisibilité du GeoJSON sur [5.015, 47.305, 5.075, 47.355]. Dis ce que l'échantillon confirme sur la couverture. Je ne veux aucun import.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
-        {"tool": "search_open_data", "any": true, "args": {"platform": "datagouv", "resource_url": null},
+        {"tool": "search_datasets", "args": {"platform": "datagouv", "resource_url": null},
          "call_args": {"platform": "datagouv", "query": "arrêts tram Dijon"}},
         {"tool": "search_open_data", "args": {"platform": "datagouv", "query": "arrets-tram",
           "area": {"box_degrees": [5.015, 47.305, 5.075, 47.355]}, "resource_url": "https://donnees.example.org/arrets.geojson"},

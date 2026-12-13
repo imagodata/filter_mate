@@ -14,7 +14,7 @@ from .sources import Source, describe_enabled
 from .system_prompt import SYSTEM_PROMPT, platforms_note
 from . import haiku_optimization
 from .tool_catalog import (
-    ADD_TABLE, AGENT_OPTIONS, FILTERING_NOTE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON, SHOW_SETTINGS_LINK,
+    ADD_TABLE, AGENT_OPTIONS, FILTERING_NOTE, LIST_TABLES, LOAD_SKILL, RUN_CHART_CODE, RUN_PYTHON, SEARCH_DATASETS, SHOW_SETTINGS_LINK,
     TURN_ON_OPTIONS, VIEW_MAP,
 )
 from .tool_index import index_block
@@ -77,7 +77,7 @@ NO_VALUES_NOTE = ("\n\nThe user chose not to share attribute values: field_value
                   "count what a filter keeps with preview_filter.")
 
 # The tools no source ticked leaves offered (the databases of QGIS count as sources).
-SOURCE_TOOLS = frozenset({OPEN_DATA_TOOL, SERVICE_TOOL, IMAGERY_TOOL, BASEMAP_TOOL, ELEVATION_TOOL, OSM_TOOL,
+SOURCE_TOOLS = frozenset({OPEN_DATA_TOOL, SEARCH_DATASETS, SERVICE_TOOL, IMAGERY_TOOL, BASEMAP_TOOL, ELEVATION_TOOL, OSM_TOOL,
                           'search_data_sources', 'search_skills', 'search_processing_extensions', 'search_geospatial_references',
                           POPULATION_TOOL, PLACE_TOOL, LIST_TABLES, ADD_TABLE})
 # The local copy of a web service layer (2026-11-22): offered only when the project holds a layer of a web service,

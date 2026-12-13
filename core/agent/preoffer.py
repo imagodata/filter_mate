@@ -100,6 +100,8 @@ def _r(key: str, words: str = "", tools: str = "", skill: str = "", needs: str =
 # A verb that adds data, and a layout noun, as the rules below use them.
 _ADD = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|affich\w*|recuper\w*|extrai\w*|montre\w*|mets|met|add|load|download|import|fetch|get|pull|show|bring|display|put)\b"
 _BRING = r"\b(?:ajout\w*|charg\w*|telecharg\w*|import\w*|recuper\w*|add|load|download|import|fetch)\b"
+_CATALOGUE = r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)"
+_SOURCE_SETTINGS = r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"
 _LAYOUT = r"\b(?:mises? en page|layouts?|composeur|composer|atlas|planches?)\b"
 # A custom panel of the project, as the dock calls it. A panel of QGIS (layers, browser) or a section of FilterMate
 # (AGENT, FILTERING...) is not one; "in the panel Zones" names one a widget goes to.
@@ -116,7 +118,7 @@ _ASKING = (r"\?\s*$|"
            r"attends|wait\b|avant de l'appliquer|before (?:you )?appl\w+|don't (?:change|modify|add|apply|touch)|do not (?:change|modify|add|apply|touch)|"
            r"without (?:changing|modifying|adding|touching|creating|loading|downloading)|"
            r"propose\w*|suggest\w*|conseill\w*|advise|recommend\w*|dis-moi ce que|tell me what|compare\w*|que me conseilles|what would you)\b")
-ADVISING = frozenset({"projections", "brainstorm", "deliver", "processing-diagnostics", "network-analysis", "bathymetry",
+ADVISING = frozenset({"projections", "brainstorm", "deliver", "datasets", "processing-diagnostics", "network-analysis", "bathymetry",
                       "imagery-analysis", "workflows"})
 _PROCESSING_REVIEW = re.compile(r"\b(?:prepar\w*|propos\w*|revoi\w*|revoir|review\w*|sans (?:lancer|executer)|"
                                 r"without (?:running|executing)|before (?:running|executing))\b")
@@ -228,9 +230,12 @@ RULES: Tuple[Rule, ...] = (
     # --- bringing data in
     _r("add_file", r"(?:https?://|\.(?:gpkg|shp|geojson|tiff?|csv|kml|gml|zip|parquet|fgb)\b|\b(?:mon|ma|my) (?:fichier|file)\b|"
        r"\b(?:fichier|file) (?:local|de mon)\b|/home/|[a-z]:\\)", "add_layer", not_words=r"\b(?:wfs|getcapabilities)\b"),
-    _r("open_data", r"\b(?:data\.gouv|open ?data|donnees ouvertes|portail|portal|jeux? de donnees|datasets?|opendatasoft|ckan|catalogue)",
-       "search_open_data", skill="open-data", needs="source", also=r"\b(?:cherch\w*|trouv\w*|search|find|look for|ajout\w*|add|charg\w*|load|telecharg\w*|download)\b",
-       not_words=r"\b(?:coupe|desactiv\w*|autorise\w*|connecteur|connector)\b"),
+    _r("catalogue_lookup", _CATALOGUE, "search_datasets", skill="datasets", needs="source",
+       also=r"\b(?:cherch\w*|trouv\w*|search|find|look for)\b", not_words=_SOURCE_SETTINGS),
+    _r("open_data", _CATALOGUE, "search_datasets", skill="open-data", needs="source", also=_BRING,
+       not_words=_SOURCE_SETTINGS),
+    _r("resource_check", r"\b(?:wfs|wms|wmts|geojson|geopackage|ressource|resource)\b", "search_open_data",
+       skill="datasets", needs="source", also=r"\b(?:verifi\w*|control\w*|test\w*|check|verify)\b"),
     _r("service", r"\b(?:wfs|wms|wmts|geoplateforme|geoportail|georisques|zones? inondables?|flood (?:zones?|areas?)|bd ?topo|bd ?ortho|"
        r"cadastre|parcellaire|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",
        needs="source", also=_ADD, not_words=r"\b(?:style|formulaire|form)\b|https?://"),
@@ -451,7 +456,7 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
             continue
         candidates = ("propose_processing", "describe_algorithm") if rule.key == "processing" and processing_review else rule.tools
         if rule.key == "data_of_place" and not facts.prefers_osm:
-            candidates = ("add_service_layer", "search_open_data")
+            candidates = ("add_service_layer", "search_datasets")
         elif rule.key == "network_analysis" and re.search(_LAYOUT, clean):
             candidates = ("propose_processing", "processing_catalogue", "describe_layer")
         elif rule.key == "processing_chain_review" and re.search(_LAYOUT, clean):

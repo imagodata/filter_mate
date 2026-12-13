@@ -44,7 +44,7 @@ from .open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
 )
 from .skills import CONNECTOR_PREFIX
-from .tool_catalog import FILTER_AND_EXPORT_ZIP
+from .tool_catalog import FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS
 
 CONNECTOR_TOOL_PREFIX = "mcp_"  # the names of the tools of the external connectors (mcp_client.PREFIX)
 
@@ -417,6 +417,8 @@ class PermissionPolicy:
     def _tool_rule(self, name: str) -> Optional[str]:
         if name in ("propose_service_area", "propose_processing_chain") and name not in self.rules:
             return self.rules.get("propose_processing")
+        if name == SEARCH_DATASETS and name not in self.rules:
+            return self.rules.get("search_open_data")
         return self.rules.get(name)
 
     def turned_off(self, name: str) -> bool:
@@ -582,7 +584,7 @@ class PermissionPolicy:
         tool of a connector at the advisor level among them, a script the agent wrote when ``arguments`` run one)."""
         return (spec.name not in CODE_TOOLS and spec.name not in SETTINGS_TOOLS
                 and self.posture != "propose"
-                and self.rules.get(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name)
+                and self._tool_rule(spec.name) != RULE_ASK and not self._advisor_connector_tool(spec.name)
                 and not self.runs_agent_script(spec.name, arguments))
 
     def _chat_tool(self, spec) -> bool:

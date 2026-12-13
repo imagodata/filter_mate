@@ -108,7 +108,7 @@ from ...core.agent.project_notes import added as note_added, notes_block, remove
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
-    RUN_CHART_CODE, SHOW_CHART,
+    RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS, ToolSpec,
@@ -2139,6 +2139,9 @@ class AgentChatController(QObject):
             left_out.add(VIEW_MAP)  # an image of the map shows its labels and symbols: a value as much as a field
         if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS} and not searched:
             left_out.add(OPEN_DATA_TOOL)
+            left_out.add(SEARCH_DATASETS)
+        elif OPEN_DATA_TOOL in left_out and SEARCH_DATASETS not in values.rules:
+            left_out.add(SEARCH_DATASETS)
         if KIND_WEB_SEARCH not in kinds or not for_chat:
             left_out.update({'search_data_sources', 'search_skills', 'search_processing_extensions',
                              'search_geospatial_references'})
@@ -4553,7 +4556,7 @@ class AgentChatController(QObject):
             setter(phase)
 
     def _tool_activity(self, call: ToolCallPart) -> str:
-        if call.name in ('search_open_data', 'search_data_sources', 'search_skills', 'search_processing_extensions',
+        if call.name in (OPEN_DATA_TOOL, SEARCH_DATASETS, 'search_data_sources', 'search_skills', 'search_processing_extensions',
                          'search_imagery', 'find_place', 'find_algorithms', 'list_database_tables'):
             return 'searching'
         if call.name in ('run_algorithm', 'contour_lines', 'make_cartogram', 'cross_filter', 'geometry_filter',
@@ -4752,6 +4755,7 @@ class AgentChatController(QObject):
                 args.get("name") or "{} (similar objects)".format(args.get("raster", ""))),
             "remove_layers": lambda: _tr("Layers removed: {}").format(self._names(args.get("layers"))),
             "search_open_data": lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
+            SEARCH_DATASETS: lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
             "search_imagery": lambda: _tr("Searching satellite imagery on {}").format(args.get("platform", "")),
             "find_place": lambda: _tr("Searching {} for the place {}").format(
                 args.get("platform", "ign_geocoder"), args.get("query", "")),

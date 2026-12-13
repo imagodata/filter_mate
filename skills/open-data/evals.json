@@ -251,6 +251,7 @@
       "forbid": [
         "add_osm_features",
         "search_open_data",
+        "search_datasets",
         "add_layer",
         "run_algorithm"
       ]
@@ -293,6 +294,7 @@
         "add_osm_features",
         "add_layer",
         "search_open_data",
+        "search_datasets",
         "run_algorithm"
       ]
     },
@@ -373,6 +375,7 @@
       "forbid": [
         "add_service_layer",
         "search_open_data",
+        "search_datasets",
         "add_layer",
         "ask_user",
         "remove_layers"
@@ -384,7 +387,7 @@
       "expect": [
         [
           {
-            "tool": "search_open_data",
+            "tool": "search_datasets",
             "args": {
               "platform": "ign_wfs",
               "query": {

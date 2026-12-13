@@ -21,7 +21,7 @@ def test_dataset_guidance_without_sources_respects_the_catalogue_tool_rule(
     values.rules = {'agent_options': 'never'} if catalogue_disabled else {}
     tools, _handlers, _connectors = controller.tools_and_handlers(values)
     names = {tool.name for tool in tools}
-    assert not {'search_open_data', 'search_imagery', 'add_service_layer'} & names
+    assert not {'search_datasets', 'search_open_data', 'search_imagery', 'add_service_layer'} & names
     loader = next(tool for tool in tools if tool.name == 'load_skill')
     assert ('datasets' in loader.input_schema['properties']['name']['enum']) is (not catalogue_disabled)
     assert 'find-skills' in loader.input_schema['properties']['name']['enum']
@@ -47,5 +47,5 @@ def test_web_search_never_grants_dataset_download_access(
     tools, _, _ = controller.tools_and_handlers(values)
     names = {tool.name for tool in tools}
     assert (tool_name in names) is (web_enabled and not forbidden)
-    assert not {'search_open_data', 'add_service_layer'} & names
+    assert not {'search_datasets', 'search_open_data', 'add_service_layer'} & names
     assert calls[-1]['allow_remote_sources'] is False

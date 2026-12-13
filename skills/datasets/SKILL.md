@@ -3,10 +3,10 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 8
+  version: 9
   plugin_min: 5.1.3
   audience: chat
-  tools: agent_options, show_settings_link, search_data_sources, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
+  tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
   requires: agent_options, show_settings_link
   risk: read
   trust: builtin
@@ -72,14 +72,15 @@ that review.
 
 ### An authorized catalogue
 
-1. search_open_data on the enabled portal or service with the requested theme and place; search_imagery by area,
-   date and cloud cover; list_database_tables for an authorized database. For an empty result, report it and try a
-   clear synonym or another allowed source. Leave out `area` and `resource_url` for a plain catalogue search.
+1. Use search_datasets for catalogue discovery. Put the subject, place name and requested year in query.
+   Keep those criteria when switching to another enabled catalogue. Use search_imagery for scenes and
+   list_database_tables for an authorized database.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
    The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update
-   can describe an older edition. If the requested year is absent, give the returned dates and look for the
-   requested edition in another enabled catalogue. Identify any changes of date or coverage for an alternative.
+   can describe an older edition. If the requested year is absent, search the next enabled catalogue with the
+   same query, including the requested year. Report the edition found, the requested year and a failed fallback.
+   Identify any changes of date or coverage for an alternative.
    After an acquisition, the comparison appears in describe_layer and the Processing reports.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
    report the features counted for the requested area and the features actually copied, with the mode and filters.
@@ -87,7 +88,7 @@ that review.
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
    order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
    the check. Report a count of zero as the service's result for that area.
-   To check a candidate file's coverage from data.gouv.fr, Opendatasoft or CKAN, call `search_open_data` again with the same
+   To check a candidate file's coverage from data.gouv.fr, Opendatasoft or CKAN, call `search_open_data` with the same
    platform, the returned dataset `id` as `query`, the selected file URL as `resource_url` and the requested `area`.
    A search with `area` alone can list files as `not_checked`. Select one result and use the exact URL for the check.
    QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,

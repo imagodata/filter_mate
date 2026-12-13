@@ -539,12 +539,18 @@ def check_wfs_replacement_counts(project, port):
 
 
 def check_wfs_geojson(project, folder):
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import SEARCH_DATASETS, chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.core.agent.open_data import sources_with_copy_assessments
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.ui.controllers.agent_processing import _vector_details
     from unittest.mock import patch
     from qgis.core import QgsWkbTypes
     from filter_mate.adapters.agent import data_store, source_metadata
     from filter_mate.adapters.public_api import project_control, wfs_catalog
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.adapters.qgis import stream_copy
 
     with ThreadingHTTPServer(('127.0.0.1', 0), GeoJsonWfs) as server:
@@ -562,7 +568,20 @@ def check_wfs_geojson(project, folder):
                 check('WFS GeoJSON declines a response over the copy limit',
                       wfs_catalog.geojson_window(base, typename, bbox, 2) is None)
                 before_check = set(project.mapLayers())
-                checked = project_control.search_open_data(typename, platform='sample_geojson', area=bbox)
+                accessor = QGISFilterMateAccessor(FilterMatePublicAPI(None), None)
+                executor = ToolExecutor(chat_tools(), build_handlers(accessor, folder, platforms=('sample_geojson',)))
+                seen = len(server.geojson_requests)
+                keywords = {'platform': 'sample_geojson', 'query': 'keyed'}
+                attempted = executor.execute(ToolCallPart('invalid', SEARCH_DATASETS, dict(keywords, area=bbox)))
+                listed = executor.execute(ToolCallPart('catalogue', SEARCH_DATASETS, keywords))
+                records = json.loads(listed.content)['datasets'] if not listed.is_error else []
+                check('the keyword tool lists the resource without making a feature request',
+                      attempted.is_error and len(server.geojson_requests) == seen
+                      and typename in {item['id'] for item in records} and set(project.mapLayers()) == before_check,
+                      (attempted.content, listed.content))
+                preview = executor.execute(ToolCallPart('preview', 'search_open_data', {
+                    'platform': 'sample_geojson', 'query': typename, 'area': bbox}))
+                checked = json.loads(preview.content) if not preview.is_error else {'datasets': []}
                 record, = checked['datasets']
                 observation = record['availability']
                 check('an exact WFS area check reads the GeoJSON in QGIS without adding a layer',

@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from core.agent.messages import ToolCallPart
-from core.agent.tool_catalog import CHAT_ONLY, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog
+from core.agent.tool_catalog import CHAT_ONLY, SEARCH_DATASETS, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog
 from core.agent.tool_executor import ToolExecutor
 from filtermate_api.accessors import (
     CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
@@ -118,9 +118,8 @@ class TestLayersOfTheSameName:
 
 class TestHandlers:
     def test_one_handler_per_chat_tool(self, tmp_path):
-        # The tools of the chat alone (its own history) and those of the settings of FilterMate (they need the plugin)
-        # get their handler from the chat controller.
-        controller = {tool.name for tool in CHAT_ONLY + SETTINGS_TOOLS + SKILL_TOOLS}
+        # The keyword tool uses the catalogue adapter. The other chat-only tools need the controller.
+        controller = {tool.name for tool in CHAT_ONLY + SETTINGS_TOOLS + SKILL_TOOLS} - {SEARCH_DATASETS}
         assert set(build_handlers(Accessor(), tmp_path)) == {tool.name for tool in chat_tools()} - controller
 
     def test_reads(self, api):
@@ -700,6 +699,18 @@ class TestHandlers:
         assert failed and "not enabled" in message  # a geocoder is asked only when the user ticked it
         failed, message = run(accessor, root, "add_basemap", platform="carto_light")
         assert failed and "not enabled" in message  # a basemap is added only when the user ticked it
+
+    def test_keyword_search_cannot_send_an_extent_or_a_file(self, api):
+        accessor, root = api
+        query = {"query": "communes 2026", "platform": "ign_wfs", "limit": 4}
+        failed, answer = run(accessor, root, SEARCH_DATASETS, **query)
+        assert not failed and answer["platform"] == "ign_wfs"
+        assert accessor.calls == [("open_data", dict(query, extra_domains=""))]
+        for field, value in (("area", [1.42, 43.59, 1.44, 43.61]), ("resource_url", "https://example.org/a.gpkg")):
+            failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, **{field: value}))
+            assert failed and f"$.{field}: unknown argument" in reason
+        failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, platform="opendatasoft"))
+        assert failed and "not enabled" in reason and len(accessor.calls) == 1
 
     def test_imagery_fallback_checks_permissions_and_preserves_the_public_source_name(self, api):
         from filtermate_api.accessors.results import OpenDataResult

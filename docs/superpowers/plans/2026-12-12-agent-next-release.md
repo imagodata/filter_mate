@@ -274,6 +274,8 @@ Les deux lectures GeoJSON avec le transport Qt réel aboutissent sous QGIS 3.44 
 
 La nouvelle matrice Ollama consolidée passe 16 cas sur 21 en 76 requêtes. Le ZIP et l’acquisition IGN passent en quatre et trois requêtes. Les cinq écarts portent sur deux recherches de catalogue avec des emprises non demandées, le nombre de requêtes pour les polygones, l’URL omise du dépôt QNEAT3 et une mise en page tentée avant la validation territoriale. La suite Agent et API passe 5 819 tests. Les 370 scénarios scriptés passent avec et sans les familles d’outils.
 
+Le chat sépare la recherche par mots-clés (`search_datasets`) du contrôle d’une ressource sur une emprise (`search_open_data`). Le schéma de recherche accepte le sujet, le portail et la limite. Il refuse les coordonnées et l’URL de ressource et reprend par défaut le réglage de permission du contrôle existant. Le banc QGIS vérifie qu’une recherche WFS ne déclenche aucun `GetFeature` et que la vérification suivante utilise l’identifiant exact et l’emprise. Dans le rejeu Ollama en mode Répondre, la recherche simple et le contrôle WFS passent chacun trois essais sur trois. Le contrôle de fichier et le repli sur un millésime plus ancien demandent encore un ajustement. [Banc de copie WFS](../../../tests/qgis_headless/check_stream_copy.py) · [Skill de recherche de données](../../../skills/datasets/SKILL.md)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

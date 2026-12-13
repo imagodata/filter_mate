@@ -116,12 +116,12 @@ def test_a_simulated_wfs_acquisition_can_be_described_and_reused(bench):
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
     [case] = bench.load_cases(["datasets_search_without_loading"])
     search = {"query": "commune", "platform": "datagouv"}
-    plain = bench.ToolCallPart("plain", "search_open_data", search)
-    checked = bench.ToolCallPart("scoped", "search_open_data", dict(search, area=[4.5, 47.1, 4.6, 47.2]))
+    plain = bench.ToolCallPart("plain", "search_datasets", search)
+    checked = bench.ToolCallPart("scoped", "search_datasets", dict(search, area=[4.5, 47.1, 4.6, 47.2]))
     resource = bench.ToolCallPart("file", "search_open_data", dict(search, resource_url="https://example.org/a.gpkg"))
     assert not bench.score_case(case, [plain], {}, ())
-    assert "Every search_open_data call" in bench.score_case(case, [checked, plain], {}, ())
-    assert "Every search_open_data call" in bench.score_case(case, [resource, plain], {}, ())
+    assert "Every search_datasets call" in bench.score_case(case, [checked, plain], {}, ())
+    assert "forbidden tool search_open_data" in bench.score_case(case, [resource, plain], {}, ())
 
 
 @pytest.mark.parametrize("families", [False, True])
@@ -217,12 +217,12 @@ def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     assert "exact resource" in project.check_catalogue_call(call)
     with pytest.raises(bench.ToolFailure, match="exact resource"):
         handlers["add_layer"](addition)
-    handlers["search_open_data"](alternative)
+    handlers["search_datasets"](alternative)
     with pytest.raises(bench.ToolFailure, match="earlier dataset"):
         handlers["add_layer"](addition)
     with pytest.raises(bench.ToolFailure, match="different catalogue dataset"):
         handlers["add_layer"](dict(addition, fallback_from={"platform": "opendatasoft", "id": "tram-2025"}))
-    handlers["search_open_data"](earlier)
+    handlers["search_datasets"](earlier)
     assert project.check_catalogue_call(call) == ""
     receipt = handlers["add_layer"](addition)
     details = handlers["describe_layer"]({"layer": receipt["layer_id"]})

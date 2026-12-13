@@ -79,6 +79,13 @@ def test_plotting_a_curve_does_not_offer_processing_history():
     assert "processing_history" not in decide("Aide-moi à rédiger un rapport Markdown.").tools
 
 
+def test_catalogue_keywords_and_resource_checks_offer_different_tools():
+    catalogue = decide("Cherche les communes sur data.gouv.fr et n'ajoute aucune couche.")
+    assert catalogue.tools == ("search_datasets",) and catalogue.skills == ("datasets",)
+    proof = decide("Vérifie si la couche WFS BDTOPO_V3:batiment couvre cette emprise.")
+    assert "search_open_data" in proof.tools and "search_datasets" not in proof.tools
+
+
 # --- a task of several steps joins its skill ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("text, skill, tools", [

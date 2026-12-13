@@ -3837,6 +3837,31 @@
   ],
   "type": "object"
  },
+ "search_datasets": {
+  "additionalProperties": false,
+  "properties": {
+   "limit": {
+    "default": 10,
+    "maximum": 20,
+    "minimum": 1,
+    "type": "integer"
+   },
+   "platform": {
+    "default": "datagouv",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "query": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "query"
+  ],
+  "type": "object"
+ },
  "search_geospatial_references": {
   "additionalProperties": false,
   "properties": {

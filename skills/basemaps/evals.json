@@ -16,12 +16,12 @@
       "id": "basemaps_local_raster_file",
       "prompt": "Ajoute mon orthophoto locale /data/ortho-rennes.tif en tant que raster. Aucun service web.",
       "expect": [[{"tool": "add_layer", "args": {"source": "/data/ortho-rennes.tif", "kind": "raster"}, "call_args": {"source": "/data/ortho-rennes.tif", "kind": "raster", "name": "Orthophoto locale"}}]],
-      "forbid": ["add_basemap", "search_open_data", "search_imagery", "run_pyqgis"]
+      "forbid": ["add_basemap", "search_open_data", "search_datasets", "search_imagery", "run_pyqgis"]
     },
     {
       "id": "basemaps_regional_catalog_research",
       "prompt": "Cherche seulement les orthophotos de Rennes sur data.gouv.fr, qui est activé. Ne charge rien.",
-      "expect": [[{"tool": "search_open_data", "args": {"platform": "datagouv", "query": {"contains": ["orthophoto", "Rennes"]}}, "call_args": {"platform": "datagouv", "query": "orthophoto Rennes"}}]],
+      "expect": [[{"tool": "search_datasets", "args": {"platform": "datagouv", "query": {"contains": ["orthophoto", "Rennes"]}}, "call_args": {"platform": "datagouv", "query": "orthophoto Rennes"}}]],
       "forbid": ["add_basemap", "add_layer", "add_service_layer", "local_copy", "run_pyqgis"]
     },
     {
