@@ -7140,6 +7140,54 @@ Activer le serveur MCP ?</translation>
         <translation>Licence inconnue</translation>
     </message>
     <message>
+        <source>Catalogue replacement · {} → {}</source>
+        <translation>Remplacement de source · {} → {}</translation>
+    </message>
+    <message>
+        <source>Declared start date</source>
+        <translation>Date de début déclarée</translation>
+    </message>
+    <message>
+        <source>Declared end date</source>
+        <translation>Date de fin déclarée</translation>
+    </message>
+    <message>
+        <source>Catalogue update</source>
+        <translation>Mise à jour du catalogue</translation>
+    </message>
+    <message>
+        <source>Declared resolution (m)</source>
+        <translation>Résolution déclarée (m)</translation>
+    </message>
+    <message>
+        <source>Licence</source>
+        <translation>Licence</translation>
+    </message>
+    <message>
+        <source>Declared bounds (EPSG:4326)</source>
+        <translation>Bornes déclarées (EPSG:4326)</translation>
+    </message>
+    <message>
+        <source>Comparison area (EPSG:4326) · {}</source>
+        <translation>Emprise comparée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Within bounds</source>
+        <translation>Dans les bornes</translation>
+    </message>
+    <message>
+        <source>Partial overlap</source>
+        <translation>Recouvrement partiel</translation>
+    </message>
+    <message>
+        <source>Outside bounds</source>
+        <translation>Hors des bornes</translation>
+    </message>
+    <message>
+        <source>Declared coverage · {} → {}</source>
+        <translation>Couverture déclarée · {} → {}</translation>
+    </message>
+    <message>
         <source>Downloaded file</source>
         <translation>Fichier téléchargé</translation>
     </message>

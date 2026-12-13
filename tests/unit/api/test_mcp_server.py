@@ -164,6 +164,18 @@ def test_apply_filter(mcp, fake_api):
     assert request["headers"]["x-api-key"] == "test-key-0123456789"
 
 
+@pytest.mark.parametrize("tool, route, arguments", [
+    ("add_layer", "/layers/add", {"source": "https://example.org/stops.geojson"}),
+    ("add_service_layer", "/layers/add-service", {"platform": "ign_wfs", "typename": "stops"}),
+])
+def test_catalogue_replacement_reaches_the_api(mcp, fake_api, tool, route, arguments):
+    reference = {"platform": "datagouv", "id": "earlier-stops", "bbox": [4, 47, 5, 48]}
+    fake_api.respond("POST", route, {"layer_id": "stops"})
+    assert not is_error(mcp.call(tool, dict(arguments, fallback_from=reference)))
+    request = last(fake_api)
+    assert request["path"] == route and request["body"]["fallback_from"] == reference
+
+
 @pytest.mark.parametrize("tool,path", [("undo_filter", "/filters/undo"), ("redo_filter", "/filters/redo")])
 def test_undo_redo(mcp, fake_api, tool, path):
     fake_api.respond("POST", path, {"status": "ok", "step": {"layer_name": "a", "expression": "", "is_clear": True}})

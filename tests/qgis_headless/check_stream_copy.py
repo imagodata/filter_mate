@@ -388,13 +388,17 @@ def check_web_map_preview(port):
 
 def check_wfs_acquisition(project, port):
     from unittest.mock import patch
-    from filter_mate.adapters.agent.source_metadata import keep, layer_coverage_notes, sources_of
+    from filter_mate.adapters.agent.source_metadata import keep, layer_coverage_notes, remember, sources_of
     from filter_mate.adapters.qgis.service_area import AreaCount
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
 
     base = f"http://127.0.0.1:{port}/wfs"
     area = [-0.00004, -0.00004, 0.00364, 0.00184]
     accessor = QGISFilterMateAccessor(None, None)
+    remember('datagouv', 'https://data.example.org', 'datagouv', [{
+        'id': 'earlier-district', 'title': 'Earlier district file',
+        'metadata': {'bbox': [0.0, 0.0, 0.001, 0.001], 'start': '2020-01-01', 'resolution_metres': 5},
+        'resources': []}])
     with patch('filter_mate.adapters.public_api.project_control.resolve_platform', return_value=('wfs', base)):
         before_check = set(project.mapLayers())
         checked = accessor.search_open_data('fm:keyed', platform='sample', area=area)
@@ -403,7 +407,8 @@ def check_wfs_acquisition(project, port):
               evidence['status'] == 'sample_readable' and evidence['features_read'] == 1
               and evidence['server_count'] == len(fixture.inside(-5, -5, 405, 205))
               and set(project.mapLayers()) == before_check, evidence)
-        result = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100')
+        result = accessor.add_service_layer('sample', 'fm:keyed', area=area, filter='"num" < 100',
+                                            fallback_from={'platform': 'datagouv', 'id': 'earlier-district'})
     layer = project.mapLayer(result.layer_id)
     truth = sorted(number for number in fixture.inside(-5, -5, 405, 205) if number < 100)
     observed = result.vector_observation
@@ -413,6 +418,12 @@ def check_wfs_acquisition(project, port):
           and observed['copied_count'] == observed['server_count'] == len(truth)
           and sorted(feature['num'] for feature in layer.getFeatures()) == truth
           and kept['vector_observation'] == observed, (observed, len(truth)))
+    replacement = kept.get('catalogue_fallback', {})
+    check('WFS replacement compares the catalogue file with the exact service area and preserves the verified copy',
+          replacement.get('reference', {}).get('id') == 'earlier-district' and replacement.get('bbox') == area
+          and replacement.get('coverage', {}).get('reference') == 'partial'
+          and replacement['differences']['resolution_metres'] == {'reference': 5, 'acquired': None}
+          and kept['metadata']['requested_bbox'] == area and kept['vector_observation']['copy_complete'], kept)
     inner = [0.0001, 0.0001, 0.0003, 0.0003]
     overlap = [0.003, 0.0001, 0.004, 0.0003]
     distant = [0.005, 0.0001, 0.006, 0.0003]

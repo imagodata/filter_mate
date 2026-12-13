@@ -1233,6 +1233,17 @@ class TestRoutes:
         response = client.get("/map/context")
         assert response.status_code == 200 and response.json()["available"] is False
 
+    @pytest.mark.parametrize("route, request_body", [
+        ("/layers/add", {"source": "https://example.org/stops.geojson"}),
+        ("/layers/add-service", {"platform": "ign_wfs", "typename": "stops"}),
+    ])
+    def test_acquisition_routes_require_catalogue_evidence_for_a_replacement(self, client, route, request_body):
+        reference = {"platform": "datagouv", "id": "earlier-stops", "bbox": [4, 47, 5, 48]}
+        response = client.post(route, json=dict(request_body, fallback_from=reference))
+        assert response.status_code == 400 and "catalogue results" in response.json()["detail"]
+        response = client.post(route, json=dict(request_body, fallback_from=dict(reference, bbox=[4, 47])))
+        assert response.status_code == 422
+
     def test_scoped_open_data_route(self, make_client):
         from filtermate_api.accessors.results import OpenDataResult
 

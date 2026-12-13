@@ -217,6 +217,50 @@
  },
  "add_layer": {
   "properties": {
+   "fallback_from": {
+    "anyOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "bbox": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "id": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+       },
+       "platform": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "platform",
+       "id"
+      ],
+      "type": "object"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
    "kind": {
     "default": "vector",
     "enum": [
@@ -403,6 +447,50 @@
      {
       "maxLength": 100000,
       "type": "string"
+     },
+     {
+      "type": "null"
+     }
+    ],
+    "default": null
+   },
+   "fallback_from": {
+    "anyOf": [
+     {
+      "additionalProperties": false,
+      "properties": {
+       "bbox": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "number"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "default": null
+       },
+       "id": {
+        "maxLength": 300,
+        "minLength": 1,
+        "type": "string"
+       },
+       "platform": {
+        "maxLength": 200,
+        "minLength": 1,
+        "type": "string"
+       }
+      },
+      "required": [
+       "platform",
+       "id"
+      ],
+      "type": "object"
      },
      {
       "type": "null"

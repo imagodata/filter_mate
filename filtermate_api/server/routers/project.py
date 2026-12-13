@@ -13,6 +13,7 @@ from ...accessors import (
     MapThemes, OpenDataResult, OperationResult, PlacesResult, ProjectCrs, SegmentResult, SelectionResult,
     SimilarResult, ViewState,
 )
+from ...catalogue_reference import CatalogueReference
 from ...export_root import ExportRootError, resolve_exported_file
 from ...source_gate import open_data_refusal
 from .filters import LayerName
@@ -201,6 +202,7 @@ class AddLayerBody(BaseModel):
     source: str = Field(..., min_length=1, max_length=2000, description="Local data file or public https URL")
     name: str = Field(default="", max_length=200)
     kind: Literal["vector", "raster", "point_cloud"] = "vector"
+    fallback_from: Optional[CatalogueReference] = None
 
 
 @router.post("/layers/add", response_model=LayerSummary)
@@ -213,7 +215,8 @@ def add_layer(payload: AddLayerBody, request: Request) -> LayerSummary:
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
     try:
-        return _accessor(request).add_layer(source, name=payload.name or title, kind=payload.kind)
+        comparison = {"fallback_from": payload.fallback_from.model_dump(exclude_none=True)} if payload.fallback_from else {}
+        return _accessor(request).add_layer(source, name=payload.name or title, kind=payload.kind, **comparison)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
@@ -225,14 +228,16 @@ class AddServiceLayerBody(BaseModel):
     area: Optional[str] = Field(default=None, max_length=100_000, description=(
         "Layer name, WKT or box [west, south, east, north] bounding what is asked of the service"))
     filter: str = Field(default="", max_length=10_000, description="Plain filter the server applies (WFS only)")
+    fallback_from: Optional[CatalogueReference] = None
 
 
 @router.post("/layers/add-service", response_model=AddedServiceLayer)
 def add_service_layer(payload: AddServiceLayerBody, request: Request) -> AddedServiceLayer:
     """Add a layer of a WFS platform the user allowed."""
     try:
+        comparison = {"fallback_from": payload.fallback_from.model_dump(exclude_none=True)} if payload.fallback_from else {}
         return _accessor(request).add_service_layer(payload.platform, payload.typename, name=payload.name,
-                                                      area=payload.area, filter=payload.filter)
+                                                     area=payload.area, filter=payload.filter, **comparison)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 

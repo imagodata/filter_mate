@@ -449,6 +449,35 @@ def _imagery_fallback_details(source):
     return lines
 
 
+def _catalogue_fallback_details(source):
+    from ...adapters.agent.source_metadata import catalogue_comparison
+
+    comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"))
+    if not comparison:
+        return []
+    reference = comparison["reference"]
+    before = " · ".join(value for value in (reference["platform"], reference["id"]) if value)
+    lines = [_tr("Catalogue replacement · {} → {}").format(before, source.get("id", ""))]
+    labels = {"start": _tr("Declared start date"), "end": _tr("Declared end date"),
+              "updated": _tr("Catalogue update"), "resolution_metres": _tr("Declared resolution (m)"),
+              "licence": _tr("Licence"), "bbox": _tr("Declared bounds (EPSG:4326)")}
+
+    def value_text(value):
+        return ", ".join(map(str, value)) if isinstance(value, list) else str(value) if value is not None else _tr("Unknown")
+
+    for field, difference in comparison.get("differences", {}).items():
+        if field in labels:
+            lines.append(f"{labels[field]} · {value_text(difference['reference'])} → {value_text(difference['acquired'])}")
+    if bbox := comparison.get("bbox"):
+        lines.append(_tr("Comparison area (EPSG:4326) · {}").format(value_text(bbox)))
+        relative = {"within": _tr("Within bounds"), "partial": _tr("Partial overlap"), "outside": _tr("Outside bounds"),
+                    "unknown": _tr("Unknown")}
+        coverage = comparison.get("coverage", {})
+        lines.append(_tr("Declared coverage · {} → {}").format(
+            relative.get(coverage.get("reference"), _tr("Unknown")), relative.get(coverage.get("acquired"), _tr("Unknown"))))
+    return lines
+
+
 def _check_lines(checks):
     labels = {"output": _tr("Readable output"), "geometry": _tr("Geometry"), "crs": _tr("Coordinate system"),
               "extent": _tr("Extent"), "feature_count": _tr("Features"), "inspection": _tr("Output inspection"),
@@ -528,6 +557,7 @@ def _trace_text(record):
             if requested := metadata.get("requested_bbox"):
                 lines.append(_tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, requested))))
             lines.extend(_imagery_fallback_details(source))
+            lines.extend(_catalogue_fallback_details(source))
             lines.extend(_grid_details(source))
             lines.extend(_vector_details(source))
             coverage = extent_note(metadata)
@@ -598,6 +628,7 @@ def _markdown_report(payload, data):
         if coverage:
             words.append(_tr(coverage))
         words.extend(_imagery_fallback_details(row))
+        words.extend(_catalogue_fallback_details(row))
         words.extend(_grid_details(row))
         words.extend(_vector_details(row))
         if link == "url":

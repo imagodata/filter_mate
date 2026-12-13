@@ -10,9 +10,10 @@ from urllib.parse import urlsplit, urlunsplit
 
 from ...core.agent.bathymetry import GMRT_PRODUCTS
 from ...core.agent.library_products import DECLARATIONS
-from ...core.agent.open_data import (EXTENT_NOTES, FOOTPRINT_NOTES, KIND_ELEVATION, KIND_POPULATION, KIND_STAC, KIND_WFS, RASTER_GRID_NOTES,
+from ...core.agent.open_data import (EXTENT_NOTES, FOOTPRINT_NOTES, KIND_CKAN, KIND_DATAGOUV, KIND_ELEVATION, KIND_OPENDATASOFT,
+                                     KIND_POPULATION, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, RASTER_GRID_NOTES,
                                      RASTER_RESOLUTION_NOTE, _metadata, _text, extent_note, extent_relation,
-                                     geographic_bounds, raster_metadata, source_problem)
+                                     geographic_bounds, global_bounds, raster_metadata, source_problem)
 from .processing_checks import raster_pixel_coverage
 
 LAYER_PROPERTY = "filtermate/source_metadata"
@@ -20,7 +21,9 @@ STAC_ASSET_PROPERTY = "filtermate/stac_asset_source"
 MAX_CANDIDATES = 256
 MAX_SOURCES = 24
 HTTPS_FILE = "https_file"
+_CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_WFS, KIND_WMS, KIND_WMTS}
 _candidates = OrderedDict()
+_catalogue_datasets = OrderedDict()
 _project = None
 
 
@@ -80,7 +83,92 @@ def _source(row):
         fallback = imagery_fallback(row.get("imagery_fallback"))
         if fallback:
             clean["imagery_fallback"] = fallback
+    elif clean.get("service") in _CATALOGUES:
+        if comparison := catalogue_comparison(row.get("catalogue_fallback"), extras):
+            clean["catalogue_fallback"] = comparison
     return clean
+
+
+def _catalogue_citation(value):
+    """Public identity and comparable declarations of an earlier catalogue product."""
+    identifier, platform = value.get("id"), value.get("platform")
+    if not isinstance(identifier, str) or not identifier.strip() or not isinstance(platform, str) or not platform.strip():
+        return {}
+    # Configured platforms can use qualified endpoints. A provenance label needs only the public host.
+    if any(character in platform for character in "/?#@"):
+        address = platform if "://" in platform else "https://" + platform
+        try:
+            platform = urlsplit(address).hostname or ""
+        except ValueError:
+            return {}
+    if not platform:
+        return {}
+    citation = {"id": _text(identifier), "platform": _text(platform)}
+    for key in ("title", "service"):
+        if isinstance(value.get(key), str) and value[key].strip():
+            citation[key] = _text(value[key])
+    if page := _catalogue_link(value.get("page")):
+        citation["page"] = page
+    metadata = value.get("metadata")
+    if isinstance(metadata, dict):
+        declarations = _metadata(metadata.get("licence"), metadata.get("updated"), metadata.get("start"),
+                                 metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"))
+        if declarations:
+            citation["metadata"] = declarations
+    return citation
+
+
+def catalogue_comparison(value, acquired):
+    """Compare declared properties without equating catalogue dates or bounds with observed data."""
+    if not isinstance(value, dict) or not isinstance(value.get("reference"), dict):
+        return {}
+    reference = _catalogue_citation(value["reference"])
+    if not reference:
+        return {}
+    previous = reference.get("metadata", {})
+    acquired = acquired if isinstance(acquired, dict) else {}
+    acquired = _metadata(acquired.get("licence"), acquired.get("updated"), acquired.get("start"), acquired.get("end"),
+                         acquired.get("bbox"), acquired.get("resolution_metres"), acquired.get("requested_bbox"))
+    fields = ("start", "end", "updated", "resolution_metres", "licence", "bbox")
+    changes = {field: {"reference": previous.get(field), "acquired": acquired.get(field)}
+               for field in fields if previous.get(field) != acquired.get(field)}
+    result = {"reference": reference, "differences": changes}
+    area = geographic_bounds(value.get("bbox")) or geographic_bounds(acquired.get("requested_bbox"))
+    if area:
+        result["bbox"] = area
+        result["coverage"] = {}
+        for key, metadata in (("reference", previous), ("acquired", acquired)):
+            bounds = metadata.get("bbox")
+            result["coverage"][key] = "unknown" if global_bounds(bounds) else extent_relation(bounds, area)
+    return result
+
+
+def _catalogue_key(platform, identifier):
+    # Platform spellings accepted by resolve_platform refer to a single catalogue. Dataset ids are case sensitive.
+    return platform.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/"), identifier.strip()
+
+
+def prepare_catalogue_fallback(selected_key, reference):
+    """Validate an explicit replacement against the current project's catalogue results, before acquisition."""
+    if reference is None:
+        return None
+    selected = candidate(selected_key)
+    if not selected or selected.get("service") not in _CATALOGUES or not selected.get("id") or not selected.get("platform"):
+        raise ValueError("Search the enabled catalogue for the exact resource to acquire before recording a fallback.")
+    if not isinstance(reference, dict) or not all(isinstance(reference.get(key), str) and reference[key].strip()
+                                                   for key in ("platform", "id")):
+        raise ValueError("Give the platform and exact dataset identifier of the earlier catalogue result.")
+    reference_key = _catalogue_key(reference["platform"], reference["id"])
+    if reference_key == _catalogue_key(selected["platform"], selected["id"]):
+        raise ValueError("Choose a different catalogue dataset for the replacement.")
+    previous = _catalogue_datasets.get(reference_key)
+    if not previous:
+        raise ValueError("Search the catalogue for the exact earlier dataset first.")
+    bbox_value = reference.get("bbox")
+    bbox = geographic_bounds(bbox_value)
+    if bbox_value is not None and (not bbox or bbox[1] >= bbox[3] or bbox[0] == bbox[2] or (bbox[0], bbox[2]) == (180, -180)):
+        raise ValueError("Give the comparison area as [west, south, east, north] in degrees.")
+    return selected, {"reference": previous, **({"bbox": bbox} if bbox else {})}
 
 
 def imagery_fallback(value):
@@ -161,6 +249,11 @@ def _grid_observation(value, requested=None):
     return result
 
 
+def _clear_candidates(*_):
+    _candidates.clear()
+    _catalogue_datasets.clear()
+
+
 def _cache():
     from qgis.core import QgsProject
 
@@ -170,13 +263,13 @@ def _cache():
         if _project is not None:
             for name in ("cleared", "readProject"):
                 try:
-                    getattr(_project, name).disconnect(_candidates.clear)
+                    getattr(_project, name).disconnect(_clear_candidates)
                 except (RuntimeError, TypeError):
                     pass
-        _candidates.clear()
+        _clear_candidates()
         _project = project
-        project.cleared.connect(_candidates.clear)
-        project.readProject.connect(_candidates.clear)
+        project.cleared.connect(_clear_candidates)
+        project.readProject.connect(_clear_candidates)
     return _candidates
 
 
@@ -184,6 +277,16 @@ def remember(platform, base, kind, datasets):
     """Index returned URLs and exact service layer names until the project changes."""
     cache = None
     for dataset in datasets:
+        if kind in _CATALOGUES and dataset.get("id"):
+            if cache is None:
+                cache = _cache()
+            citation = _catalogue_citation(dict(dataset, platform=platform, service=kind))
+            if citation:
+                reference_key = _catalogue_key(platform, citation["id"])
+                _catalogue_datasets[reference_key] = citation
+                _catalogue_datasets.move_to_end(reference_key)
+                if len(_catalogue_datasets) > MAX_CANDIDATES:
+                    _catalogue_datasets.popitem(last=False)
         for resource in dataset.get("resources", ()):
             url, typename = resource.get("url"), resource.get("typename")
             if not url and not typename:
@@ -205,8 +308,11 @@ def remember(platform, base, kind, datasets):
                 cache.popitem(last=False)
 
 
-def attach(layer, key, *, fallback=None, requested_bbox=None):
-    row = candidate(key)
+def attach(layer, key, *, fallback=None, requested_bbox=None, catalogue_fallback=None):
+    if catalogue_fallback:
+        row, comparison = catalogue_fallback
+    else:
+        row, comparison = candidate(key), None
     if not row and not fallback:
         return {}
     evidence = {**(fallback or {}), **(row or {})}
@@ -214,6 +320,8 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     if requested_bbox is not None:
         metadata["requested_bbox"] = requested_bbox
     source = dict(evidence, metadata=metadata)
+    if comparison:
+        source["catalogue_fallback"] = comparison
     from qgis.core import QgsRasterLayer
 
     raster_layer = isinstance(layer, QgsRasterLayer) and layer.isValid()
@@ -228,7 +336,7 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     return source
 
 
-def attach_file(layer, requested_url, resolved_url, filename, *, downloaded):
+def attach_file(layer, requested_url, resolved_url, filename, *, downloaded, catalogue_fallback=None):
     """Keep the catalogue citation when known, or cite the host that served the file."""
     location = urlsplit(resolved_url)
     # Uncatalogued URLs can contain access credentials in the path as well as in the query.
@@ -240,7 +348,7 @@ def attach_file(layer, requested_url, resolved_url, filename, *, downloaded):
         "page": origin, "format": filename.removesuffix(".gz").rpartition(".")[2],
         "file_access": "download" if downloaded else "remote",
     }
-    return attach(layer, requested_url, fallback=fallback)
+    return attach(layer, requested_url, fallback=fallback, catalogue_fallback=catalogue_fallback)
 
 
 def acquired(record):

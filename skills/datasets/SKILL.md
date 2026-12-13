@@ -65,12 +65,17 @@ that review.
 
 1. search_open_data on the enabled portal or service with the theme and place; search_imagery by area, date and
    cloud cover; list_database_tables for an authorized database. A narrow query; empty: say so, try a clear synonym
-   or another enabled source. An empty or failed search is never a dataset found.
+   or another enabled source. An empty or failed search is never a dataset found. Omit `area` when looking up a
+   known file catalogue entry without a coverage check.
 2. Compare only the metadata returned: title, producer, extent, period, scale or resolution, formats or service kind,
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
    The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update
    can describe an older edition. If the requested year is absent, give the returned dates and look for the
    requested edition in another enabled catalogue. Identify any changes of date or coverage for an alternative.
+   When the user names a replacement and asks to load it, call add_layer or add_service_layer with the replacement
+   resource and `fallback_from` with the earlier result's `platform`, exact `id` and optional comparison `bbox` in
+   degrees. In Propose mode the tool presents the confirmation. The earlier result supplies a citation and may have
+   no downloadable resource. The comparison appears in describe_layer and the Processing reports.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
    report the features counted for the requested area and the features actually copied, with the mode and filters.
    For a candidate WFS, pass its exact layer identifier as `query` and the requested bounds as `area` to

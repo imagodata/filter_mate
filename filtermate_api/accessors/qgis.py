@@ -763,8 +763,10 @@ class QGISFilterMateAccessor:
     def set_export_options(self, changes: Dict[str, Any]) -> Dict[str, Any]:
         return self._control("set_export_options", self._panel(), changes, module=self._PANELS)
 
-    def add_layer(self, source: str, name: str = "", kind: str = "vector") -> LayerSummary:
-        return LayerSummary(**self._control("add_layer", source, name=name, kind=kind))
+    def add_layer(self, source: str, name: str = "", kind: str = "vector",
+                  fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
+        comparison = {"fallback_from": fallback_from} if fallback_from is not None else {}
+        return LayerSummary(**self._control("add_layer", source, name=name, kind=kind, **comparison))
 
     def remove_layers(self, layers: List[str]) -> OperationResult:
         result = self._control("remove_layers", layers, changes={"layers": list(layers)})
@@ -799,11 +801,13 @@ class QGISFilterMateAccessor:
                                               **({"verify_assets": verify_assets} if verify_assets is not None else {})))
 
     def add_service_layer(self, platform: str, typename: str, name: str = "", extra_domains: Optional[str] = None,
-                          area: Optional[str] = None, filter: str = "") -> AddedServiceLayer:
+                          area: Optional[str] = None, filter: str = "",
+                          fallback_from: Optional[Dict[str, Any]] = None) -> AddedServiceLayer:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return AddedServiceLayer(**self._control("add_service_layer", platform, typename, name=name,
                                                  extra_domains=extra, **({"area": area} if area else {}),
-                                                 **({"filter": filter} if filter else {})))
+                                                 **({"filter": filter} if filter else {}),
+                                                 **({"fallback_from": fallback_from} if fallback_from is not None else {})))
 
     def add_basemap(self, platform: str, name: str = "", extra_domains: Optional[str] = None) -> LayerSummary:
         extra = self.configured_domains() if extra_domains is None else extra_domains

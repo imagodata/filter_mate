@@ -500,7 +500,10 @@ class InMemoryAccessor:
         self.export_panel.update(changes)
         return {"changed": dict(changes), "saved": True}
 
-    def add_layer(self, source: str, name: str = "", kind: str = "vector") -> LayerSummary:
+    def add_layer(self, source: str, name: str = "", kind: str = "vector",
+                  fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
+        if fallback_from is not None:
+            raise FilterRejected("Catalogue replacement requires the current QGIS project's catalogue results.")
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or source.rsplit("/", 1)[-1],
                                provider_type={"vector": "ogr", "raster": "gdal"}.get(kind, "pdal"), layer_kind=kind)
         self.layers.append(summary)
@@ -529,7 +532,9 @@ class InMemoryAccessor:
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
                           extra_domains: Optional[str] = None, area: Optional[str] = None,
-                          filter: str = "") -> AddedServiceLayer:
+                          filter: str = "", fallback_from: Optional[Dict[str, Any]] = None) -> AddedServiceLayer:
+        if fallback_from is not None:
+            raise FilterRejected("Catalogue replacement requires the current QGIS project's catalogue results.")
         summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or typename, provider_type="WFS")
         self.layers.append(summary)
         return AddedServiceLayer(**asdict(summary))

@@ -627,6 +627,78 @@ def catalogue_file_check():
           and nodata['status'] == 'no_valid_sample' and nodata['bounds_relation'] == 'within')
 
 
+def catalogue_fallback_check():
+    import json
+    from filter_mate.adapters.agent import processing_trace, source_metadata
+    from filter_mate.adapters.public_api import project_control
+    from filter_mate.adapters.public_api.processing_tools import run_algorithm
+    from filter_mate.core.agent.open_data import RemoteFile
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
+
+    project = QgsProject.instance()
+    before = set(project.mapLayers())
+    opts = {'extra_domains': 'alternate.example.org:datagouv'}
+    replacement_url = 'https://files.example.org/assets/stops.geojson'
+    reference = {'platform': 'datagouv', 'id': 'old-stops', 'bbox': [4.99, 47.23, 5.03, 47.27]}
+    earlier = {'id': 'old-stops', 'title': 'Tram stops 2023', 'license': 'CC BY 4.0',
+               'last_modified': '2026-03-01', 'page': 'https://catalogue.example.org/datasets/old-stops?token=private',
+               'temporal_coverage': {'start': '2023-01-01', 'end': '2023-12-31'}, 'resources': []}
+    alternative = {'id': 'current-stops', 'title': 'Tram stops 2025', 'license': 'ODbL',
+                   'last_modified': '2026-02-01', 'temporal_coverage': {'start': '2025-01-01', 'end': '2025-12-31'},
+                   'resources': [{'url': replacement_url, 'format': 'geojson'}]}
+    accessor = QGISFilterMateAccessor(None, None)
+    with patch.object(project_control, '_json_answer', side_effect=[{'data': [earlier]}, {'data': [alternative]}]):
+        assert accessor.search_open_data('tram').count == 1
+        assert accessor.search_open_data('tram', platform='alternate.example.org', **opts).count == 1
+    with patch.object(project_control, '_probe') as probe:
+        missing = refuses(project_control.add_layer, replacement_url, fallback_from=dict(reference, id='invented'))
+        repeated = refuses(project_control.add_layer, replacement_url,
+                           fallback_from={'platform': 'HTTPS://ALTERNATE.EXAMPLE.ORG/', 'id': 'current-stops'})
+        invalid = refuses(project_control.add_layer, replacement_url, fallback_from=dict(reference, bbox=[3, 5, 6, 4]))
+        check('a replacement needs two distinct known catalogue entries and a usable comparison area before network access',
+              'earlier dataset' in missing and 'different catalogue dataset' in repeated and 'comparison area' in invalid
+              and not probe.called and set(project.mapLayers()) == before)
+
+    content = json.dumps({'type': 'FeatureCollection', 'features': [{
+        'type': 'Feature', 'properties': {'code': 1}, 'geometry': {'type': 'Point', 'coordinates': [5.01, 47.25]}}]}).encode()
+
+    def download(_url, **kwargs):
+        kwargs['sink'](content)
+        return SimpleNamespace(status=200, headers={'content-type': 'application/geo+json'})
+
+    with patch.object(project_control, '_probe', return_value=(
+            replacement_url, RemoteFile('stops.geojson', False, len(content)))) as probe, \
+            patch.object(project_control, 'resolved_problem', return_value=''), \
+            patch.object(project_control, 'fetch', side_effect=download) as fetch:
+        loaded = accessor.add_layer(replacement_url, fallback_from=reference)
+    layer = project.mapLayer(loaded.layer_id)
+    source, = accessor.describe_layer(layer.id()).source_records
+    compare = source['catalogue_fallback']
+    delta = compare['differences']
+    check('an explicit replacement loads only the alternative and compares dates, licence and known coverage',
+          set(project.mapLayers()) - before == {layer.id()} and probe.call_args.args[0] == replacement_url
+          and fetch.call_args.args[0] == replacement_url
+          and source['id'] == 'current-stops' and source['accessed'] and source['metadata']['licence'] == 'ODbL'
+          and compare['reference']['id'] == 'old-stops' and 'accessed' not in compare['reference']
+          and delta['start'] == {'reference': '2023-01-01', 'acquired': '2025-01-01'}
+          and delta['updated'] == {'reference': '2026-03-01', 'acquired': '2026-02-01'}
+          and delta['licence'] == {'reference': 'CC BY 4.0', 'acquired': 'ODbL'}
+          and compare['bbox'] == reference['bbox']
+          and compare['coverage'] == {'reference': 'unknown', 'acquired': 'unknown'})
+    answer = run_algorithm('native:buffer', {'INPUT': layer.id(), 'DISTANCE': 0.001}, record_trace=True)
+    output = project.mapLayer(answer['layers'][0]['layer_id'])
+    report = processing_trace.report_payload(processing_trace.for_layer(output))
+    cited, = report['sources']
+    markdown = _markdown_report(report, json.dumps(report))
+    check('the actual Processing output cites both the acquisition and its earlier catalogue reference',
+          cited == source and source_metadata.sources_of(output) == [source]
+          and 'https://catalogue.example.org/datasets/old-stops' in markdown and 'token=private' not in markdown
+          and 'Declared start date · 2023-01-01 → 2025-01-01' in markdown
+          and 'Catalogue update · 2026-03-01 → 2026-02-01' in markdown)
+    project.removeMapLayers([layer.id(), output.id()])
+
+
 def imagery_check():
     import struct
     from osgeo import osr
@@ -1372,6 +1444,7 @@ def main():
     service_area_check()
     library_check()
     catalogue_file_check()
+    catalogue_fallback_check()
     chain_check()
     imagery_check()
     extension_check()

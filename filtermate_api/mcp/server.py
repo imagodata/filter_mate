@@ -30,6 +30,7 @@ try:
     from ...filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from filtermate_core.domain.filter_options import COMBINE_OPERATORS, PREDICATE_LABELS
+from ..catalogue_reference import CatalogueReference
 from ..layer_listing import DEFAULT_LIMIT, MAX_LIMIT, select_layers, short_filter
 from ..raster_selection import check_segments_selection
 from .rest_client import FilterMateAPIError, FilterMateClient, quote_segment
@@ -1235,6 +1236,8 @@ def build_server(client: FilterMateClient) -> Any:
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: the file name)")] = "",
         kind: Annotated[Literal["vector", "raster", "point_cloud"], Field(description=(
             "vector (default), raster, or point_cloud (a local las or laz file is one whatever is given here)"))] = "vector",
+        fallback_from: Annotated[Optional[CatalogueReference], Field(description=(
+            "Earlier catalogue product replaced by this selected resource. Give platform, exact id and optional WGS84 bbox."))] = None,
     ) -> Dict[str, Any]:
         """Add a layer to the open project from a local file or a public https URL.
 
@@ -1244,7 +1247,8 @@ def build_server(client: FilterMateClient) -> Any:
         be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary
         (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).
         """
-        return await call("POST", "/layers/add", _body(source=source, name=name, kind=kind), timeout=ADD_LAYER_TIMEOUT)
+        return await call("POST", "/layers/add", _body(source=source, name=name, kind=kind, fallback_from=fallback_from),
+                          timeout=ADD_LAYER_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a layer of a web service", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))
@@ -1256,25 +1260,21 @@ def build_server(client: FilterMateClient) -> Any:
             "Layer id given by search_open_data on that platform, e.g. ADMINEXPRESS-COG-CARTO.LATEST:commune"))],
         name: Annotated[str, Field(max_length=200, description="Name of the layer in the project (default: its title)")] = "",
         area: Annotated[Optional[str], Field(max_length=100_000, description=(
-            "WFS: bounds the request to the server: a layer of the project (its name), a box "
-            "[west, south, east, north] in degrees or a WKT (the extent_wkt of find_place as it is; SRID=n; names another "
-            "CRS). Empty: the data of the project, else the visible map"))] = None,
+            "WFS request area: layer name, box [west, south, east, north] in degrees or WKT (SRID=n; for another CRS). "
+            "Default: project data, then visible map."))] = None,
         filter: Annotated[str, Field(max_length=10_000, description=(
             "WFS only: a plain filter the server applies, with the fields in double quotes (\"commune\" = '31555' AND "
             "\"contenance\" > 500). Few features: the copy holds only what it keeps"))] = "",
+        fallback_from: Annotated[Optional[CatalogueReference], Field(description=(
+            "Earlier catalogue product replaced by this service layer. Give platform, exact id and optional WGS84 bbox."))] = None,
     ) -> Dict[str, Any]:
-        """Add a layer of a WFS, WMS or WMTS service.
-
-        A WFS layer is data, over the work area: the server says how many features it holds there, and up to the
-        limit (10,000 by default) the layer is copied into the temporary files of the project (mode copy: fast to filter and
-        measure), above it stays on the service cut to the area (mode stream; filter or narrow it, then local_copy).
-        A WMS or WMTS layer is an image drawn by the service (old maps, orthophotos of a year, the cadastre as a
-        picture, land cover): put with the basemaps at the bottom, it has no values to filter, read nor export. Only a
-        layer the service lists can be added. Returns the layer summary, with mode, area (which area was taken),
-        feature_count and note.
+        """Add a listed WFS, WMS or WMTS layer.
+        WFS data uses the work area. Up to the feature limit (10,000 by default) it makes a temporary copy.
+        Above it, the layer streams over the area. Narrow it before local_copy if needed.
+        WMS and WMTS draw images below project layers. Returns the layer summary, work area, mode and notes.
         """
         return await call("POST", "/layers/add-service", _body(platform=platform, typename=typename, name=name,
-                                                               area=area, filter=filter), timeout=LOCAL_COPY_TIMEOUT)
+                area=area, filter=filter, fallback_from=fallback_from), timeout=LOCAL_COPY_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a web basemap", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))

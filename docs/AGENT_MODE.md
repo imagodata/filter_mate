@@ -1156,6 +1156,12 @@ including display settings in Auto and tools marked Allow. API keys and provider
 
 - **Open data platforms**: data.gouv.fr, Opendatasoft, national CKAN portals, WFS services (IGN Géoplateforme,
   Géorisques, IBGE, PRG).
+- **Replacing a catalogue product.** `add_layer` and `add_service_layer` accept `fallback_from` with the earlier
+  result’s `platform`, exact `id` and an optional `bbox` in WGS84. Both products must come from catalogue searches in
+  the current QGIS project. The tool opens the replacement and records the earlier citation without querying it again.
+  Processing details and reports show declared changes in dates, licence labels, resolution and bounds. If bounds are
+  available, the report compares them on the supplied area or the WFS request area. The observed read and access date
+  belong to the acquisition.
 - **Géorisques** (2026-11-15), the French natural and industrial risks of the BRGM, one MapServer for two platforms:
   `georisques_wms` draws the flood areas of the territories at risk by return period (`ALEA_SYNT_01_01FOR`,
   `ALEA_SYNT_01_02MOY` for 100 years, `ALEA_SYNT_01_04FAI`), the regulatory zones of the flood plans
@@ -1782,7 +1788,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-368 cases in French and English (54 shared, 209 with the skills, 71 of the modes and permissions, 34 of coverage; 368
+369 cases in French and English (54 shared, 210 with the skills, 71 of the modes and permissions, 34 of coverage; 369
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

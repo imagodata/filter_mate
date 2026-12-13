@@ -243,7 +243,11 @@ _FOUND = SimpleNamespace(status=200, headers={}, content=b'{"data": [{"id": "a",
 ], ids=["too long", "not JSON", "503"])
 def test_a_search_that_stalled_is_asked_once_more(monkeypatch, first):
     timeouts = _answers(monkeypatch, first, _FOUND)
-    assert project_control.search_open_data("communes")["count"] == 1
+    remember = MagicMock()
+    monkeypatch.setattr(project_control.source_metadata, "remember", remember)
+    answer = project_control.search_open_data("communes")
+    assert answer["count"] == 1
+    remember.assert_called_once_with("datagouv", "https://www.data.gouv.fr", "datagouv", answer["datasets"])
     assert timeouts == list(project_control.SEARCH_TIMEOUTS_MS) and timeouts[0] < timeouts[1]
 
 

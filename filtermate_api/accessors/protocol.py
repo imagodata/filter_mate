@@ -302,7 +302,8 @@ class FilterMateAccessor(Protocol):
         """Set export options of the project in FilterMate's EXPORTING panel, all or none."""
         ...
 
-    def add_layer(self, source: str, name: str = "", kind: str = "vector") -> LayerSummary:
+    def add_layer(self, source: str, name: str = "", kind: str = "vector",
+                  fallback_from: Optional[Dict[str, Any]] = None) -> LayerSummary:
         """Add a layer from a file or a public https URL; raises FilterRejected on any other source."""
         ...
 
@@ -317,7 +318,7 @@ class FilterMateAccessor(Protocol):
 
     def add_service_layer(self, platform: str, typename: str, name: str = "",
                           extra_domains: Optional[str] = None, area: Optional[str] = None,
-                          filter: str = "") -> AddedServiceLayer:
+                          filter: str = "", fallback_from: Optional[Dict[str, Any]] = None) -> AddedServiceLayer:
         """Add a layer of a WFS platform; raises FilterRejected when it does not offer it."""
         ...
 

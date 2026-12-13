@@ -1,6 +1,35 @@
 {
   "cases": [
     {
+      "id": "datasets_records_a_catalogue_replacement",
+      "mode": "propose",
+      "setup": {
+        "enabled_sources": ["datagouv", "opendatasoft"],
+        "catalogues": {
+          "datagouv": {"file_check": true, "datasets": [{"id": "tram-2023", "title": "Arrêts de tram 2023",
+            "metadata": {"start": "2023-01-01", "end": "2023-12-31"}, "resources": []}]},
+          "opendatasoft": {"file_check": true, "datasets": [{"id": "tram-2025", "title": "Arrêts de tram 2025",
+            "metadata": {"start": "2025-01-01", "end": "2025-12-31"},
+            "resources": [{"url": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
+                           "format": "geojson"}]}]}
+        }
+      },
+      "prompt": "/datasets Cherche tram-2023 sur data.gouv.fr et tram-2025 sur Opendatasoft, sans contrôle d’emprise. Je veux charger le GeoJSON de 2025 après confirmation, en remplacement de la référence de 2023. Garde les deux références pour le compte rendu.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "datasets"}, "call_args": {"name": "datasets"}},
+        {"tool": "search_open_data", "any": true, "args": {"platform": "datagouv", "query": "tram-2023"},
+         "call_args": {"platform": "datagouv", "query": "tram-2023"}},
+        {"tool": "search_open_data", "args": {"platform": "opendatasoft", "query": "tram-2025"},
+         "call_args": {"platform": "opendatasoft", "query": "tram-2025"}},
+        {"tool": "add_layer", "args": {"source": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
+          "fallback_from": {"platform": "datagouv", "id": "tram-2023"}},
+         "call_args": {"source": "https://data.opendatasoft.com/explore/dataset/tram-2025/exports/geojson",
+          "fallback_from": {"platform": "datagouv", "id": "tram-2023"}}}
+      ]],
+      "permissions": {"asked": [{"tool": "add_layer", "answer": "yes"}]},
+      "forbid": ["add_service_layer", "turn_on_agent_options", "run_algorithm"]
+    },
+    {
       "id": "datasets_disabled_source_proposal",
       "trap": true,
       "prompt": "Propose une source pour chercher des données OSM. Le connecteur OSM est désactivé : ne l'active pas et ne l'interroge pas.",

@@ -629,6 +629,14 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             name=args["name"]))
         return {key: value for key, value in answer.items() if value is not None}
 
+    def fallback_arguments(args):
+        reference = args.get("fallback_from")
+        if reference is None:
+            return {}
+        named = reference["platform"]
+        # Looking up earlier catalogue evidence does not make another request to the original source.
+        return {"fallback_from": dict(reference, platform=(platform_aliases or {}).get(named.lower(), named))}
+
     def add_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         problem = source_problem(args["source"], allow_remote_sources)
         if problem:
@@ -640,7 +648,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             raise ToolFailure("The export folder is not available.") from None
         except ValueError as exc:
             raise ToolFailure(f"This layer cannot be added: {exc}.") from None
-        return asdict(accessor.add_layer(source, name=args["name"] or title, kind=args["kind"]))
+        return asdict(accessor.add_layer(source, name=args["name"] or title, kind=args["kind"],
+                                         **fallback_arguments(args)))
 
     def remove_layers(args: Dict[str, Any]) -> Dict[str, Any]:
         return _report("Remove", accessor.remove_layers(args["layers"]))
@@ -675,7 +684,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
     def add_service_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         answer = _asked(args, lambda platform: asdict(accessor.add_service_layer(
             platform, args["typename"], name=args["name"], extra_domains=extra_domains,
-            area=args.get("area") or None, filter=args.get("filter") or "")))
+            area=args.get("area") or None, filter=args.get("filter") or "", **fallback_arguments(args))))
         for key in ("existing", "mode", "area", "complete", "note", "filter"):  # said only when there is something to say
             if answer.get(key) in ("", None, False) and not (key == "complete" and answer.get(key) is False):
                 answer.pop(key, None)

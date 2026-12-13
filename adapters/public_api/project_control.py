@@ -830,7 +830,8 @@ def _gdal_time_limits(active: bool):
             gdal.SetThreadLocalConfigOption(name, value)
 
 
-def add_layer(source: str, name: str = '', kind: str = 'vector') -> Dict[str, Any]:
+def add_layer(source: str, name: str = '', kind: str = 'vector',
+              fallback_from: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Add a layer from a local data file or a public https URL; returns its summary.
 
     Whatever fails unexpectedly is logged with its traceback and reported by its type, so that a client reads a
@@ -844,7 +845,7 @@ def add_layer(source: str, name: str = '', kind: str = 'vector') -> Dict[str, An
         ValueError: Any other source, or one that cannot be opened; the message says which step failed.
     """
     try:
-        return _add_layer(source, name, kind)
+        return _add_layer(source, name, kind, fallback_from)
     except ValueError:
         raise
     except Exception as exc:  # a Qt or GDAL failure no step above expected: say which, the traceback is in the log
@@ -852,7 +853,7 @@ def add_layer(source: str, name: str = '', kind: str = 'vector') -> Dict[str, An
         raise ValueError(f"unexpected {type(exc).__name__} while adding this layer (details in the FilterMate log)") from None
 
 
-def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
+def _add_layer(source: str, name: str, kind: str, fallback_from=None) -> Dict[str, Any]:
     from qgis.core import QgsProject, QgsRasterLayer, QgsVectorLayer
     problem = source_problem(source, allow_remote=True)
     if problem:
@@ -860,6 +861,7 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
     if kind not in ('vector', 'raster', 'point_cloud'):
         raise ValueError("kind is vector, raster or point_cloud")
     remote = source.lower().startswith('https://')
+    comparison = source_metadata.prepare_catalogue_fallback(source, fallback_from)
     if not remote and not os.path.isfile(source.split('|', 1)[0]):
         raise ValueError("this file does not exist")
     if is_point_cloud(source) or kind == 'point_cloud':
@@ -901,7 +903,8 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
             raise ValueError(f"its server answers, but the file could not be opened as a {kind} layer where it is")
         raise ValueError(f"the source could not be opened as a {kind} layer")
     if remote:
-        evidence = source_metadata.attach_file(layer, source, url, found.name, downloaded=bool(copy))
+        evidence = source_metadata.attach_file(layer, source, url, found.name, downloaded=bool(copy),
+                                               catalogue_fallback=comparison)
         if kind == 'raster' and evidence.get('grid_product'):
             try:
                 with _gdal_time_limits(not copy):
@@ -1058,7 +1061,8 @@ def _imagery_catalogue(platform, base, query, bbox, *, imagery_fallback=None):
 
 
 def add_service_layer(platform: str, typename: str, name: str = '', extra_domains: str = '', area: Any = None,
-                      extent_wkt: str = '', crs: str = '', filter: str = '') -> Dict[str, Any]:
+                      extent_wkt: str = '', crs: str = '', filter: str = '',
+                      fallback_from: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Add a layer of a WFS, WMS or WMTS platform the user allowed: the plugin builds the source, for a name the
     service lists. A WFS layer is data; a WMS or WMTS layer is an image, put under the layers of the project.
 
@@ -1077,6 +1081,7 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     from qgis.core import QgsProject
     from . import wfs_catalog
     kind, base = resolve_platform(platform, extra_domains)
+    comparison = source_metadata.prepare_catalogue_fallback((base, typename), fallback_from)
     filter = (filter or '').strip()
     evidence = {'id': typename, 'platform': platform, 'service': kind, 'format': kind, 'page': base}
     if filter and kind in (KIND_WMS, KIND_WMTS):
@@ -1096,7 +1101,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
         held = _held_image_layer(layer)
         if held is not None:
             return _already_there(held)
-        source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()))
+        source_metadata.attach(layer, (base, typename), fallback=dict(evidence, title=layer.name()),
+                               catalogue_fallback=comparison)
         answer = _summary(layer, count_features=False)
         # an image drawn by its server: under the data
         return _arranged(answer, map_coherence.settle(layer, 'backdrop'))
@@ -1116,7 +1122,8 @@ def add_service_layer(platform: str, typename: str, name: str = '', extra_domain
     except ValueError:
         requested = None
     source = source_metadata.attach(layer, (base, typename), requested_bbox=requested,
-                                    fallback=dict(evidence, title=layer.name(), metadata={"bbox": bbox}))
+                                    fallback=dict(evidence, title=layer.name(), metadata={"bbox": bbox}),
+                                    catalogue_fallback=comparison)
     answer = _summary(layer, count_features=False)
     _arranged(answer, map_coherence.settle(layer))
     if requested is not None:
@@ -1683,6 +1690,10 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
         else:
             from . import wfs_catalog
             dataset = wfs_catalog.inspect(base, query.strip(), work_area.resolve(area=area))
+        if resource_url is None:
+            declared = {key: value for key, value in dataset.get("metadata", {}).items()
+                        if key not in ("requested_bbox", "extent_relation")}
+            source_metadata.remember(platform, base, kind, [dict(dataset, metadata=declared)])
         return {'platform': platform, 'query': query, 'datasets': [dataset], 'count': 1}
     requested = None
     if area is not None:
