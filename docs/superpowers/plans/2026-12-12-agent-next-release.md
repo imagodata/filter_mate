@@ -324,6 +324,10 @@ La matrice suivante a produit 19 résultats conformes sur 23 en 71 requêtes. Le
 
 Les deux libellés de l’Agent absents de tous les catalogues sont maintenant livrés dans les 34 langues. Huit autres libellés réutilisent leurs traductions existantes dans le contexte du panneau. Le catalogue français couvre tous les libellés collectés. Les deux contrôles globaux échouent encore pour les catalogues incomplets dans d’autres langues. [Contrôles des traductions](../../../tests/unit/test_i18n_runtime_contexts.py)
 
+Le contrôle WFS peut reprendre l’identifiant qualifié exact de la demande courante sur l’emprise indiquée. La lecture GeoJSON utilise la mémoire GDAL pour éviter le verrou de fichier observé sous Windows. Les dix contrôles ciblés passent dans QGIS 4.4.0 natif Windows, avec la vérification sans import, l’acquisition des deux entités dans l’emprise, la conservation de leur altitude et la réouverture hors ligne. Les 88 contrôles de flux passent sous QGIS 3.44 et 4.4 sous Linux. [Banc WFS](../../../tests/qgis_headless/check_stream_copy.py)
+
+Le chat accepte `raster_format: "none"` pour un lot exclusivement vectoriel. Les 34 contrôles ZIP passent sous QGIS 3.22, 3.44 et 4.4 sous Linux et sous QGIS 4.4.0 natif Windows. Les trois essais ciblés avec Ollama ont créé le ZIP et deux respectent le budget de requêtes. Le rejeu complet passe 18 cas sur 23 en 73 requêtes. Les deux parcours de sortie et le ZIP passent. Les écarts portent sur le diagnostic WMS, le repli de catalogue, le décompte donné en réponse au contrôle WFS, les appels de l’acquisition WFS et la citation du plugin. Les 371 scénarios scriptés par familles passent. La qualification avec un modèle hébergé reste ouverte faute de clé de test. [Banc ZIP](../../../tests/qgis_headless/check_agent_export.py) · [Matrice de sortie](../../../scripts/agent_eval.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
