@@ -3,11 +3,22 @@
 import pytest
 
 from core.agent.open_data import (
-    base_url, catalogue_year_search, display_source, extent_note, extent_relation, parse_extra_domains, parse_results,
-    platforms_available, resolve_platform, search_url, source_problem, sweep_empty_data_dirs,
+    base_url, catalogue_year_findings, catalogue_year_search, display_source, extent_note, extent_relation,
+    parse_extra_domains, parse_results, platforms_available, resolve_platform, search_url, source_problem,
+    sweep_empty_data_dirs,
 )
 
 pytestmark = pytest.mark.unit
+
+
+def test_catalogue_year_findings_keep_the_edition_found_in_the_fallback():
+    findings = catalogue_year_findings({
+        "platform": "datagouv", "requested_year": 2025, "primary": {"status": "unavailable"},
+        "fallback": {"platform": "opendatasoft", "status": "declared_year", "returned_periods": ["2025"]},
+    })
+    assert len(findings) == 2
+    assert "datagouv: The catalogue was unavailable" in findings[0]
+    assert "opendatasoft: The returned results include a dataset whose declared period is in 2025" in findings[1]
 
 
 @pytest.mark.parametrize("declared, requested, relation", [

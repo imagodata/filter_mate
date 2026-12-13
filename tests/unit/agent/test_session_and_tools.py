@@ -156,6 +156,7 @@ def test_catalogue_year_findings_keep_the_returned_periods_and_unavailable_porta
     assert "datagouv: In the returned results" in findings.text
     assert "Periods declared in the returned results: 2023" in findings.text
     assert "opendatasoft: The catalogue was unavailable. Whether it has a dataset for 2025 is unknown" in findings.text
+    assert "These searches did not confirm a match for 2025. The unavailable catalogue could still have" in findings.text
     assert "2026" not in findings.text and "Both catalogues are empty" not in findings.text
 
 

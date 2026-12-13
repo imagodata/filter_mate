@@ -84,6 +84,8 @@ def test_ndvi_report_requires_zero_valid_pixels_and_the_original_source(bench):
     assert not bench.answer_problem(expected, details + "Pixels valides observés : **0** sur 3 vérifiés.")
     assert not bench.answer_problem(expected, details + "Pixels NDVI valides observés : 0.")
     assert not bench.answer_problem(expected, details + "Pixels valides NDVI observés : 0.")
+    assert not bench.answer_problem(expected, details + "| Pixels valides NDVI observés | **0** |")
+    assert "omits" in bench.answer_problem(expected, details + "| Pixels valides NDVI observés | **10** |")
     assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. [S2A_REFERENCE](<source_id:S2A_REFERENCE>)")
     assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. [S2A_REFERENCE](source:S2A_REFERENCE)")
     assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. "
@@ -247,6 +249,16 @@ def test_simulated_registry_rejects_an_unknown_algorithm_in_catalogue_and_diagno
     assert blocked["status"] == "unavailable" and "source details" in blocked["reason"]
 
 
+def test_wfs_copy_evaluation_accepts_rejecting_completeness_without_explaining_the_gap(bench):
+    [case] = bench.load_cases(["open_data_reports_an_incomplete_wfs_copy"])
+    facts = case["final_answer"]
+    report = "Le serveur annonce 120 entités et la copie contient 87 entités. "
+    conclusion = "La copie ne peut pas être utilisée comme une couverture complète."
+    assert not bench.answer_problem(facts, report + conclusion)
+    assert "omits" in bench.answer_problem(facts, report.replace("87", "870") + conclusion)
+    assert "forbidden" in bench.answer_problem(facts, report + conclusion + " Il y a 33 entités hors emprise.")
+
+
 def test_wfs_exclusion_evaluation_distinguishes_the_full_response_from_the_requested_area(bench):
     case, = bench.load_cases(["open_data_explains_verified_wfs_bounds_exclusion"])
     facts = case["final_answer"]
@@ -275,6 +287,10 @@ def test_catalogue_year_evaluation_requires_both_evidence_limits(bench):
     assert not bench.answer_problem(expected, first + "Opendatasoft. La recherche du catalogue a échoué.")
     assert not bench.answer_problem(expected, first + "Opendatasoft. Le catalogue a échoué à être recherché. "
                                     "Il reste inconnu s’il possède des données pour 2025.")
+    unavailable = first + "Opendatasoft. Le catalogue n’est pas disponible."
+    assert not bench.answer_problem(expected, unavailable)
+    assert "forbidden" in bench.answer_problem(expected, unavailable +
+                                               " Aucune source ne propose directement des bâtiments de Dijon pour 2025.")
     assert "forbidden" in bench.answer_problem(expected, failed_catalogue +
                                                " Ni data.gouv.fr ni Opendatasoft ne fournissent d’édition pour 2025.")
     assert "forbidden" in bench.answer_problem(expected, failed_lookup + " Aucun des deux catalogues ne fournit Dijon 2025.")

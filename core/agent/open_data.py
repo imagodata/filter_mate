@@ -547,18 +547,23 @@ def catalogue_year_findings(result: Any) -> List[str]:
     fallback = result.get("fallback")
     names = (result.get("platform"), fallback.get("platform") if isinstance(fallback, dict) else None)
     lines = []
+    statuses = set()
     for portal, summary in zip(names, (result.get("primary"), fallback)):
         if not isinstance(portal, str) or not re.fullmatch(r"[\w.-]{1,200}", portal) or not isinstance(summary, dict):
             return []
         status = summary.get("status")
         if not isinstance(status, str) or status not in descriptions:
             return []
+        statuses.add(status)
         dates = summary.get("returned_periods")
         declared = [value for value in (dates if isinstance(dates, list) else ())
                     if isinstance(value, str) and re.fullmatch(r"\d{1,4}(?:–\d{1,4})?", value)]
         label = "Periods declared in the returned results" if len(declared) <= 5 else "Examples of declared periods"
         periods = f" {label}: {', '.join(declared[:5])}." if declared else ""
         lines.append(f"{portal}: {descriptions[status]}{periods}")
+    if "unavailable" in statuses and "declared_year" not in statuses:
+        lines.append(f"These searches did not confirm a match for {year}. The unavailable catalogue could still have "
+                     "an edition for that year. Keep this uncertainty in any overall conclusion.")
     return lines
 
 
