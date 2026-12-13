@@ -95,6 +95,7 @@ def _data_path(path):
 def _inspect_layer(path, zone):
     from osgeo import gdal
     from qgis.core import QgsProject, QgsRasterLayer, QgsVectorLayer
+    from ..agent.source_metadata import grid_observation, vector_file_schema
 
     driver = gdal.IdentifyDriverEx(path)
     if driver is None or driver.ShortName not in _FORMATS:
@@ -107,24 +108,24 @@ def _inspect_layer(path, zone):
     try:
         if not layer.isValid():
             return _result('unverified', "QGIS could not open this data resource.")
+        schema = vector_file_schema(layer) if not raster else {}
+        evidence = {'vector_schema': schema} if schema else {}
         if not raster and not layer.isSpatial():
             if _first_feature(layer) is not None:
-                return _result('table_readable', "QGIS read a table row. The table has no geometry for this area check.", rows_read=1)
-            return _result('empty_table', "QGIS opened a table and read no rows.")
+                return _result('table_readable', "QGIS read a table row. The table has no geometry for this area check.",
+                               rows_read=1, **evidence)
+            return _result('empty_table', "QGIS opened a table and read no rows.", **evidence)
         if not layer.crs().isValid():
-            return _result('unknown_crs', "QGIS opened the file. Its coordinate system does not allow an area check.")
+            return _result('unknown_crs', "QGIS opened the file. Its coordinate system does not allow an area check.", **evidence)
         rect = zone.rect_in(layer.crs())
         bounds = layer.extent()
         relation = 'within' if bounds.contains(rect) else ('partial' if bounds.intersects(rect) else 'outside')
         native_bounds = [bounds.xMinimum(), bounds.yMinimum(), bounds.xMaximum(), bounds.yMaximum()]
-        evidence = {'bounds_relation': relation, 'crs': layer.crs().authid()}
+        evidence.update(bounds_relation=relation, crs=layer.crs().authid())
         if all(math.isfinite(value) for value in native_bounds):
             evidence['observed_bounds'] = native_bounds
-        if raster:
-            from ..agent.source_metadata import grid_observation
-
-            if grid := grid_observation(layer, include_bounds=True):
-                evidence['grid_observation'] = grid
+        if raster and (grid := grid_observation(layer, include_bounds=True)):
+            evidence['grid_observation'] = grid
         if relation == 'outside':
             return _result('outside', "The requested area is outside the bounds QGIS read from the file.", **evidence)
         if relation == 'partial':

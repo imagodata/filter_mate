@@ -3329,6 +3329,26 @@ Nếu chọn Không, dữ liệu vẫn ở trong thư mục tạm của QGIS và
         <translation>Thêm</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Không thể xác minh lược đồ của tệp vectơ thay thế.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Hình học vectơ · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Trường vectơ · đã thêm {} · đã xóa {} · đổi kiểu {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Các giá trị của đối tượng chưa được so sánh.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
         <location filename="../ui/widgets/agent_panel.py" line="873"/>
         <source>Address</source>

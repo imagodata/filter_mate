@@ -3329,6 +3329,26 @@ Se scegli No, questi dati rimangono nella cartella temporanea di QGIS e andranno
         <translation>Aggiungi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Non è stato possibile verificare lo schema vettoriale del file sostitutivo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Geometria vettoriale · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Campi vettoriali · aggiunti {} · rimossi {} · tipo modificato {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>I valori delle entità non sono stati confrontati.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
         <location filename="../ui/widgets/agent_panel.py" line="873"/>
         <source>Address</source>

@@ -3329,6 +3329,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Добавяне</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Схемата на заместващия векторен слой не можа да бъде проверена.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Векторна геометрия · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Векторни полета · добавени {} · премахнати {} · с променен тип {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Стойностите на обектите не са сравнявани.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
         <location filename="../ui/widgets/agent_panel.py" line="873"/>
         <source>Address</source>

@@ -3329,6 +3329,26 @@ Hvis du velger Nei, blir dataene i den midlertidige mappen til QGIS og går tapt
         <translation>Legg til</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Skjemaet til erstatningsvektoren kunne ikke verifiseres.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Vektorgeometri · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Vektorfelt · lagt til {} · fjernet {} · endret type {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Objektverdiene ble ikke sammenlignet.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
         <location filename="../ui/widgets/agent_panel.py" line="873"/>
         <source>Address</source>

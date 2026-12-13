@@ -199,7 +199,8 @@ def report_sources(rows):
                 clean["metadata"].pop("licence_reference", None)
         if comparison := source_metadata.catalogue_comparison(row.get("catalogue_fallback"), metadata,
                                                                row.get("vector_observation"),
-                                                               grid=row.get("grid_observation")):
+                                                               grid=row.get("grid_observation"),
+                                                               schema=row.get("vector_schema")):
             clean["catalogue_fallback"] = _report_value(comparison)
             if reference_page := comparison["reference"].get("page"):
                 clean["catalogue_fallback"]["reference"]["page"] = reference_page

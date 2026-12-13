@@ -3329,6 +3329,26 @@ Yo'q tanlansa, bu ma'lumotlar QGIS vaqtinchalik papkasida qoladi va loyiha yopil
         <translation>Qo'shish</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>O‘rnini bosuvchi vektor fayli sxemasini tekshirib bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Vektor geometriyasi · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Vektor maydonlari · qo‘shilgan {} · olib tashlangan {} · turi o‘zgargan {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Obyekt qiymatlari taqqoslanmadi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
         <location filename="../ui/widgets/agent_panel.py" line="873"/>
         <source>Address</source>

@@ -4058,6 +4058,26 @@ Do you agree to all of them? No runs none of them.</source>
         <translation>Ajouter</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Le schéma du fichier vectoriel de remplacement n’a pas pu être vérifié.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Géométrie vectorielle · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Champs vectoriels · ajoutés {} · supprimés {} · type modifié {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Les valeurs des entités n’ont pas été comparées.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="940"/>
         <source>https://... or a portal address</source>
         <translation>https://... ou adresse d'un portail</translation>

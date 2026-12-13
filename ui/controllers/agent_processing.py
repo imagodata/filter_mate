@@ -495,7 +495,8 @@ def _catalogue_fallback_details(source, *, show_area=True):
     from ...adapters.agent.source_metadata import catalogue_comparison
 
     comparison = catalogue_comparison(source.get("catalogue_fallback"), source.get("metadata"),
-                                      source.get("vector_observation"), grid=source.get("grid_observation"))
+                                      source.get("vector_observation"), grid=source.get("grid_observation"),
+                                      schema=source.get("vector_schema"))
     if not comparison:
         return []
     reference = comparison["reference"]
@@ -547,6 +548,15 @@ def _catalogue_fallback_details(source, *, show_area=True):
         if coverage := raster.get("coverage"):
             lines.append(_tr("Coverage of the observed raster bounds · {} → {}").format(
                 relative[coverage["reference"]], relative[coverage["acquired"]]))
+    if schema := comparison.get("vector_schema"):
+        if schema["status"] == "unverified":
+            lines.append(_tr("The replacement vector schema could not be verified."))
+        else:
+            lines.append(_tr("Vector geometry · {} → {}").format(schema["reference_geometry"], schema["acquired_geometry"]))
+            fields = (schema["fields_added"], schema["fields_removed"], schema["field_types_changed"])
+            lines.append(_tr("Vector fields · added {} · removed {} · changed type {}").format(
+                *(", ".join(names) or "—" for names in fields)))
+            lines.append(_tr("Feature values were not compared."))
     return lines
 
 

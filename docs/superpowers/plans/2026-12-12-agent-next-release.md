@@ -310,6 +310,8 @@ Les deux nouveaux essais de vérification de fichier indiquent qu’une seule en
 
 Lorsque le filtre de géométrie ne renvoie aucun résultat, le registre du chat indique les éventuels algorithmes qui correspondent aux autres critères et leurs géométries déclarées. Le résultat demandé reste vide. Sur QGIS 3.22, 3.44 et 4.4, la recherche d’un polygone pour `native:serviceareafrompoint` présente les lignes et les points dans la liste des autres sorties. Les trois essais Ollama ont utilisé une seule recherche dans le registre. Leurs réponses proposent encore, selon l’essai, de modifier la demande, d’utiliser des tampons ou d’exécuter un identifiant QNEAT3 non vérifié. Le barème couvre les deux dernières formulations observées. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py) · [Desserte](../../../skills/network-analysis/evals.json)
 
+Le remplacement d’un fichier vectoriel initialement contrôlé compare le type de géométrie et les champs que QGIS ouvre dans les deux fichiers. Le banc remplace des points par des lignes, ajoute un champ, en retire un et détecte le changement de type d’un autre. Les rapports Markdown et JSON conservent les différences. Le JSON inclut aussi la date d’inspection de la référence. Le rapprochement porte sur le schéma. Les valeurs des entités restent à vérifier séparément. Les contrôles passent sur QGIS 3.22, 3.44 et 4.4. [Banc fichier et rapport](../../../tests/qgis_headless/check_agent_processing.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

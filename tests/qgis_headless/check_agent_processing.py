@@ -629,8 +629,9 @@ def catalogue_file_check():
     import struct
     from urllib.parse import parse_qs, urlsplit
 
-    from filter_mate.adapters.agent import source_metadata
+    from filter_mate.adapters.agent import processing_trace, source_metadata
     from filter_mate.adapters.public_api import file_availability, project_control, work_area
+    from filter_mate.adapters.public_api.processing_tools import run_algorithm
     from filter_mate.core.agent.open_data import RemoteFile
     from filter_mate.core.agent.messages import ToolCallPart, ToolResultPart
     from filter_mate.core.agent.tool_catalog import chat_tools
@@ -638,13 +639,14 @@ def catalogue_file_check():
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
+    from filter_mate.ui.controllers.agent_processing import _markdown_report
 
     project = QgsProject.instance()
     url = 'https://catalogue.example.org/files/stops.geojson'
     area = [4.99, 47.23, 5.03, 47.27]
     payload = {'data': [{'id': 'tram-stops', 'title': 'Tram stops', 'license': 'Licence Ouverte',
                          'resources': [{'url': url, 'format': 'geojson'}]}]}
-    features = [{'type': 'Feature', 'properties': {'code': index},
+    features = [{'type': 'Feature', 'properties': {'code': index, 'old_zone': 'reference value'},
                  'geometry': {'type': 'Point', 'coordinates': point}}
                 for index, point in enumerate(([4.9, 47.1], [5.01, 47.25], [5.08, 47.4]))]
     content = json.dumps({'type': 'FeatureCollection', 'features': features}).encode()
@@ -733,6 +735,57 @@ def catalogue_file_check():
           and record['metadata']['licence'] == 'Licence Ouverte' and record['accessed'])
     project.removeMapLayer(added['layer_id'])
 
+    with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False, len(content)))), \
+            patch.object(file_availability, 'fetch', return_value=reply):
+        original = project_control.search_open_data('tram-stops', area=area, resource_url=url)
+    schema = original['datasets'][0]['availability']['vector_schema']
+    check('a file preview records field definitions and geometry without including feature values',
+          schema['geometry'] == 'Point' and set(schema['fields']) == {'code', 'old_zone'}
+          and 'reference value' not in json.dumps(original) and set(project.mapLayers()) == before)
+
+    vector_url = 'https://alternate.example.org/files/tracks.geojson'
+    vector_data = json.dumps({'type': 'FeatureCollection', 'features': [{
+        'type': 'Feature', 'properties': {'code': 'sample-alternative-value', 'route': 'branch'},
+        'geometry': {'type': 'LineString', 'coordinates': [[5.005, 47.24], [5.015, 47.26]]},
+    }]}).encode()
+    extra_domains = 'alternate.example.org:datagouv'
+    vector_catalogue = {'data': [{'id': 'tram-tracks', 'resources': [{'url': vector_url, 'format': 'geojson'}]}]}
+    with patch.object(project_control, '_json_answer', side_effect=[payload, vector_catalogue]):
+        project_control.search_open_data('tram stops')
+        project_control.search_open_data('tram tracks', platform='alternate.example.org', extra_domains=extra_domains)
+
+    def download_vector(_url, **kwargs):
+        kwargs['sink'](vector_data)
+        return reply
+
+    with patch.object(project_control, '_probe', return_value=(vector_url, RemoteFile('tracks.geojson', False, len(vector_data)))), \
+            patch.object(project_control, 'resolved_problem', return_value=''), \
+            patch.object(project_control, 'fetch', side_effect=download_vector):
+        replacement = project_control.add_layer(vector_url, fallback_from={'platform': 'datagouv', 'id': 'tram-stops'})
+    vector = project.mapLayer(replacement['layer_id'])
+    vector_record, = source_metadata.sources_of(vector)
+    vector_comparison = vector_record['catalogue_fallback']
+    check('acquiring a vector replacement compares its actual geometry, added, missing and retyped fields',
+          vector_comparison['bbox'] == area
+          and vector_comparison['vector_schema'] == {'status': 'different', 'reference_geometry': 'Point',
+                                                'acquired_geometry': 'LineString', 'fields_added': ['route'],
+                                                'fields_removed': ['old_zone'], 'field_types_changed': ['code']}
+          and vector_comparison['reference']['vector_preview']['bbox'] == area)
+    check('the vector comparison distinguishes a matching schema from an unverified replacement',
+          source_metadata.catalogue_comparison(vector_comparison, {}, schema=schema)['vector_schema']['status'] == 'equal'
+          and source_metadata.catalogue_comparison(vector_comparison, {})['vector_schema'] == {'status': 'unverified'})
+    answer = run_algorithm('native:buffer', {'INPUT': vector.id(), 'DISTANCE': 0.001}, record_trace=True)
+    report = processing_trace.report_payload(processing_trace.find(answer['trace_id']))
+    encoded = json.dumps(report)
+    markdown = _markdown_report(report, encoded)
+    check('the vector replacement evidence survives Processing in the JSON report',
+          report['sources'] == [vector_record] and 'sample-alternative-value' not in encoded)
+    check('the Markdown report describes the vector schema and the limit of the comparison',
+          'Vector geometry · Point → LineString' in markdown
+          and r'Vector fields · added route · removed old\_zone · changed type code' in markdown
+          and 'Feature values were not compared.' in markdown)
+    project.removeMapLayers(list(set(project.mapLayers()) - before))
+
     from qgis.core import QgsCoordinateReferenceSystem
 
     tif = work / 'catalogue-file-evidence.tif'
@@ -749,16 +802,11 @@ def catalogue_file_check():
           observed_pixel['status'] == 'sample_readable' and observed_pixel['pixels_read'] == 1
           and nodata['status'] == 'no_valid_sample' and nodata['bounds_relation'] == 'within')
 
-    from filter_mate.adapters.agent import processing_trace
-    from filter_mate.adapters.public_api.processing_tools import run_algorithm
-    from filter_mate.ui.controllers.agent_processing import _markdown_report
-
     reference_url = 'https://catalogue.example.org/files/elevation.tif?edition=initial'
     replacement_url = 'https://alternate.example.org/files/elevation.tif'
     compared = [5.001, 47.251, 5.009, 47.259]
     reference = {'id': 'earlier-grid', 'resources': [{'url': reference_url, 'format': 'geotiff'}]}
     alternative = {'id': 'new-grid', 'resources': [{'url': replacement_url, 'format': 'geotiff'}]}
-    extra_domains = 'alternate.example.org:datagouv'
     with patch.object(project_control, '_json_answer', side_effect=[
         {'data': [reference]}, {'data': [alternative]}, {'data': [reference]},
     ]):

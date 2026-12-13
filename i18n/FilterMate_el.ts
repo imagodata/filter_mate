@@ -3329,6 +3329,26 @@ If you choose No, they stay in the temporary folder of QGIS and will be lost whe
         <translation>Προσθήκη</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_processing.py" line="553"/>
+        <source>The replacement vector schema could not be verified.</source>
+        <translation>Δεν ήταν δυνατή η επαλήθευση του σχήματος του εναλλακτικού διανυσματικού αρχείου.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="555"/>
+        <source>Vector geometry · {} → {}</source>
+        <translation>Διανυσματική γεωμετρία · {} → {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="557"/>
+        <source>Vector fields · added {} · removed {} · changed type {}</source>
+        <translation>Διανυσματικά πεδία · προστέθηκαν {} · αφαιρέθηκαν {} · άλλαξαν τύπο {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_processing.py" line="559"/>
+        <source>Feature values were not compared.</source>
+        <translation>Οι τιμές των στοιχείων δεν συγκρίθηκαν.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_panel.py" line="719"/>
         <location filename="../ui/widgets/agent_panel.py" line="873"/>
         <source>Address</source>

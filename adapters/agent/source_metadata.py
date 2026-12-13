@@ -21,6 +21,7 @@ LAYER_PROPERTY = "filtermate/source_metadata"
 STAC_ASSET_PROPERTY = "filtermate/stac_asset_source"
 MAX_CANDIDATES = 256
 MAX_SOURCES = 24
+MAX_VECTOR_FIELDS = 64
 HTTPS_FILE = "https_file"
 _CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_WFS, KIND_WMS, KIND_WMTS}
 _FILE_CATALOGUES = {KIND_CKAN, KIND_DATAGOUV, KIND_OPENDATASOFT}
@@ -93,8 +94,11 @@ def _source(row):
         if fallback:
             clean["imagery_fallback"] = fallback
     elif clean.get("service") in _CATALOGUES:
+        schema = _vector_schema(row.get("vector_schema")) if clean.get("file_access") else {}
+        if schema:
+            clean["vector_schema"] = schema
         if comparison := catalogue_comparison(row.get("catalogue_fallback"), extras, clean.get("vector_observation"),
-                                               grid=clean.get("grid_observation")):
+                                               grid=clean.get("grid_observation"), schema=schema):
             clean["catalogue_fallback"] = comparison
     return clean
 
@@ -127,8 +131,11 @@ def _catalogue_citation(value):
             citation["metadata"] = declarations
     if citation.get("service") == KIND_WFS and (preview := _wfs_preview(value.get("wfs_preview"))):
         citation["wfs_preview"] = preview
-    elif citation.get("service") in _FILE_CATALOGUES and (preview := _raster_preview(value.get("raster_preview"))):
-        citation["raster_preview"] = preview
+    elif citation.get("service") in _FILE_CATALOGUES:
+        if preview := _raster_preview(value.get("raster_preview")):
+            citation["raster_preview"] = preview
+        if preview := _vector_preview(value.get("vector_preview")):
+            citation["vector_preview"] = preview
     return citation
 
 
@@ -193,18 +200,64 @@ def _compare_wfs_counts(preview, acquired, area, observation):
             "reference_count": reference_count, "acquired_count": acquired_count}
 
 
-def _raster_preview(value):
+def _file_preview(value):
     if not isinstance(value, dict):
         return {}
     asset_id, checked_at = value.get("asset_id"), value.get("checked_at")
     if (not isinstance(asset_id, str) or not re.fullmatch(r"file:[0-9a-f]{24}", asset_id)
             or not isinstance(checked_at, str) or not checked_at):
         return {}
-    bbox = geographic_bounds(value.get("bbox"))
-    grid = _grid_observation(value.get("grid"))
-    if not bbox or not grid:
+    if not (bbox := geographic_bounds(value.get("bbox"))):
         return {}
-    return {"asset_id": asset_id, "checked_at": _text(checked_at), "bbox": bbox, "grid": grid}
+    return {"asset_id": asset_id, "checked_at": _text(checked_at), "bbox": bbox}
+
+
+def _raster_preview(value):
+    if (preview := _file_preview(value)) and (grid := _grid_observation(value.get("grid"))):
+        return dict(preview, grid=grid)
+    return {}
+
+
+def _vector_preview(value):
+    if (preview := _file_preview(value)) and (schema := _vector_schema(value.get("schema"))):
+        return dict(preview, schema=schema)
+    return {}
+
+
+def _vector_schema(value):
+    if not isinstance(value, dict):
+        return {}
+    geometry, fields = value.get("geometry"), value.get("fields")
+    if (not isinstance(geometry, str) or not re.fullmatch(r"[A-Za-z0-9 ]{1,40}", geometry)
+            or geometry == "Unknown" or not isinstance(fields, dict) or len(fields) > MAX_VECTOR_FIELDS):
+        return {}
+    if not all(isinstance(name, str) and re.fullmatch(r"[\w][\w .-]{0,99}", name)
+               and type(kind) is int and kind > 0 for name, kind in fields.items()):
+        return {}
+    return {"geometry": geometry, "fields": dict(sorted(fields.items()))}
+
+
+def vector_file_schema(layer):
+    """Record geometry and attribute definitions without reading any attribute values."""
+    from qgis.core import QgsWkbTypes
+
+    fields = layer.fields()
+    if fields.count() > MAX_VECTOR_FIELDS:
+        return {}
+    return _vector_schema({"geometry": QgsWkbTypes.displayString(layer.wkbType()),
+                           "fields": {field.name(): int(field.type()) for field in fields}})
+
+
+def _compare_vector_schemas(reference, acquired):
+    if not (acquired := _vector_schema(acquired)):
+        return {"status": "unverified"}
+    earlier, current = reference["fields"], acquired["fields"]
+    return {"status": "equal" if reference == acquired else "different",
+            "reference_geometry": reference["geometry"], "acquired_geometry": acquired["geometry"],
+            "fields_added": sorted(current.keys() - earlier.keys()),
+            "fields_removed": sorted(earlier.keys() - current.keys()),
+            "field_types_changed": sorted(name for name in current.keys() & earlier.keys()
+                                          if earlier[name] != current[name])}
 
 
 def _compare_raster_grids(reference, acquired, area):
@@ -222,8 +275,8 @@ def _compare_raster_grids(reference, acquired, area):
     return result
 
 
-def catalogue_comparison(value, acquired, observation=None, *, grid=None):
-    """Compare declarations and observed WFS counts or raster grid geometry."""
+def catalogue_comparison(value, acquired, observation=None, *, grid=None, schema=None):
+    """Compare catalogue declarations and observations on the files or services."""
     if not isinstance(value, dict) or not isinstance(value.get("reference"), dict):
         return {}
     reference = _catalogue_citation(value["reference"])
@@ -238,7 +291,8 @@ def catalogue_comparison(value, acquired, observation=None, *, grid=None):
                for field in fields if previous.get(field) != acquired.get(field)}
     result = {"reference": reference, "differences": changes}
     raster = reference.get("raster_preview", {})
-    area = geographic_bounds(value.get("bbox")) or acquired.get("requested_bbox") or raster.get("bbox")
+    vector = reference.get("vector_preview", {})
+    area = geographic_bounds(value.get("bbox")) or acquired.get("requested_bbox") or raster.get("bbox") or vector.get("bbox")
     if area:
         result["bbox"] = area
         result["coverage"] = {}
@@ -249,6 +303,8 @@ def catalogue_comparison(value, acquired, observation=None, *, grid=None):
         result["wfs_counts"] = _compare_wfs_counts(preview, acquired, area, observation)
     if raster:
         result["raster_grid"] = _compare_raster_grids(raster["grid"], grid, area)
+    if vector:
+        result["vector_schema"] = _compare_vector_schemas(vector["schema"], schema)
     return result
 
 
@@ -257,23 +313,25 @@ def _catalogue_key(platform, identifier):
     return platform.strip().lower().removeprefix("https://").removeprefix("http://").rstrip("/"), identifier.strip()
 
 
-def remember_raster_preview(platform, dataset, resource_url):
-    """Retain the most recently checked raster asset for an already known catalogue dataset."""
+def remember_file_preview(platform, dataset, resource_url):
+    """Retain the most recently checked asset of each kind for a catalogue dataset."""
     key = _catalogue_key(platform, dataset["id"])
     row = _catalogue_datasets.get(key)
     if row is None:
         return
     availability = dataset["availability"]
     asset_id = f"file:{_source_digest(resource_url.split('#', 1)[0])[:24]}"
-    preview = _raster_preview({"asset_id": asset_id, "checked_at": availability.get("checked_at"),
-                               "bbox": dataset["metadata"].get("requested_bbox"),
-                               "grid": availability.get("grid_observation")})
-    if preview:
-        _catalogue_datasets[key] = dict(row, raster_preview=preview)
-        _catalogue_datasets.move_to_end(key)
-    elif row.get("raster_preview", {}).get("asset_id") == asset_id:
-        # A check of the same asset that has stopped providing readable grid metadata supersedes the older check.
-        _catalogue_datasets[key] = {field: value for field, value in row.items() if field != "raster_preview"}
+    common = {"asset_id": asset_id, "checked_at": availability.get("checked_at"),
+              "bbox": dataset["metadata"].get("requested_bbox")}
+    updated = dict(row)
+    for field, preview in (("raster_preview", _raster_preview(dict(common, grid=availability.get("grid_observation")))),
+                           ("vector_preview", _vector_preview(dict(common, schema=availability.get("vector_schema"))))):
+        if preview:
+            updated[field] = preview
+        elif row.get(field, {}).get("asset_id") == asset_id:
+            updated.pop(field, None)
+    _catalogue_datasets[key] = updated
+    _catalogue_datasets.move_to_end(key)
 
 
 def prepare_catalogue_fallback(selected_key, reference):
@@ -414,7 +472,7 @@ def remember(platform, base, kind, datasets):
                 reference_key = _catalogue_key(platform, citation["id"])
                 previous = _catalogue_datasets.get(reference_key, {})
                 if previous.get("service") == kind:
-                    for field in ("wfs_preview", "raster_preview"):
+                    for field in ("wfs_preview", "raster_preview", "vector_preview"):
                         if field in previous:
                             citation.setdefault(field, previous[field])
                 _catalogue_datasets[reference_key] = citation
@@ -456,13 +514,16 @@ def attach(layer, key, *, fallback=None, requested_bbox=None, catalogue_fallback
     source = dict(evidence, metadata=metadata)
     if comparison:
         source["catalogue_fallback"] = comparison
-    from qgis.core import QgsRasterLayer
+    from qgis.core import QgsRasterLayer, QgsVectorLayer
 
     raster_layer = isinstance(layer, QgsRasterLayer) and layer.isValid()
     stac_raster = source.get("service") == KIND_STAC and raster_layer
     if raster_layer and (stac_raster or source.get("file_access")):
         declared = raster_metadata(source.get("raster")).get("spatial_resolution")
         source["grid_observation"] = grid_observation(layer, include_bounds=True, declared_metres=declared)
+    if source.get("file_access") and comparison and comparison["reference"].get("vector_preview"):
+        if isinstance(layer, QgsVectorLayer) and layer.isValid():
+            source["vector_schema"] = vector_file_schema(layer)
     source = acquired(source)
     keep(layer, [source])
     if stac_raster and source.get("collection_id") and source.get("id"):

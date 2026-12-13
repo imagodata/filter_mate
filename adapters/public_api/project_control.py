@@ -1697,7 +1697,7 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
                 raise ValueError("Search the enabled catalogue first, then give its exact dataset identifier and resource URL.")
             from .file_availability import inspect
             dataset = inspect(resource_url, recorded, work_area.resolve(area=area))
-            source_metadata.remember_raster_preview(platform, dataset, resource_url)
+            source_metadata.remember_file_preview(platform, dataset, resource_url)
         elif map_service:
             from . import image_catalog
             dataset = image_catalog.inspect(kind, base, query.strip(), work_area.resolve(area=area))
