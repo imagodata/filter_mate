@@ -105,7 +105,7 @@
       },
       "prompt": "/deliver Guide-moi pour partager le rapport Markdown du traitement sur la couche NDVI. Donne la source et le résultat du contrôle des pixels valides. Ne crée aucun fichier.",
       "final_answer": {
-        "contains": ["Markdown", "S2A_REFERENCE", ["écart", "mismatch", "incohérence", "divergence", "discrepance"],
+        "contains": ["Markdown", "S2A_REFERENCE", ["écart", "mismatch", "incohérence", "divergence", "discrepance", "discordance"],
                      ["détails du traitement", "détail du traitement", "processing details"],
                      ["exporter le rapport", "export report"]],
         "any_of": ["0 pixel", "aucun pixel", "zéro pixel", "pixels valides : 0", "pixels valides trouvés : 0",

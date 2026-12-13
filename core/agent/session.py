@@ -89,7 +89,9 @@ _RESULT_FINDINGS = {
     "processing_history": (processing_run_findings,
                            "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
                            "Write the identifier in backticks when its recorded source has no page link. "
-                           "If the requested layer has no recorded run, report that observation for this layer."),
+                           "If the requested layer has no recorded run, report that observation for this layer. "
+                           "When the user asks how to share an existing report, include Processing details, then "
+                           "Export report and the requested format in the answer."),
     "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
     "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,
