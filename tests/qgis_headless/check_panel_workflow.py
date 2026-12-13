@@ -17,6 +17,11 @@ A panel set to apply by itself (« Apply automatically », in the bar of its ses
 layer without a click, two changes close together make one pass with the last value, each pass is one step of its
 history, and neither Undo, Unfilter nor a value changed during the session starts one; Undo puts the choice of the
 pass it goes back to on the panel.
+
+The operator who replays one panel all day (a spatial filter of one zone, applying by itself, « Zoom to the result »
+on): the name of a zone typed then Enter filters the layers and takes the map to the zone; « next » goes to the zone
+after, in one step of the history; « Reset all » gives the layers and the choice back in one step, which Undo takes
+back whole.
 """
 import faulthandler
 import json
@@ -26,7 +31,10 @@ import sys
 import time
 import traceback
 
-from qgis.core import Qgis, QgsApplication, QgsFieldProxyModel, QgsProject, QgsVectorLayer
+from qgis.core import (
+    Qgis, QgsApplication, QgsCoordinateTransform, QgsFeature, QgsFieldProxyModel, QgsGeometry, QgsPointXY, QgsProject,
+    QgsRectangle, QgsVectorLayer,
+)
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QTimer, Qt
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import (
@@ -443,8 +451,154 @@ def main():
           (sections.bottom_key() if callable(getattr(sections, "bottom_key", None)) else None,
            dock.pushButton_action_filter.isEnabled()))
 
+    operator(plugin, modules, sections)
     check("no unhandled Python exception", not ERRORS, ERRORS[:1])
     plugin.unload()
+
+
+ZONES = {"Zone 12": (0, 2), "Zone 13": (1, 3), "Zone 14": (2, 1)}  # name: (place, poles in it)
+SIDE, X0, Y0 = 1000.0, 700000.0, 6600000.0  # EPSG:2154, metres: three zones 9 km apart
+
+
+def zone_rect(name):
+    place = ZONES[name][0]
+    return QgsRectangle(X0 + place * 10000, Y0, X0 + place * 10000 + SIDE, Y0 + SIDE)
+
+
+def operator_layers():
+    """The zones of the operator (polygons named « Zone 12 »…) and the poles they hold (the target)."""
+    zones = QgsVectorLayer("Polygon?crs=EPSG:2154&field=name:string&field=id:integer", "operator zones", "memory")
+    poles = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer", "operator poles", "memory")
+    shapes, points = [], []
+    for number, (name, (_place, held)) in enumerate(ZONES.items(), 1):
+        feature = QgsFeature(zones.fields())
+        feature.setGeometry(QgsGeometry.fromRect(zone_rect(name)))
+        feature.setAttributes([name, number])
+        shapes.append(feature)
+        for each in range(held):
+            point = QgsFeature(poles.fields())
+            corner = zone_rect(name)
+            point.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(corner.xMinimum() + 100 + each * 200,
+                                                                 corner.yMinimum() + 500)))
+            point.setAttributes([len(points) + 1])
+            points.append(point)
+    zones.dataProvider().addFeatures(shapes)
+    poles.dataProvider().addFeatures(points)
+    for made in (zones, poles):
+        made.updateExtents()
+    return zones, poles
+
+
+def operator(plugin, modules, sections):
+    """The operator's pass: a zone typed then Enter, the next zone, everything reset then taken back."""
+    from filter_mate.adapters.modules import rows as row_kinds, runner
+    from filter_mate.core.modules import model
+    from filter_mate.core.services.cross_filter_service import get_cross_filter_service
+    zones, poles = operator_layers()
+    QgsProject.instance().addMapLayers([zones, poles])
+    require("the layers of the operator are read by the app", until(
+        lambda: zones.id() in plugin.app.PROJECT_LAYERS and poles.id() in plugin.app.PROJECT_LAYERS and idle(), 30))
+    listed = modules.modules()
+    made = model.make_module(listed, "Operator", auto=True, zoom=True)
+    listed = model.with_module(listed, made)
+    row = row_kinds.create_row(listed, made["id"], "spatial", layer=zones.id(), mode="single_selection",
+                               expression='"name"', targets=[poles.id()],
+                               settings=dict(geometric_predicates=["Intersect"]))
+    listed = model.with_row(listed, made["id"], row)
+    modules.save(listed)
+    module_id = made["id"]
+    sections.open_section(model.section_key(module_id))
+    settle(600)
+    page = modules.tab(module_id)
+
+    def picker():
+        """The control of the spatial filter: built again when a step hands its row a choice of its own."""
+        return page.control(page.widgets()[0]["id"])
+    control = picker()
+    require("the panel of the operator shows a picker of one zone", control is not None
+            and control.next is not None and control._line() is not None)
+    canvas = iface.mapCanvas()
+    to_map = QgsCoordinateTransform(zones.crs(), canvas.mapSettings().destinationCrs(), QgsProject.instance())
+
+    def on(name):
+        """The map shows the zone ``name``, close: the zone in it, the map no wider than a few zones."""
+        zone, shown = to_map.transformBoundingBox(zone_rect(name)), canvas.extent()
+        return shown.contains(zone) and shown.width() < 5 * zone.width() and shown.height() < 5 * zone.height()
+
+    def key_of(name):
+        return next(feature[control.widget["key"]] for feature in zones.getFeatures()
+                    if feature["name"] == name) if control.widget.get("key") else None
+
+    def steps():
+        return len(get_cross_filter_service().history.undo_stack(model.history_key(module_id)))
+
+    def done():
+        return modules._feedback is None and modules._pass is None and idle()
+
+    canvas.setExtent(to_map.transformBoundingBox(QgsRectangle(X0 - 50000, Y0 - 50000, X0 + 80000, Y0 + 80000)))
+    canvas.refresh()
+    settle(300)
+    total, before = poles.featureCount(), steps()
+    starts, start_pass = [], modules._start_pass
+
+    def counted(module, *more, **options):
+        starts.append(module["id"])
+        return start_pass(module, *more, **options)
+    modules._start_pass = counted
+    try:
+        line = control._line()
+        line.setFocus()
+        line.selectAll()
+        QTest.keyClicks(line, "zone 13")
+        settle(800)
+        check("typing a name runs no pass", not starts and not poles.subsetString(), (starts, poles.subsetString()))
+        QTest.keyClick(line, Qt.Key.Key_Return)
+        typed = until(lambda: len(starts) == 1 and done() and bool(poles.subsetString()), 30)
+        check("Enter after the name of a zone filters the layers", typed and poles.featureCount() == ZONES["Zone 13"][1]
+              and control.widget["chosen"] == [key_of("Zone 13")],
+              (len(starts), poles.subsetString(), poles.featureCount(), control.widget.get("chosen")))
+        check("the map goes to the zone", until(lambda: on("Zone 13"), 5),
+              (canvas.extent().toString(1), to_map.transformBoundingBox(zone_rect("Zone 13")).toString(1)))
+        check("one history step for the zone typed", steps() == before + 1, (steps(), before))
+        check("next is offered after the zone typed", control.next.isEnabled() and control.previous.isEnabled())
+        control.next.click()
+        nexted = until(lambda: len(starts) == 2 and done() and poles.featureCount() == ZONES["Zone 14"][1], 30)
+        check("next goes to the zone after and filters it", nexted
+              and control.widget["chosen"] == [key_of("Zone 14")],
+              (len(starts), poles.subsetString(), poles.featureCount(), control.widget.get("chosen")))
+        check("next is one step of the history", steps() == before + 2, (steps(), before))
+        check("the map follows the zone", until(lambda: on("Zone 14"), 5), canvas.extent().toString(1))
+        check("next is off at the end of the list", not control.next.isEnabled())
+        check("Reset all is offered", not page.reset_button.isHidden() and page.reset_button.isEnabled())
+        extent = QgsRectangle(canvas.extent())
+        page.reset_button.click()
+        settle(800)
+        check("Reset all gives the layers back", not poles.subsetString() and poles.featureCount() == total
+              and not next(item for item in modules.modules() if item["id"] == module_id)["applied"],
+              (poles.subsetString(), poles.featureCount()))
+        control = picker()
+        check("Reset all clears the choice", control.widget["chosen"] == []
+              and next(item for item in modules.modules() if item["id"] == module_id)["rows"][0]["chosen"] == [],
+              control.widget.get("chosen"))
+        check("Reset all is one step and runs no pass", steps() == before + 3 and len(starts) == 2,
+              (steps(), before, len(starts)))
+        check("Reset all leaves the map where it is", canvas.extent() == extent, canvas.extent().toString(1))
+        modules.run(module_id, "undo")
+        settle(800)
+        check("Undo takes the layers back", poles.featureCount() == ZONES["Zone 14"][1], poles.subsetString())
+        control = picker()
+        check("Undo takes the choice back", control.widget["chosen"] == [key_of("Zone 14")]
+              and next(item for item in modules.modules() if item["id"] == module_id)["rows"][0]["chosen"]
+              == [key_of("Zone 14")] and control.control.feature().attribute("name") == "Zone 14",
+              (control.widget.get("chosen"), control.control.feature().attribute("name")))
+        check("Undo of Reset all runs no pass", until(done, 5) and len(starts) == 2, len(starts))
+    finally:
+        modules._start_pass = start_pass
+        if runner.pass_running():
+            until(done, 30)
+        modules.delete(module_id)
+        settle(400)
+        QgsProject.instance().removeMapLayers([zones.id(), poles.id()])
 
 
 def run():
