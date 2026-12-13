@@ -432,20 +432,32 @@ def range_reading(widget: Dict[str, Any]) -> Optional[RangeReading]:
     return None if values is None else read_range(values, widget["minimum"], widget["maximum"])
 
 
-def other_filters(widget: Dict[str, Any]) -> Tuple[str, ...]:
+def other_filters(widget: Dict[str, Any], subset: Optional[str] = None) -> Tuple[str, ...]:
     """What else filters the layer of a range widget than the widget: the conditions of its filter that are not the
-    widget's own, in a fixed order (its other widgets, the user, the agent)."""
+    widget's own, in a fixed order (its other widgets, the user, the agent).
+
+    A condition is told by its text: the same text written by another panel, the user or the agent is the widget's
+    too, and left out with it (a list of conditions cannot tell its copies apart).
+
+    Args:
+        subset: The filter to read, as ``filter_of`` gave it before; None: the filter of the layer now.
+    """
     layer = widget_layer(widget)
-    subset = filter_of(layer) if layer is not None else ""
+    if subset is None:
+        subset = filter_of(layer) if layer is not None else ""
     return rest_of_filter(subset, widget_conditions(widget, quote_field, value_quoter(layer)))
 
 
 def filters_now(widget: Dict[str, Any]) -> bool:
     """Whether the filter of its layer holds every condition the widget applied (a widget that applies none: False):
-    a chart's choice that filters the layer is a criterion, no longer a choice a selection elsewhere takes back."""
+    a chart's choice that filters the layer is a criterion, no longer a choice a selection elsewhere takes back.
+
+    As ``other_filters``, by their text: the same condition written by someone else counts as the widget's."""
     layer = widget_layer(widget)
     if layer is None:
         return False
     own = widget_conditions(widget, quote_field, value_quoter(layer))
+    if not own:
+        return False  # its filter is not read: a chart without a choice applied, at each refresh
     held = conjuncts(filter_of(layer))
-    return bool(own) and all(part in held for part in own)
+    return all(part in held for part in own)

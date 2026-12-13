@@ -49,8 +49,7 @@ class _Layer:
             yield types.SimpleNamespace(attribute=lambda _index, value=value: value)
 
 
-@pytest.fixture
-def chart_bars(monkeypatch):
+def _agent_widgets(monkeypatch):
     # The module alone, under a private package: the __init__ of adapters loads every backend.
     for name, path in (("", _ROOT), (".core", _ROOT / "core"), (".core.agent", _ROOT / "core" / "agent"),
                        (".adapters", _ROOT / "adapters"), (".adapters.agent", _ROOT / "adapters" / "agent"),
@@ -64,6 +63,12 @@ def chart_bars(monkeypatch):
     monkeypatch.setitem(sys.modules, introspection.__name__, introspection)
     monkeypatch.setattr(sys.modules["qgis.core"], "QgsFeatureRequest", _Request, raising=False)
     agent_widgets = importlib.import_module(_PKG + ".adapters.agent.agent_widgets")
+    return agent_widgets
+
+
+@pytest.fixture
+def chart_bars(monkeypatch):
+    agent_widgets = _agent_widgets(monkeypatch)
     layers = {}
     monkeypatch.setattr(agent_widgets, "widget_layer", lambda widget: layers.get(widget["layer_id"]))
 
@@ -89,3 +94,41 @@ def test_within_the_limit_the_bars_are_read(chart_bars):
 def test_a_known_count_beyond_the_limit_reads_nothing(chart_bars):
     layer = _Layer(list(range(10)), 10)
     assert chart_bars(layer) is None and layer.read == 0
+
+
+@pytest.fixture
+def adapter(monkeypatch):
+    """agent_widgets alone, its layer ``L1`` with ``subset`` as its filter, values quoted as QGIS would."""
+    agent_widgets = _agent_widgets(monkeypatch)
+    layer = types.SimpleNamespace(id=lambda: "L1", subset="", read=0)
+
+    def subset_string():
+        layer.read += 1
+        return layer.subset
+    layer.subsetString = subset_string
+    monkeypatch.setattr(agent_widgets, "widget_layer", lambda widget: layer)
+    monkeypatch.setattr(agent_widgets, "quote_field", lambda name: '"' + name + '"')
+    monkeypatch.setattr(agent_widgets, "value_quoter", lambda _layer: lambda value: "'" + str(value) + "'")
+    return agent_widgets, layer
+
+
+def test_a_chart_without_a_choice_applied_does_not_filter_and_its_filter_is_not_read(adapter):
+    agent_widgets, layer = adapter
+    layer.subset = "\"kind\" IN ('a')"
+    chart = {"kind": "chart", "layer_id": "L1", "field": "kind", "mode": "categories"}
+    assert agent_widgets.filters_now(chart) is False and layer.read == 0
+    applied = dict(chart, applied_pick=dict(values=["a"], named=["a", "b"], others=False))
+    assert agent_widgets.filters_now(applied) is True
+    layer.subset = "\"kind\" IN ('b')"
+    assert agent_widgets.filters_now(applied) is False
+
+
+def test_the_rest_of_a_filter_given_is_read_from_it(adapter):
+    agent_widgets, layer = adapter
+    applied = {"kind": "chart", "layer_id": "L1", "field": "kind", "mode": "categories",
+               "applied_pick": dict(values=["a"], named=["a", "b"], others=False)}
+    layer.subset = "\"kind\" IN ('a') AND \"n\" > 1"
+    assert agent_widgets.other_filters(applied) == ('"n" > 1',)
+    read = layer.read
+    assert agent_widgets.other_filters(applied, "\"town\" = 2 AND \"kind\" IN ('a')") == ('"town" = 2',)
+    assert layer.read == read

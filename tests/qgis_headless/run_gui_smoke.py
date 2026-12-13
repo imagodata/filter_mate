@@ -10586,11 +10586,18 @@ def s_charts_filter_auto():
             check('charts auto: ' + label, settles(lambda: kept() == names, 5.0),
                   (source.subsetString(), source.featureCount(), tab._status.text()))
 
+        def data_changes():
+            return d._fm_widgets_driver._data_changes.get(source.id(), 0)
+
         check('charts auto: nothing to undo before a choice', not undo.isEnabled())
+        data = data_changes()
         choose('east_a')
         check('charts auto: not inside the click, after the pause of the rows',
               source.subsetString() == previous_subset and applied() is None)
         keeps('a bar clicked filters its layer without Filter', ['east_a'])
+        # QGIS emits dataChanged with the new filter: the bars read without the choice are still those of its data
+        check('charts auto: a filter set is no change of the data of the layer', data_changes() == data,
+              (data, data_changes()))
         check('charts auto: the choice applied is kept with the panel', applied() == ['east_a'], applied())
         check('charts auto: one step to undo', undo.isEnabled())
         choose('east_b')
@@ -10608,6 +10615,11 @@ def s_charts_filter_auto():
               settles(lambda: source.featureCount() == 5 and controller._feedback is None, 5.0)
               and source.subsetString() == previous_subset and applied() is None and not undo.isEnabled(),
               (source.subsetString(), applied(), undo.isEnabled()))
+        data = data_changes()
+        source.reload()
+        pump(100)
+        check('charts auto: a reload with the same filter is a change of the data', data_changes() > data,
+              (data, data_changes()))
     finally:
         controller.save(previous)
         source.setSubsetString(previous_subset)

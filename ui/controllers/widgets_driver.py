@@ -110,6 +110,9 @@ class WidgetsDriver(QObject):
         self._layers, self._layer_slots, self._layer_changes = {}, {}, {}
         self._readings, self._opened = {}, {}
         self._summaries, self._summary_changes = {}, {}
+        # Changes of the data of a layer that leave its filter as it is (a reload, its fields): dataChanged also comes
+        # with a new filter, before subsetStringChanged, and is not counted then (``_on_data_changed``).
+        self._data_changes, self._data_subsets = {}, {}
         self._selection_summaries, self._selection_changes = {}, {}
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
         self._writing, self._waiting = set(), set()
@@ -360,7 +363,8 @@ class WidgetsDriver(QObject):
                 self._layer_changes.pop(layer_id, None)
                 self._forget_summaries(layer_id)
                 self._summary_changes.pop(layer_id, None)
-                for mapping in (self._selection_changes, self._last_selected, self._selecting, self._selection_writes):
+                for mapping in (self._selection_changes, self._last_selected, self._selecting, self._selection_writes,
+                                self._data_changes, self._data_subsets):
                     mapping.pop(layer_id, None)
                 self._readings = {key: value for key, value in self._readings.items() if key[0] != layer_id}
                 self._opened = {key: value for key, value in self._opened.items() if value[0][0] != layer_id}
@@ -368,6 +372,7 @@ class WidgetsDriver(QObject):
             if layer_id in self._layers:
                 continue
             self._layers[layer_id] = layer
+            self._data_subsets[layer_id] = self._subset_of(layer)
             slots = self._layer_slots[layer_id] = []
 
             def changed(*_args, key=layer_id):
@@ -380,12 +385,21 @@ class WidgetsDriver(QObject):
                 self._forget_summaries(key)
                 self._stat_timer.start()
 
+            def data(*_args, key=layer_id):
+                self._on_data_changed(key)
+                summary()
+
+            def fields(*_args, key=layer_id):
+                self._data_changes[key] = self._data_changes.get(key, 0) + 1
+                summary()
+
             def selection(*_args, key=layer_id):
                 self._on_selection_changed(key)
             for name in ("subsetStringChanged",) + self.CHANGES + self.SUMMARY_CHANGES:
                 signal = getattr(layer, name, None)
                 if signal is not None:
-                    slot = subset if name == "subsetStringChanged" else summary if name in self.SUMMARY_CHANGES else changed
+                    slot = {"subsetStringChanged": subset, "dataChanged": data, "updatedFields": fields}.get(
+                        name, summary if name in self.SUMMARY_CHANGES else changed)
                     signal.connect(slot)
                     slots.append((layer, name, slot))
             signal = getattr(layer, "selectionChanged", None)
@@ -421,10 +435,31 @@ class WidgetsDriver(QObject):
         self._layer_changes.clear()
         self._summaries.clear()
         self._summary_changes.clear()
+        self._data_changes.clear()
+        self._data_subsets.clear()
         self.refresh()
+
+    @staticmethod
+    def _subset_of(layer):
+        try:
+            return layer.subsetString() or ""
+        except (RuntimeError, AttributeError):
+            return None
+
+    def _on_data_changed(self, layer_id):
+        """dataChanged of a layer: counted as a change of its data when its filter is the one last seen (a reload),
+        not when QGIS emits it for a new filter, before subsetStringChanged (``_chart_shown``)."""
+        layer = self._layers.get(layer_id)
+        subset = self._subset_of(layer) if layer is not None else None
+        if subset is None or subset == self._data_subsets.get(layer_id):
+            self._data_changes[layer_id] = self._data_changes.get(layer_id, 0) + 1
+        self._data_subsets[layer_id] = subset
 
     def _on_subset_changed(self, layer_id):
         self._forget_summaries(layer_id)
+        layer = self._layers.get(layer_id)
+        if layer is not None:
+            self._data_subsets[layer_id] = self._subset_of(layer)
         if layer_id not in self._writing:
             layer = self._layers.get(layer_id)
             for host_id, host in list(self._hosts.items()):
@@ -642,27 +677,38 @@ class WidgetsDriver(QObject):
         it leaves out stay, pale, to widen or change it without unfiltering.
 
         As for a range (``_range_bars``), its layer is never filtered otherwise nor copied to be read: the bars read
-        while the chart does not filter it, with the rest of its filter (``other_filters``) and the changes of its
-        features seen, are kept here (not in the project, ten bars at most). While its choice filters the layer, they
-        are shown as long as what the choice keeps of them is what the layer holds now; else, or before any reading
+        while the chart does not filter it are kept here (not in the project, ten bars at most), with the filter they
+        were read with and the changes of the features, the data and the fields of the layer seen. While its choice
+        filters the layer, they are shown as long as the rest of that filter (``other_filters``) is the rest of the
+        filter now and what the choice keeps of them is what the layer holds now; else, or before any reading
         without the choice (a project opened again, another condition of the same pass), the bars read now.
+
+        A chart without a choice applied reads no filter (each refresh of every chart goes through here): the rest
+        of the filter its bars were read with is worked out once it filters, once for its choice. Left unseen: the
+        same condition written by someone else (``other_filters``), what changes the data without a signal.
         """
         layer = agent_widgets.widget_layer(widget)
         if layer is None or bars is None or not widget.get("field"):
             return bars
         from ...core.modules.chart_picks import picked_count
-        key = (layer.id(), widget["field"], widget.get("mode", ""), widget.get("label_expression", ""),
-               agent_widgets.other_filters(widget), self._layer_changes.get(layer.id(), 0))
+        layer_id = layer.id()
+        key = (layer_id, widget["field"], widget.get("mode", ""), widget.get("label_expression", ""),
+               self._layer_changes.get(layer_id, 0), self._data_changes.get(layer_id, 0))
         opened_id = (host_id, widget["id"])
         kept = self._opened.get(opened_id)
         if kept is not None and kept[0] != key:
             del self._opened[opened_id]
             kept = None
-        if not agent_widgets.filters_now(widget):
-            self._opened[opened_id] = (key, deepcopy(bars))  # read with the layer filtered by all but the chart
+        if not widget.get("applied_pick") or not agent_widgets.filters_now(widget):
+            # read with the layer filtered by all but the chart: [key, its filter, bars, (choice, rest) once worked out]
+            self._opened[opened_id] = [key, agent_widgets.filter_of(layer), deepcopy(bars), None]
             return bars
-        if kept is not None and picked_count(kept[1], widget["applied_pick"]) == sum(bar["count"] for bar in bars):
-            return deepcopy(kept[1])
+        if kept is not None:
+            if kept[3] is None or kept[3][0] != widget["applied_pick"]:
+                kept[3] = (deepcopy(widget["applied_pick"]), agent_widgets.other_filters(widget, kept[1]))
+            if (kept[3][1] == agent_widgets.other_filters(widget)
+                    and picked_count(kept[2], widget["applied_pick"]) == sum(bar["count"] for bar in bars)):
+                return deepcopy(kept[2])
         self._opened.pop(opened_id, None)  # none, or its features changed without a signal of the layer
         return bars
 
@@ -902,5 +948,5 @@ class WidgetsDriver(QObject):
         self._summaries.clear()
         self._summary_changes.clear()
         for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
-                        self._selecting, self._selection_writes):
+                        self._selecting, self._selection_writes, self._data_changes, self._data_subsets):
             mapping.clear()
