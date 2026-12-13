@@ -67,8 +67,14 @@ def normalize_proposal(arguments):
         repeated = {key: arguments[key] for key in ("algorithm_id", "parameters", "names") if arguments.get(key)}
         steps = arguments["steps"]
         first = steps[0] if isinstance(steps, list) and steps and isinstance(steps[0], dict) else {}
-        if arguments.get("service_area") or any(first.get(key) != value for key, value in repeated.items()):
-            raise ValueError("For a Processing chain, put the algorithm, parameters and names of each step inside steps.")
+        conflicts = [key for key, value in repeated.items() if first.get(key) != value]
+        if arguments.get("service_area"):
+            conflicts.append("service_area")
+        if conflicts:
+            raise ValueError(f"For a Processing chain, remove these top-level fields: {', '.join(conflicts)}. "
+                             'Set algorithm_id and parameters inside each step. Put an output link such as '
+                             '"INPUT": {"step":"earlier_id","output":"OUTPUT"} in the later step\'s parameters. '
+                             "Use names inside a step only for the display names of its outputs.")
         return {key: value for key, value in arguments.items() if key not in repeated}
     parameters = arguments.get("parameters") or {}
     algorithm = arguments.get("algorithm_id")

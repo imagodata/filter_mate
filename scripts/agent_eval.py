@@ -468,6 +468,14 @@ class SimulatedProject:
                 {"name": "INPUT", "type": "source", "description": "Input layer", "optional": False},
                 {"name": "OUTPUT", "type": "sink", "description": "Centroids", "optional": False,
                  "destination": "FilterMate writes it to a temporary layer"}]),
+            "native:intersection": ("Intersection", "Vector overlay", [
+                {"name": "INPUT", "type": "source", "description": "Input layer", "optional": False},
+                {"name": "OVERLAY", "type": "source", "description": "Overlay layer", "optional": False},
+                {"name": "INPUT_FIELDS", "type": "field", "description": "Input fields to keep", "optional": True},
+                {"name": "OVERLAY_FIELDS", "type": "field", "description": "Overlay fields to keep", "optional": True},
+                {"name": "OVERLAY_FIELDS_PREFIX", "type": "string", "description": "Overlay fields prefix", "optional": True},
+                {"name": "OUTPUT", "type": "sink", "description": "Intersection", "optional": False,
+                 "destination": "FilterMate writes it to a temporary layer"}]),
             "native:zonalstatisticsfb": ("Zonal statistics", "Raster analysis", [
                 {"name": "INPUT", "type": "source", "description": "Input layer", "optional": False},
                 {"name": "INPUT_RASTER", "type": "raster", "description": "Raster layer", "optional": False},
@@ -516,8 +524,9 @@ class SimulatedProject:
                     "outputs": [{"name": output[0], "type": output[1], "description": name}]}
 
         def check_zonal_raster(algorithm, parameters):
-            if algorithm == ZONAL_STATISTICS and parameters.get("INPUT_RASTER"):
-                _, raster = self._layer(parameters["INPUT_RASTER"])
+            reference = parameters.get("INPUT_RASTER")
+            if algorithm == ZONAL_STATISTICS and isinstance(reference, str) and reference:
+                _, raster = self._layer(reference)
                 if problem := zonal_raster_problem(raster.get("provider_type", "")):
                     raise ToolFailure(f"INPUT_RASTER: {problem}")
 
@@ -898,7 +907,11 @@ class SimulatedProject:
                 args = normalize_proposal(args)
             except ValueError as exc:
                 raise ToolFailure(str(exc)) from None
-            check_zonal_raster(args.get("algorithm_id"), args.get("parameters") or {})
+            steps = args.get("steps") or (args,)
+            for step in steps:
+                if algorithm := step.get("algorithm_id"):
+                    describe_algorithm({"algorithm_id": algorithm})
+                    check_zonal_raster(algorithm, step.get("parameters") or {})
             result = {'proposed': True}
             if name := args.get('layout_name'):
                 result['layout_name'] = name

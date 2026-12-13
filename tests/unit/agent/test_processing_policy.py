@@ -3,7 +3,7 @@
 import pytest
 
 from core.agent.processing_policy import (
-    CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, refusal,
+    CHECKED_TYPES, DENIED, INTERPOLATION_TYPES, VALUE_ALGORITHMS, forced_values, matches, normalize_proposal, refusal,
 )
 from core.agent.sql_guard import expression_problem, processing_expression_problem
 
@@ -16,6 +16,18 @@ def test_an_algorithm_of_qgis_that_makes_a_layer_runs():
     assert refusal("native:buffer", "native", BUFFER) == ""
     assert refusal("qgis:regularpoints", "qgis", [("EXTENT", "extent", False), ("OUTPUT", "sink", False)]) == ""
     assert refusal("native:rastercalc", "native", [("LAYERS", "multilayer", False), ("OUTPUT", "rasterDestination", False)]) == ""
+
+
+def test_chain_diagnostic_identifies_misplaced_inputs_and_preserves_a_valid_link():
+    steps = [{"id": "buffer", "algorithm_id": "native:buffer", "parameters": {"INPUT": "roads", "DISTANCE": 25}},
+             {"id": "centroids", "algorithm_id": "native:centroids",
+              "parameters": {"INPUT": {"step": "buffer", "output": "OUTPUT"}}}]
+    with pytest.raises(ValueError) as failure:
+        normalize_proposal({"steps": steps, "algorithm_id": "native:buffer", "parameters": {"DISTANCE": 50},
+                            "names": {"INPUT": "roads"}})
+    message = str(failure.value)
+    assert "remove these top-level fields: parameters, names" in message and '"INPUT": {"step":' in message
+    assert normalize_proposal({"steps": steps, "algorithm_id": "native:buffer"}) == {"steps": steps}
 
 
 @pytest.mark.parametrize("provider", ["gdal", "grass", "saga", "pdal", "script", "model", "project", "filtermate"])

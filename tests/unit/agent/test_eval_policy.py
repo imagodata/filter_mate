@@ -87,6 +87,14 @@ def test_a_scripted_run_of_the_new_cases_has_no_call_that_failed(bench):
             assert play(bench, case)["tool_errors"] == [], case["id"]
 
 
+def test_the_simulated_territorial_review_can_describe_the_intersection(bench):
+    handlers = bench.SimulatedProject().handlers()
+    algorithm = handlers["describe_algorithm"]({"algorithm_id": "native:intersection"})
+    assert {row["name"] for row in algorithm["parameters"] if not row["optional"]} == {"INPUT", "OVERLAY", "OUTPUT"}
+    with pytest.raises(bench.ToolFailure, match="no Processing algorithm"):
+        handlers["propose_processing"]({"steps": [{"algorithm_id": "native:intersection"}, {"algorithm_id": "create_layout"}]})
+
+
 def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):
     case, = bench.load_cases(["datasets_records_a_catalogue_replacement"])
     project = bench.SimulatedProject(case["setup"])
@@ -514,7 +522,7 @@ def test_processing_evaluation_accepts_repeated_first_step_arguments_only_when_i
         script[1] = dict(script[1], call_args=arguments)
         result = bench.run_case(case, provider, bench.ScriptedTransport(script), families=True, mode="propose")
         assert result["passed"] == passes
-        assert passes or any("inside steps" in error for error in result["tool_errors"])
+        assert passes or any("remove these top-level fields: parameters" in error for error in result["tool_errors"])
 
 
 def test_the_way_of_working_of_the_skills_ab_reaches_the_cases_of_a_mode(bench):
