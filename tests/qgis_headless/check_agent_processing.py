@@ -1704,9 +1704,10 @@ def zonal_statistics_check():
 def service_area_check():
     import json
 
+    from qgis import utils as qgis_utils
     from qgis.PyQt.QtCore import QTranslator
     from qgis.PyQt.QtWidgets import QToolBox
-    from filter_mate.adapters.agent import processing_trace, source_metadata
+    from filter_mate.adapters.agent import processing_trace, reference_store, source_metadata, source_search
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.adapters.public_api.processing_proposals import prepare, reviewed, service_area
     from filter_mate.adapters.public_api.processing_tools import run_algorithm
@@ -1717,6 +1718,7 @@ def service_area_check():
     from filter_mate.core.agent.messages import ToolCallPart
     from filter_mate.core.agent.tool_catalog import chat_tools
     from filter_mate.core.agent.tool_executor import ToolExecutor, ToolFailure
+    from filter_mate.ui.controllers import agent_library
     from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
     from filter_mate.ui.controllers.agent_processing import catalogue_tool, diagnose, propose
 
@@ -1742,6 +1744,38 @@ def service_area_check():
           and 'official_plugin_search' not in local_plugin
           and searchable_plugin['official_plugin_search']['tool'] == 'search_processing_extensions'
           and searchable_plugin['official_plugin_search']['source'] == 'qgis_plugins')
+    plugin_index = (b'<plugins><pyqgis_plugin name="Sample Routing" version="1.0">'
+                    b'<description>Isochrone polygons</description>'
+                    b'<author_name>Sample maintainer</author_name>'
+                    b'<download_url>https://plugins.qgis.org/plugins/sampleRouting/version/1.0/download/</download_url>'
+                    b'</pyqgis_plugin></plugins>')
+    with patch.object(source_search, '_catalogue_reply', return_value=plugin_index) as catalogue_request, \
+            patch.object(qgis_utils, 'available_plugins', []), patch.object(qgis_utils, 'active_plugins', ['sampleRouting']):
+        found = source_search.search_processing_extensions('isochrone', 5, 'qgis_plugins')
+    candidate, = found['results']
+    check('the official plugin result combines its canonical citation with the real local registry observation',
+          candidate['citation'] == '[sampleRouting](https://plugins.qgis.org/plugins/sampleRouting/)'
+          and candidate['local_plugin'] == {'listed': True, 'loaded': True} and candidate['verified'] is False
+          and catalogue_request.call_count == 1 and '/plugins/plugins.xml?qgis=' in catalogue_request.call_args.args[0])
+    pinned_before = reference_store.read(project)
+    actions = []
+    dialog = SimpleNamespace(_memory_generation=1, panel=SimpleNamespace(add_link=lambda label, click: actions.append(click)))
+    impostor = dict(candidate, url='https://example.net/plugins/sampleRouting/')
+    agent_library.offer_search_references(dialog, json.dumps(dict(found, results=[impostor])), qgis_plugins=True)
+    check('an unofficial plugin page cannot be pinned from the official catalogue result', not actions)
+    agent_library.offer_search_references(dialog, json.dumps(found), qgis_plugins=True)
+    check('offering the plugin citation leaves the bibliography unchanged until the user chooses it',
+          len(actions) == 1 and reference_store.read(project) == pinned_before)
+    with patch.object(agent_library, 'choose_reference', side_effect=lambda _parent, rows, _title: rows[0]) as choose:
+        actions[-1]()
+        dialog._memory_generation += 1
+        actions[-1]()
+    saved = reference_store.read(project)
+    check('pinning an official plugin keeps its publisher, version and public URL as a software reference',
+          choose.call_count == 1 and saved == [*pinned_before, {
+              'title': 'Sample Routing', 'url': 'https://plugins.qgis.org/plugins/sampleRouting/', 'kind': 'software',
+              'author': 'Sample maintainer', 'version': '1.0'}])
+    reference_store._write(project, pinned_before)
     features = []
     for index, coordinates in enumerate((
         [(700000, 6600000), (700500, 6600000)],

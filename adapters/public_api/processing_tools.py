@@ -349,17 +349,24 @@ def find_algorithms(query: str, limit: int = 20) -> Dict[str, Any]:
     return answer
 
 
+def python_plugin_registry():
+    """Python packages listed and loaded in the current QGIS session."""
+    from qgis.utils import active_plugins, available_plugins
+
+    loaded = set(active_plugins)
+    return loaded | set(available_plugins), loaded
+
+
 def diagnose_processing(algorithm_id: str = '', plugin_id: str = '') -> Dict[str, Any]:
     """Inspect the Processing registry and known Python plugins in this QGIS session."""
     from qgis.core import Qgis
-    from qgis.utils import active_plugins, available_plugins, pluginMetadata
+    from qgis.utils import pluginMetadata
 
     from .processing_catalogue import catalogue
 
     index = catalogue()
     registered, algorithm_count = index.overview()
-    loaded = set(active_plugins)
-    known = loaded | set(available_plugins)
+    known, loaded = python_plugin_registry()
     answer: Dict[str, Any] = {
         'qgis_version': Qgis.QGIS_VERSION, 'python_version': platform.python_version(),
         'platform': platform.system(),

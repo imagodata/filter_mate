@@ -1672,16 +1672,19 @@ class AgentChatController(QObject):
             raise ToolFailure(str(exc)) from None
 
     def _link_qgis_plugin_candidates(self, candidates):
+        from ...core.agent.source_search import qgis_plugin_url
+        from .agent_processing import plugin_state_label
+
         for candidate in candidates:
             plugin_id = candidate.get('plugin_id', '')
-            if not isinstance(plugin_id, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+', plugin_id):
-                continue
-            url = f'https://plugins.qgis.org/plugins/{plugin_id}/'
-            if url != candidate.get('url'):
+            url = qgis_plugin_url(plugin_id)
+            if not url or url != candidate.get('url'):
                 continue
             title = one_line(candidate.get('title', ''), 100) or plugin_id
             version = one_line(candidate.get('version', ''), 40)
-            label = ' · '.join(word for word in (title, version, 'plugins.qgis.org') if word)
+            state = candidate.get('local_plugin')
+            status = plugin_state_label(state) if state else ''
+            label = ' · '.join(word for word in (title, version, 'plugins.qgis.org', status) if word)
             self._link_source_page(label, url, tooltip=url)
 
     def _link_source_page(self, label, url, *, tooltip=''):
@@ -5325,14 +5328,11 @@ class AgentChatController(QObject):
             if call.name == "run_algorithm" and not result.is_error and '"trace_id"' in result.content:
                 from .agent_processing import link_trace
                 link_trace(self, result)
-            if call.name == "search_geospatial_references" and not result.is_error:
-                generation = self._memory_generation
+            qgis_plugins = (call.name == "search_processing_extensions" and call.arguments.get("source") == "qgis_plugins")
+            if not result.is_error and (qgis_plugins or call.name == "search_geospatial_references"):
+                from .agent_library import offer_search_references
 
-                def pin_reference():
-                    from .agent_library import pin_search_reference
-                    pin_search_reference(self, result.content, generation)
-
-                self.panel.add_link(_tr("Pin reference to project"), pin_reference)
+                offer_search_references(self, result.content, qgis_plugins=qgis_plugins)
             self._outputs.from_result(call, result, record=keep)
 
     # --- what another application does (AgentMcpBridge) --------------------------

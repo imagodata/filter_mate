@@ -370,7 +370,8 @@ CHAT_ONLY = (
         'known state, version and declared dependencies. Runs no algorithm and changes nothing.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
-            'plugin_id': {'type': 'string', 'maxLength': 200, 'default': ''},
+            'plugin_id': {'type': 'string', 'maxLength': 200, 'default': '',
+                          'description': 'Exact Python plugin package ID, including case and digits, such as QNEAT3.'},
             'skill': {'type': 'string', 'maxLength': 40, 'default': ''}},
          'additionalProperties': False},
         title='Diagnose QGIS Processing', read_only=True, chat_only=True),

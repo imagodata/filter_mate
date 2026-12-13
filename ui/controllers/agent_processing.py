@@ -30,6 +30,12 @@ def reference_status(row):
     return _tr("Reviewed by hand on {}").format(day) if day else _tr("Candidate reference")
 
 
+def plugin_state_label(plugin):
+    if plugin["loaded"]:
+        return _tr("Plugin loaded")
+    return _tr("Plugin installed") if plugin["listed"] else _tr("Plugin missing")
+
+
 def catalogue_tool(arguments):
     index = catalogue()
     options = dict(arguments)
@@ -66,7 +72,7 @@ def diagnose(arguments, *, search_offered=False):
 def skill_resource_states(skill):
     from dataclasses import asdict
     from qgis.core import Qgis
-    from qgis.utils import active_plugins, available_plugins
+    from ...adapters.public_api.processing_tools import python_plugin_registry
     from ...core.agent.skill_resources import compatible
 
     if not skill.resources:
@@ -74,8 +80,7 @@ def skill_resource_states(skill):
     index = catalogue()
     providers, _ = index.overview()
     by_id = {row["id"]: row for row in providers}
-    loaded = set(active_plugins)
-    known = loaded | set(available_plugins)
+    known, loaded = python_plugin_registry()
     resources = []
     for requirement in skill.resources:
         row = asdict(requirement)

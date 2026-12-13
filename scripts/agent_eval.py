@@ -1229,8 +1229,11 @@ class SimulatedProject:
                 'results': [{'title': 'QNEAT3', 'url': 'https://plugins.qgis.org/plugins/QNEAT3/',
                              'description': 'QGIS Processing provider for network analysis',
                              'plugin_id': 'QNEAT3', 'version': '1.0.8', 'qgis_min': '3.0.0', 'qgis_max': '3.99.0',
+                             'local_plugin': {'listed': False, 'loaded': False},
+                             'citation': '[QNEAT3](https://plugins.qgis.org/plugins/QNEAT3/)',
                              'verified': False}],
-                'note': 'Unverified candidate. No result site visited or extension installed.'},
+                'note': ('Use the citation field for each recommended plugin. Local plugin states describe this QGIS session. '
+                         'Unverified candidate. No result site visited or extension installed.')},
             "add_service_layer": add_service_layer,
             "find_place": lambda args: {"platform": args["platform"], "query": args["query"], "count": 1, "places": [{
                 "name": args["query"], "label": args["query"], "kind": "municipality", "longitude": 1.44, "latitude": 43.6,

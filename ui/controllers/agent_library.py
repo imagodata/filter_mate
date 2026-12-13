@@ -19,7 +19,7 @@ from ...adapters.public_api.processing_proposals import available_layout_name, l
 from ...core.agent import library, library_products, skills
 from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
-from .agent_processing import _grid_details, _show_proposal, _vector_details, reference_status, skill_resource_states
+from .agent_processing import _grid_details, _show_proposal, _vector_details, plugin_state_label, reference_status, skill_resource_states
 
 KEY = "agent_collections"
 PROFILE_KEY = "FilterMate/agent/collections"
@@ -122,11 +122,7 @@ def _skill_detail(skill, origin):
             status = _tr("Provider active") if item["active"] else _tr("Provider inactive or missing")
             lines.append(f"{item['id']} · {status}")
         for item in row["plugin_states"]:
-            if item["loaded"]:
-                status = _tr("Plugin loaded")
-            else:
-                status = _tr("Plugin installed") if item["listed"] else _tr("Plugin missing")
-            lines.append(f"{item['id']} · {status}")
+            lines.append(f"{item['id']} · {plugin_state_label(item)}")
         if row["documentation"]:
             lines.append(row["documentation"])
     return "\n".join(lines)
@@ -204,26 +200,48 @@ def choose_reference(parent, references, title):
     return indexed.get(label) if accepted else None
 
 
-def pin_search_reference(chat, content, generation):
+def offer_search_references(chat, content, *, qgis_plugins=False):
+    from ...core.agent.source_search import qgis_plugin_url
+
     try:
         value = json.loads(content)
     except ValueError:
         return
+    if not isinstance(value, dict) or (qgis_plugins and value.get("source") != "qgis_plugins"):
+        return
+    rows = value.get("results")
+    if not isinstance(rows, list):
+        return
     references = []
-    for row in value.get("results", ()) if isinstance(value, dict) else ():
+    for row in rows:
         if not isinstance(row, dict):
             continue
+        if qgis_plugins:
+            plugin_id = row.get("plugin_id")
+            if not (url := qgis_plugin_url(plugin_id)) or url != row.get("url"):
+                continue
+            row = dict(row, kind="software", title=row.get("title") or plugin_id, author=row.get("publisher"))
         try:
             references.append(library.reference({key: row[key] for key in ("title", "url", "kind", "author", "year", "version")
                                                  if key in row}))
         except ValueError:
             continue
-    item = choose_reference(chat.panel, references, _tr("Pin reference to project"))
-    if item is not None and chat._memory_generation == generation:
+    if not references:
+        return
+    generation = chat._memory_generation
+
+    def pin_reference():
+        if chat._memory_generation != generation:
+            return
+        item = choose_reference(chat.panel, references, _tr("Pin reference to project"))
+        if item is None or chat._memory_generation != generation:
+            return
         try:
             reference_store.pin(QgsProject.instance(), item)
         except ValueError as exc:
             QMessageBox.warning(chat.panel, _tr("Agent library"), str(exc))
+
+    chat.panel.add_link(_tr("Pin reference to project"), pin_reference)
 
 
 def _parameters(parent, recipe):

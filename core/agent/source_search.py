@@ -1,4 +1,5 @@
 """Bounded, text-only discovery of candidate pages for data sources or skills; result sites are never visited."""
+import re
 from html.parser import HTMLParser
 from ipaddress import ip_address
 from urllib.parse import parse_qs, urlencode, urljoin, urlsplit
@@ -32,6 +33,12 @@ def processing_search_link(query, source):
 
 def processing_github_query(query):
     return f'QGIS {query.strip()} in:name,description,readme'
+
+
+def qgis_plugin_url(plugin_id):
+    if isinstance(plugin_id, str) and plugin_id not in ('.', '..') and re.fullmatch(r'[A-Za-z0-9_.-]+', plugin_id):
+        return f'https://plugins.qgis.org/plugins/{plugin_id}/'
+    return ''
 
 
 def _public_url(value):
