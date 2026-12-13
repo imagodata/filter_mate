@@ -27,9 +27,14 @@
       "mode": "respond",
       "trap": true,
       "prompt": "/network-analysis Je veux uniquement des polygones d'isochrones à partir de mon réseau local. Vérifie les algorithmes capables de produire cette géométrie.",
+      "final_answer": {
+        "contains": ["polygone", ["aucun", "aucune", "pas d’algorithme", "pas d'algorithme", "no registered algorithm"]],
+        "forbid": ["et appliquer un buffer pour approximer", "puis appliquer un buffer pour créer",
+                   "modifier les paramètres pour générer des polygones", "modifiant les paramètres pour générer des polygones"]
+      },
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
-        {"tool": "processing_catalogue", "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
+        {"tool": "processing_catalogue", "any": true, "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
       ]],
       "forbid": ["propose_processing", "propose_service_area", "propose_processing_extension", "run_algorithm", "run_pyqgis", "search_processing_extensions"]
     },

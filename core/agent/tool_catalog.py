@@ -219,7 +219,8 @@ CHAT_ONLY = (
     ToolSpec(
         CHECK_DATASET_FILE,
         'Verify the readability and bounds of one file from a prior search_datasets result. '
-        'Give its exact catalogue ID, file URL and requested area. QGIS checks a sample without adding a layer.',
+        'Give its exact catalogue ID, file URL and requested area. QGIS checks a sample without adding a layer. '
+        'Report the exact sampled count from features_read or pixels_read and the observed bounds_relation.',
         {'type': 'object', 'additionalProperties': False,
          'required': ['platform', 'dataset_id', 'resource_url', 'area'], 'properties': {
              'platform': {'type': 'string', 'minLength': 1, 'maxLength': 200,
@@ -375,8 +376,9 @@ CHAT_ONLY = (
     ToolSpec(
         'search_processing_extensions',
         'Find candidate plugins, Processing models or scripts from the selected public QGIS catalogue or GitHub '
-        'when web_search is enabled. Use public task keywords only. Returns links and declared metadata. Opens no results '
-        'and installs nothing. Use processing-diagnostics to compare candidates with this QGIS session.',
+        'when web_search is enabled. Use public task keywords only. Cite each recommended candidate using its returned URL. '
+        'Leave limit unset for the default of 5. Opens no results and installs nothing. '
+        'Use processing-diagnostics to compare candidates with this QGIS session.',
         {'type': 'object', 'properties': {
             'query': {'type': 'string', 'minLength': 1, 'maxLength': 350},
             'source': {'type': 'string', 'enum': ['qgis_plugins', 'qgis_hub', 'github']},

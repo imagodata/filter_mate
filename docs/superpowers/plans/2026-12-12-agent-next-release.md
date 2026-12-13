@@ -306,6 +306,8 @@ La carte d’action d’un aperçu WMS ou WMTS affiche l’emprise de l’aperç
 
 Le rejeu de l’appel de chaîne qui donnait `INPUT` sous forme de liste passe après normalisation d’une couche unique et déjà présente dans le projet. Le banc vérifie que la revue a la même signature lorsque la couche est nommée seule. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
 
+Les deux nouveaux essais de vérification de fichier indiquent qu’une seule entité a été lue et que la couverture reste partielle. Les deux revues de chaîne passent. Un diagnostic de plugin sur deux cite le lien officiel. Le contrôle des isochrones exige une recherche filtrée sur les polygones et une réponse qui n’assimile pas un tampon à cette géométrie de temps de trajet. Il accepte une consultation complémentaire du registre. Parmi les deux dernières réponses enregistrées, une respecte aussi le budget, l’autre nécessite six requêtes. [Sources](../../../skills/datasets/evals.json) · [Desserte](../../../skills/network-analysis/evals.json) · [Diagnostic](../../../skills/processing-diagnostics/evals.json)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

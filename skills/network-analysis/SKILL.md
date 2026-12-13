@@ -3,7 +3,7 @@ name: network-analysis
 title: Prepare travel-time service areas
 description: Isochrones and reachable streets
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.5
   audience: chat
   tools: propose_service_area, processing_catalogue, diagnose_processing, describe_algorithm, describe_layer, agent_options, show_settings_link, ask_user, processing_history
@@ -25,10 +25,10 @@ metadata:
    Choose a line network suited to the requested travel mode. Ask for the network or offer an available data source
    if that suitability is unknown. Explain an assumed speed when proposing one. The review card asks for approval to run.
 3. If the user needs polygons, use `processing_catalogue` with `{"query":"isochrone","geometry":"polygon"}`. For a
-   capability-only question, report the registered matches or the absence of matches for this geometry. Inspect an exact candidate and
-   describe_algorithm before preparing a general Processing proposal with `algorithm_id` and `parameters`. Validate the
-   time units, source network and the role of interpolation. Native service area tools return reachable lines and
-   optional points. Never label those or a buffer as a polygon isochrone.
+   capability-only question, finish with the registered matches or say the catalogue found no match for that geometry.
+   Use `describe_algorithm` to confirm the output of an exact algorithm. Before proposing a polygon-producing
+   algorithm, validate the time units, network and role of interpolation. Native service area tools return reachable
+   lines and optional points. Buffering those outputs does not produce a travel-time isochrone.
 4. If a requested workflow lacks a provider, use diagnose_processing to inspect its local state.
    QNEAT3 targets QGIS 3 and QNEAT targets QGIS 4. Check declared compatibility and dependencies for the
    candidate. For an explicit installation request, follow the Processing diagnostics skill's installation review.

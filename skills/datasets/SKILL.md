@@ -3,7 +3,7 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 11
+  version: 12
   plugin_min: 5.1.3
   audience: chat
   tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
@@ -97,9 +97,9 @@ that review.
    returned `id` as `dataset_id`, the exact selected `resource_url` and the requested `area`.
    QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,
    including whether the file bounds cover only part of the area, whether a feature or pixel was read and whether
-   the size limit prevented the check. `features_read` counts sampled GIS features (entités in French). Give this
-   size separately from any total count. A readable
-   sample proves local access. Full coverage remains unverified.
+   the size limit prevented the check. Give the exact number from `features_read` for vector data or `pixels_read`
+   for raster data. For `features_read: 1`, say that QGIS read 1 vector feature (1 entité in French) in the area.
+   A readable sample proves local access. The total count and full coverage remain unverified.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without
    attributes; a basemap is not a building, road or address dataset; a PDF notice is documentation, not a layer.
 4. Finding, listing or recommending does not authorize adding. Present two or three results and the best match; only
