@@ -132,17 +132,27 @@ def processing_run_findings(result):
         return []
     if result.get("status") == "no_recorded_run":
         return ["There is no recorded Processing run for the requested layer.",
-                "A Processing report for this layer is unavailable. To find a report, ask for the original output "
-                "layer of a recorded run, its run ID or a previously exported report."]
+                "A Processing report for this layer is unavailable. Ask the user for one reference to the existing "
+                "report: the original output layer of a recorded run, its run ID or a previously exported report. "
+                "Recomputing would create a new run. Exporting the imported layer cannot recover the old report."]
     if not result.get("run_id"):
         return []
     findings = []
     sources = result.get("sources")
     if isinstance(sources, list):
-        identifiers = dict.fromkeys(row["id"] for row in sources if isinstance(row, dict)
-                                    and isinstance(row.get("id"), str) and _INERT.fullmatch(row["id"]))
-        if identifiers:
-            findings.append(f"Recorded source identifiers: {', '.join(identifiers)}.")
+        source_pages = {}
+        for row in sources:
+            identifier = row.get("id") if isinstance(row, dict) else None
+            if isinstance(identifier, str) and _INERT.fullmatch(identifier):
+                page = row.get("page")
+                source_pages[identifier] = source_pages.get(identifier, False) or (
+                    isinstance(page, str) and page.lower().startswith("https://"))
+        if source_pages:
+            findings.append(f"Recorded source identifiers: {', '.join(source_pages)}.")
+        unlinked = [f"`{identifier}`" for identifier, has_page in source_pages.items() if not has_page]
+        if unlinked:
+            findings.append(f"Cite these identifiers as inline code: {', '.join(unlinked)}. "
+                            "Their source records have no page to link.")
     checks = result.get("checks")
     algorithm = result.get("algorithm_id")
     if algorithm == ZONAL_STATISTICS and isinstance(checks, list):
@@ -165,6 +175,12 @@ def processing_run_findings(result):
                     findings.append("The check counted all output pixels.")
                 if check.get("status") == "mismatch":
                     findings.append("The trace records a discrepancy in the NDVI pixel check.")
+                if count < checked:
+                    findings.append("This check does not diagnose why pixels are invalid. Report the cause as unknown "
+                                    "unless another recorded observation establishes it.")
+    if result.get("report_export"):
+        findings.append("If asked how to share or export this report, end with these steps for the requested format. "
+                        + PROCESSING_REPORT_NOTE)
     return findings
 
 

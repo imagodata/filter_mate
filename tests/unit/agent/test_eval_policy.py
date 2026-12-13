@@ -351,7 +351,9 @@ def test_current_layer_reads_point_to_historical_zonal_coverage(bench):
     coverage = run["checks"][0]["observed"]
     assert coverage == {"zones_checked": 4, "zones_without_values": 2, "complete": True}
     findings = processing_run_findings(run)
-    assert findings == zonal_result_findings({"algorithm": run["algorithm_id"], "layers": [{"zonal_coverage": coverage}]})
+    result = {"algorithm": run["algorithm_id"], "layers": [{"zonal_coverage": coverage}]}
+    assert findings[:-1] == zonal_result_findings(result)
+    assert "choose Export report" in findings[-1]
     assert any("checked 4 output zones" in line and "checked: 2" in line for line in findings)
     assert any("does not diagnose why values are missing" in line for line in findings)
 

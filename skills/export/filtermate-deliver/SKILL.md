@@ -64,14 +64,16 @@ permission to run an export.
 
 In the chat, call processing_history with the named output as `layer` before giving any facts from its report.
 If the layer description gave a `processing_run.run_id`, pass that exact value as `run_id`.
-Copy source IDs exactly and give the observed values, discrepancies and dates from the trace. A failed check is
-included in the report. When asked how to share a recorded run, finish with the menu path and the requested format. Open
+Copy source IDs exactly and link to a page only when the trace supplies its URL. Format an ID with no page as inline
+code. Give the observed values, discrepancies and dates from the trace. The count of invalid pixels or zones without
+values describes the coverage of the check. Give the cause when the trace establishes it. A failed check is included
+in the report. When asked how to share a recorded run, finish with the menu path and the requested format. Open
 **Processing details** (**Détails du traitement**) from the chat or the output layer's context menu and click
 **Export report…** (**Exporter le rapport…**). In the save dialog, select Markdown or JSON and choose a filename
 and destination. QGIS writes the report at the selected path.
 Use export_layers only for a separate request for layer files.
 If the run is missing, report that no Processing report is available for that layer. Ask for the output of the
-original recorded run, the run ID or a previously exported report.
+original recorded run, the run ID or a previously exported report. Recomputing makes a new run.
 
 ## Never
 

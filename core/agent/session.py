@@ -96,11 +96,8 @@ _RESULT_FINDINGS = {
                        "When the user only asked for the calculation, finish with those facts."),
     "processing_history": (processing_run_findings,
                            "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
-                           "Write the identifier in backticks when its recorded source has no page link. "
-                           "When reporting coverage, distinguish checked zones from zones with a usable result "
-                           "and explain the effect of missing values using the observations in the trace. "
-                           "For a request about sharing, give the steps from report_export only when this run has "
-                           "that field. Include the requested format and leave the export step to the user."),
+                           "Use recorded page URLs exactly. Use the observations in the trace to explain the scope "
+                           "of a coverage check and the effect of missing values."),
     "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
     "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,
