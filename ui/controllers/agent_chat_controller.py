@@ -316,6 +316,7 @@ class AgentChatController(QObject):
         self._ask_name = ask_name or (lambda title, text, default: self._name_dialog(parent_widget, title, text, default))
         # The calls of the request under way, and the steps of the last request that changed something: a recipe.
         self._request_calls = []
+        self._request_panel = {}  # what the tools of the custom panels keep for the request (ModuleTools.turn)
         self._exploring_offered = False  # the button that opens EXPLORING was put in the thread for this request
         self._joined_skills = set()  # the skills a request joined by its words in this conversation
         self._tuning_offered = set()  # the layers whose threshold the model was told to offer to tune, this conversation
@@ -2873,7 +2874,7 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
-        return ModuleTools(self._parent_widget, self._protection).run(name, arguments, share_values)
+        return ModuleTools(self._parent_widget, self._protection, self._request_panel).run(name, arguments, share_values)
 
     # --- recipes ----------------------------------------------------------------
 
@@ -3237,6 +3238,7 @@ class AgentChatController(QObject):
         # 2026-11-13: everything after this line runs under the finally that frees the panel. The steps asked together
         # were read before the try, and an error there (a recipe is a text of the project) left the panel busy for good.
         self._replaying, self._replay_stop = True, False
+        self._request_panel = {}  # the widgets of a recipe without a panel go to one panel, as those of a request
         try:
             self._checkpoint.label = title
             if not live:  # a live run must not pull the user away from the history or the settings
@@ -3404,6 +3406,7 @@ class AgentChatController(QObject):
         finally:
             abandoned, self._abandoned = self._abandoned, False
             self._replaying, self._replay_stop = False, False
+            self._request_panel = {}
             if self._pending_options:  # a click in the menu during the recipe
                 QTimer.singleShot(0, self._apply_pending_options)
             try:
@@ -4180,6 +4183,7 @@ class AgentChatController(QObject):
         self._offer_local_copy(values)
         self._last_request = text
         self._request_calls = []
+        self._request_panel = {}
         self._layers_before_request = set(QgsProject.instance().mapLayers())
         self._memory_proposed = 0
         self._memory_request += 1
@@ -6027,6 +6031,7 @@ class AgentChatController(QObject):
             self._last_steps, self._last_steps_request = steps, self._last_request
         changed_map = any(call[0] in MAP_CHANGING_TOOLS and not call[2] for call in self._request_calls)
         self._request_calls = []
+        self._request_panel = {}
         self._bind_cards()  # the engine recorded the turn before telling its end
         self._settle_auto_pin()
         self.panel.set_working(False)

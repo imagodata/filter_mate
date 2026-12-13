@@ -2642,8 +2642,16 @@ def check_widgets(chat, provider, settings, ask, layer):
     host = chat._parent_widget
     old_controller = getattr(host, "_fm_modules", None)
     opened = {"id": None}  # the custom panel open in the dock (ModulesController.active_id)
+    shows = {"on": True}  # whether the dock shows a panel opened (as ModulesController.section_opened)
+    old_sections = getattr(host, "_fm_sections", None)
+
+    def section_opened(key):
+        if shows["on"]:
+            opened["id"] = key[len("module_"):]
+
     host._fm_modules = types.SimpleNamespace(save=lambda tabs: store.write_modules(tabs),
-                                             active_id=lambda: opened["id"])
+                                             active_id=lambda: opened["id"], section_opened=section_opened)
+    host._fm_sections = types.SimpleNamespace(open_section=lambda key: True)
     project = QgsProject.instance()
     settings()
     layer.setSubsetString("")
@@ -2682,8 +2690,8 @@ def check_widgets(chat, provider, settings, ask, layer):
               and layer.subsetString() == "", layer.subsetString())
         check("widgets: no strip of widgets in the section any more", not hasattr(chat.panel, "widgets_strip")
               and chat.panel.findChild(QToolButton, "toolButton_agent_widget_undo") is None)
+        check("widgets: the panel made for it is opened, as the panels of a card", opened["id"] == "m1", opened)
 
-        opened["id"] = "m1"
         provider.reset((200, {}, tool_turn("create_widget", {"kind": "stat", "layer": "communes"})),
                        (200, {}, text_turn("ok")))
         ask("combien")
@@ -2734,9 +2742,37 @@ def check_widgets(chat, provider, settings, ask, layer):
         chat._on_redo()
         check("widgets: redone, the panel and its slider come back", row_ids() == [["m1.w1"]]
               and store.read_modules()[0].get("auto") is True, store.read_modules())
+
+        # Several widgets in one request, no panel open and the dock showing none of them (review of 2026-12-13: the
+        # panel made was not open, and each create_widget made one more panel of the same title)
+        opened["id"], shows["on"] = None, False
+        provider.reset((200, {}, tools_turn(
+            ("create_widget", {"kind": "stat", "layer": "communes"}),
+            ("create_widget", {"kind": "chart", "layer": "communes", "field": "pop"}),
+            ("create_widget", {"kind": "range", "layer": "communes", "field": "pop"}))), (200, {}, text_turn("ok")))
+        ask("un tableau de bord de la population")
+        notes = [json.loads(part["content"]).get("note", "") for part in
+                 provider.requests[1]["body"]["messages"][-1]["content"] if part.get("type") == "tool_result"]
+        check("widgets: the widgets of one request without a panel go to one new panel", row_ids()
+              == [["m1.w1"], ["m2.w1", "m2.w2", "m2.w3"]] and [tab["title"] for tab in store.read_modules()]
+              == ["communes", "communes"], store.read_modules())
+        check("widgets: each answer says the panel it went to", len(notes) == 3 and "new custom panel" in notes[0]
+              and all("communes (m2)" in note and "before in this request" in note for note in notes[1:]), notes)
+        provider.reset((200, {}, tool_turn("create_widget", {"kind": "stat", "layer": "communes"})),
+                       (200, {}, text_turn("ok")))
+        ask("combien encore")
+        check("widgets: the next request, no panel open, keeps nothing of the one before", row_ids()
+              == [["m1.w1"], ["m2.w1", "m2.w2", "m2.w3"], ["m3.w1"]], row_ids())
+        chat._on_undo()
+        chat._on_undo()
+        check("widgets: undoing that request takes its panel back whole", row_ids() == [["m1.w1"]], row_ids())
     finally:
         store.write_modules([])
         host._fm_modules = old_controller
+        if old_sections is None:
+            del host._fm_sections
+        else:
+            host._fm_sections = old_sections
         layer.setSubsetString("")
         chat.panel.clear_thread()
 
