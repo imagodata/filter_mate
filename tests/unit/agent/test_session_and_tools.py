@@ -139,12 +139,18 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
         "mode": "copy", "encoding": "geojson", "server_count": 931, "copied_count": 930,
         "outside_count": 1, "copy_complete": True, "area_filter_applied": True}}]},
      ("contained 931 features before the local bounds check", "including 1 outside", "found 930 features")),
+    ("describe_layer", {"layer": "Bâtiments"}, {"source_records": [{"service": "wfs", "vector_observation": {
+        "mode": "copy", "server_count": 120, "copied_count": 87, "copy_complete": False}}]},
+     ("announced 120 features", "held 87 features", "effect on geographic coverage remain unverified")),
     ("run_algorithm", {"algorithm_id": "native:zonalstatisticsfb"}, {
         "algorithm": "native:zonalstatisticsfb", "layers": [{"zonal_coverage": {
             "mean_field": "alt_mean", "zones_checked": 4, "zones_without_values": 2, "complete": False}}]},
      ("checked 4 output zones", "among those checked: 2", "covered only part of the output zones")),
+    ("processing_catalogue", {"query": "isochrone", "geometry": "polygon"}, {
+        "algorithms": [], "total": 0, "requested_output_geometry": "polygon"},
+     ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it")),
 ])
-def test_result_findings_report_the_file_sample_wfs_copy_or_zonal_check(tool, arguments, report, expected):
+def test_result_findings_keep_the_observed_scope(tool, arguments, report, expected):
     chat = session(tools=chat_tools())
     chat.add_user_text("Examine le résultat.")
     chat.accept_turn(turn(STOP_TOOL_USE, call(tool, **arguments)))

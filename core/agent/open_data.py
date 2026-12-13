@@ -427,6 +427,8 @@ def wfs_copy_assessment(observation: Mapping[str, Any]) -> str:
         expected = reported
     if difference := abs(expected - copied):
         text += f" The difference between the expected and copied counts was {difference}."
+        if not scope:
+            text += " The cause of the count difference and its effect on geographic coverage remain unverified."
     if complete is False:
         return f"The acquisition reported an incomplete copy. {text}"
     if copied != expected:

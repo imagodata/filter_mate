@@ -140,6 +140,16 @@ def local_catalogue_scope(result, *, geometry="", other_matches=()):
     return result
 
 
+def local_catalogue_findings(result):
+    """Keep an empty geometry search within the limits of the checked registry and filters."""
+    if not isinstance(result, dict) or type(result.get("total")) is not int or result["total"] != 0:
+        return []
+    geometry = result.get("requested_output_geometry")
+    if not isinstance(geometry, str) or not geometry:
+        return []
+    return [f"No algorithm in the local QGIS Processing catalogue matches this search for {geometry} output."]
+
+
 def local_plugin_diagnosis(result, *, search_offered):
     if "plugin" in result:
         result["scope"] = "local QGIS session"
