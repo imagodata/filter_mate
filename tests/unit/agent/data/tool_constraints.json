@@ -789,6 +789,50 @@
   ],
   "type": "object"
  },
+ "check_dataset_file": {
+  "additionalProperties": false,
+  "properties": {
+   "area": {
+    "anyOf": [
+     {
+      "items": {
+       "type": "number"
+      },
+      "maxItems": 4,
+      "minItems": 4,
+      "type": "array"
+     },
+     {
+      "maxLength": 100000,
+      "minLength": 1,
+      "type": "string"
+     }
+    ]
+   },
+   "dataset_id": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   },
+   "platform": {
+    "maxLength": 200,
+    "minLength": 1,
+    "type": "string"
+   },
+   "resource_url": {
+    "maxLength": 2000,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "platform",
+   "dataset_id",
+   "resource_url",
+   "area"
+  ],
+  "type": "object"
+ },
  "clear_filters": {
   "properties": {
    "layers": {

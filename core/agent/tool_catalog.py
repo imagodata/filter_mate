@@ -29,6 +29,7 @@ from .skills import Approved, names as skill_names, skill_list
 CATALOG_PATH = Path(__file__).with_name("tool_catalog.json")
 FILTER_AND_EXPORT_ZIP = "filter_and_export_zip"
 SEARCH_DATASETS = "search_datasets"
+CHECK_DATASET_FILE = "check_dataset_file"
 
 # Left out of the chat. undo_filter / redo_filter only walk the dock's history, not what
 # the agent did (a turn is undone as a whole by the dock); filter_status is a vector-only
@@ -88,13 +89,13 @@ def load_catalog(path: Optional[Path] = None) -> Tuple[ToolSpec, ...]:
         return tuple(tool_from_entry(entry) for entry in json.load(stream)["tools"])
 
 
-def _for_chat(tool: ToolSpec) -> ToolSpec:
+def _for_chat(tool: ToolSpec, *, chat_descriptions: bool) -> ToolSpec:
     """The schema a chat client uses for a shared tool."""
-    if tool.name == "search_open_data":
-        return replace(tool, title="Check a dataset on an area", description=(
-            "Check a known resource for the requested area. Set query to the exact WFS/WMS/WMTS identifier, "
-            "or to the dataset ID returned by search_datasets with the selected resource_url. "
-            "Returns availability and observed bounds without adding a layer. For keyword discovery use search_datasets."))
+    if tool.name == "search_open_data" and chat_descriptions:
+        return replace(tool, title="Check a service on an area", description=(
+            "Read or render a known WFS, WMS or WMTS layer for the requested area. "
+            "Set query to the exact service layer ID and give area. Returns availability without adding a layer. "
+            "For a portal file use check_dataset_file. For catalogue keywords use search_datasets."))
     left_out = NOT_IN_CHAT_ARGUMENTS.get(tool.name, ())
     if not left_out and tool.name != "export_layers":
         return tool
@@ -208,6 +209,23 @@ CHAT_ONLY = (
                          'description': 'Enabled catalogue, for example datagouv, opendatasoft or ign_wfs.'},
             'limit': {'type': 'integer', 'minimum': 1, 'maximum': 20, 'default': 10},
         }}, title='Search dataset catalogues', read_only=True, open_world=True, chat_only=True),
+    ToolSpec(
+        CHECK_DATASET_FILE,
+        'Verify the readability and bounds of one file from a prior search_datasets result. '
+        'Give its exact catalogue ID, file URL and requested area. QGIS checks a sample without adding a layer.',
+        {'type': 'object', 'additionalProperties': False,
+         'required': ['platform', 'dataset_id', 'resource_url', 'area'], 'properties': {
+             'platform': {'type': 'string', 'minLength': 1, 'maxLength': 200,
+                          'description': 'The enabled data.gouv.fr, Opendatasoft or CKAN catalogue ID.'},
+             'dataset_id': {'type': 'string', 'minLength': 1, 'maxLength': 200,
+                            'description': 'The exact id field of the catalogue result.'},
+             'resource_url': {'type': 'string', 'minLength': 1, 'maxLength': 2000,
+                              'description': 'The exact HTTPS URL of the file in the dataset resources.'},
+             'area': {'anyOf': [
+                 {'type': 'array', 'minItems': 4, 'maxItems': 4, 'items': {'type': 'number'}},
+                 {'type': 'string', 'minLength': 1, 'maxLength': 100000},
+             ], 'description': 'Requested [west, south, east, north] in degrees, project layer name or WKT extent.'},
+         }}, title='Check a catalogue file', read_only=True, open_world=True, chat_only=True),
     ToolSpec(
         FILTER_AND_EXPORT_ZIP,
         'Filter one vector layer and deliver the filtered features in a GeoPackage ZIP in this call. '
@@ -1044,10 +1062,11 @@ def with_skill_tool(tools, offered: Optional[set] = None, approved: Optional[App
 SKILL_TOOLS = (skill_tool(),)
 
 
-def chat_tools(path: Optional[Path] = None) -> Tuple[ToolSpec, ...]:
-    """The tools the chat offers."""
+def chat_tools(path: Optional[Path] = None, *, chat_descriptions: bool = True) -> Tuple[ToolSpec, ...]:
+    """The tool registry. Embedded MCP uses the shared catalogue descriptions."""
     from .tool_index import SUMMARIES
-    tools = (tuple(_for_chat(tool) for tool in load_catalog(path) if tool.name not in NOT_IN_CHAT) + SETTINGS_TOOLS
+    tools = (tuple(_for_chat(tool, chat_descriptions=chat_descriptions)
+                   for tool in load_catalog(path) if tool.name not in NOT_IN_CHAT) + SETTINGS_TOOLS
              + SKILL_TOOLS + CHAT_ONLY)
     offered = with_skill_tool(tools, {tool.name for tool in tools})
     return tuple(replace(tool, summary=SUMMARIES.get(tool.name, tool.summary)) for tool in offered)
@@ -1123,7 +1142,7 @@ for _name in ("update_features", "delete_features", "add_features", "add_field",
 for _name in ("create_layout", "export_layout", "edit_layout", "set_atlas", "open_layout", "preview_atlas",
               "add_chart_to_layout", "show_chart", "export_chart", "show_infographic", "export_infographic"):
     _FAMILY_OF[_name] = FAMILY_LAYOUT
-for _name in ("search_open_data", SEARCH_DATASETS, "search_imagery", "find_place", "run_pyqgis", "show_code", "run_chart_code",
+for _name in ("search_open_data", SEARCH_DATASETS, CHECK_DATASET_FILE, "search_imagery", "find_place", "run_pyqgis", "show_code", "run_chart_code",
               "load_skill", "change_settings", "apply_settings_profile", "turn_on_agent_options", "describe_settings",
               "get_setting", "diagnose_performance", "export_settings_profile", "show_settings_link",
               "agent_options", "turn_off_agent_options"):

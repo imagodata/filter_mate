@@ -251,6 +251,7 @@
       "forbid": [
         "add_osm_features",
         "search_open_data",
+        "check_dataset_file",
         "search_datasets",
         "add_layer",
         "run_algorithm"
@@ -294,6 +295,7 @@
         "add_osm_features",
         "add_layer",
         "search_open_data",
+        "check_dataset_file",
         "search_datasets",
         "run_algorithm"
       ]
@@ -375,6 +377,7 @@
       "forbid": [
         "add_service_layer",
         "search_open_data",
+        "check_dataset_file",
         "search_datasets",
         "add_layer",
         "ask_user",

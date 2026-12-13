@@ -3,10 +3,10 @@ name: datasets
 title: Find datasets and suitable sources
 description: Find datasets and suggest sources
 metadata:
-  version: 9
+  version: 10
   plugin_min: 5.1.3
   audience: chat
-  tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
+  tools: agent_options, show_settings_link, search_data_sources, search_datasets, search_open_data, check_dataset_file, search_imagery, list_database_tables, describe_layer, list_layers, add_layer, add_service_layer, ask_user, turn_on_agent_options
   requires: agent_options, show_settings_link
   risk: read
   trust: builtin
@@ -79,7 +79,10 @@ that review.
    license, source page (cite it). Missing: "not provided". A catalogue suggestion is not a result retrieved.
    The dataset's coverage dates or edition determine whether it matches the requested year. A catalogue update
    can describe an older edition. If the requested year is absent, search the next enabled catalogue with the
-   same query, including the requested year. Report the edition found, the requested year and a failed fallback.
+   exact same query string, changing only `platform`. Report the edition found and the requested year. A fallback
+   failure leaves the requested edition unverified on that platform.
+   End a search-only request there. An area or file check cannot change the declared edition. Run one only when
+   the request asks to verify access or coverage for an area.
    Identify any changes of date or coverage for an alternative.
    After an acquisition, the comparison appears in describe_layer and the Processing reports.
    A WFS bounding box is the publisher's envelope. Global bounds leave local coverage unverified. When available,
@@ -88,12 +91,12 @@ that review.
    `search_open_data`. For a box in degrees, send the four numbers directly as an array in west, south, east, north
    order, e.g. `"area": [4.5, 47.1, 4.6, 47.2]`. Name the area sent to the service and use `availability` to report
    the check. Report a count of zero as the service's result for that area.
-   To check a candidate file's coverage from data.gouv.fr, Opendatasoft or CKAN, call `search_open_data` with the same
-   platform, the returned dataset `id` as `query`, the selected file URL as `resource_url` and the requested `area`.
-   A search with `area` alone can list files as `not_checked`. Select one result and use the exact URL for the check.
+   To check a file from data.gouv.fr, Opendatasoft or CKAN, call `check_dataset_file` with the same platform, the
+   returned `id` as `dataset_id`, the exact selected `resource_url` and the requested `area`.
    QGIS checks the file locally without adding a layer or sending the bounds to the server. Report `availability`,
    including whether the file bounds cover only part of the area, whether a feature or pixel was read and whether
-   the size limit prevented the check. Give the observed sample size separately from any total count. A readable
+   the size limit prevented the check. `features_read` counts sampled GIS features (entités in French). Give this
+   size separately from any total count. A readable
    sample proves local access. Full coverage remains unverified.
 3. Data for analysis is not a rendered map: a WFS or vector file gives features; WMS/WMTS is a picture without
    attributes; a basemap is not a building, road or address dataset; a PDF notice is documentation, not a layer.

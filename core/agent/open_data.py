@@ -31,6 +31,7 @@ KIND_XYZ = "xyz"  # a web basemap: tiles drawn by a server, never searched nor r
 KIND_WMS = "wms"
 KIND_WMTS = "wmts"
 SERVICE_KINDS = (KIND_WFS, KIND_WMS, KIND_WMTS)
+FILE_CATALOGUE_KINDS = (KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_CKAN)
 # A geocoder: the name of a place for where it is. It answers GeoJSON points, as the Géoplateforme, the Base
 # Adresse Nationale and Photon do; it holds no layer.
 KIND_GEOCODER = "geocoder"

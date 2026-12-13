@@ -603,6 +603,11 @@ def catalogue_file_check():
     from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api import file_availability, project_control, work_area
     from filter_mate.core.agent.open_data import RemoteFile
+    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.tool_catalog import chat_tools
+    from filter_mate.core.agent.tool_executor import ToolExecutor
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
 
     project = QgsProject.instance()
     url = 'https://catalogue.example.org/files/stops.geojson'
@@ -621,9 +626,23 @@ def catalogue_file_check():
           candidate['availability']['status'] == 'not_checked' and candidate['metadata']['requested_bbox'] == area
           and all(str(value) not in requested.call_args.args[1] for value in area))
     before = set(project.mapLayers())
+    accessor = QGISFilterMateAccessor(None, None)
+    executor = ToolExecutor(chat_tools(), build_handlers(accessor, work, platforms=('datagouv',)))
+    with patch.object(project_control, '_json_answer', return_value=payload):
+        catalogue = executor.execute(ToolCallPart('search', 'search_datasets', {'platform': 'datagouv', 'query': 'tram'}))
+    assert not catalogue.is_error, catalogue.content
+    dataset, = json.loads(catalogue.content)['datasets']
+    scope = {'platform': 'datagouv', 'dataset_id': dataset['id'], 'area': area}
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False, len(content)))), \
             patch.object(file_availability, 'fetch', return_value=reply) as requested:
-        check_data = project_control.search_open_data('tram-stops', area=area, resource_url=resource['url'])
+        missing_url = executor.execute(ToolCallPart('missing', 'check_dataset_file', scope))
+        wrong_id = executor.execute(ToolCallPart('wrong', 'check_dataset_file', dict(scope, dataset_id='other', resource_url=url)))
+        check('the chat file check requires the URL and the matching dataset before downloading',
+              missing_url.is_error and '$.resource_url: required' in missing_url.content and wrong_id.is_error
+              and 'exact dataset identifier' in wrong_id.content and not requested.called)
+        sampled = executor.execute(ToolCallPart('sample', 'check_dataset_file', dict(scope, resource_url=resource['url'])))
+        assert not sampled.is_error, sampled.content
+        check_data = json.loads(sampled.content)
         empty = project_control.search_open_data('tram-stops', area=[4.985, 47.15, 4.995, 47.19], resource_url=url)
         outside = project_control.search_open_data('tram-stops', area=[2.2, 48.8, 2.4, 48.9], resource_url=url)
         partial = project_control.search_open_data('tram-stops', area=[4.99, 47.23, 5.17, 47.27], resource_url=url)

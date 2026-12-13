@@ -234,7 +234,9 @@ RULES: Tuple[Rule, ...] = (
        also=r"\b(?:cherch\w*|trouv\w*|search|find|look for)\b", not_words=_SOURCE_SETTINGS),
     _r("open_data", _CATALOGUE, "search_datasets", skill="open-data", needs="source", also=_BRING,
        not_words=_SOURCE_SETTINGS),
-    _r("resource_check", r"\b(?:wfs|wms|wmts|geojson|geopackage|ressource|resource)\b", "search_open_data",
+    _r("resource_check", r"\b(?:wfs|wms|wmts)\b", "search_open_data",
+       skill="datasets", needs="source", also=r"\b(?:verifi\w*|control\w*|test\w*|check|verify)\b"),
+    _r("file_check", r"\b(?:geojson|geopackage|gpkg|fichier (?:du portail|de data\.gouv)|catalogue file)\b", "check_dataset_file",
        skill="datasets", needs="source", also=r"\b(?:verifi\w*|control\w*|test\w*|check|verify)\b"),
     _r("service", r"\b(?:wfs|wms|wmts|geoplateforme|geoportail|georisques|zones? inondables?|flood (?:zones?|areas?)|bd ?topo|bd ?ortho|"
        r"cadastre|parcellaire|corine|inspire|de l'ign|from the ign|ign (?:data|layers?))", "add_service_layer", skill="open-data",

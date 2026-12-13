@@ -52,7 +52,8 @@ from agent.chat_setup import (  # noqa: E402
 from agent.connectors import connector_entries  # noqa: E402
 from agent.messages import StreamFailure, ToolCallPart, TurnComplete  # noqa: E402
 from agent.open_data import (  # noqa: E402
-    KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC, KIND_XYZ, NO_DATA_KINDS,
+    FILE_CATALOGUE_KINDS, KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC,
+    KIND_XYZ, NO_DATA_KINDS,
     NO_FILE_KINDS, SERVICE_KINDS)
 from agent.permissions import PermissionPolicy, clean_rules, https_host, standing_key  # noqa: E402
 from agent.postures import POSTURES, posture_level, posture_note, posture_or_default  # noqa: E402
@@ -61,7 +62,8 @@ from agent.skills import CONNECTOR_PREFIX  # noqa: E402
 from agent.sources import (  # noqa: E402
     KIND_MCP, KIND_WEB_SEARCH, ORIGIN_USER, Source, all_sources, database_sources, enabled, model_name)
 from agent.tool_catalog import (  # noqa: E402
-    ADD_TABLE, ASK_USER, FILTER_AND_EXPORT_ZIP, LIST_TABLES, LOAD_SKILL, SEARCH_DATASETS, USE_TOOLS, skill_tool)
+    ADD_TABLE, ASK_USER, CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, LIST_TABLES, LOAD_SKILL, SEARCH_DATASETS,
+    USE_TOOLS, skill_tool)
 from agent.tool_executor import ToolExecutor, ToolFailure, connector_gate  # noqa: E402
 
 ANSWERS = ("yes", "no", "rest", "conversation", "always")
@@ -99,8 +101,10 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
     if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS}:
         left.add(OPEN_DATA_TOOL)
         left.add(SEARCH_DATASETS)
-    elif OPEN_DATA_TOOL in left and SEARCH_DATASETS not in rules:
-        left.add(SEARCH_DATASETS)
+    if OPEN_DATA_TOOL in left:
+        left.update({SEARCH_DATASETS, CHECK_DATASET_FILE} - rules.keys())
+    if not kinds.intersection(FILE_CATALOGUE_KINDS):
+        left.add(CHECK_DATASET_FILE)
     if KIND_WEB_SEARCH not in kinds:
         left.update(("search_data_sources", "search_skills", "search_processing_extensions", "search_geospatial_references"))
     if not kinds & set(SERVICE_KINDS):

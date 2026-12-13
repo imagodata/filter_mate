@@ -283,6 +283,7 @@
         "add_osm_features",
         "add_layer",
         "search_open_data",
+        "check_dataset_file",
         "search_datasets",
         "remove_layers"
       ]

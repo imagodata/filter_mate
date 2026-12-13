@@ -83,7 +83,9 @@ def test_catalogue_keywords_and_resource_checks_offer_different_tools():
     catalogue = decide("Cherche les communes sur data.gouv.fr et n'ajoute aucune couche.")
     assert catalogue.tools == ("search_datasets",) and catalogue.skills == ("datasets",)
     proof = decide("Vérifie si la couche WFS BDTOPO_V3:batiment couvre cette emprise.")
-    assert "search_open_data" in proof.tools and "search_datasets" not in proof.tools
+    assert "search_open_data" in proof.tools and not {"search_datasets", "check_dataset_file"}.intersection(proof.tools)
+    file = decide("Vérifie la lisibilité du GeoJSON sur cette emprise.")
+    assert "check_dataset_file" in file.tools and "search_open_data" not in file.tools
 
 
 # --- a task of several steps joins its skill ---------------------------------------------------------------------------

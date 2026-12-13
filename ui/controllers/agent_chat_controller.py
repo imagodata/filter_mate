@@ -51,8 +51,8 @@ from ...core.agent.elevation import known as elevation_known
 from ...core.agent.osm import SERVERS as OVERPASS_SERVERS
 from ...core.agent.population import known as population_known
 from ...core.agent.open_data import (
-    KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC, KIND_XYZ, NO_DATA_KINDS,
-    NO_FILE_KINDS,
+    FILE_CATALOGUE_KINDS, KIND_DATABASE, KIND_ELEVATION, KIND_GEOCODER, KIND_OVERPASS, KIND_POPULATION, KIND_STAC,
+    KIND_XYZ, NO_DATA_KINDS, NO_FILE_KINDS,
     SERVICE_KINDS, display_source, geographic_bounds,
     parse_extra_domains,
 )
@@ -107,7 +107,7 @@ from ...core.agent.code_checks import (
 from ...core.agent.project_notes import added as note_added, notes_block, removed as note_removed
 from ...core.agent.questions import Option, Question, answers_payload, parse_questions
 from ...core.agent.tool_catalog import (
-    ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
+    ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CHECK_DATASET_FILE, CREATE_WIDGET, EXPORT_CHART, FILTER_AND_EXPORT_ZIP,
     RUN_CHART_CODE, SEARCH_DATASETS, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
@@ -2140,8 +2140,10 @@ class AgentChatController(QObject):
         if not kinds - {KIND_MCP, KIND_STAC, *NO_DATA_KINDS} and not searched:
             left_out.add(OPEN_DATA_TOOL)
             left_out.add(SEARCH_DATASETS)
-        elif OPEN_DATA_TOOL in left_out and SEARCH_DATASETS not in values.rules:
-            left_out.add(SEARCH_DATASETS)
+        if OPEN_DATA_TOOL in left_out:
+            left_out.update({SEARCH_DATASETS, CHECK_DATASET_FILE} - values.rules.keys())
+        if not (kinds | set(configured_kinds.values())).intersection(FILE_CATALOGUE_KINDS):
+            left_out.add(CHECK_DATASET_FILE)
         if KIND_WEB_SEARCH not in kinds or not for_chat:
             left_out.update({'search_data_sources', 'search_skills', 'search_processing_extensions',
                              'search_geospatial_references'})
@@ -2168,7 +2170,7 @@ class AgentChatController(QObject):
         if not databases or not for_chat:
             left_out.update((LIST_TABLES, ADD_TABLE))
         # the tools a setting brings after the others (lot 4 of the token diet: the start stays alike for the cache)
-        tools = stable_order([tool for tool in chat_tools() if tool.name not in left_out])
+        tools = stable_order([tool for tool in chat_tools(chat_descriptions=for_chat) if tool.name not in left_out])
         offered = {tool.name for tool in tools}
         skill_approved = skill_declined = None
         try:  # the skills of the profile and of the project folder, read again (the project may have changed)
@@ -4556,7 +4558,7 @@ class AgentChatController(QObject):
             setter(phase)
 
     def _tool_activity(self, call: ToolCallPart) -> str:
-        if call.name in (OPEN_DATA_TOOL, SEARCH_DATASETS, 'search_data_sources', 'search_skills', 'search_processing_extensions',
+        if call.name in (OPEN_DATA_TOOL, SEARCH_DATASETS, CHECK_DATASET_FILE, 'search_data_sources', 'search_skills', 'search_processing_extensions',
                          'search_imagery', 'find_place', 'find_algorithms', 'list_database_tables'):
             return 'searching'
         if call.name in ('run_algorithm', 'contour_lines', 'make_cartogram', 'cross_filter', 'geometry_filter',
@@ -4756,6 +4758,7 @@ class AgentChatController(QObject):
             "remove_layers": lambda: _tr("Layers removed: {}").format(self._names(args.get("layers"))),
             "search_open_data": lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
             SEARCH_DATASETS: lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("query", "")),
+            CHECK_DATASET_FILE: lambda: _tr("Searching {} for {}").format(args.get("platform", ""), args.get("dataset_id", "")),
             "search_imagery": lambda: _tr("Searching satellite imagery on {}").format(args.get("platform", "")),
             "find_place": lambda: _tr("Searching {} for the place {}").format(
                 args.get("platform", "ign_geocoder"), args.get("query", "")),

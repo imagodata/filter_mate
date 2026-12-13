@@ -21,10 +21,29 @@ def test_dataset_guidance_without_sources_respects_the_catalogue_tool_rule(
     values.rules = {'agent_options': 'never'} if catalogue_disabled else {}
     tools, _handlers, _connectors = controller.tools_and_handlers(values)
     names = {tool.name for tool in tools}
-    assert not {'search_datasets', 'search_open_data', 'search_imagery', 'add_service_layer'} & names
+    assert not {'search_datasets', 'check_dataset_file', 'search_open_data', 'search_imagery', 'add_service_layer'} & names
     loader = next(tool for tool in tools if tool.name == 'load_skill')
     assert ('datasets' in loader.input_schema['properties']['name']['enum']) is (not catalogue_disabled)
     assert 'find-skills' in loader.input_schema['properties']['name']['enum']
+
+
+@pytest.mark.parametrize('sources, rules, offered', [
+    (['ign_wfs'], {}, False),
+    (['datagouv'], {}, True),
+    (['datagouv'], {'search_open_data': 'never'}, False),
+    (['datagouv'], {'search_open_data': 'never', 'check_dataset_file': 'allow'}, True),
+])
+def test_file_check_needs_an_enabled_file_catalogue(ctrl_module, controller, monkeypatch, sources, rules, offered):
+    monkeypatch.setattr(controller, '_accessor', lambda: SimpleNamespace(configured_domains=lambda: {}))
+    monkeypatch.setattr(ctrl_module, 'qgis_databases', lambda: ())
+    monkeypatch.setattr(ctrl_module, '_holds_web_service_layers', lambda: False)
+    _module(monkeypatch, '.adapters.agent.chart_renderer', available=lambda: False)
+    _module(monkeypatch, '.adapters.public_api.gui_control', chat_handlers=lambda: {})
+    values = SimpleNamespace(**vars(ctrl_module.load_settings()))
+    values.enabled_sources = sources
+    values.rules = rules
+    tools, _, _ = controller.tools_and_handlers(values)
+    assert ('check_dataset_file' in {tool.name for tool in tools}) is offered
 
 
 @pytest.mark.parametrize('web_enabled, forbidden', [(False, False), (True, False), (True, True)])
@@ -47,5 +66,5 @@ def test_web_search_never_grants_dataset_download_access(
     tools, _, _ = controller.tools_and_handlers(values)
     names = {tool.name for tool in tools}
     assert (tool_name in names) is (web_enabled and not forbidden)
-    assert not {'search_datasets', 'search_open_data', 'add_service_layer'} & names
+    assert not {'search_datasets', 'check_dataset_file', 'search_open_data', 'add_service_layer'} & names
     assert calls[-1]['allow_remote_sources'] is False

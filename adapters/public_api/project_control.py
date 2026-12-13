@@ -20,7 +20,7 @@ from ...core.agent.basemaps import (
     DEFAULT_ZMAX, access_problem, default_title, is_image, known, sample_tiles, template_problem, xyz_uri,
 )
 from ...core.agent.open_data import (
-    KIND_CKAN, KIND_DATAGOUV, KIND_GEOCODER, KIND_OPENDATASOFT, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
+    FILE_CATALOGUE_KINDS, KIND_GEOCODER, KIND_STAC, KIND_WFS, KIND_WMS, KIND_WMTS, KIND_XYZ,
     RemoteFile, archive_member,
     extent_note, extent_relation, follow_redirects, gdal_source, global_bounds, is_point_cloud, is_web_page,
     megabytes, geocode_url, parse_places,
@@ -1673,7 +1673,7 @@ def search_open_data(query: str, platform: str = 'datagouv', limit: int = 10, ex
                      area: Any = None, resource_url: Optional[str] = None) -> Dict[str, Any]:
     """Find datasets or check one exact resource on an explicit area without adding it."""
     kind, base = resolve_platform(platform, extra_domains)
-    file_catalogue = kind in (KIND_DATAGOUV, KIND_OPENDATASOFT, KIND_CKAN)
+    file_catalogue = kind in FILE_CATALOGUE_KINDS
     map_service = kind in (KIND_WMS, KIND_WMTS)
     if resource_url is not None or (area is not None and (kind == KIND_WFS or map_service)):
         if not area or (isinstance(area, str) and not area.strip()):

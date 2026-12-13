@@ -72,7 +72,7 @@ from agent.chat_setup import stable_order  # noqa: E402
 from agent.skills import SKILLS, load as load_skill  # noqa: E402
 from agent.system_prompt import SYSTEM_PROMPT  # noqa: E402
 from agent.tool_catalog import (  # noqa: E402
-    CHAT_ONLY, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, SEARCH_DATASETS, SETTINGS_TOOLS, USE_TOOLS,
+    CHAT_ONLY, CHECK_DATASET_FILE, DISABLED_TOOLS, FILTERING_NOTE, FILTERING_TOOLS, SEARCH_DATASETS, SETTINGS_TOOLS, USE_TOOLS,
     chat_tools, load_catalog, with_skill_tool)
 from agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json  # noqa: E402
 from agent import preoffer  # noqa: E402
@@ -841,6 +841,9 @@ class SimulatedProject:
                                "url": "https://static.data.gouv.fr/admin-express/communes.geojson"},
                               {"title": "Notice", "format": "pdf", "url": "https://static.data.gouv.fr/notice.pdf"}]}]}
 
+        def check_dataset_file(args):
+            return search_open_data(dict(args, query=args["dataset_id"]))
+
         listed_imagery = {}
 
         def search_imagery(args):
@@ -1128,6 +1131,7 @@ class SimulatedProject:
             "select_features": select_features, "set_layers_visibility": operation, "add_layer": add_layer,
             "segment_objects": segment_objects, "similar_objects": similar_objects,
             "remove_layers": operation, "search_open_data": search_open_data, SEARCH_DATASETS: search_open_data,
+            CHECK_DATASET_FILE: check_dataset_file,
             'search_data_sources': lambda args: {
                 'provider': 'scripted web search', 'query': args['query'],
                 'results': [{'title': 'Official geodata catalogue', 'url': 'https://geo.example.org/wfs',

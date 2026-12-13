@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 
 from core.agent.messages import ToolCallPart
-from core.agent.tool_catalog import CHAT_ONLY, SEARCH_DATASETS, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog
+from core.agent.tool_catalog import (
+    CHAT_ONLY, CHECK_DATASET_FILE, SEARCH_DATASETS, SETTINGS_TOOLS, SKILL_TOOLS, chat_tools, load_catalog,
+)
 from core.agent.tool_executor import ToolExecutor
 from filtermate_api.accessors import (
     CrossFilterResult, FavoritesUnavailable, FieldValues, FilteredLayer, FilterPreview, FilterRejected,
@@ -118,8 +120,8 @@ class TestLayersOfTheSameName:
 
 class TestHandlers:
     def test_one_handler_per_chat_tool(self, tmp_path):
-        # The keyword tool uses the catalogue adapter. The other chat-only tools need the controller.
-        controller = {tool.name for tool in CHAT_ONLY + SETTINGS_TOOLS + SKILL_TOOLS} - {SEARCH_DATASETS}
+        # The keyword and file tools use the catalogue adapter directly.
+        controller = {tool.name for tool in CHAT_ONLY + SETTINGS_TOOLS + SKILL_TOOLS} - {SEARCH_DATASETS, CHECK_DATASET_FILE}
         assert set(build_handlers(Accessor(), tmp_path)) == {tool.name for tool in chat_tools()} - controller
 
     def test_reads(self, api):
@@ -711,6 +713,25 @@ class TestHandlers:
             assert failed and f"$.{field}: unknown argument" in reason
         failed, reason = run(accessor, root, SEARCH_DATASETS, **dict(query, platform="opendatasoft"))
         assert failed and "not enabled" in reason and len(accessor.calls) == 1
+
+    def test_file_check_needs_the_exact_id_url_and_scope(self, api):
+        accessor, root = api
+        scope = {"platform": "datagouv", "dataset_id": "communes-2026",
+                 "area": [1.42, 43.59, 1.44, 43.61], "resource_url": "https://example.org/communes.gpkg"}
+        for field in scope:
+            failed, reason = run(accessor, root, CHECK_DATASET_FILE, **{key: value for key, value in scope.items() if key != field})
+            assert failed and f"$.{field}: required" in reason
+        failed, reason = run(accessor, root, CHECK_DATASET_FILE, **dict(scope, platform="opendatasoft"))
+        assert failed and "not enabled" in reason and not accessor.calls
+        failed, answer = run(accessor, root, CHECK_DATASET_FILE, **scope)
+        assert not failed and answer["platform"] == "datagouv"
+        assert accessor.calls == [("open_data", {"query": scope["dataset_id"], "platform": "datagouv", "limit": 1,
+                                                "area": scope["area"], "resource_url": scope["resource_url"], "extra_domains": ""})]
+
+    def test_embedded_mcp_describes_the_shared_catalogue_tool(self):
+        tool = next(spec for spec in chat_tools(chat_descriptions=False) if spec.name == "search_open_data")
+        shared = next(spec for spec in load_catalog() if spec.name == tool.name)
+        assert tool.description == shared.description and tool.input_schema == shared.input_schema
 
     def test_imagery_fallback_checks_permissions_and_preserves_the_public_source_name(self, api):
         from filtermate_api.accessors.results import OpenDataResult

@@ -44,7 +44,7 @@ from .open_data import (
     KIND_DATABASE, KIND_ELEVATION, KIND_OVERPASS, KIND_POPULATION, KIND_XYZ, SERVICE_KINDS,
 )
 from .skills import CONNECTOR_PREFIX
-from .tool_catalog import FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS
+from .tool_catalog import CHECK_DATASET_FILE, FILTER_AND_EXPORT_ZIP, SEARCH_DATASETS
 
 CONNECTOR_TOOL_PREFIX = "mcp_"  # the names of the tools of the external connectors (mcp_client.PREFIX)
 
@@ -417,7 +417,7 @@ class PermissionPolicy:
     def _tool_rule(self, name: str) -> Optional[str]:
         if name in ("propose_service_area", "propose_processing_chain") and name not in self.rules:
             return self.rules.get("propose_processing")
-        if name == SEARCH_DATASETS and name not in self.rules:
+        if name in (SEARCH_DATASETS, CHECK_DATASET_FILE) and name not in self.rules:
             return self.rules.get("search_open_data")
         return self.rules.get(name)
 
