@@ -2,27 +2,45 @@
 
 The choice rather than every feature the pass kept: the zone picked is where the operator works, and a target can
 keep long features (a cable across ten zones) that would take the map far from it. FILTERING goes to its source
-for the same reason (auto_zoom.zoom_layers_for_filter); as there, the buffer of the filter widens the extent.
+for the same reason (auto_zoom.zoom_layers_for_filter); as there, the buffer of the filter widens the extent, in
+metres as the pass reads it.
 """
-from qgis.core import QgsFeatureRequest, QgsRectangle
+from qgis.core import (
+    QgsCoordinateTransform, QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest,
+    QgsGeometry, QgsProject, QgsRectangle,
+)
 from qgis.utils import iface as default_iface
 
+from ...core.geometry.crs_utils import get_optimal_metric_crs, is_geographic_crs, is_metric_crs
 from ...core.modules.spatial import CUSTOM
-from ..auto_zoom import _to_canvas_crs
 from ..native_filter.choice import key_expression
 from ..qgis.navigation import navigate_extent
 from .store import layer_of
 
 
-def choice_extent(row, layer):
-    """The extent of the features ``row`` chooses in ``layer``, in the CRS of the layer, grown by its buffer.
+def _metres(value):
+    """A buffer as the pass reads it: a number of metres; nothing for NULL, a text or a negative one (the pass shrinks
+    the choice: its extent is enough)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0.0
+    return float(value) if value > 0 else 0.0
+
+
+def choice_extent(row, layer, project=None):
+    """The extent of the features ``row`` chooses in ``layer``, grown by its buffer as the pass grows them.
+
+    The buffer is in metres: the pass reads it in the CRS of the source when it is in metres, else in the metric CRS
+    it chooses for the source (its UTM zone: ``initialization_handler.configure_metric_crs``), where the extent is
+    grown too. A buffer by expression is read for each feature chosen.
 
     Args:
         row: A spatial filter of a panel.
         layer: Its source layer.
+        project: The project of its transforms; the current one when not given.
 
     Returns:
-        The extent; None when the choice selects no feature with a geometry there.
+        ``(extent, crs)``: the extent and the CRS it is in; None when the choice selects no feature with a
+        geometry there.
     """
     if row.get("mode") == CUSTOM:
         expression = (row.get("expression") or "").strip()
@@ -30,22 +48,54 @@ def choice_extent(row, layer):
         expression = key_expression(row.get("key"), row.get("chosen") or [], row.get("key_numeric", True))
     if not expression:
         return None
+    project = project if project is not None else QgsProject.instance()
+    settings = row.get("settings") or {}
+    by_expression = (settings.get("buffer_value_expression") or "").strip()
+    value = _metres(settings.get("buffer_value") or 0)
+    crs, to_metric = layer.crs(), None
+    if (by_expression or value) and (is_geographic_crs(crs) or not is_metric_crs(crs)):
+        metric = get_optimal_metric_crs(QgsGeometry.fromRect(layer.extent()), crs)
+        to_metric, crs = QgsCoordinateTransform(layer.crs(), metric, project.transformContext()), metric
+    request = QgsFeatureRequest().setFilterExpression(expression)
+    buffer, context = None, None
+    if by_expression:
+        buffer = QgsExpression(by_expression)
+        context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+        buffer.prepare(context)
+        request.setSubsetOfAttributes(buffer.referencedColumns(), layer.fields())
+    else:
+        request.setNoAttributes()
     extent = None
-    request = QgsFeatureRequest().setFilterExpression(expression).setNoAttributes()
     for feature in layer.getFeatures(request):
         if not feature.hasGeometry():
             continue
-        box = feature.geometry().boundingBox()
+        box = QgsRectangle(feature.geometry().boundingBox())
+        if to_metric is not None:
+            box = to_metric.transformBoundingBox(box)
+        if buffer is not None:
+            context.setFeature(feature)
+            grow = _metres(buffer.evaluate(context))
+        else:
+            grow = value
+        if grow:
+            box.grow(grow)
         if extent is None:
-            extent = QgsRectangle(box)
+            extent = box
         else:
             extent.combineExtentWith(box)
     if extent is None or extent.isNull():
         return None
-    buffer = (row.get("settings") or {}).get("buffer_value") or 0
-    if buffer > 0:
-        extent.grow(buffer)
-    return extent
+    return extent, crs
+
+
+def _placed(extent, crs, canvas_crs, project):
+    """``extent`` in the CRS of the map; None when it cannot be placed there."""
+    if canvas_crs is None or not canvas_crs.isValid() or crs == canvas_crs:
+        return extent
+    try:
+        return QgsCoordinateTransform(crs, canvas_crs, project.transformContext()).transformBoundingBox(extent)
+    except Exception:  # QgsCsException: out of the domain of the map's CRS
+        return None
 
 
 def zoom_to_choice(row, project=None, iface_obj=None):
@@ -62,10 +112,11 @@ def zoom_to_choice(row, project=None, iface_obj=None):
     layer = layer_of(row, project)
     if canvas is None or layer is None:
         return False
-    extent = choice_extent(row, layer)
-    if extent is None:
+    project = project if project is not None else QgsProject.instance()
+    found = choice_extent(row, layer, project)
+    if found is None:
         return False
-    placed = _to_canvas_crs(extent, layer, canvas.mapSettings().destinationCrs())
+    placed = _placed(*found, canvas.mapSettings().destinationCrs(), project)
     if placed is None or placed.isNull():
         return False
     if placed.isEmpty():

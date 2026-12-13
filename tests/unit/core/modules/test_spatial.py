@@ -229,3 +229,4 @@ def test_a_name_typed_chooses_the_equal_one_then_the_one_it_starts_then_the_one_
     assert spatial.typed_match(names, "ne 12 b") == 1  # contains it
     assert spatial.typed_match(names, "nowhere") is None
     assert spatial.typed_match(names, "  ") is None and spatial.typed_match([], "a") is None
+    assert spatial.typed_match(["Zone 130", " Zone 13 "], "zone 13") == 1  # the spaces around a name do not count
