@@ -25,7 +25,7 @@ permission to run an export.
    report what happened. Use preview_filter to check an uncertain expression and omit operator for a replacement
    filter. export_layers uses each layer's current filter. A selection alone does not affect the files.
 3. The format, for whom the files are (vector_format):
-   - GPKG (the default): for QGIS and most GIS software; several layers, long field names, any CRS.
+   - GPKG (the default): use it directly for a QGIS colleague when the user has left the format open.
    - GeoJSON or FlatGeobuf: for the web and developers. GeoJSON is text, for small layers; FlatGeobuf is fast for
      large ones.
    - CSV or XLSX: for a spreadsheet (Excel, LibreOffice): the attributes, without the geometry. XLSX when they name
@@ -51,7 +51,7 @@ permission to run an export.
      styles then name the files inside the zip.
    - When exported layers have recorded data sources, the ZIP includes `filtermate-sources.json` with the sources
      for each file or GeoPackage table, including their declared licences and access dates when recorded.
-   - package_name: a short name the user would recognize (communes_31, delivery_2026-11); "export" otherwise.
+   - Use a name the user gave or a short name based on the layer and filter (communes_31). The default is "export".
 7. subfolder: a short folder named after the delivery (letters, digits, _ . - and / between two levels). A file of
    the same name in it is overwritten (a zip never): use a new subfolder to keep an older export.
 8. Use the export result in the answer. For a ZIP, give the returned `package` filename. For separate files,

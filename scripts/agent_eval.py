@@ -720,16 +720,31 @@ class SimulatedProject:
         def export_layers(args):
             done = self._targets(args["layers"])
             vector_format = args.get("vector_format", "GPKG")
+            single_file = args.get("single_file", False)
+            if single_file and vector_format != "GPKG":
+                raise ToolFailure("single_file writes a GeoPackage: vector_format must be GPKG")
             extensions = {"vector": VECTOR_EXPORT_FORMATS[vector_format][1], "raster": ".tif", "point_cloud": ".laz"}
             package = args.get("package_name") or "export"
+            if package.lower().endswith((".zip", ".gpkg")):
+                package = Path(package).stem
+            tables = {name: name for name in done if single_file and self.layers[name]["kind"] == "vector"}
             answer: Dict[str, Any] = {
-                "done": done, "outputs": {name: f"{name}{extensions.get(self.layers[name]['kind'], '')}" for name in done}}
+                "done": done,
+                "outputs": {name: f"{package}.gpkg" if name in tables
+                            else f"{name}{extensions.get(self.layers[name]['kind'], '')}" for name in done}}
+            if tables:
+                answer.update(tables=tables, package=f"{package}.gpkg")
             if args.get("zip") and done:
-                answer["package"] = f"{package.removesuffix('.zip')}.zip"
+                answer["package"] = f"{package}.zip"
             style = args.get("styles")
+            styled = []
             if style in ("qml", "sld") and vector_format not in ("CSV", "XLSX"):
-                answer["styles"] = {name: f"{name}.{style}" for name in done if self.layers[name]["kind"] == "vector"}
-            self.exports.append(dict(answer, filters={name: self.filters.get(name) for name in done}))
+                styled = [name for name in done if self.layers[name]["kind"] == "vector"]
+                sidecars = {name: f"{name}.{style}" for name in styled if name not in tables or style == "sld"}
+                if sidecars:
+                    answer["styles"] = sidecars
+            self.exports.append(dict(answer, filters={name: self.filters.get(name) for name in done},
+                                     qml_layers=styled if style == "qml" else []))
             return answer
 
         def zoom_to(args):

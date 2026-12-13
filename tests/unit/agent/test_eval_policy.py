@@ -84,6 +84,18 @@ def test_zip_delivery_is_scored_against_the_filter_used_when_the_files_were_writ
     assert "the project ends with exports" in bench.project_problem(case["project_after"], project)
 
 
+def test_simulated_zip_with_shared_geopackage_keeps_qml_inside_it(bench):
+    project = bench.SimulatedProject()
+    handlers = project.handlers()
+    result = handlers["export_layers"]({"layers": ["batiments", "parcelles"], "single_file": True,
+                                        "zip": True, "styles": "qml", "package_name": "livraison.zip"})
+    assert result["package"] == "livraison.zip"
+    assert result["outputs"] == {"batiments": "livraison.gpkg", "parcelles": "livraison.gpkg"}
+    assert result["tables"] == {"batiments": "batiments", "parcelles": "parcelles"}
+    assert "styles" not in result
+    assert project.exports[0]["qml_layers"] == ["batiments", "parcelles"]
+
+
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
     [case] = bench.load_cases(["datasets_search_without_loading"])
     search = {"query": "commune", "platform": "datagouv"}

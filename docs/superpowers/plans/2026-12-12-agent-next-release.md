@@ -260,7 +260,11 @@ Les chaînes de deux à six traitements disposent de `propose_processing_chain`.
 
 Les essais ciblés sous Ollama avec `copilot-agent` ouvrent les trois revues territoriales en trois ou quatre requêtes. Deux revues tampon et centroïdes passent dans le budget. La troisième aboutit à la sixième requête après avoir utilisé deux fois le nom de la couche tampon à la place de la clé `OUTPUT`.
 
-Le scénario de livraison contrôle le filtre actif au moment de l’écriture, les membres GeoPackage et QML de l’archive et la mention du ZIP dans la réponse. Il détecte une archive créée avant le filtre. Les trois essais ciblés avec `copilot-agent` passent en cinq requêtes chacun. Le banc natif QGIS 4.4.0 sous Windows retrouve les sept entités filtrées, leur style et le relevé des sources après réouverture.
+Le scénario de livraison contrôle le filtre actif au moment de l’écriture, le GeoPackage, la présence du style QML et la mention du ZIP dans la réponse. Il détecte une archive créée avant le filtre. Les trois essais ciblés avec `copilot-agent` passent en cinq requêtes chacun. Le banc natif QGIS 4.4.0 sous Windows retrouve les sept entités filtrées, leur style et le relevé des sources après réouverture.
+
+La matrice consolidée suivante avec `copilot-agent` passe 16 cas sur 21 en 71 requêtes. Les trois scénarios d’analyse et les trois scénarios de chaîne passent. Le ZIP est créé et annoncé, mais la question sur son format et son nom dépasse le budget d’une requête. Le catalogue des polygones est interrogé correctement en six requêtes, pour un budget de cinq. Les trois autres écarts concernent l’acquisition des communes IGN, le millésime du catalogue de repli et la consultation du dépôt de plugins. La clé de test du fournisseur hébergé reste indisponible.
+
+Le scénario accepte un fichier QML dans l’archive ou un style intégré au GeoPackage partagé. Le skill précise le format QGIS par défaut et la façon de nommer l’archive. Sur trois nouveaux essais locaux, le modèle livre le ZIP une fois. Les deux autres s’arrêtent après avoir filtré les communes.
 
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
