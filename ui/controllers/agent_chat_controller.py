@@ -3521,7 +3521,7 @@ class AgentChatController(QObject):
         loads its entry (core/agent/connectors.py), option on or off. The filtering tools of a local model stay as
         they are: that small set is the user's choice."""
         from ...core.agent import skills as skill_registry
-        from ...core.agent.families import bringing, split_tools, unlocked, use_tools_handler
+        from ...core.agent.families import bringing, skill_tools, split_tools, use_tools_handler
         self._connectors = None
         self._index_tools = []
         self._known_tools = None
@@ -3550,20 +3550,22 @@ class AgentChatController(QObject):
                     raise ToolFailure("This conversation is over: nothing added.")
                 self._engine.offer_tools(found)
 
-            def turned_off(name: str) -> str:
+            def unavailable(name: str) -> str:
                 # the rules as they are now: the user may change them while the conversation goes on
-                return "turned off by the user in the Tools tab of the agent settings" \
-                    if self._policy.turned_off(name) else ""
+                if self._policy.turned_off(name):
+                    return "turned off by the user in the Tools tab of the agent settings"
+                spec = self._by_name.get(name) or self._tools.get(name)
+                return "unavailable in Respond mode" if spec is not None and not self._policy.offers_tool(spec) else ""
             # Live: local_copy, offered once a web service layer comes in (_offer_local_copy), is added to it.
             self._known_tools = {tool.name for tool in tools} | {USE_TOOLS}
             handlers = dict(handlers, **{USE_TOOLS: use_tools_handler(
-                later, offer, known=self._known_tools, refused=turned_off, skills=hidden,
+                later, offer, known=self._known_tools, refused=unavailable, skills=hidden,
                 everything={tool.name for tool in chat_tools()})})
 
         def offer_family(skill_name: str):
             """The tools the skill ``skill_name`` brings, offered now; their names, none when already there."""
             skill = skill_registry.all_skills().get(skill_name)
-            names = sorted(unlocked(skill, set(later))) if skill is not None else []
+            names = skill_tools(skill, later, self._policy.offers_tool)
             if names and self._engine is not None:
                 self._engine.offer_tools([later.pop(name) for name in names])
             return names
@@ -3576,6 +3578,10 @@ class AgentChatController(QObject):
                 finally:
                     if not self._abandoned:  # a conversation left behind writes nothing in the panel
                         self.panel.set_status("")
+                if self._policy.posture == RESPOND:
+                    visible = [name for name in answer.get("tools_now_offered", ())
+                               if name in self._tools and self._policy.offers_tool(self._tools[name])]
+                    answer = dict(answer, tools_now_offered=visible)
                 # 2026-11-14: a model found a file with a connector, had never loaded the skill open-data that
                 # brings add_layer, and answered that its tools add no layer from a URL. What a connector finds
                 # is brought in with these tools: they come with it.
@@ -3592,7 +3598,7 @@ class AgentChatController(QObject):
                 # left the others out on purpose (cartography names 18,000 characters of tools): loaded again by the
                 # model, it gets the short answer and the names of the tools still to add, not the whole family. A skill
                 # loaded by the model itself, or in a conversation taken up again, brings its family as it always did.
-                held = sorted(set(skill_registry.all_skills()[name].tools) & set(later)) if name in skill_registry.all_skills() else []
+                held = skill_tools(skill_registry.all_skills().get(name), later, self._policy.offers_tool)
                 return dict(answer, tools_to_add_with_use_tools=held) if held else answer
             names = offer_family(name)
             return dict(answer, tools_now_offered=names) if names else answer
@@ -3656,9 +3662,10 @@ class AgentChatController(QObject):
         tools, handlers, held = self._families(values, tools, handlers, active)
         configured = parse_extra_domains(self._accessor().configured_domains())
         index = getattr(self, "_index_tools", [])
-        prompt = self._prompt(
-            values, active, [name for name, (kind, _) in configured.items() if kind == KIND_XYZ], offered, index,
-            designer=getattr(self, '_designer_mode', False) is True)
+        basemaps = [name for name, (kind, _) in configured.items() if kind == KIND_XYZ]
+        designer = getattr(self, '_designer_mode', False) is True
+        prompt = self._prompt(values, active, basemaps, offered, index, designer=designer)
+        respond_prompt = self._prompt(values, active, basemaps, offered, index, designer=designer, respond=True)
         # Lot 3: the history a provider gets before the compaction, after what the instructions and tools take.
         # Measured on the form of the schemas the providers send (lot 2, core/agent/tool_schema.py).
         # The tools a skill or use_tools offers later are taken off it by the session (``shrinks_with_tools``).
@@ -3680,7 +3687,7 @@ class AgentChatController(QObject):
                           self._checkpoint, defer=lambda step: QTimer.singleShot(0, step), policy=self._policy,
                           delay=lambda seconds, step: QTimer.singleShot(int(seconds * 1000), self._again(step)),
                           released=self._release_tools, auto_offer=self._auto_offer_held,
-                          preloader=self._skill_text(plain_handlers))
+                          preloader=self._skill_text(plain_handlers), respond_system=respond_prompt)
 
     def _auto_offer_held(self, name: str) -> bool:
         """A tool the model called before use_tools offered it: offer its family now so the call runs in this turn.
@@ -3846,7 +3853,8 @@ class AgentChatController(QObject):
 
     @staticmethod
     def _prompt(values: AgentSettings, active, configured_basemaps: Sequence[str] = (),
-                offered: Optional[Sequence[str]] = None, available: Sequence = (), *, designer=False) -> str:
+                offered: Optional[Sequence[str]] = None, available: Sequence = (), *, designer=False,
+                respond=False) -> str:
         """``offered``: the tools of the conversation, those a skill brings later among them; None when not known.
         A note that says a tool is missing must be true: a geocoder of the configuration file offers find_place with
         nothing ticked, and a tool turned off in the Tools tab is missing with its source ticked."""
@@ -3855,7 +3863,7 @@ class AgentChatController(QObject):
                                    configured_basemaps=configured_basemaps, offered=offered, available=available,
                                    settings_link=values.rules.get(SHOW_SETTINGS_LINK) != RULE_NEVER,
                                    preferred_source=preferred_source(),
-                                   haiku_optimized=getattr(values, 'optimized_haiku', False))
+                                   haiku_optimized=getattr(values, 'optimized_haiku', False), respond=respond)
         if designer:
             from ...core.agent.design_workspace import DESIGNER_NOTE
             prompt += DESIGNER_NOTE

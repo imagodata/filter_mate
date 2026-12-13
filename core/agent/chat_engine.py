@@ -125,11 +125,13 @@ class ChatEngine:
                  delay: Callable[[float, Callable[[], None]], None] = lambda seconds, step: step(),
                  released: Callable[[Sequence[str]], None] = lambda names: None,
                  auto_offer: Optional[Callable[[str], bool]] = None,
-                 preloader: Optional[Callable[[str], Optional[str]]] = None) -> None:
+                 preloader: Optional[Callable[[str], Optional[str]]] = None,
+                 respond_system: Optional[str] = None) -> None:
         self._session = session
         # The text a skill joined to a request answers with (core/agent/preoffer.py): None, or an error, for one that
         # cannot be loaded now. Without it ``send`` joins nothing.
         self._preloader = preloader
+        self._respond_system = respond_system
         # Offers a tool the model called before it was offered (held for the token diet), True when offered:
         # the call runs in this turn instead of waiting for the model to load its tools first (``offer_called``).
         self._auto_offer = auto_offer
@@ -302,7 +304,10 @@ class ChatEngine:
         # already ended, and a second end would show a failure after Stop, or end the request that followed.
         error = None
         try:
-            request = self._session.next_request()
+            if self._policy.posture == "respond":
+                request = self._session.next_request(allows_tool=self._policy.offers_tool, system=self._respond_system)
+            else:
+                request = self._session.next_request()
         except RequestNotSent as refused:  # the provider says why, in words for the user (a session to open again)
             logger.info("Agent request not sent (%s)", refused.error.reason or refused.error.kind)
             error = refused.error

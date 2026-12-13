@@ -113,9 +113,10 @@ def tools_left_out(active: Sequence[Source], rules: Mapping[str, str], web_layer
 
 
 def instructions_for(active: Sequence[Source], tools: Sequence[Any], available: Sequence[Any],
-                     filtering: bool = False) -> str:
+                     filtering: bool = False, *, respond: bool = False) -> str:
     """The instructions of the conversation as the chat writes them for the sources ticked."""
-    return chat_instructions(active, filtering=filtering, offered=[tool.name for tool in tools], available=available)
+    return chat_instructions(active, filtering=filtering, offered=[tool.name for tool in tools],
+                             available=available, respond=respond)
 
 
 def with_connectors(tools: Sequence[Any], offered: Set[str], active: Sequence[Source]) -> List[Any]:
@@ -378,7 +379,7 @@ class _Listener:
 
 def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transport: Any, prompt: str,
          context: str, answers: Answers, calls: List[ToolCallPart], live: bool = False,
-         preload: Sequence[str] = (), preloader: Any = None) -> Played:
+         preload: Sequence[str] = (), preloader: Any = None, auto_offer=None, respond_system=None) -> Played:
     """Run one request through the real chat engine, noting every call, question and refusal.
 
     ``transport``: ``send(request, session) -> events``. ``calls``: the list ``record_calls`` fills for this session
@@ -394,7 +395,8 @@ def play(session: Any, executor: ToolExecutor, policy: PermissionPolicy, transpo
     listener = _Listener(played, policy, executor, answers)
     engine = ChatEngine(session, executor, SyncTransport(transport, session), listener, _Checkpoint(),
                         policy=policy, delay=(lambda seconds, step: (time.sleep(seconds), step())) if live
-                        else (lambda seconds, step: step()), preloader=preloader)
+                        else (lambda seconds, step: step()), preloader=preloader, auto_offer=auto_offer,
+                        respond_system=respond_system)
     engine.send(prompt, context, preload=preload)
     if played.outcome is None:
         played.problems.append("the request did not end")

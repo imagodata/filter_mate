@@ -657,6 +657,20 @@ def check_families(chat, provider, settings, ask):
     check("families off: every tool, no use_tools, no index",
           provider.requests and "use_tools" not in names(0) and "sample_features" in names(0)
           and "One tool more: use_tools" not in provider.requests[0]["body"]["system"][0]["text"])
+
+    settings(posture="respond", tool_families=True, enabled_sources=("emodnet_bathymetry",))
+    provider.reset((200, {}, text_turn("Je peux vérifier cet aperçu.")))
+    check("families in Respond: the slash skill brings map inspection tools only",
+          ask("/bathymetry Vérifie un aperçu cartographique") and len(provider.requests) == 1
+          and "search_open_data" in names(0) and "add_service_layer" not in names(0) and "apply_filter" not in names(0)
+          and "\n- add_service_layer: " not in provider.requests[0]["body"]["system"][0]["text"])
+    engine = chat._engine
+    chat.panel.set_mode("propose")
+    chat._on_posture_changed("propose")
+    provider.reset((200, {}, text_turn("Je peux préparer l’ajout.")))
+    check("families in Propose: the same conversation offers the tool to add the map",
+          ask("/bathymetry Prépare l’ajout du fond") and chat._engine is engine
+          and "search_open_data" in names(0) and "add_service_layer" in names(0) and "apply_filter" in names(0))
     settings()
 
 

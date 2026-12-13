@@ -404,8 +404,11 @@ class AgentSession:
         hook = getattr(self._provider, 'retry_request', None)
         return hook(error) is not False if callable(hook) else True
 
-    def next_request(self) -> HttpRequest:
-        return self._provider.build_request(self._system, self._messages, self._tools)
+    def next_request(self, *, allows_tool: Optional[Callable[[ToolSpec], bool]] = None,
+                     system: Optional[str] = None) -> HttpRequest:
+        """Build this turn's request while keeping the conversation's tools and history."""
+        tools = tuple(tool for tool in self._tools if allows_tool(tool)) if allows_tool is not None else self._tools
+        return self._provider.build_request(self._system if system is None else system, self._messages, tools)
 
     def new_parser(self):
         return self._provider.new_parser()

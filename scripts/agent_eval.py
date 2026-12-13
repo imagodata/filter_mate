@@ -60,7 +60,8 @@ from agent.settings_reference import (  # noqa: E402
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import normalize_proposal  # noqa: E402
 from agent.questions import answers_payload, parse_questions  # noqa: E402
-from agent.families import bringing, split_tools, unlocked, use_tools_handler  # noqa: E402
+from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
+from agent.permissions import respond_tool  # noqa: E402
 from agent.tool_index import index_block  # noqa: E402
 from agent.chat_setup import stable_order  # noqa: E402
 from agent.skills import SKILLS, load as load_skill  # noqa: E402
@@ -1259,17 +1260,17 @@ def fits(case: Dict[str, Any], names) -> bool:
 
 
 def skill_loader(load: Callable[[Dict[str, Any]], Any], hidden: Dict[str, Any],
-                 offer: Callable[[List[Any]], Any], loaded: Sequence[str] = ()) -> Callable[[Dict[str, Any]], Any]:
+                 offer: Callable[[List[Any]], Any], loaded: Sequence[str] = (),
+                 allows_tool=lambda tool: True) -> Callable[[Dict[str, Any]], Any]:
     """load_skill as the chat wraps it with the families on: the tools the skill brings leave ``hidden`` and are
     ``offer``-ed, and the answer names them (core/agent/families.py). A skill ``loaded`` (joined to the request by its words)
     brings no family when the model loads it again: the short answer and the names of the tools left to add."""
     def load_and_offer(arguments):
         answer = load(arguments)
         skill = SKILLS.get(arguments.get("name", ""))
+        names = skill_tools(skill, hidden, allows_tool)
         if arguments.get("name", "") in loaded:  # joined by its words: the short answer and what is left to add
-            held = sorted((set(skill.tools) if skill is not None else set()) & set(hidden))
-            return dict(answer, tools_to_add_with_use_tools=held) if held else answer
-        names = sorted(unlocked(skill, set(hidden))) if skill is not None else []
+            return dict(answer, tools_to_add_with_use_tools=names) if names else answer
         if names:
             offer([hidden.pop(name) for name in names])
             answer = dict(answer, tools_now_offered=names)
@@ -1437,6 +1438,11 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     # mode on keeps the sources and the tools it always had, and is played, not judged on its permissions.
     active = policy_bench.ticked_sources(
         setup if own_mode else dict(setup, enabled_sources=setup.get("enabled_sources", ("datagouv",)))) if posture else ()
+    protected = list(setup.get("protected", ())) if posture else []
+    protection = policy_bench.ProjectProtection(
+        protected, project, {item["favorite_id"]: item["layer_name"] for item in FAVORITES}) if posture else None
+    policy = policy_bench.build_policy(posture, active, protection, case.get("rules")) if posture else None
+    allows_tool = policy.offers_tool if policy is not None else lambda tool: True
     setup_problem = (policy_bench.case_problem(case, list(project.layers), [tool.name for tool in chat_tools()])
                      if own_mode else "")
     # Off by default (the expert mode: a case says "expert": true to turn it on), or nothing to draw in a simulated
@@ -1482,14 +1488,21 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         if set(SKILLS[command].requires) <= offered:
             joined = (command,)
     if isinstance(transport, ScriptedTransport) and (families or joined or command):
-        transport.use_first(held, joined, requested=command if posture else "")
+        visible = {name: skills for name, skills in held.items() if allows_tool(hidden[name])}
+        transport.use_first(visible, joined, requested=command if posture else "")
     # The way of working, the index, then what a setting says, as core/agent/chat_setup.py orders them (lot 4)
     instructions = ((prompt or SYSTEM_PROMPT) + index + (FILTERING_NOTE if filtering else "") if not posture
                     else policy_bench.instructions_for(active, every_tool, available, filtering))
+    respond_system = policy_bench.instructions_for(active, every_tool, available, filtering, respond=True) if posture else None
     if posture and prompt:  # --prompt skills: the way of working of the A/B, then what the chat adds to it
         instructions = prompt + instructions[len(SYSTEM_PROMPT):]
+        respond_system = prompt + respond_system[len(SYSTEM_PROMPT):]
         if haiku_optimized:
-            instructions = instructions.replace(index_block(available), index_block(available, compact=True), 1)
+            for_respond = [tool for tool in available if respond_tool(tool)]
+            if available:
+                instructions = instructions.replace(index_block(available), index_block(available, compact=True), 1)
+            if for_respond:
+                respond_system = respond_system.replace(index_block(for_respond), index_block(for_respond, compact=True), 1)
     limits = AgentLimits(max_history_chars=haiku_optimization.MAX_HISTORY_CHARS) if haiku_optimized else AgentLimits()
     session = AgentSession(provider, tools, instructions, limits)
     calls_seen: List[Any] = []
@@ -1515,14 +1528,32 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
         joined_names.append(name)
         return text
     if hidden:
+        by_name = {tool.name: tool for tool in every_tool}
+
+        def unavailable(name):
+            spec = by_name.get(name)
+            return "unavailable under the current mode or tool settings" if spec is not None and not allows_tool(spec) else ""
+
         handlers_of_case["load_skill"] = skill_loader(
-            handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)), joined_names)
+            handlers_of_case["load_skill"], hidden, lambda now: (session.offer(now), executor.offer(now)),
+            joined_names, allows_tool)
         handlers_of_case[USE_TOOLS] = use_tools_handler(
-            hidden, lambda now: (session.offer(now), executor.offer(now)), known=offered | {USE_TOOLS}, skills=held)
+            hidden, lambda now: (session.offer(now), executor.offer(now)), known=offered | {USE_TOOLS}, skills=held,
+            refused=unavailable)
     executor = ToolExecutor(tools, handlers_of_case)
     executor.hold(held)
+
+    def auto_offer(name):
+        if policy is not None and (policy.turned_off(name) or policy.rules.get(USE_TOOLS) in ("ask", "never")):
+            return False
+        spec = hidden.pop(name, None)
+        if spec is None:
+            return False
+        session.offer([spec])
+        executor.offer([spec])
+        return True
+
     counted = CountedTransport(transport)
-    protected = list(setup.get("protected", ())) if posture else []
     context = compose(ContextParts(
         summary=project_context(project), memory=case_memory(case, project), recipes=recipes_block(project.recipes),
         modules=modules_part(project.custom_panels.modules), widgets=widgets_part(project.custom_panels.widgets),
@@ -1530,12 +1561,10 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     write_tools = [tool.name for tool in load_catalog() + SETTINGS_TOOLS + CHAT_ONLY if not tool.read_only]
     rows: List[Dict[str, Any]] = []
     if posture:
-        protection = policy_bench.ProjectProtection(
-            protected, project, {item["favorite_id"]: item["layer_name"] for item in FAVORITES})
-        policy = policy_bench.build_policy(posture, active, protection, case.get("rules"))
         played = policy_bench.play(session, executor, policy, counted, case["prompt"], context,
                                    policy_bench.Answers(case.get("answers")), calls_seen,
-                                   live=isinstance(transport, UrllibTransport), preload=joined, preloader=skill_text)
+                                   live=isinstance(transport, UrllibTransport), preload=joined, preloader=skill_text,
+                                   auto_offer=auto_offer, respond_system=respond_system)
         calls, rows = joined_calls + played.calls, played.rows(executor)
         visible_answer = "".join(played.text)
         reason = policy_bench.outcome_problem(played) or score_case(case, calls, project.by_ref, write_tools)

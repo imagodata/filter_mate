@@ -370,6 +370,11 @@ def risk_of(spec) -> int:
     return PROJECT
 
 
+def respond_tool(spec) -> bool:
+    """Tools with an allowed use in Respond, including scoped memory proposals."""
+    return spec.read_only or spec.name in ("ask_user", "add_project_note", "remove_project_note")
+
+
 class PermissionPolicy:
     """The level of the chat and what the user allowed for the conversation under way.
 
@@ -409,6 +414,10 @@ class PermissionPolicy:
 
     def turned_off(self, name: str) -> bool:
         return self.rules.get(name) == RULE_NEVER
+
+    def offers_tool(self, spec) -> bool:
+        """Whether to advertise a tool in the current mode. Calls still use verdict with their arguments."""
+        return not self.turned_off(spec.name) and (self.posture != "respond" or respond_tool(spec))
 
     def refusal_text(self, name: str, arguments: Dict[str, Any]) -> str:
         """What the model is told of a call that is not run: a connector declined, a protected layer, a tool turned
