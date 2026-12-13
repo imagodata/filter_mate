@@ -5,7 +5,7 @@ import json
 import pytest
 
 from core.agent.messages import (
-    ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, StreamFailure,
+    REASON_TOOL_SUPPORT, ROLE_ASSISTANT, ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, StreamFailure,
     TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
@@ -208,6 +208,10 @@ class TestStream:
         events = run(ollama().new_parser(), data)
         assert any(isinstance(event, StreamFailure) for event in events)
         assert not any(isinstance(event, TurnComplete) for event in events)
+
+    def test_a_tool_support_error_stream_reports_the_backend_capability(self):
+        error, = run(ollama().new_parser(), lines({"error": {"message": "tools param requires --jinja flag"}}))
+        assert isinstance(error, StreamFailure) and error.error.reason == REASON_TOOL_SUPPORT
 
     def test_a_turn_that_only_thought_can_trigger_continuation(self):
         data = lines({"message": {"content": "", "thinking": "rien à ajouter"}, "done": False},

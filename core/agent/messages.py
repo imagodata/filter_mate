@@ -30,6 +30,7 @@ REASON_REFUSED = "refused"  # nothing listens at the address (a local server not
 REASON_HOST = "host"  # the name of the host is not known
 REASON_TLS = "tls"  # the secure connection could not be made
 REASON_MODEL = "model"  # the server does not know the model
+REASON_TOOL_SUPPORT = "tool_support"  # the model or its server refuses tool calls
 REASON_NOT_FOUND = "not_found"  # 404 from the address, the model not named
 REASON_REDIRECT = "redirect"
 REASON_CUT = "cut"  # the answer stopped before its end

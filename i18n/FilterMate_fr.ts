@@ -2601,6 +2601,22 @@ Acceptez-vous ?</translation>
         <translation>Ollama n'a pas pu répondre (erreur {}).</translation>
     </message>
     <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Le fournisseur a refusé la demande d’appel d’outil de l’Agent.</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Vérifiez que le serveur et le modèle configurés prennent en charge les appels d’outils.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Le modèle local a renvoyé l’appel d’outil de test.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Le modèle local a répondu sans renvoyer d’appel d’outil de test valide.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_error_texts.py" line="97"/>
         <source>Send the request again, or choose a smaller model in the settings.</source>
         <translation>Renvoyez la demande, ou choisissez un modèle plus petit dans les réglages.</translation>

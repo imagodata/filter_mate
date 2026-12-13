@@ -53,6 +53,8 @@ CLAUDE_OK = sse({"type": "message_start", "message": {"usage": {}}},
                 {"type": "message_stop"})
 OPENAI_OK = (b'data: {"choices":[{"delta":{"content":"OK"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n')
 OLLAMA_OK = b'{"message":{"role":"assistant","content":"OK"},"done":true,"done_reason":"stop"}\n'
+OLLAMA_PROBE_OK = (b'{"message":{"role":"assistant","tool_calls":[{"function":{"name":"agent_probe","arguments":{}}}]},'
+                   b'"done":true,"done_reason":"stop"}\n')
 CLAUDE_LIST = json.dumps({"data": [{"id": "claude-haiku-5-5"}, {"id": "claude-sonnet-5-5"}]}).encode()
 OPENAI_LIST = json.dumps({"data": [{"id": "gpt-x"}, {"id": "text-embedding-3-small"}]}).encode()
 
@@ -72,7 +74,9 @@ def network(monkeypatch):
                 return answer
         raise AssertionError(f"unexpected request {url}")
 
-    monkeypatch.setattr(controller_module, "QCoreApplication", types.SimpleNamespace(translate=lambda ctx, text: text))
+    translations = types.SimpleNamespace(translate=lambda ctx, text: text)
+    monkeypatch.setattr(controller_module, "QCoreApplication", translations)
+    monkeypatch.setattr(sys.modules[f"{_PKG}.ui.controllers.agent_error_texts"], "QCoreApplication", translations)
     monkeypatch.setattr(controller_module, "fetch", fetch)
     monkeypatch.setattr(controller_module, "load_settings", lambda: state.values)
     monkeypatch.setattr(controller_module, "read_key", lambda authcfg: state.stored if authcfg else "")
@@ -194,8 +198,9 @@ def test_an_address_that_would_send_the_key_in_clear_is_refused_before_any_reque
 
 def test_ollama_needs_no_key_and_lists_its_installed_models(network):
     tags = json.dumps({"models": [{"name": "qwen3:4b", "details": {"family": "qwen3"}}]}).encode()
-    network.answers = {"/api/chat": reply(OLLAMA_OK), "/api/tags": reply(tags)}
-    assert Controller._test_provider("ollama", "qwen3:4b", "", "ignored") == (True, "It answers.", ("qwen3:4b",))
+    network.answers = {"/api/chat": reply(OLLAMA_PROBE_OK), "/api/tags": reply(tags)}
+    assert Controller._test_provider("ollama", "qwen3:4b", "", "ignored") == (
+        True, "The local model returned the test tool call.", ("qwen3:4b",))
     assert [request.url for request in network.requests] == ["http://localhost:11434/api/chat",
                                                              "http://localhost:11434/api/tags"]
     assert all("authorization" not in request.headers for request in network.requests)
@@ -233,13 +238,35 @@ def test_the_models_of_a_large_list_are_read_whole(network):
 def test_the_ollama_test_asks_for_few_tokens_and_waits_longer(network):
     """A thinking model or a cold CPU load needs time, and 32768 tokens of context cost minutes to allocate."""
     tags = json.dumps({"models": [{"name": "qwen3:4b", "details": {"family": "qwen3"}}]}).encode()
-    network.answers = {"/api/chat": reply(OLLAMA_OK), "/api/tags": reply(tags)}
+    network.answers = {"/api/chat": reply(OLLAMA_PROBE_OK), "/api/tags": reply(tags)}
     Controller._test_provider("ollama", "qwen3:4b", "", "")
     chat, listing = network.requests
-    options = json.loads(chat.body)["options"]
-    assert options["num_predict"] == 16 and options["num_ctx"] <= 4096
-    assert json.loads(chat.body)["stream"] is True and "tools" not in json.loads(chat.body)
+    body = json.loads(chat.body)
+    assert body["options"]["num_predict"] <= 128 and body["options"]["num_ctx"] <= 4096
+    assert body["stream"] is True and body["think"] is False
+    assert [tool["function"]["name"] for tool in body["tools"]] == ["agent_probe"]
+    assert body["messages"][-1] == {"role": "user", "content": "Call agent_probe once with empty arguments."}
     assert chat.timeout_ms == 120_000 and listing.timeout_ms <= 30_000
+
+
+@pytest.mark.parametrize("response", [
+    OLLAMA_OK,
+    OLLAMA_PROBE_OK.replace(b'"agent_probe"', b'"describe_layer"'),
+    OLLAMA_PROBE_OK.replace(b'"arguments":{}', b'"arguments":{"secret":true}'),
+])
+def test_ollama_probe_distinguishes_a_tool_call_from_text_or_another_call(network, response):
+    tags = b'{"models":[{"name":"qwen3:4b","details":{"family":"qwen3"}}]}'
+    network.answers = {"/api/chat": reply(response), "/api/tags": reply(tags)}
+    assert Controller._test_provider("ollama", "qwen3:4b", "", "") == (
+        False, "The local model answered without a valid test tool call.", ("qwen3:4b",))
+    assert len(network.requests) == 2  # A probe never executes a returned call or sends its result.
+
+
+def test_ollama_reports_a_backend_that_refuses_tool_definitions(network):
+    network.answers = {"/api/chat": reply(b'{"error":{"message":"tools param requires --jinja flag"}}', 500),
+                       "/api/tags": reply(b'{"models":[]}')}
+    answers, message, _ = Controller._test_provider("ollama", "qwen3:4b", "", "")
+    assert not answers and "rejected the Agent tool request" in message and "support tool calls" in message
 
 
 def test_the_other_providers_keep_the_short_wait(network):

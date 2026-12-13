@@ -79,8 +79,8 @@ from ...core.agent.recipes import (
     stale_reference, steps_of as recipe_steps, summary as recipe_summary, with_live, without as recipe_without,
 )
 from ...core.agent.messages import (
-    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ROLE_USER, Message, ProviderError, StreamFailure,
-    TextPart, ToolCallPart, ToolResultPart,
+    ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, REASON_TOOL_SUPPORT, ROLE_USER,
+    STOP_TOOL_USE, Message, ProviderError, StreamFailure, TextPart, ToolCallPart, ToolResultPart, TurnComplete,
 )
 from ...core.agent.providers import KIND_OLLAMA, PRESETS, create_provider
 from ...core.agent.providers.effort import effort_levels
@@ -110,7 +110,7 @@ from ...core.agent.tool_catalog import (
     ADD_NOTE, ADD_TABLE, ASK_USER, CHART_TO_LAYOUT, CREATE_WIDGET, EXPORT_CHART, RUN_CHART_CODE, SHOW_CHART,
     LIST_TABLES, REMOVE_NOTE, REMOVE_RECIPE, REMOVE_WIDGET, RUN_PYTHON, RUN_RECIPE, SAVE_RECIPE, SHOW_CODE,
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
-    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
+    AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS, ToolSpec,
 )
 from ...core.agent.widgets import (
     WidgetError, summary as widget_summary, without,
@@ -166,6 +166,9 @@ PROVIDER_TEST_WAIT_MS = 30_000
 PROVIDER_TEST_OLLAMA_WAIT_MS = 120_000
 PROVIDER_TEST_OLLAMA_LIST_WAIT_MS = 5_000  # the list after a request that failed: a server that is gone is not awaited
 PROVIDER_TEST_OLLAMA_CONTEXT = 2_048
+PROVIDER_TEST_OLLAMA_TOKENS = 96
+PROVIDER_TEST_OLLAMA_TOOL = ToolSpec("agent_probe", "Confirm the test tool call.",
+                                    {"type": "object", "properties": {}, "additionalProperties": False}, read_only=True)
 PROVIDER_TEST_MAX_BYTES = 4_000_000  # the list of OpenRouter, a few MB
 MAX_LISTED = 20
 
@@ -3927,10 +3930,9 @@ class AgentChatController(QObject):
     def _test_provider(preset: str, model: str, base_url: str, key: str) -> Tuple[bool, str, Tuple[str, ...]]:
         """For the Provider tab: does this provider answer, and which chat models does it list?
 
-        The key is the one typed, or else the stored one when it is for the same server. One request, "Reply with OK."
-        and 16 tokens, goes through the adapter of the provider; then its list of models is read, even after a request
-        that failed on the model (the list says which ones exist), unless the key or the network is the problem. With
-        no model typed, only the list is read. Failures are worded as the chat words them, never with the key.
+        The key is the one typed, or else the stored one when it is for the same server. Test a short response, or a
+        synthetic tool call for Ollama. The probe tool has no handler and receives no project data. Then read the model
+        list, unless the key or network prevents it. With no model typed, read only the list.
 
         Returns:
             (it answers, what to tell the user, the chat models the provider lists).
@@ -3949,25 +3951,38 @@ class AgentChatController(QObject):
             config = replace(provider_config(AgentSettings(preset=preset, model=model or "-", base_url=base_url), key),
                              max_tokens=PROVIDER_TEST_TOKENS, effort=None)
             provider = create_provider(config)
-            ask = Message(ROLE_USER, (TextPart(PROVIDER_TEST_ASK),))
-            chat = provider.build_request("A connection test.", [ask], [])
+            local = kind == KIND_OLLAMA
+            probe = (PROVIDER_TEST_OLLAMA_TOOL,) if local and model else ()
+            question = f"Call {probe[0].name} once with empty arguments." if probe else PROVIDER_TEST_ASK
+            ask = Message(ROLE_USER, (TextPart(question),))
+            chat = provider.build_request("A connection test.", [ask], probe)
             if kind == KIND_OLLAMA:
                 chat = AgentChatController._small_ollama_test(chat)
         except (KeyStoreError, ValueError) as exc:
             return False, without_key(str(exc), key), ()
 
         def said(error: ProviderError) -> str:
+            if error.reason == REASON_TOOL_SUPPORT:
+                words = error_words(error)
+                return without_key(f"{words.title} {words.advice}", key)
             text = AgentChatController._error_message(error)
             return without_key(text, key)
 
         error: Optional[ProviderError] = None
+        probe_passed = False
         if model:
             error, content = AgentChatController._call_provider(
                 chat, wait_ms=PROVIDER_TEST_OLLAMA_WAIT_MS if kind == KIND_OLLAMA else PROVIDER_TEST_WAIT_MS)
             if error is None:
                 parser = provider.new_parser()
-                failed = [event for event in parser.feed(content) + parser.close() if isinstance(event, StreamFailure)]
+                events = parser.feed(content) + parser.close()
+                failed = [event for event in events if isinstance(event, StreamFailure)]
                 error = failed[0].error if failed else None
+                if probe and error is None:
+                    calls = [call for event in events if isinstance(event, TurnComplete) and event.stop_reason == STOP_TOOL_USE
+                             for call in event.message.tool_calls]
+                    probe_passed = (len(calls) == 1 and calls[0].name == probe[0].name
+                                    and not calls[0].parse_error and not calls[0].arguments)
             # The list would say the same, but for Ollama: it may be there and slow, and its list helps the user next.
             if error is not None and (error.kind == ERROR_AUTH or (error.kind == ERROR_NETWORK and kind != KIND_OLLAMA)):
                 return False, said(error), ()
@@ -3980,6 +3995,10 @@ class AgentChatController(QObject):
         models = models_from_listing(kind, content) if listing_error is None else ()
         if error is not None:
             return False, said(error), models
+        if probe:
+            if probe_passed:
+                return True, _tr("The local model returned the test tool call."), models
+            return False, _tr("The local model answered without a valid test tool call."), models
         if model:
             return True, _tr("It answers."), models
         if listing_error is not None:
@@ -3992,7 +4011,8 @@ class AgentChatController(QObject):
     def _small_ollama_test(request: HttpRequest) -> HttpRequest:
         """The request of the Test for Ollama: a few tokens of answer and a small context, for the Test only."""
         body = json.loads(request.body)
-        body["options"] = {"num_ctx": PROVIDER_TEST_OLLAMA_CONTEXT, "num_predict": PROVIDER_TEST_TOKENS}
+        body["options"] = {"num_ctx": PROVIDER_TEST_OLLAMA_CONTEXT, "num_predict": PROVIDER_TEST_OLLAMA_TOKENS}
+        body["think"] = False
         return replace(request, body=encode_json(body))
 
     @staticmethod

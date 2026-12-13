@@ -18,7 +18,7 @@ from ...core.agent.providers.base import without_credentials
 from ...core.agent.messages import (
     ERROR_AUTH, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, ERROR_STREAM, REASON_CUT, REASON_EMPTY,
     REASON_HOST, REASON_MODEL, REASON_NOT_FOUND, REASON_REDIRECT, REASON_REFUSED, REASON_TIMEOUT, REASON_TLS,
-    REASON_IDENTITY, REASON_SESSION, REASON_UNREADABLE, ProviderError,
+    REASON_IDENTITY, REASON_SESSION, REASON_TOOL_SUPPORT, REASON_UNREADABLE, ProviderError,
 )
 
 # What the button of the error does.
@@ -84,6 +84,9 @@ def error_words(error: ProviderError, ollama: bool = False, model: str = "", add
         return ErrorWords(_tr("The credit or quota of this account is used up."), "", SETTINGS)
     if kind == ERROR_RATE_LIMIT:
         return ErrorWords(_tr("Too many requests for now: try again in a moment."), "", RETRY)
+    if reason == REASON_TOOL_SUPPORT:
+        return ErrorWords(_tr("The provider rejected the Agent tool request."),
+                          _tr("Check that the configured server and model support tool calls."), SETTINGS)
     if reason == REASON_MODEL:
         if ollama:
             return ErrorWords(_tr("The model {} is not installed in Ollama.").format(model or "?"),

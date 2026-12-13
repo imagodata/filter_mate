@@ -227,6 +227,8 @@ class SimulatedProject:
                 "computed": layer.get("count", 0) if args.get("formula") else 0, "editing": True, "unsaved": True}
 
     def _layer(self, reference: str):
+        if not isinstance(reference, str):
+            raise ToolFailure("Use a project layer name or id.")
         name = self.by_ref.get(reference)
         if name is None:
             raise ToolFailure("Layer not found.")
@@ -552,6 +554,9 @@ class SimulatedProject:
                    "layer_kind": "vector", "feature_count": layer.get("count", 0)}
             result = {"algorithm": args["algorithm_id"], "name": name, "layers": [row]}
             if args["algorithm_id"] == ZONAL_STATISTICS:
+                unknown = sorted(set(parameters) - {field["name"] for field in algorithms[ZONAL_STATISTICS][2]})
+                if unknown:
+                    raise ToolFailure(f"Unknown parameter(s) {', '.join(unknown)}. Use the names from describe_algorithm.")
                 if layer["kind"] != "vector" or "Polygon" not in layer.get("geometry", ""):
                     raise ToolFailure("INPUT: give a polygon layer of the project.")
                 _, raster = self._layer(parameters.get("INPUT_RASTER", ""))

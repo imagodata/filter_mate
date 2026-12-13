@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 from ..messages import (
     ERROR_AUTH, ERROR_BAD_REQUEST, ERROR_NETWORK, ERROR_QUOTA, ERROR_RATE_LIMIT, ERROR_SERVER, REASON_MODEL,
-    REASON_NOT_FOUND, Message, ProviderError, StreamEvent,
+    REASON_NOT_FOUND, REASON_TOOL_SUPPORT, Message, ProviderError, StreamEvent,
 )
 from ..tool_catalog import ToolSpec
 
@@ -183,6 +183,12 @@ def names_missing_model(message: str, answered_404: bool = False) -> bool:
     return bool(_MISSING_MODEL.search(message) or (answered_404 and _MODEL_FIELD.match(message)))
 
 
+def refuses_tool_calls(message: str) -> bool:
+    lowered = message.lower()
+    return ("tools param requires --jinja flag" in lowered
+            or bool(re.search(r"\bmodel\b[^.\n]{0,80}\bdoes not support (?:tool calls|tool calling|tools)\b", lowered)))
+
+
 def error_from_response(status: int, body: bytes = b"", headers: Optional[Mapping[str, str]] = None) -> ProviderError:
     """Classify an HTTP failure, so the panel can offer the right way out (own key, wait, settings)."""
     message = _error_text(body) or f"HTTP {status}"
@@ -207,6 +213,8 @@ def error_from_response(status: int, body: bytes = b"", headers: Optional[Mappin
     else:
         kind = ERROR_NETWORK
     reason = ""
-    if status == 404:
+    if kind in (ERROR_BAD_REQUEST, ERROR_SERVER) and refuses_tool_calls(message):
+        reason = REASON_TOOL_SUPPORT
+    elif status == 404:
         reason = REASON_MODEL if names_missing_model(message, answered_404=True) else REASON_NOT_FOUND
     return ProviderError(kind, message, status=status, retry_after=retry_after, reason=reason)

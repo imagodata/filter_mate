@@ -18,13 +18,13 @@ import json
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 from ..messages import (
-    ERROR_STREAM, REASON_CUT, REASON_EMPTY, REASON_MODEL, REASON_UNREADABLE, ROLE_ASSISTANT, ROLE_USER, STOP_END,
-    STOP_MAX_TOKENS, STOP_OTHER, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart, ProviderError, StreamEvent,
-    StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
+    ERROR_STREAM, REASON_CUT, REASON_EMPTY, REASON_MODEL, REASON_TOOL_SUPPORT, REASON_UNREADABLE, ROLE_ASSISTANT,
+    ROLE_USER, STOP_END, STOP_MAX_TOKENS, STOP_OTHER, STOP_THINKING_ONLY, STOP_TOOL_USE, Message, OpaquePart,
+    ProviderError, StreamEvent, StreamFailure, TextDelta, TextPart, ToolCallPart, ToolResultPart, TurnComplete, Usage,
 )
 from ..tool_catalog import ToolSpec
 from ..tool_schema import for_model
-from .base import HttpRequest, ProviderConfig, check_base_url, encode_json, names_missing_model
+from .base import HttpRequest, ProviderConfig, check_base_url, encode_json, names_missing_model, refuses_tool_calls
 
 # Context sizes asked of Ollama, the smallest that holds the request and an answer: 16k for the filtering tools of a
 # local model (core/agent/tool_catalog.FILTERING_TOOLS) and a short conversation, 32k with every tool, then 64k;
@@ -209,8 +209,10 @@ class OllamaStreamParser:
         if payload.get("error"):
             self._finished = True
             message = str(payload["error"])[:500]
-            return [StreamFailure(ProviderError(ERROR_STREAM, message,
-                                                reason=REASON_MODEL if names_missing_model(message) else ""))]
+            reason = REASON_TOOL_SUPPORT if refuses_tool_calls(message) else ""
+            if not reason and names_missing_model(message):
+                reason = REASON_MODEL
+            return [StreamFailure(ProviderError(ERROR_STREAM, message, reason=reason))]
         events: List[StreamEvent] = []
         message = payload.get("message") or {}
         if isinstance(message, dict):
