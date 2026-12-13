@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Порівняння каталогів для джерела {} недоступне.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Каталог недоступний, рік {} не перевірено</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Перевірте, чи налаштовані сервер і модель підтримують виклики інструментів.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Задекларовані дати в {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Резервний каталог {} недоступний</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Об’єкти, прочитані QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Об’єкти, про які повідомила служба ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Межі файлу охоплюють частину області</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Повне покриття не перевірено</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Створені шари</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Закріпити посилання у проєкті</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Обробку завершено. Скасування вилучає результати.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Запитана область (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Ту саму область надіслано до резервного каталогу {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Об’єкти у вибірці ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Пікселі у вибірці ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Пошук у {} за запитом {} з переходом до {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Фільтр служби · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Область, передана службі (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Дозволи агента змінилися. Перегляньте пропозицію обробки ще раз.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Локальна модель відповіла без дійсного тестового виклику інструмента.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Локальна модель повернула тестовий виклик інструмента.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Постачальник відхилив запит агента на виклик інструмента.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Рік {} відсутній в отриманих результатах</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Рік {} не підтверджено метаданими каталогу</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Turn the MCP server on?</source>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Будівлі</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Хмара точок</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Вектор</translation>
     </message>
 </context>
 <context>

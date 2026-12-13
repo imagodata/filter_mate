@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>مقارنة الكتالوجات غير متاحة للمرجع {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>الكتالوج غير متاح، ولم تُتحقق بيانات سنة {}</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>تحقّق من أن الخادم والنموذج المضبوطين يدعمان استدعاء الأدوات.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>التواريخ المصرّح بها في {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>الكتالوج البديل {} غير متاح</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>المعالم التي قرأها QGIS ‏({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>المعالم التي أبلغت عنها الخدمة ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>امتداد الملف يغطي جزءًا من المنطقة</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>لم تُتحقق التغطية الكاملة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>الطبقات الناتجة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>تثبيت المرجع في المشروع</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>اكتملت المعالجة. يؤدي التراجع إلى إزالة المخرجات.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>المنطقة المطلوبة (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>أُرسلت المنطقة نفسها إلى الكتالوج البديل {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>المعالم في العينة ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>البكسلات في العينة ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>البحث في {} عن {} مع استخدام {} بديلاً عند الحاجة</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>مرشّح الخدمة · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>المنطقة المرسلة إلى الخدمة (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>تغيّرت أذونات الوكيل. راجع مقترح المعالجة مرة أخرى.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>ردّ النموذج المحلي دون استدعاء تجريبي صالح للأداة.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>أعاد النموذج المحلي استدعاء الأداة التجريبي.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>رفض المزوّد طلب الوكيل لاستدعاء الأداة.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>سنة {} غير موجودة في النتائج المستلمة</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>لم تُتحقق سنة {} من بيانات الكتالوج الوصفية</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Turn the MCP server on?</source>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>المباني</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>سحابة نقاط</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>متجه</translation>
     </message>
 </context>
 <context>

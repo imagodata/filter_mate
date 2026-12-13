@@ -3113,6 +3113,113 @@ Adakah anda bersetuju dengan semuanya? Tidak bermaksud tiada yang dijalankan.</t
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Perbandingan katalog tidak tersedia untuk rujukan {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Katalog tidak tersedia, tahun {} belum disahkan</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Semak sama ada pelayan dan model yang dikonfigurasi menyokong panggilan alat.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Tarikh yang dinyatakan dalam {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Katalog sandaran {} tidak tersedia</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Fitur yang dibaca oleh QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Fitur yang dilaporkan oleh perkhidmatan ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Jangkauan fail meliputi sebahagian kawasan</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Liputan penuh belum disahkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Lapisan yang dihasilkan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Sematkan rujukan pada projek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Pemprosesan selesai. Buat asal akan membuang output.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Kawasan yang diminta (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Kawasan yang sama dihantar ke katalog sandaran {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Fitur dalam sampel ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Piksel dalam sampel ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Carian dalam {} untuk {}, dengan {} sebagai sandaran</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Penapis perkhidmatan · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Kawasan yang dihantar kepada perkhidmatan (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Kebenaran ejen telah berubah. Semak semula cadangan pemprosesan.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Model setempat menjawab tanpa panggilan ujian alat yang sah.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Model setempat mengembalikan panggilan ujian alat.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Pembekal menolak permintaan panggilan alat daripada ejen.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Tahun {} tiada dalam hasil yang diterima</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Tahun {} belum disahkan melalui metadata katalog</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Hidupkan pelayan MCP?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Bangunan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Awan titik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektor</translation>
     </message>
 </context>
 <context>

@@ -3113,6 +3113,113 @@ Hepsini onaylıyor musunuz? Hayır derseniz hiçbiri çalışmaz.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>{} referansı için katalog karşılaştırması kullanılamıyor.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Katalog kullanılamıyor, {} yılı doğrulanmadı</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Yapılandırılan sunucunun ve modelin araç çağrılarını desteklediğini kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>{} için bildirilen tarihler</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Alternatif katalog {} kullanılamıyor</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS tarafından okunan detaylar ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Servisin bildirdiği detaylar ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Dosyanın kapsamı alanın bir bölümünü kaplıyor</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Tam kapsama doğrulanmadı</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Oluşturulan katmanlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Referansı projeye sabitle</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>İşlem tamamlandı. Geri alındığında çıktılar kaldırılır.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>İstenen alan (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Aynı alan alternatif katalog {} adresine gönderildi</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Örneklenen detaylar ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Örneklenen pikseller ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Önce {} kataloğunda {} aranıyor, gerekirse {} kullanılıyor</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Servis filtresi · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Servise gönderilen alan (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Ajanın izinleri değişti. İşlem önerisini yeniden inceleyin.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Yerel model geçerli bir deneme araç çağrısı yapmadan yanıt verdi.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Yerel model deneme araç çağrısını döndürdü.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Sağlayıcı ajanın araç çağrısı isteğini reddetti.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Dönen sonuçlarda {} yılı yer almıyor</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>{} yılı katalog meta verileriyle doğrulanmadı</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ MCP sunucusu açılsın mı?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Binalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Nokta bulutu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektör</translation>
     </message>
 </context>
 <context>

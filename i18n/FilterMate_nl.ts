@@ -3113,6 +3113,113 @@ Gaat u akkoord met alle? Nee voert er geen uit.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Catalogusvergelijking niet beschikbaar voor referentie {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Catalogus niet beschikbaar, jaar {} niet geverifieerd</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Controleer of de ingestelde server en het model gereedschapsaanroepen ondersteunen.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Opgegeven datums in {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Alternatieve catalogus {} niet beschikbaar</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Door QGIS gelezen objecten ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Door de dienst gemelde objecten ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Het bereik van het bestand dekt een deel van het gebied</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Volledige dekking niet geverifieerd</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Geproduceerde lagen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Referentie vastmaken aan project</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Verwerking voltooid. Ongedaan maken verwijdert de resultaten.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Aangevraagd gebied (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Hetzelfde gebied is naar de alternatieve catalogus {} verzonden</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Objecten in de steekproef ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Pixels in de steekproef ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Zoeken in {} naar {}, met {} als alternatief</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Dienstfilter · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Aan de dienst verzonden gebied (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>De rechten van de agent zijn gewijzigd. Beoordeel het verwerkingsvoorstel opnieuw.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Het lokale model antwoordde zonder geldige testaanroep van het gereedschap.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Het lokale model gaf de testaanroep van het gereedschap terug.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>De aanbieder heeft de gereedschapsaanvraag van de agent afgewezen.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Jaar {} ontbreekt in de ontvangen resultaten</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Jaar {} niet geverifieerd in de catalogusmetadata</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ De MCP-server inschakelen?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Gebouwen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Puntenwolk</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vector</translation>
     </message>
 </context>
 <context>

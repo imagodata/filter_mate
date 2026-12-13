@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>참조 {}에 대한 카탈로그 비교를 사용할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>카탈로그를 사용할 수 없어 {}년을 확인하지 못했습니다</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>설정한 서버와 모델이 도구 호출을 지원하는지 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>{}에 명시된 날짜</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>대체 카탈로그 {}을(를) 사용할 수 없습니다</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS에서 읽은 피처({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>서비스에서 보고한 피처({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>파일 범위가 영역의 일부를 포함합니다</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>전체 범위 포함 여부를 확인하지 못했습니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>생성된 레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>참고 자료를 프로젝트에 고정</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>처리가 완료되었습니다. 실행을 취소하면 출력이 제거됩니다.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>요청 범위(EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>동일한 범위를 대체 카탈로그 {}에 보냈습니다</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>샘플 피처({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>샘플 픽셀({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>{}에서 {} 검색 중(대체 카탈로그: {})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>서비스 필터 · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>서비스에 보낸 범위(EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>에이전트의 권한이 변경되었습니다. 처리 제안을 다시 검토하세요.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>로컬 모델이 응답했으나 유효한 테스트 도구 호출을 반환하지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>로컬 모델이 테스트 도구 호출을 반환했습니다.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>공급자가 에이전트의 도구 호출 요청을 거부했습니다.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>반환된 결과에 {}년이 없습니다</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>카탈로그 메타데이터에서 {}년을 확인하지 못했습니다</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ MCP 서버를 켜시겠습니까?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>건물</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>포인트 클라우드</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>벡터</translation>
     </message>
 </context>
 <context>

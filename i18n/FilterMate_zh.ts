@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>无法比较参考项 {} 的目录。</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>目录不可用，{} 年未经核实</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>请检查配置的服务器和模型是否支持工具调用。</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>{} 中声明的日期</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>备用目录 {} 不可用</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS 读取的要素（{}）</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>服务报告的要素（{}）</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>文件范围覆盖了部分区域</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>尚未核实是否完整覆盖</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>生成的图层</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>将参考资料固定到项目</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>处理已完成。撤销将移除输出。</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>请求范围（EPSG:4326）· {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>已将相同范围发送至备用目录 {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>采样要素（{}）</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>采样像素（{}）</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>正在 {} 中搜索 {}，备用目录为 {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>服务筛选条件 · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>发送给服务的范围（EPSG:4326）· {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>智能体权限已更改。请重新检查处理方案。</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>本地模型已响应，但未返回有效的测试工具调用。</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>本地模型已返回测试工具调用。</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>提供方拒绝了智能体的工具调用请求。</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>返回的结果中没有 {} 年</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>未通过目录元数据核实 {} 年</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Turn the MCP server on?</source>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>建筑物</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>点云</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>矢量</translation>
     </message>
 </context>
 <context>

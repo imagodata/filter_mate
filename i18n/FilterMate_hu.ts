@@ -3113,6 +3113,113 @@ Mindegyikhez hozzájárul? A Nem egyiket sem hajtja végre.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>A katalógusok összehasonlítása nem érhető el ehhez a hivatkozáshoz: {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>A katalógus nem érhető el, a(z) {} év nincs ellenőrizve</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Ellenőrizze, hogy a beállított kiszolgáló és modell támogatja-e az eszközhívásokat.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>A(z) {} megadott dátumai</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>A(z) {} tartalék katalógus nem érhető el</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>A QGIS által beolvasott elemek ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>A szolgáltatás által jelentett elemek ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>A fájl kiterjedése a terület egy részét fedi le</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>A teljes lefedettség nincs ellenőrizve</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Létrehozott rétegek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Hivatkozás rögzítése a projekthez</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>A feldolgozás befejeződött. A visszavonás eltávolítja a kimeneteket.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Kért terület (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Ugyanazt a területet küldtük a(z) {} tartalék katalógusnak</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Mintába vett elemek ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Mintába vett képpontok ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Keresés a(z) {} katalógusban, keresőkifejezés: {}, tartalék katalógus: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Szolgáltatásszűrő · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>A szolgáltatásnak elküldött terület (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Az ügynök jogosultságai megváltoztak. Nézze át újra a feldolgozási javaslatot.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>A helyi modell érvényes teszteszközhívás nélkül válaszolt.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>A helyi modell visszaadta a teszteszközhívást.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>A szolgáltató elutasította az ügynök eszközhívási kérelmét.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>A(z) {} év hiányzik a visszaadott találatokból</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>A(z) {} évet nem igazolják a katalógus metaadatai</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Épületek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Ponthalmaz</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vektor</translation>
     </message>
 </context>
 <context>

@@ -3113,6 +3113,113 @@ Sang-ayon ka ba sa lahat? Kapag Hindi, walang patatakbuhin.</translation>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Hindi magagamit ang paghahambing ng katalogo para sa sangguniang {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Hindi magagamit ang katalogo, hindi beripikado ang taong {}</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Tiyaking sinusuportahan ng nakatakdang server at modelo ang pagtawag sa mga tool.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Mga petsang idineklara sa {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Hindi magagamit ang alternatibong katalogong {}</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Mga feature na nabasa ng QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Mga feature na iniulat ng serbisyo ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Bahagi lamang ng lugar ang sakop ng file</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Hindi beripikado ang buong saklaw</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Mga nalikhang layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>I-pin ang sanggunian sa proyekto</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Tapos na ang pagproseso. Aalisin ng I-undo ang mga output.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Hiniling na lugar (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Ipinadala ang parehong lugar sa alternatibong katalogong {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Mga feature sa sample ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Mga pixel sa sample ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Naghahanap sa {} ng {}, na may {} bilang alternatibo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Filter ng serbisyo · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Lugar na ipinadala sa serbisyo (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Nagbago ang mga pahintulot ng ahente. Suriin muli ang mungkahing pagproseso.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Sumagot ang lokal na modelo nang walang wastong pagsubok na tawag sa tool.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Ibinalik ng lokal na modelo ang pagsubok na tawag sa tool.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Tinanggihan ng provider ang hiling ng ahente na tumawag sa tool.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Wala ang taong {} sa mga ibinalik na resulta</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Hindi beripikado ang taong {} mula sa metadata ng katalogo</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ I-on ang MCP server?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Mga gusali</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Point cloud</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vector</translation>
     </message>
 </context>
 <context>

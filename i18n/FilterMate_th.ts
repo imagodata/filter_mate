@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>ไม่สามารถเปรียบเทียบแค็ตตาล็อกสำหรับรายการอ้างอิง {} ได้</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>แค็ตตาล็อกไม่พร้อมใช้งาน ยังไม่ได้ตรวจสอบปี {}</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>ตรวจสอบว่าเซิร์ฟเวอร์และโมเดลที่ตั้งค่าไว้รองรับการเรียกใช้เครื่องมือ</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>วันที่ที่ระบุใน {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>แค็ตตาล็อกสำรอง {} ไม่พร้อมใช้งาน</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>ฟีเจอร์ที่ QGIS อ่านได้ ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>ฟีเจอร์ที่บริการรายงาน ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>ขอบเขตไฟล์ครอบคลุมพื้นที่บางส่วน</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>ยังไม่ได้ตรวจสอบความครอบคลุมทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>ชั้นข้อมูลที่สร้างขึ้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>ปักหมุดข้อมูลอ้างอิงในโครงการ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>ประมวลผลเสร็จแล้ว การเลิกทำจะนำผลลัพธ์ออก</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>พื้นที่ที่ร้องขอ (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>ส่งพื้นที่เดียวกันไปยังแค็ตตาล็อกสำรอง {} แล้ว</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>ฟีเจอร์ในตัวอย่าง ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>พิกเซลในตัวอย่าง ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>กำลังค้นหาใน {} ด้วยคำค้น {} โดยใช้ {} เป็นแค็ตตาล็อกสำรอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>ตัวกรองบริการ · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>พื้นที่ที่ส่งไปยังบริการ (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>สิทธิ์ของเอเจนต์มีการเปลี่ยนแปลง โปรดตรวจสอบข้อเสนอการประมวลผลอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>โมเดลภายในเครื่องตอบกลับโดยไม่มีการเรียกใช้เครื่องมือสำหรับทดสอบที่ถูกต้อง</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>โมเดลภายในเครื่องส่งการเรียกใช้เครื่องมือสำหรับทดสอบกลับมา</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>ผู้ให้บริการปฏิเสธคำขอเรียกใช้เครื่องมือของเอเจนต์</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>ไม่พบปี {} ในผลลัพธ์ที่ได้รับ</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>ยังยืนยันปี {} จากข้อมูลเมตาของแค็ตตาล็อกไม่ได้</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Turn the MCP server on?</source>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>อาคาร</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>พอยต์คลาวด์</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>เวกเตอร์</translation>
     </message>
 </context>
 <context>

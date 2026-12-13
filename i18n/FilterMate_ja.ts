@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>参照 {} のカタログ比較は利用できません。</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>カタログを利用できないため、{} 年は未確認です</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>設定したサーバーとモデルがツール呼び出しに対応しているか確認してください。</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>{} に記載された日付</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>代替カタログ {} は利用できません</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS が読み取った地物（{}）</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>サービスが報告した地物（{}）</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>ファイルの範囲は対象地域の一部をカバーしています</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>対象地域全体のカバー範囲は未確認です</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>生成されたレイヤー</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>参考資料をプロジェクトに固定</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>処理が完了しました。元に戻すと出力が削除されます。</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>要求した範囲（EPSG:4326）· {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>同じ範囲を代替カタログ {} に送信しました</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>サンプルの地物（{}）</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>サンプルのピクセル（{}）</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>{} で {} を検索中（代替：{}）</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>サービスのフィルター · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>サービスに送信した範囲（EPSG:4326）· {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>エージェントの権限が変更されました。処理の提案をもう一度確認してください。</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>ローカルモデルは応答しましたが、有効なテスト用ツール呼び出しを返しませんでした。</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>ローカルモデルがテスト用ツール呼び出しを返しました。</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>プロバイダーがエージェントのツール呼び出し要求を拒否しました。</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>取得した結果に {} 年は含まれていません</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>カタログのメタデータでは {} 年を確認できませんでした</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ MCP サーバーをオンにしますか?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>建物</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>ポイントクラウド</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>ベクタ</translation>
     </message>
 </context>
 <context>

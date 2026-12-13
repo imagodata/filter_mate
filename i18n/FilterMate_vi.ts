@@ -3113,6 +3113,113 @@ Bạn có đồng ý với tất cả không? Không thì không hành động n
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>Không thể so sánh danh mục cho tham chiếu {}.</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>Danh mục không khả dụng, chưa xác minh năm {}</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>Kiểm tra xem máy chủ và mô hình đã cấu hình có hỗ trợ gọi công cụ hay không.</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>Ngày được khai báo trong {}</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>Danh mục dự phòng {} không khả dụng</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Đối tượng QGIS đã đọc ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Đối tượng do dịch vụ báo cáo ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Phạm vi tệp bao phủ một phần khu vực</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Chưa xác minh độ bao phủ toàn bộ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>Các lớp đã tạo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>Ghim tham chiếu vào dự án</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>Đã xử lý xong. Hoàn tác sẽ xóa các đầu ra.</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Khu vực được yêu cầu (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>Đã gửi cùng khu vực tới danh mục dự phòng {}</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Đối tượng trong mẫu ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Điểm ảnh trong mẫu ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>Đang tìm trong {} với truy vấn {}, dùng {} làm danh mục dự phòng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>Bộ lọc dịch vụ · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>Khu vực đã gửi tới dịch vụ (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>Quyền của tác tử đã thay đổi. Hãy xem lại đề xuất xử lý.</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>Mô hình cục bộ đã trả lời mà không có lệnh gọi thử công cụ hợp lệ.</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>Mô hình cục bộ đã trả về lệnh gọi thử công cụ.</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>Nhà cung cấp đã từ chối yêu cầu gọi công cụ của tác tử.</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>Năm {} không xuất hiện trong kết quả trả về</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>Chưa xác minh năm {} qua siêu dữ liệu danh mục</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ Bật máy chủ MCP?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>Công trình</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>Đám mây điểm</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>Vector</translation>
     </message>
 </context>
 <context>

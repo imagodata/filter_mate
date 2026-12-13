@@ -3113,6 +3113,113 @@ Do you agree to all of them? No runs none of them.</source>
         <source>Sign in to FilterMate Cloud again</source>
         <translation>Sign in to FilterMate Cloud again</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5884"/>
+        <source>Catalogue comparison unavailable for reference {}.</source>
+        <translation>संदर्भ {} के लिए कैटलॉग तुलना उपलब्ध नहीं है।</translation>
+    </message>
+    <message>
+        <source>Catalogue unavailable, year {} unverified</source>
+        <translation>कैटलॉग उपलब्ध नहीं है, वर्ष {} की पुष्टि नहीं हुई</translation>
+    </message>
+    <message>
+        <source>Check that the configured server and model support tool calls.</source>
+        <translation>जाँचें कि कॉन्फ़िगर किया गया सर्वर और मॉडल टूल कॉल का समर्थन करते हैं।</translation>
+    </message>
+    <message>
+        <source>Declared dates in {}</source>
+        <translation>{} में घोषित तिथियाँ</translation>
+    </message>
+    <message>
+        <source>Fallback catalogue {} unavailable</source>
+        <translation>वैकल्पिक कैटलॉग {} उपलब्ध नहीं है</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>QGIS द्वारा पढ़े गए फ़ीचर ({})</translation>
+    </message>
+    <message>
+        <source>Features reported by the service ({})</source>
+        <translation>सेवा द्वारा बताए गए फ़ीचर ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>फ़ाइल की सीमा क्षेत्र के एक हिस्से को कवर करती है</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>पूर्ण कवरेज की पुष्टि नहीं हुई</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3481"/>
+        <source>Layers produced</source>
+        <translation>बनाई गई परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5219"/>
+        <source>Pin reference to project</source>
+        <translation>संदर्भ को प्रोजेक्ट में पिन करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3475"/>
+        <source>Processing completed. Undo removes the outputs.</source>
+        <translation>प्रोसेसिंग पूरी हुई। पूर्ववत करने पर आउटपुट हट जाएँगे।</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>अनुरोधित क्षेत्र (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <source>Same area sent to fallback catalogue {}</source>
+        <translation>वही क्षेत्र वैकल्पिक कैटलॉग {} को भेजा गया</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>नमूने में शामिल फ़ीचर ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>नमूने में शामिल पिक्सेल ({})</translation>
+    </message>
+    <message>
+        <source>Searching {} for {} with fallback to {}</source>
+        <translation>{} में {} खोजा जा रहा है, वैकल्पिक कैटलॉग {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
+        <source>Service filter · {}</source>
+        <translation>सेवा का फ़िल्टर · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="5890"/>
+        <source>Service request area (EPSG:4326) · {}</source>
+        <translation>सेवा को भेजा गया क्षेत्र (EPSG:4326) · {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="3388"/>
+        <source>The Agent permissions changed. Review the Processing proposal again.</source>
+        <translation>एजेंट की अनुमतियाँ बदल गई हैं। प्रोसेसिंग प्रस्ताव की फिर से समीक्षा करें।</translation>
+    </message>
+    <message>
+        <source>The local model answered without a valid test tool call.</source>
+        <translation>स्थानीय मॉडल ने वैध परीक्षण टूल कॉल के बिना उत्तर दिया।</translation>
+    </message>
+    <message>
+        <source>The local model returned the test tool call.</source>
+        <translation>स्थानीय मॉडल ने परीक्षण टूल कॉल लौटाया।</translation>
+    </message>
+    <message>
+        <source>The provider rejected the Agent tool request.</source>
+        <translation>प्रदाता ने एजेंट के टूल कॉल का अनुरोध अस्वीकार किया।</translation>
+    </message>
+    <message>
+        <source>Year {} absent from the returned results</source>
+        <translation>प्राप्त परिणामों में वर्ष {} नहीं है</translation>
+    </message>
+    <message>
+        <source>Year {} unverified from catalogue metadata</source>
+        <translation>कैटलॉग के मेटाडेटा से वर्ष {} की पुष्टि नहीं हुई</translation>
+    </message>
 </context>
 <context>
     <name>AgentData</name>
@@ -6208,6 +6315,21 @@ MCP सर्वर चालू करें?</translation>
     <message>
         <source>{} · €{:.2f}/month excl. tax</source>
         <translation>{} · €{:.2f}/month excl. tax</translation>
+    </message>
+    <message>
+        <location filename="../core/agent/library.py" line="129"/>
+        <source>Buildings</source>
+        <translation>इमारतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="25"/>
+        <source>Point cloud</source>
+        <translation>पॉइंट क्लाउड</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_processing.py" line="24"/>
+        <source>Vector</source>
+        <translation>वेक्टर</translation>
     </message>
 </context>
 <context>
