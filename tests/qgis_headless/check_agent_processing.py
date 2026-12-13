@@ -596,6 +596,20 @@ def catalogue_file_check():
     check('a catalogue file over the check limit is reported before downloading it',
           large['datasets'][0]['availability']['status'] == 'over_limit' and not requested.called)
 
+    def download(_url, **kwargs):
+        kwargs['sink'](content)
+        return reply
+
+    with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False, len(content)))), \
+            patch.object(project_control, 'resolved_problem', return_value=''), \
+            patch.object(project_control, 'fetch', side_effect=download):
+        added = project_control.add_layer(url)
+    record, = source_metadata.sources_of(project.mapLayer(added['layer_id']))
+    check('an acquired catalogue file keeps the dataset identity and licence with its actual download mode',
+          record['id'] == 'tram-stops' and record['platform'] == 'datagouv' and record['file_access'] == 'download'
+          and record['metadata']['licence'] == 'Licence Ouverte' and record['accessed'])
+    project.removeMapLayer(added['layer_id'])
+
     from qgis.core import QgsCoordinateReferenceSystem
 
     tif = work / 'catalogue-file-evidence.tif'

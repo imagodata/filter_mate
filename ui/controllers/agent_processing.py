@@ -371,6 +371,15 @@ def _pixel_coverage_text(observed):
     return _tr("{} of {} pixels are valid").format(observed.get("valid_pixels"), observed.get("checked_pixels"))
 
 
+def _file_access_text(source):
+    access = source.get("file_access")
+    if access == "download":
+        return _tr("Downloaded file")
+    if access == "remote":
+        return _tr("File opened remotely")
+    return ""
+
+
 def _grid_details(source):
     product = source.get("grid_product")
     lines = [_tr("GMRT grid · {} · elevations in metres · vertical datum unknown").format(product)] if product else []
@@ -510,6 +519,8 @@ def _trace_text(record):
                          source.get("publisher"), source.get("format"), metadata.get("licence") or _tr("Licence unknown"),
                          metadata.get("start") or metadata.get("updated"), source.get("accessed"), source.get("page"))
                          if value))
+            if access := _file_access_text(source):
+                lines.append(access)
             if source.get("raster"):
                 lines.append(_tr("Declared raster metadata · {}").format(json.dumps(source["raster"], ensure_ascii=False)))
             if metadata.get("licence_reference"):
@@ -570,6 +581,7 @@ def _markdown_report(payload, data):
         words = [row.get("title") or row.get("id"), row.get("publisher") or row.get("author"),
                  row.get("year"), row.get("version")]
         metadata = row.get("metadata", {})
+        licence = metadata.get("licence")
         if link == "page":
             if row.get("id") and row["id"] != words[0]:
                 words.append(row["id"])
@@ -577,7 +589,9 @@ def _markdown_report(payload, data):
                 words.append(_tr("Accessed {}").format(row["accessed"]))
             if requested := metadata.get("requested_bbox"):
                 words.append(_tr("Requested bounds (EPSG:4326) · {}").format(", ".join(map(str, requested))))
-        words.extend((metadata.get("licence"), metadata.get("start") or metadata.get("updated")))
+            words.append(_file_access_text(row))
+            licence = licence or _tr("Licence unknown")
+        words.extend((licence, metadata.get("start") or metadata.get("updated")))
         if metadata.get("licence_reference"):
             words.append(_tr("Licence reference · {}").format(metadata["licence_reference"]))
         coverage = extent_note(metadata)

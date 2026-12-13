@@ -7140,6 +7140,14 @@ Activer le serveur MCP ?</translation>
         <translation>Licence inconnue</translation>
     </message>
     <message>
+        <source>Downloaded file</source>
+        <translation>Fichier téléchargé</translation>
+    </message>
+    <message>
+        <source>File opened remotely</source>
+        <translation>Fichier ouvert à distance</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_processing.py" line="336"/>
         <source>Declared raster metadata · {}</source>
         <translation>Métadonnées raster déclarées · {}</translation>

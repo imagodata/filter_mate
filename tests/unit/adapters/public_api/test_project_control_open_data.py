@@ -128,10 +128,21 @@ class _Layer:
 
     def __init__(self, source, name, provider, options=None):
         self.source = source
+        self._name = name
         self.options = options
+        self._properties = {}
 
     def isValid(self):
         return True
+
+    def name(self):
+        return self._name
+
+    def customProperty(self, key, default=""):
+        return self._properties.get(key, default)
+
+    def setCustomProperty(self, key, value):
+        self._properties[key] = value
 
 
 @pytest.fixture
@@ -141,6 +152,7 @@ def qgis_layers(monkeypatch, tmp_path):
     added = []
     monkeypatch.setattr(core, "QgsApplication", SimpleNamespace(qgisSettingsDirPath=lambda: str(tmp_path)), raising=False)
     monkeypatch.setattr(core, "QgsVectorLayer", _Layer, raising=False)
+    monkeypatch.setattr(core, "QgsRasterLayer", type("RasterLayer", (), {}), raising=False)
     project = SimpleNamespace(addMapLayer=added.append, transformContext=lambda: None)
     monkeypatch.setattr(core, "QgsProject", SimpleNamespace(instance=lambda: project), raising=False)
     monkeypatch.setattr(project_control, "_summary", lambda layer: {"source": layer.source})
@@ -172,6 +184,29 @@ def test_add_layer_resolves_each_name_once(resolver, qgis_layers, monkeypatch):
     assert resolver.asked == ["data.example.org"]
     project_control.add_layer("https://data.example.org/moved.geojson")
     assert resolver.asked == ["data.example.org"] * 2  # the next call resolves it again: nothing is kept between calls
+
+
+def test_direct_file_identity_distinguishes_exports_without_citing_private_paths(resolver, qgis_layers, monkeypatch):
+    source_metadata = project_control.source_metadata
+    requested = []
+
+    def fetch(url, **options):
+        requested.append(url)
+        if not options.get("headers_only"):
+            options["sink"](b'{"type": "FeatureCollection", "features": []}')
+        return SimpleNamespace(status=200, headers={"content-type": "application/geo+json"})
+
+    monkeypatch.setattr(project_control, "fetch", fetch)
+    origin = "https://data.example.org/"
+    for query in ("selection=east", "selection=west"):
+        project_control.add_layer(origin + "private-path/export.geojson?" + query, name="Export")
+    first, second = [source_metadata.sources_of(layer)[0] for layer in qgis_layers]
+    assert first["id"] != second["id"]
+    assert first["page"] == second["page"] == origin
+    assert first["platform"] == first["page"].split("/")[2]
+    assert first["file_access"] == "download" and first["service"] == "https_file"
+    assert "private-path" not in repr(first) and "selection" not in repr(second)
+    assert len(requested) == 4  # only the ordinary probe and download for each file
 
 
 def test_add_layer_still_refuses_a_name_resolving_to_a_local_address(resolver, qgis_layers, monkeypatch):

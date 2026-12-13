@@ -19,6 +19,7 @@ LAYER_PROPERTY = "filtermate/source_metadata"
 STAC_ASSET_PROPERTY = "filtermate/stac_asset_source"
 MAX_CANDIDATES = 256
 MAX_SOURCES = 24
+HTTPS_FILE = "https_file"
 _candidates = OrderedDict()
 _project = None
 
@@ -38,6 +39,8 @@ def _source(row):
     page = _catalogue_link(row.get("page"))
     if page:
         clean["page"] = page
+    if row.get("file_access") in ("download", "remote"):
+        clean["file_access"] = row["file_access"]
     extras = _metadata(metadata.get("licence"), metadata.get("updated"), metadata.get("start"),
                        metadata.get("end"), metadata.get("bbox"), metadata.get("resolution_metres"),
                        metadata.get("requested_bbox"))
@@ -68,7 +71,8 @@ def _source(row):
         clean["vertical_datum"] = "unknown"
         # GridServer's COARDS NetCDF declares the same altitude grid in metres. The GeoTIFF lacks this tag.
         clean["value_unit"] = "m"
-    if clean.get("service") in (KIND_STAC, KIND_ELEVATION, KIND_POPULATION) or "grid_product" in clean:
+    if (clean.get("service") in (KIND_STAC, KIND_ELEVATION, KIND_POPULATION)
+            or "grid_product" in clean or "file_access" in clean):
         observed = _grid_observation(row.get("grid_observation"), extras.get("requested_bbox"))
         if observed:
             clean["grid_observation"] = observed
@@ -212,8 +216,9 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     source = dict(evidence, metadata=metadata)
     from qgis.core import QgsRasterLayer
 
-    stac_raster = source.get("service") == KIND_STAC and isinstance(layer, QgsRasterLayer) and layer.isValid()
-    if stac_raster:
+    raster_layer = isinstance(layer, QgsRasterLayer) and layer.isValid()
+    stac_raster = source.get("service") == KIND_STAC and raster_layer
+    if raster_layer and (stac_raster or source.get("file_access")):
         declared = raster_metadata(source.get("raster")).get("spatial_resolution")
         source["grid_observation"] = grid_observation(layer, include_bounds=True, declared_metres=declared)
     source = acquired(source)
@@ -221,6 +226,21 @@ def attach(layer, key, *, fallback=None, requested_bbox=None):
     if stac_raster and source.get("collection_id") and source.get("id"):
         layer.setCustomProperty(STAC_ASSET_PROPERTY, _source_digest(layer))
     return source
+
+
+def attach_file(layer, requested_url, resolved_url, filename, *, downloaded):
+    """Keep the catalogue citation when known, or cite the host that served the file."""
+    location = urlsplit(resolved_url)
+    # Uncatalogued URLs can contain access credentials in the path as well as in the query.
+    origin = urlunsplit((location.scheme, location.netloc, "/", "", ""))
+    identity = urlunsplit((location.scheme, location.netloc, location.path, location.query, ""))
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    fallback = {
+        "id": f"file:{digest[:24]}", "title": layer.name(), "platform": location.hostname, "service": HTTPS_FILE,
+        "page": origin, "format": filename.removesuffix(".gz").rpartition(".")[2],
+        "file_access": "download" if downloaded else "remote",
+    }
+    return attach(layer, requested_url, fallback=fallback)
 
 
 def acquired(record):

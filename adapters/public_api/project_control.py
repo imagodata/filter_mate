@@ -901,7 +901,7 @@ def _add_layer(source: str, name: str, kind: str) -> Dict[str, Any]:
             raise ValueError(f"its server answers, but the file could not be opened as a {kind} layer where it is")
         raise ValueError(f"the source could not be opened as a {kind} layer")
     if remote:
-        evidence = source_metadata.attach(layer, source)
+        evidence = source_metadata.attach_file(layer, source, url, found.name, downloaded=bool(copy))
         if kind == 'raster' and evidence.get('grid_product'):
             try:
                 with _gdal_time_limits(not copy):

@@ -46,7 +46,7 @@ def check(label, condition):
 
 
 def main():
-    from filter_mate.adapters.agent import data_store
+    from filter_mate.adapters.agent import data_store, processing_trace, source_metadata
     from filter_mate.adapters.agent.turn_effects import EffectsRecorder, apply_effects
     from filter_mate.adapters.public_api import project_control, processing_tools
     from filter_mate.core.agent.messages import ToolCallPart
@@ -72,7 +72,7 @@ def main():
 
     recorder = EffectsRecorder()
     recorder.before_call(ToolCallPart("add", "add_layer", {}))
-    with patch.object(project_control, "_probe", return_value=("https://example.org/data.geojson",
+    with patch.object(project_control, "_probe", return_value=("https://cdn.example.org/path-secret/data.geojson?key=query-secret",
                       RemoteFile("data.geojson", False, len(data)))), \
             patch.object(project_control, "resolved_problem", return_value=""), \
             patch.object(project_control, "fetch", side_effect=fetch), \
@@ -88,6 +88,12 @@ def main():
           data_store.is_managed(virtual_source) and layer.featureCount() == 3 and os.path.isfile(virtual_source)
           and root.parent == processing_folder and layer.isTemporary()
           and (set(profile.rglob("*")) if profile.exists() else set()) == old_profile)
+    origin, = source_metadata.sources_of(layer)
+    check("a directly acquired file records its serving host and access without carrying credentials",
+          origin["title"] == "Downloaded" and origin["file_access"] == "download" and origin["format"] == "geojson"
+          and origin["page"] == "https://cdn.example.org/" and origin["service"] == "https_file"
+          and origin["accessed"].endswith("+00:00") and "secret" not in repr(origin)
+          and not origin.get("metadata", {}).get("licence"))
     apply_effects(effects, undo=True)
     check("undo removes the layer while its data remain available", project.mapLayer(layer_id) is None
           and os.path.isfile(virtual_source))
@@ -99,8 +105,9 @@ def main():
     layer.renderer().symbol().setColor(__import__('qgis.PyQt.QtGui', fromlist=['QColor']).QColor('#e34234'))
     layer.setCustomProperty("test-property", "kept")
     selected, color = layer.selectedFeatureIds(), layer.renderer().symbol().color().name()
-    buffered = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1})
+    buffered = processing_tools.run_algorithm("native:buffer", {"INPUT": layer_id, "DISTANCE": 0.1}, record_trace=True)
     buffer_layer = project.mapLayer(buffered["layers"][0]["layer_id"])
+    buffer_id = buffer_layer.id()
     check("native Processing outputs are GeoPackages of the store, opened by their table", buffer_layer.isValid()
           and bool(data_store.managed_path(buffer_layer.source())) and '|layername=' in buffer_layer.source()
           and buffer_layer.isTemporary() and buffer_layer.featureCount() == 2)
@@ -183,6 +190,20 @@ def main():
     restored = project.mapLayer(layer_id)
     check("reopening restores the filter and style", restored.subsetString() == '"value" > 1'
           and restored.featureCount() == 2 and restored.renderer().symbol().color().name() == color)
+    from filter_mate.ui.controllers.agent_processing import _export_trace
+    restored_buffer = project.mapLayer(buffer_id)
+    record = processing_trace.for_layer(restored_buffer)
+    json_file, markdown_file = [Path(destination) / name for name in ("run.json", "run.md")]
+    with patch("qgis.PyQt.QtWidgets.QFileDialog.getSaveFileName",
+               side_effect=[(str(json_file), "JSON (*.json)"), (str(markdown_file), "Markdown (*.md)")]):
+        _export_trace(None, record)
+        _export_trace(None, record)
+    report = json.loads(json_file.read_text(encoding="utf-8"))
+    markdown = markdown_file.read_text(encoding="utf-8")
+    check("after moving the project, the input layer, output and reports retain the exact acquisition record",
+          source_metadata.sources_of(restored) == source_metadata.sources_of(restored_buffer) == report["sources"] == [origin]
+          and "https://cdn.example.org/" in markdown and "Licence unknown" in markdown and "Downloaded file" in markdown
+          and "secret" not in markdown and "secret" not in json.dumps(report))
 
     from filter_mate.adapters.agent.save_location import suggested_project_path
     check("a saved project's exact location is proposed again", suggested_project_path(project) == project.fileName())
