@@ -848,6 +848,15 @@ class SimulatedProject:
                 raise ToolFailure("There is no matching Processing run in this project.")
             return found
 
+        def processing_catalogue(args):
+            if args.get('algorithm_id'):
+                return {'id': args['algorithm_id'], 'status': 'eligible', 'outputs': []}
+            service_area = {'id': 'native:serviceareafrompoint', 'name': 'Service area (from point)',
+                            'provider': 'native', 'status': 'eligible', 'geometries': ['line', 'point']}
+            algorithms = [] if args.get('geometry') == 'polygon' else [service_area]
+            return {'algorithms': algorithms, 'total': len(algorithms), 'offset': 0, 'next_offset': None,
+                    'revision': 'scripted'}
+
         return {
             'qgis_capabilities': qgis_capabilities, 'control_qgis': control_qgis,
             'bathymetry_sources': lambda args: bathymetry_sources(**args),
@@ -855,11 +864,7 @@ class SimulatedProject:
             'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
             'propose_processing': propose_processing,
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
-            'processing_catalogue': lambda args: (
-                {'id': args['algorithm_id'], 'status': 'eligible', 'outputs': []} if args.get('algorithm_id') else
-                {'algorithms': [{'id': 'native:serviceareafrompoint', 'name': 'Service area (from point)',
-                                 'provider': 'native', 'status': 'eligible', 'geometries': ['line', 'point']}],
-                 'total': 1, 'offset': 0, 'next_offset': None, 'revision': 'scripted'}),
+            'processing_catalogue': processing_catalogue,
             'diagnose_processing': lambda args: {
                 'qgis_version': '3.44.15', 'python_version': '3.12.3', 'platform': 'Linux',
                 'providers': [{'id': 'native', 'active': True, 'algorithm_count': 300}],

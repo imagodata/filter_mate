@@ -14,6 +14,10 @@ metadata:
 
 # Network service areas
 
+For a capability-only question, check the Processing registry first. Use processing_catalogue with
+`{"query":"isochrone","geometry":"polygon"}` for polygon output, or diagnose_processing with the plugin ID
+when asked about a named plugin. The check needs no origin, network layer or travel parameters.
+
 1. Establish the origin, requested travel mode, duration and output geometry. The map shortcut gives x, y and a CRS.
    Read the actual project layers with describe_layer. Choose a line network suited to the requested mode. Ask for
    the network or offer an available data source if that suitability is unknown. A layer name alone does not
