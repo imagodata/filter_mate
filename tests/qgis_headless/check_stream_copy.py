@@ -975,17 +975,18 @@ def check_review(actions, folder, port, server):
     written = next((element for element in ElementTree.fromstring(xml).iter("maplayer")
                     if element.findtext("id") == tiles.id()), None)
     datasource = written.findtext("datasource") if written is not None else ""
-    check("a copy clipped by another layer: the project holds its service, not the copy nor the clip",
-          not report.error and "127.0.0.1" in datasource and ".tif" not in datasource and ".vrt" not in datasource,
+    check("a clipped copy keeps its rendered-map origin and the project stores the service",
+          not report.error and stream_copy.is_rendered_map_copy(tiles)
+          and "127.0.0.1" in datasource and ".tif" not in datasource and ".vrt" not in datasource,
           (report.error, datasource[-160:]))
     layer_id = tiles.id()
     server.shutdown()  # offline from here: the service of the web maps no longer answers
     project.clear()
     project.read(path)
     again = project.mapLayer(layer_id)
-    check("offline, read again: the layer reads its copy with its opacity",
+    check("offline, read again: the rendered copy retains its opacity",
           again is not None and stream_copy.is_local_copy(again) and again.renderer() is not None
-          and abs(again.renderer().opacity() - 0.4) < 1e-6,
+          and stream_copy.is_rendered_map_copy(again) and abs(again.renderer().opacity() - 0.4) < 1e-6,
           again and (again.providerType(), again.renderer() and again.renderer().opacity()))
 
 
