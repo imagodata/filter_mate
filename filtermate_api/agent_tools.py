@@ -32,12 +32,12 @@ from .accessors.main_thread import QGISBusy
 
 try:
     from ..core.agent.field_rows import field_row
-    from ..core.agent.open_data import source_problem
+    from ..core.agent.open_data import source_problem, sources_with_copy_assessments
     from ..core.agent.sql_guard import filter_problem
     from ..core.agent.tool_executor import ToolFailure
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
-    from core.agent.open_data import source_problem
+    from core.agent.open_data import source_problem, sources_with_copy_assessments
     from core.agent.sql_guard import filter_problem
     from core.agent.tool_executor import ToolFailure
 
@@ -234,7 +234,9 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         # Compact only what the model reads; accessor and REST clients retain the complete field rows.
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
                                        row.get("filterable", True)) for row in details.get("fields") or ()]
-        if not details.get("source_records"):
+        if sources := details.get("source_records"):
+            details["source_records"] = sources_with_copy_assessments(sources)
+        else:
             details.pop("source_records", None)
         return details
 

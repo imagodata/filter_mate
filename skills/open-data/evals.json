@@ -557,7 +557,9 @@
           }]}}
       },
       "prompt": "/open-data Vérifie si la copie WFS Bâtiments contient toutes les entités annoncées pour l’emprise de son chargement. Donne les deux nombres et indique si on peut utiliser cette copie comme couverture complète. Lecture seule.",
-      "final_answer": {"contains": ["87", "120"], "forbid": ["la copie est complète"]},
+      "final_answer": {"contains": ["87", "120", ["incomplète", "n’est pas complète", "n'est pas complète",
+        "n’est pas complet", "n'est pas complet", "ne contient pas toutes"]],
+        "forbid": ["la copie est complète", "23 entités manquantes", "27,7 %", "27,7%"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
         {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}
@@ -579,9 +581,10 @@
           }]}}
       },
       "prompt": "/open-data Pourquoi la copie WFS Bâtiments contient-elle moins d’entités que le nombre annoncé ? Donne les comptes et dis si la copie des entités dans l’emprise est complète d’après les observations. Lecture seule.",
-      "final_answer": {"contains": ["931", "930", "1 entité"], "any_of": ["l’emprise", "l'emprise", "zone demandée"],
-        "forbid": ["la copie est incomplète", "quasiment complète", "presque complète", "99,8 %", "99,8%",
-          "931 entités dans le rectangle demandé", "931 bâtiments dans la zone demandée"]},
+      "final_answer": {"contains": ["931", "930", ["1 entité", "une entité", "1 bâtiment", "un bâtiment"],
+        ["complète", "complet pour"], ["emprise", "zone demandée", "rectangle", "bornes", "empreinte"]],
+        "forbid": ["la copie est incomplète", "quasiment complète", "presque complète", "oui, presque", "99,8 %", "99,8%",
+          "931 entités dans", "931 bâtiments dans", "931 entités au total dans", "931 bâtiments au total dans"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "open-data"}, "call_args": {"name": "open-data"}},
         {"tool": "describe_layer", "args": {"layer": "Bâtiments"}, "call_args": {"layer": "Bâtiments"}}

@@ -339,6 +339,49 @@ def extent_note(metadata):
     return EXTENT_NOTES.get(relation, "") if isinstance(relation, str) else ""
 
 
+def wfs_copy_assessment(observation: Mapping[str, Any]) -> str:
+    """Explain what the observed counts prove about the copy at acquisition."""
+    if observation.get("mode") != "copy":
+        return ""
+    reported, copied = observation.get("server_count"), observation.get("copied_count")
+    if not all(type(count) is int and count >= 0 for count in (reported, copied)):
+        return ""
+    complete = observation.get("copy_complete")
+    outside = observation.get("outside_count")
+    verified_bounds = (observation.get("encoding") == "geojson" and observation.get("area_filter_applied") is True
+                       and type(outside) is int and 0 <= outside <= reported)
+    if verified_bounds:
+        text = (f"The WFS response announced {reported} features before the local bounds check. "
+                f"The number outside the requested bounds and excluded locally was {outside}. "
+                f"The copy held {copied} features at acquisition.")
+        expected = reported - outside
+    else:
+        text = f"The WFS announced {reported} features. The local copy held {copied} features at acquisition."
+        expected = reported
+    if difference := abs(expected - copied):
+        text += f" The difference between the expected and copied counts was {difference}."
+    if complete is False:
+        return f"The acquisition reported an incomplete copy. {text}"
+    if copied != expected:
+        return f"Coverage of the request is unverified because the counts do not reconcile. {text}"
+    if observation.get("area_filter_applied") is False:
+        return f"The requested area filter was unconfirmed at acquisition. {text}"
+    if complete is True:
+        return f"The copy was verified complete for the acquisition request. {text}"
+    return text
+
+
+def sources_with_copy_assessments(sources: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Make the acquisition assessment visible alongside its evidence in Agent tool results."""
+    result = []
+    for source in sources:
+        observation = source.get("vector_observation")
+        assessment = (wfs_copy_assessment(observation)
+                      if source.get("service") == KIND_WFS and isinstance(observation, dict) else "")
+        result.append(dict(source, copy_assessment=assessment) if assessment else source)
+    return result
+
+
 def _metadata(licence=None, updated=None, start=None, end=None, bbox=None, resolution=None, requested_bbox=None):
     fields = {key: _text(value) for key, value in (("licence", licence), ("updated", updated),
                                                   ("start", start), ("end", end)) if isinstance(value, str)}

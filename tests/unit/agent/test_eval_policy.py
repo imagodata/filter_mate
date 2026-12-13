@@ -65,6 +65,14 @@ def test_a_case_with_modes_is_one_case_per_mode_each_with_its_own_permissions(be
         f"always_ask_is_asked@{mode}" for mode in ("respond", "propose", "act", "auto")]
 
 
+def test_final_answer_accepts_equivalent_phrases_and_rejects_unreconciled_counts(bench):
+    expected = {"contains": ["930", ["1 entité", "un bâtiment"], ["emprise", "bornes"]],
+                "forbid": ["presque complète"]}
+    assert not bench.answer_problem(expected, "930 entités copiées et un bâtiment à l'extérieur des bornes.")
+    assert "omits" in bench.answer_problem(expected, "930 entités copiées dans l'emprise.")
+    assert "forbidden" in bench.answer_problem(expected, "Copie presque complète. 930 entités et 1 entité hors emprise.")
+
+
 @pytest.mark.parametrize("families", [False, True])
 def test_every_case_passes_with_a_perfect_model_and_within_its_ceiling(bench, families):
     ceilings = json.loads(bench.BUDGET_PATH.read_text("utf-8"))["ceilings"]

@@ -127,6 +127,29 @@ class TestHandlers:
         assert run(accessor, root, "describe_layer", layer="communes")[1]["layer_id"] == "L1"
         assert run(accessor, root, "map_context")[1]["available"] is True
 
+    def test_describe_layer_explains_wfs_counts_at_acquisition(self, tmp_path):
+        observed = {"mode": "copy", "encoding": "geojson", "area_filter_applied": True,
+                    "server_count": 931, "copied_count": 930, "outside_count": 1, "copy_complete": True}
+        sources = [
+            {"id": "buildings", "service": "wfs", "vector_observation": observed},
+            {"id": "roads", "service": "wfs", "vector_observation": {
+                "mode": "copy", "server_count": 120, "copied_count": 87, "copy_complete": False}},
+            {"id": "zoning", "service": "wfs", "vector_observation": dict(observed, outside_count=0)},
+            {"id": "background", "service": "wfs", "vector_observation": {"mode": "stream", "server_count": 10}},
+        ]
+        accessor = Accessor(describe=LayerDetails("L1", "intersection", "vector", source_records=sources))
+        failed, answer = run(accessor, tmp_path, "describe_layer", layer="communes")
+        assert not failed
+        complete, incomplete, unverified, streaming = answer["source_records"]
+        assert complete["vector_observation"] == observed
+        assert "931 features before the local bounds check" in complete["copy_assessment"]
+        assert "outside the requested bounds and excluded locally was 1" in complete["copy_assessment"]
+        assert "held 930 features at acquisition" in complete["copy_assessment"]
+        assert "verified complete" in complete["copy_assessment"]
+        assert "reported an incomplete copy" in incomplete["copy_assessment"]
+        assert "Coverage of the request is unverified" in unverified["copy_assessment"]
+        assert streaming == sources[-1] and "copy_assessment" not in sources[0]
+
     def test_reading_tools_defaults(self, api):
         accessor, root = api
         error, answer = run(accessor, root, "layer_statistics", layer="communes")

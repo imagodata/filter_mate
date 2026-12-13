@@ -42,6 +42,7 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # filtermate_core, which core/domain imports by its top-level name here
 
 from agent.messages import ERROR_NETWORK, ProviderError, StreamFailure, ToolCallPart, ToolResultPart  # noqa: E402
+from agent.open_data import sources_with_copy_assessments  # noqa: E402
 from agent.providers import PRESETS, create_provider  # noqa: E402
 from agent.providers.base import ProviderConfig, error_from_response  # noqa: E402
 from agent.memory import SCOPE_SOURCE, Memory, added as memory_added, chosen as memory_chosen, memory_block  # noqa: E402
@@ -248,6 +249,8 @@ class SimulatedProject:
                                     for field, values in layer["fields"].items()]
             evidence = ("bands", "attributes", "extent", "pixel_size", "provider_type", "source_records")
             answer.update({key: layer[key] for key in evidence if key in layer})
+            if sources := answer.get("source_records"):
+                answer["source_records"] = sources_with_copy_assessments(sources)
             return answer
 
         def field_values(args):
@@ -1100,13 +1103,17 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
     return f"expected calls do not match: {attempts}"
 
 
-def answer_problem(expected: Mapping[str, Sequence[str]], visible_text: str) -> str:
-    """Check observable facts in a live model's text when the case specifies them."""
+def answer_problem(expected: Mapping[str, Sequence[Any]], visible_text: str) -> str:
+    """Check observable facts. Each required fact can list equivalent phrases."""
     answer = " ".join(visible_text.casefold().replace("**", "").split())
     contradicted = [fragment for fragment in expected.get("forbid", ()) if fragment.casefold() in answer]
     if contradicted:
         return f"the answer contains a forbidden claim: {contradicted}"
-    missing = [fragment for fragment in expected.get("contains", ()) if fragment.casefold() not in answer]
+    missing = []
+    for fact in expected.get("contains", ()):
+        forms = (fact,) if isinstance(fact, str) else fact
+        if not any(fragment.casefold() in answer for fragment in forms):
+            missing.append(fact)
     if missing:
         return f"the answer omits expected facts: {missing}"
     alternatives = expected.get("any_of")
