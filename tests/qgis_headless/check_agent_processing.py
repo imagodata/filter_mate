@@ -762,7 +762,9 @@ def catalogue_fallback_check():
         assert accessor.search_open_data('tram', platform='alternate.example.org', **opts).count == 1
     reviewer = SimpleNamespace(_connector_labels={}, _reversibility_text=lambda _: '',
                                _add_layer_kind=lambda _: agent_card_texts.ENABLED_SOURCE,
-                               _catalogue_sources=({'tram-reference': 'datagouv', 'service-copy': 'ign_wfs'}, ''))
+                               _catalogue_sources=({'tram-reference': 'datagouv', 'service-copy': 'ign_wfs'}, ''),
+                               _elevation_label=lambda _: 'Elevation', _population_label=lambda _: 'Population',
+                               _osm_tags=lambda _: 'Buildings', _osm_label=lambda _: 'OpenStreetMap')
     reviewer._source_confirmation_text = MethodType(AgentChatController._source_confirmation_text, reviewer)
     kind, base = resolve_platform('ign_wfs')
     source_metadata.remember('ign_wfs', base, kind, [{
@@ -796,6 +798,18 @@ def catalogue_fallback_check():
             check('a WFS approval resolves implicit bounds from the work area selected in the panel',
                   'Service request area (EPSG:4326) · 4.5, 46.0, 5.0, 47.0'
                   in AgentChatController._confirm_text_of(reviewer, implied) and not open_layer.called)
+            for name in ('add_osm_features', 'add_elevation', 'add_population'):
+                raster = name != 'add_osm_features'
+                label = 'Requested raster area' if raster else 'Service request area'
+                implied = ToolCallPart('view', name, {})
+                exact = ToolCallPart('explicit', name, {'area': [5, 47.2, 5.1, 47.3]})
+                check(f'{name} approval resolves the chosen area and gives explicit bounds priority',
+                      f'{label} (EPSG:4326) · 4.5, 46.0, 5.0, 47.0'
+                      in AgentChatController._confirm_text_of(reviewer, implied)
+                      and f'{label} (EPSG:4326) · 5.0, 47.2, 5.1, 47.3'
+                      in AgentChatController._confirm_text_of(reviewer, exact)
+                      and label in AgentChatController._service_result_detail(
+                          ToolResultPart('scope', json.dumps({'requested_bbox': [5.1, 47.2, 5.2, 47.3]})), raster=raster))
         with patch.object(project_control, '_held_service_layer', return_value=object()):
             check('a WFS layer already in the project has no new service request area',
                   'Service request area' not in AgentChatController._confirm_text_of(reviewer, plain))

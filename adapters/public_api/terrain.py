@@ -506,7 +506,7 @@ def add_elevation(platform: str = 'copernicus_dem', extent_wkt: str = '', crs: s
     notes = [f"area: {bbox.words}" if getattr(bbox, 'words', '') else '', coarser]
     notes += [empty_note(read['empty'], read['width'] * read['height'], _NO_TILE), _DSM_NOTE]
     return {'layer_id': layer.id(), 'name': layer.name(), 'platform': platform, 'crs_authid': grid_crs.authid(),
-            'resolution': size, 'width': read['width'], 'height': read['height'],
+            'resolution': size, 'width': read['width'], 'height': read['height'], 'requested_bbox': list(bbox),
             'minimum': _rounded(read['minimum']), 'maximum': _rounded(read['maximum']), 'mean': _rounded(read['mean']),
             'size': megabytes(data_store.size(path)), 'arranged': arranged,
             'attribution': source.attribution, 'note': '; '.join(note for note in notes if note)}

@@ -252,6 +252,10 @@ L’export de mise en page joint un relevé JSON lorsque les couches exportées 
 
 L’annulation compare la police effective enregistrée par QGIS. Une modification manuelle de la taille du texte protège la mise en page, même si les mots restent identiques. Une carte dont l’emprise initiale est invalide récupère le cadrage attendu à partir des dimensions de son cadre. Les 63 contrôles de mise en page passent sous QGIS 3.22, 3.44 et 4.4 et sous QGIS 4.4.0 natif Windows. Les bancs Processing passent aussi sur les trois versions Linux. [Banc des mises en page](../../../tests/qgis_headless/check_agent_layouts.py)
 
+Le rejeu consolidé avec `copilot-agent` et les familles d’outils passe 13 cas sur 21 en 84 requêtes. La desserte ouvre sa revue en trois requêtes. L’étude territoriale ouvre la bonne revue en quatre. L’export ZIP s’arrête après le filtre, et la chaîne tampon et centroïdes reçoit des paramètres de desserte superflus. La vérification des polygones consulte le bon filtre avant une recherche plus générale. Le barème retient encore le dernier appel du catalogue.
+
+Les cartes d’acquisition affichent l’emprise résolue pour OpenStreetMap, l’altitude et la population. Les bornes OpenStreetMap concordent avec celles envoyées à Overpass. Pour les deux grilles raster, l’Agent indique l’emprise demandée, et la population conserve les bornes du total calculé. Le résultat de chaque acquisition fournit l’emprise et l’inscrit sur la carte d’action. Les bancs des trois acquisitions passent sur QGIS 4.4. Les confirmations sont vérifiées sous QGIS 3.22, 3.44 et 4.4 ainsi que sous QGIS 4.4.0 natif Windows. [Banc de confirmation](../../../tests/qgis_headless/check_agent_processing.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

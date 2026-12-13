@@ -177,8 +177,10 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
 
 
-def _service_request_area_text(bbox):
-    return _tr("Service request area (EPSG:4326) · {}").format(", ".join(map(str, bbox)))
+def _service_request_area_text(bbox, *, raster=False):
+    label = (_tr("Requested raster area (EPSG:4326) · {}") if raster
+             else _tr("Service request area (EPSG:4326) · {}"))
+    return label.format(", ".join(map(str, bbox)))
 
 
 def _with_recorded_run(handler):
@@ -5285,8 +5287,8 @@ class AgentChatController(QObject):
                 # Why it failed, as the model was told: the card used to show the expression alone, and the cause
                 # was only in the log.
                 detail = one_line(result.content, MAX_DETAIL_CHARS) or detail
-            elif call.name == "add_service_layer":
-                detail = self._service_result_detail(result) or detail
+            elif call.name in ("add_service_layer", OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL):
+                detail = self._service_result_detail(result, raster=call.name in (ELEVATION_TOOL, POPULATION_TOOL)) or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -5950,13 +5952,13 @@ class AgentChatController(QObject):
             return text.replace("\n\n\n", "\n\n")
 
     @staticmethod
-    def _service_result_detail(result):
+    def _service_result_detail(result, *, raster=False):
         try:
             data = json.loads(result.content)
         except ValueError:
             return ""
         if isinstance(data, dict) and not data.get("existing") and (bbox := geographic_bounds(data.get("requested_bbox"))):
-            return _service_request_area_text(bbox)
+            return _service_request_area_text(bbox, raster=raster)
         return ""
 
     def _source_confirmation_text(self, call: ToolCallPart) -> str:
@@ -6038,6 +6040,8 @@ class AgentChatController(QObject):
             else:
                 shown = "{}\n{}".format(self._osm_tags(call.arguments),
                                         self._osm_label(str(call.arguments.get("platform", OVERPASS_SERVERS[0].id))))
+            if bbox := card_facts.work_area_bounds(call.arguments):
+                shown = f"{shown}\n{_service_request_area_text(bbox, raster=call.name != OSM_TOOL)}"
             text = _tr("The agent wants to add this layer to the project:\n{}\n\nA remote source is read from its "
                        "server by QGIS, and what the layer holds can be sent to the provider of the agent. "
                        "Do you agree?").format(shown)

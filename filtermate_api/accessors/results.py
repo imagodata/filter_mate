@@ -615,6 +615,7 @@ class ElevationResult:
     attribution: str = ""
     note: str = ""
     arranged: str = ""
+    requested_bbox: List[float] = field(default_factory=list)  # Work area in EPSG:4326.
 
 
 @dataclass(frozen=True)
@@ -640,6 +641,7 @@ class PopulationResult:
     attribution: str = ""
     note: str = ""
     arranged: str = ""
+    requested_bbox: List[float] = field(default_factory=list)  # Work area in EPSG:4326.
 
 
 @dataclass(frozen=True)
@@ -655,6 +657,7 @@ class OsmResult:
     crs_authid: str = ""
     attribution: str = ""
     note: str = ""
+    requested_bbox: List[float] = field(default_factory=list)  # Bounds sent to Overpass in EPSG:4326.
 
 
 @dataclass(frozen=True)

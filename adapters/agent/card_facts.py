@@ -44,6 +44,16 @@ def service_request_bounds(arguments, aliases, domains):
     return _wfs_request_bounds(kind, base, arguments)
 
 
+def work_area_bounds(arguments):
+    """Use the acquisition tools' work area resolver before a request is sent."""
+    from ..public_api.terrain import _area_in_degrees
+
+    try:
+        return _area_in_degrees(arguments.get('extent_wkt') or '', arguments.get('crs') or '', arguments.get('area'))
+    except (ValueError, TypeError):
+        return None  # The acquisition gives the validation error if run.
+
+
 def catalogue_replacement_facts(tool: str, arguments: Mapping[str, Any], aliases: Mapping[str, str],
                                 domains: str) -> Dict[str, Any]:
     """The declarations already in the project catalogue cache, before any acquisition."""

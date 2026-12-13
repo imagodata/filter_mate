@@ -273,7 +273,8 @@ def check_features(project, work):
               and '127.0.0.1' not in json.dumps(source), source)
         sent = state["asked"][-1]
         check("features: the server is asked the query written from the tags and the area",
-              sent["query"] == osm.overpass_query(osm.read_tags(HOSPITALS + [{"key": "building"}]), [4.78, 45.70, 4.92, 45.80])
+              made['requested_bbox'] == [4.78, 45.70, 4.92, 45.80]
+              and sent["query"] == osm.overpass_query(osm.read_tags(HOSPITALS + [{"key": "building"}]), made['requested_bbox'])
               and sent["type"].startswith("application/x-www-form-urlencoded") and sent["path"] == "/api/interpreter",
               sent)
         check("features: data stay in the store, the answer and config are discarded",

@@ -837,7 +837,8 @@ def check_tools(project, work):
         error, content = tool("add_elevation", extent_wkt=LYON, crs="EPSG:4326", name="Relief")
         made = {} if error else json.loads(content)
         check("tool add_elevation", not error and made["name"] == "Relief" and made["platform"] == "copernicus_dem"
-              and made["crs_authid"] == "EPSG:32631" and made["resolution"] == 30.0, content)
+              and made["crs_authid"] == "EPSG:32631" and made["resolution"] == 30.0
+              and made["requested_bbox"] == [4.78, 45.70, 4.92, 45.80], content)
         check("tool add_elevation: the address of the server is not in the answer", "127.0.0.1" not in content, content)
         error, content = tool("set_layer_style", layer="Relief", mode="pseudocolor", ramp="Spectral", invert=True, cut=2,
                               opacity=0.5)

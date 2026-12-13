@@ -470,6 +470,7 @@ def check_tools(project, work):
         error, content = tool("add_population", extent_wkt=LYON, crs="EPSG:4326", name="Habitants")
         made = {} if error else json.loads(content)
         check("tool add_population", not error and made["name"] == "Habitants" and made["total"] == people
+              and made["requested_bbox"] == [4.77, 45.70, 4.90, 45.81]
               and made["platform"] == "meta_population", content)
         check("tool add_population: the address of the server is not in the answer", "127.0.0.1" not in content, content)
         error, content = tool("set_layer_style", layer="Habitants", mode="pseudocolor", ramp="Magma", cut=2)
