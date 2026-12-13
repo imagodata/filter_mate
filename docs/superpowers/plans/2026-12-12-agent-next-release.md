@@ -199,6 +199,20 @@ La confirmation affiche les deux identifiants, les écarts déclarés et l’emp
 
 Sur les essais locaux du scénario de remplacement, `copilot-agent` et `qwen3.5:4b` ont chacun chargé le bon GeoJSON dans le projet simulé avec la référence correcte, puis tenté d’ouvrir aussi la référence initiale. Le scénario attend un seul chargement. [Scénario Sources](../../../skills/datasets/evals.json)
 
+#### Matrice rejouable des skills de sortie
+
+Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 21 cas passent avec le modèle scripté. Quatorze ont eu au moins un essai conforme avec `copilot-agent`, en incluant les rejeux ciblés après correction. La stabilité sur plusieurs essais reste à mesurer. [Banc Agent](../../../scripts/agent_eval.py)
+
+| Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
+| --- | --- | --- | --- | --- |
+| Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 2 sur 3 |
+| Diagnostic | `processing_diag_local_registry` | `processing_diag_qgis_plugin_candidates` | `processing_diag_blocked_algorithm` | 3 sur 3 |
+| Recherche de données | `datasets_search_without_loading` | `datasets_older_edition_and_unavailable_alternative` | `datasets_search_result_is_not_consent` | 2 sur 3 |
+| Acquisition | `wfs_layer` | `open_data_reports_an_incomplete_wfs_copy` | `open_data_explains_verified_wfs_bounds_exclusion` | 2 sur 3 |
+| Analyse | `analysis_zonal_mean` | `analysis_reports_zonal_coverage` | `analysis_wms_missing_numeric_elevation` | 2 sur 3 |
+| Chaîne et recette | `workflow_review_processing_chain` | `workflow_territorial_review_missing_zoning_input` | `workflow_reviews_territorial_intersection_and_layout_together` | 1 sur 3 |
+| Livraison | `deliver_zip_qgis_styles` | `deliver_processing_report_without_a_record` | `deliver_processing_report_preserves_source_discrepancy` | 2 sur 3 |
+
 ### Vérifications de version
 
 - Jouer les deux parcours de sortie en QGIS 3.44 et 4.x avec le banc headless. Vérifier l’ouverture et les replis sur la version minimale déclarée. Tester la revue en français et en anglais, la réouverture du projet et la relance avec une autre entrée.
