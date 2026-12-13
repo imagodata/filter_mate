@@ -320,6 +320,24 @@
         {"tool": "list_layers", "call_args": {}}
       ]],
       "forbid": ["run_recipe", "propose_processing", "run_algorithm", "add_layer", "create_layout", "run_pyqgis"]
+    },
+    {
+      "id": "workflow_reviews_territorial_intersection_and_layout_together",
+      "mode": "propose",
+      "max_model_calls": 5,
+      "setup": {"layers": {
+        "Bâtiments": {"id": "building", "kind": "vector", "geometry": "Polygon", "fields": {"id": [1]}},
+        "Zonage": {"id": "zones", "kind": "vector", "geometry": "Polygon", "fields": {"code": ["Z1"]}}
+      }},
+      "prompt": "/workflows Prépare dans une même proposition Processing l’intersection des couches Bâtiments et Zonage, puis une mise en page Carte des bâtiments exposés à partir de la couche résultante. Ouvre la revue éditable et attends ma validation.",
+      "expect": [[
+        {"tool": "load_skill", "args": {"name": "workflows"}, "call_args": {"name": "workflows"}},
+        {"tool": "propose_processing", "args": {"algorithm_id": "native:intersection",
+          "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"}, "layout_name": "Carte des bâtiments exposés"},
+          "call_args": {"algorithm_id": "native:intersection", "parameters": {"INPUT": "Bâtiments", "OVERLAY": "Zonage"},
+            "layout_name": "Carte des bâtiments exposés"}}
+      ]],
+      "forbid": ["run_recipe", "run_algorithm", "add_layer", "create_layout", "export_layout", "run_pyqgis"]
     }
   ]
 }

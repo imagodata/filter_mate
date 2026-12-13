@@ -18,8 +18,9 @@ metadata:
    Read the actual project layers with describe_layer. Choose a line network suited to the requested mode. Ask for
    the network or offer an available data source if that suitability is unknown. A layer name alone does not
    establish access, direction or connectivity.
-2. For reachable lines from one origin, call propose_processing with service_area. Give the network layer id,
-   origin x, y and CRS, minutes, speed in km/h, snap tolerance in metres and the requested boundary point output.
+2. For reachable lines from one origin, call propose_processing with service_area. Give the exact network layer name
+   or id returned by describe_layer, origin x, y and CRS, minutes, speed in km/h and snap tolerance in metres.
+   Include `boundary: true` only when the user requests boundary points as well as lines.
    Explain the assumed speed when proposing one. Include direction or speed fields only after reading the schema.
    The proposal verifies the local QGIS parameter names and converts time to the format used by the algorithm.
    When the request is to prepare the analysis and the inputs are known, call the tool and open the review card

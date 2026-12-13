@@ -446,7 +446,7 @@ def _parameter(definition) -> Dict[str, Any]:
         row['value'] = ('[xmin, ymin, xmax, ymax] in the project CRS, "xmin,xmax,ymin,ymax [EPSG:2154]" (note the '
                         'order of the text), or a layer of the project')
     elif kind == 'point':
-        row['value'] = '"x,y [EPSG:2154]"'
+        row['value'] = '"x,y [EPSG:2154]" or {"x": number, "y": number, "crs": "EPSG:2154"}'
     elif kind == 'crs':
         row['value'] = '"EPSG:2154", or a layer of the project for its CRS'
     elif kind == 'expression':
@@ -595,13 +595,30 @@ def _numbers(name: str, items: List[Any], what: str) -> List[Any]:
     return items
 
 
+def point_text(point: Dict[str, Any]) -> str:
+    from qgis.core import QgsCoordinateReferenceSystem
+
+    if set(point) != {"x", "y", "crs"}:
+        raise ValueError("A point object takes x, y and a CRS identifier.")
+    x, y, crs = point["x"], point["y"], point["crs"]
+    try:
+        finite = all(type(number) in (float, int) and math.isfinite(number) for number in (x, y))
+    except OverflowError:
+        finite = False
+    if not finite or not isinstance(crs, str) or not _AUTHID.fullmatch(crs):
+        raise ValueError("Provide finite coordinates and a QGIS CRS identifier.")
+    if not QgsCoordinateReferenceSystem(crs).isValid():
+        raise ValueError(f"Unknown CRS {crs}.")
+    return f"{x},{y} [{crs}]"
+
+
 def _converted(definition, value: Any) -> Any:
     from qgis.core import QgsProcessingFeatureSourceDefinition
     kind, name = definition.type(), definition.name()
     if kind not in GIVEN_TYPES:  # a file, a connection, a PROJ operation, a type not known here
         raise ValueError(f"{name} ({kind}) cannot be given: it stays unset")
-    if isinstance(value, dict) and kind != 'source':
-        raise ValueError(f"{name}: an object is only taken by a source layer, as {{\"layer\": ..., \"selected_only\": true}}")
+    if isinstance(value, dict) and kind not in ('source', 'point'):
+        raise ValueError(f"{name}: an object is only taken by a source layer or a point")
     if kind == 'source' and isinstance(value, dict):
         unknown = set(value) - {'layer', 'selected_only'}
         if unknown:
@@ -626,6 +643,8 @@ def _converted(definition, value: Any) -> Any:
             return value
         return _project_layer(value, name).id()
     if kind == 'point':
+        if isinstance(value, dict):
+            return point_text(value)
         if isinstance(value, list) and len(value) == 2:
             x, y = _numbers(name, value, 'a point is [x, y], two numbers')
             return f"{x},{y}"

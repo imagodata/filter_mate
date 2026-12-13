@@ -94,7 +94,9 @@ def normalize_proposal(arguments):
         raise ValueError("The service-area inputs disagree between service_area and parameters.")
     inputs.update(explicit)
     if errors := validate(inputs, SERVICE_AREA_SCHEMA):
-        raise ValueError(f"Supply a complete service_area, including the origin CRS. {errors[0]}")
+        raise ValueError(f"Supply a complete service_area, including the origin CRS. {errors[0]} "
+                         "Use network, origin {x, y, crs}, minutes, speed_kmh and snap_metres. "
+                         "For boundary points, use boundary. Native algorithm inputs belong in parameters.")
     proposal = dict(arguments)
     proposal.pop("algorithm_id", None)
     proposal.pop("parameters", None)

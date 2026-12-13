@@ -7,14 +7,18 @@ The public sources are read over a small extent near Perrigny-lès-Dijon.
 Pass --local to use a small in-memory reference project with no network calls.
 Use --path service-area or --path territory to time one path independently.
 Each analysis runs three times with the acquired layers already in the project.
-The times exclude model calls and the time a user spends in the review dialog.
+The analysis times exclude model calls and time in the review dialog. Pass --agent-model to measure the time until a
+correct proposal appears in the Agent panel and the time until the panel allows opening its review. It uses Ollama on the
+given --agent-url (default localhost), and keeps the project prepared for the duration of the request.
 """
 import argparse
 import json
 import os
 import sys
 from collections import defaultdict
-from time import perf_counter
+from time import perf_counter, sleep
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from check_agent_processing import work  # initialise the test QGIS application and Processing registry
 from osgeo import ogr
@@ -74,10 +78,14 @@ def analysed(project, plan):
     return output, report
 
 
-def measure_service_area(project, roads):
+def service_origin(roads):
     longest = max((feature.geometry() for feature in roads.getFeatures()), key=lambda geometry: geometry.length())
     point = longest.interpolate(longest.length() / 2).asPoint()
-    origin = {"x": point.x(), "y": point.y(), "crs": roads.crs().authid()}
+    return {"x": point.x(), "y": point.y(), "crs": roads.crs().authid()}
+
+
+def measure_service_area(project, roads):
+    origin = service_origin(roads)
     for attempt in range(1, 4):
         start = perf_counter()
         plan = service_area(roads.id(), origin, 10, 4.5, 25)
@@ -187,10 +195,128 @@ def public_inputs(project, service, territory):
     return roads, buildings, zoning
 
 
+def panel_cases(roads, buildings, zoning):
+    if roads is not None:
+        origin = service_origin(roads)
+        coordinates = f"x={origin['x']:.9f}, y={origin['y']:.9f}, {origin['crs']}"
+        prompt = (f"/network-analysis Prépare la revue d’une desserte de 10 minutes à pied à 4,5 km/h sur la couche "
+                  f"« {roads.name()} », départ {coordinates}, raccordement 25 m. La sortie doit être des tronçons. "
+                  "Ouvre la proposition Processing et attends ma validation.")
+        expected = service_area(roads.id(), origin, 10, 4.5, 25)
+        yield "service_area", prompt, expected
+    if buildings is not None and zoning is not None:
+        name = "Carte des bâtiments exposés"
+        prompt = (f"/workflows Prépare dans la même proposition Processing l’intersection de « {buildings.name()} » "
+                  f"en entrée et « {zoning.name()} » en superposition, puis une mise en page nommée « {name} » "
+                  "pour la couche produite par l’intersection. Ouvre la revue éditable et attends ma validation.")
+        expected = prepare("native:intersection", {"INPUT": buildings.id(), "OVERLAY": zoning.id()}, layout_name=name)
+        yield "territorial_study", prompt, expected
+
+
+def matching_proposal(plan, expected):
+    if plan.get("algorithm_id") != expected["algorithm_id"] or plan.get("layout_name") != expected["layout_name"]:
+        return False
+    if [(row["name"], row["geometry"]) for row in plan["outputs"]] != [
+            (row["name"], row["geometry"]) for row in expected["outputs"]]:
+        return False
+    parameters = dict(plan["parameters"])
+    correct = dict(expected["parameters"])
+    if expected["algorithm_id"] == "native:serviceareafrompoint":
+        if parameters.get("SPEED_FIELD"):
+            return False
+        # The request printed the coordinates with a finite precision. Compare the point in its actual CRS.
+        def point(value):
+            pair, crs = value.split("[")
+            return tuple(round(float(part), 7) for part in pair.split(",")), crs.rstrip("]")
+
+        try:
+            if point(parameters.pop("START_POINT")) != point(correct.pop("START_POINT")):
+                return False
+        except (AttributeError, KeyError, ValueError):
+            return False
+    return all(parameters.get(key) == value for key, value in correct.items())
+
+
+def measure_panel(project, model, base_url, cases):
+    from qgis.core import QgsApplication
+    from qgis.PyQt.QtWidgets import QToolBox
+    from filter_mate.adapters.agent.settings import AgentSettings, save_settings, target_of
+    from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
+    from filter_mate.ui.controllers import agent_processing
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
+
+    if not cases:
+        return False
+    save_settings(AgentSettings(preset="ollama", model=model, base_url=base_url,
+                                consent=True, consent_target=target_of("ollama", base_url)))
+    host = QToolBox()
+    api = FilterMatePublicAPI(None)
+    chat = AgentChatController(lambda page: host.addItem(page, "AGENT"), SimpleNamespace(get_public_api=lambda: api),
+                               host, ask_user=lambda *_: False)
+    host.show()
+    chat.panel.set_mode("propose")
+    chat._on_posture_changed("propose")
+    show_proposal = agent_processing._show_proposal
+    tool_end = chat.on_tool_end
+    complete = True
+    try:
+        for label, prompt, expected in cases:
+            for attempt in range(1, 4):
+                chat.new_conversation()
+                initial = set(project.mapLayers())
+                initial_layouts = set(layout.name() for layout in project.layoutManager().layouts())
+                proposals = []
+                calls = []
+
+                def capture(controller, plan):
+                    show_proposal(controller, plan)
+                    proposals.append((perf_counter() - started, plan))
+
+                def capture_tool(call, result):
+                    calls.append({"name": call.name, "error": result.is_error})
+                    tool_end(call, result)
+
+                started = perf_counter()
+                with patch.object(agent_processing, "_show_proposal", side_effect=capture), \
+                        patch.object(chat, "on_tool_end", side_effect=capture_tool):
+                    chat.panel.input.setText(prompt)
+                    chat.panel.input.returnPressed.emit()
+                    while chat.panel._working and perf_counter() - started < 45:
+                        QgsApplication.processEvents()
+                        sleep(0.02)
+                    timed_out = chat.panel._working
+                    if timed_out:
+                        chat._on_stop()
+                        stopping = perf_counter()
+                        while chat.panel._working and perf_counter() - stopping < 5:
+                            QgsApplication.processEvents()
+                            sleep(0.02)
+                elapsed = perf_counter() - started
+                match = next((seconds for seconds, plan in proposals if matching_proposal(plan, expected)), None)
+                ready = elapsed if match is not None and not timed_out and not chat.chat_busy() else None
+                unchanged = initial == set(project.mapLayers()) and initial_layouts == {
+                    layout.name() for layout in project.layoutManager().layouts()}
+                complete &= ready is not None and unchanged
+                print(json.dumps({"phase": "agent_panel", "path": label, "attempt": attempt, "model": model,
+                                  "proposal_seconds": match, "ready_seconds": ready, "total_seconds": elapsed,
+                                  "unchanged": unchanged,
+                                  "tools": calls, "timed_out": timed_out,
+                                  "proposals": [{"algorithm": plan.get("algorithm_id"), "layout": plan.get("layout_name"),
+                                                 "parameters": plan.get("parameters")} for _, plan in proposals]}), flush=True)
+                if chat.panel._working:
+                    return False
+        return complete
+    finally:
+        chat.shutdown()
+        host.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="use prepared in-memory fixtures")
     parser.add_argument("--path", choices=("both", "service-area", "territory"), default="both")
+    parser.add_argument("--agent-model", help="measure the real panel with this Ollama model")
+    parser.add_argument("--agent-url", default="http://127.0.0.1:11434", help="Ollama address for panel measurement")
     options = parser.parse_args()
     project = QgsProject.instance()
     project.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
@@ -210,7 +336,11 @@ def main():
             measure_service_area(project, roads)
         if territory and have_territory:
             measure_territory(project, buildings, zoning)
-        return int((service and not have_service) or (territory and not have_territory))
+        available = (not service or have_service) and (not territory or have_territory)
+        if options.agent_model:
+            cases = list(panel_cases(roads if service else None, buildings if territory else None, zoning))
+            available = measure_panel(project, options.agent_model, options.agent_url, cases) and available
+        return int(not available)
     finally:
         project.clear()
         actions.stop()

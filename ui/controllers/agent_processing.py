@@ -219,25 +219,27 @@ def _proposal_result(plan, keys):
 def propose(chat, arguments):
     try:
         arguments = normalize_proposal(arguments)
+        layout_name = arguments.get("layout_name", "")
         if "steps" in arguments:
-            plan = prepare_chain(arguments["steps"], arguments.get("objective", ""))
+            plan = prepare_chain(arguments["steps"], arguments.get("objective", ""), layout_name=layout_name)
         elif arguments.get("service_area"):
             plan = service_area(**arguments["service_area"])
-            if arguments.get("names"):
-                plan = revise(plan, names=arguments["names"])
+            if arguments.get("names") or layout_name:
+                plan = revise(plan, names=arguments.get("names"), layout_name=layout_name)
         else:
             plan = prepare(arguments.get("algorithm_id", ""), arguments.get("parameters"), arguments.get("names"),
-                           objective=arguments.get("objective", ""))
+                           objective=arguments.get("objective", ""), layout_name=layout_name)
     except ValueError as exc:
         raise ToolFailure(str(exc)) from None
     _show_proposal(chat, plan)
+    result = {"proposed": True}
+    if plan.get("layout_name"):
+        result["layout_name"] = plan["layout_name"]
     if "steps" in plan:
-        return {"proposed": True, "objective": plan["objective"], "steps": [
+        return {**result, "objective": plan["objective"], "steps": [
             _proposal_result(step, ("id", "algorithm_id", "outputs", "verification")) for step in plan["steps"]]}
-    result = _proposal_result(plan, ("algorithm_id", "name", "objective", "units", "assumptions", "outputs",
-                                    "verification", "deferred"))
-    result["proposed"] = True
-    return result
+    return {**result, **_proposal_result(plan, ("algorithm_id", "name", "objective", "units", "assumptions", "outputs",
+                                                "verification", "deferred"))}
 
 
 def _review(chat, card, plan, generation):
@@ -290,7 +292,7 @@ def _review(chat, card, plan, generation):
                 if chat._memory_generation != generation or chat._posture != mode:
                     raise ValueError(_tr("The project or Agent mode changed. Review the Processing proposal again."))
                 reviewed(current)
-                if chain:
+                if chain and call.name == "run_algorithm":
                     prepare(call.arguments["algorithm_id"], call.arguments["parameters"], call.arguments.get("names"))
 
             name = _tr("Processing chain") if chain else current["name"]

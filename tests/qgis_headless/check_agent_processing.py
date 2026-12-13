@@ -19,6 +19,7 @@ package.__path__ = [os.environ.get('FM_REPO', '/src')]
 sys.modules['filter_mate'] = package
 # FM_DURABLE_DIR (outside TMPDIR): where a saved project is not in the temporary location QGIS knows.
 work = Path(tempfile.mkdtemp(prefix='fm-processing-check-', dir=os.environ.get('FM_DURABLE_DIR') or None))
+os.environ['QGIS_CUSTOM_CONFIG_PATH'] = str(work / 'profile')
 os.environ['FILTERMATE_LOG_DIR'] = str(work / 'logs')
 
 from qgis.core import (Qgis, QgsApplication, QgsFeature, QgsFeatureSink, QgsGeometry, QgsPointXY,
@@ -378,6 +379,7 @@ def library_model_check(registry, spec, face):
 def chain_check():
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QApplication, QDialogButtonBox, QToolBox
+    from qgis.core import QgsLayoutItemMap
     from filter_mate.adapters.agent.processing_trace import for_layer
     from filter_mate.adapters.public_api.filter_mate_public_api import FilterMatePublicAPI
     from filter_mate.adapters.public_api.processing_proposals import prepare_chain, reviewed
@@ -493,6 +495,36 @@ def chain_check():
         check('a change to Answer while confirming a dependent step stops before that step',
               chat._posture == 'respond' and len(set(project.mapLayers()) - before) == 1
               and len(chat._last_steps) == 1)
+        for layer_id in set(project.mapLayers()) - before:
+            project.removeMapLayer(layer_id)
+        chat._posture = 'act'
+        proposed_map = propose(chat, {'steps': steps, 'objective': 'Map the last output', 'layout_name': 'Chain map'})
+        check('a chat proposal can include the map without creating either its layers or its layout',
+              proposed_map['layout_name'] == 'Chain map' and set(project.mapLayers()) == before
+              and project.layoutManager().layoutByName('Chain map') is None)
+        map_plan = prepare_chain(steps, layout_name='Chain map')
+
+        def rename_map():
+            dialog = QApplication.activeModalWidget()
+            dialog.forms[-1]._layout_name.setText('Reviewed chain map')
+            dialog._validate()
+            if dialog.revised is None:
+                dialog.reject()
+
+        QTimer.singleShot(0, rename_map)
+        _review(chat, None, map_plan, chat._memory_generation)
+        layout = project.layoutManager().layoutByName('Reviewed chain map')
+        mapped = [item for item in layout.items() if isinstance(item, QgsLayoutItemMap)] if layout is not None else []
+        last_output = chat._last_steps[1]['made'][0]['id']
+        check('the reviewed map name and final output are recorded in the layout and recipe',
+              len(mapped) == 1 and [layer.id() for layer in mapped[0].layers()] == [last_output]
+              and chat._last_steps[2]['arguments']['extent_layer'] == last_output
+              and project.layoutManager().layoutByName('Chain map') is None)
+        check('reopening a reviewed proposal with the same layout name detects the current conflict',
+              'already has a layout' in refuses(prepare_chain, steps, layout_name='Reviewed chain map'))
+        check('an invalid layout title is caught in the proposal before any additional layers are made',
+              'never closed' in refuses(prepare_chain, steps, layout_name='Incomplete title [%'))
+        project.layoutManager().removeLayout(layout)
     finally:
         chat.shutdown()
         host.close()
@@ -784,6 +816,13 @@ def service_area_check():
           plan['parameters']['INPUT'] == network.id() and any(
               abs(plan['parameters'][key] - 1 / 6) < 1e-10 for key in plan['units'] if plan['units'][key] == 'h')
           and [output['geometry'] for output in plan['outputs']] == ['line'])
+    generic_parameters = dict(plan['parameters'], START_POINT=origin)
+    generic = prepare(plan['algorithm_id'], generic_parameters)
+    check('a generic Processing proposal resolves an explicit point object to the same point as the service-area form',
+          generic['parameters']['START_POINT'] == plan['parameters']['START_POINT'])
+    check('a point object requires a usable CRS and finite coordinates',
+          'CRS' in refuses(prepare, plan['algorithm_id'], dict(generic_parameters, START_POINT=dict(origin, crs='EPSG:0')))
+          and 'finite' in refuses(prepare, plan['algorithm_id'], dict(generic_parameters, START_POINT=dict(origin, x=True))))
     host = QToolBox()
     api = FilterMatePublicAPI(None)
     chat = AgentChatController(lambda page: host.addItem(page, 'AGENT'), SimpleNamespace(get_public_api=lambda: api), host)
@@ -848,12 +887,18 @@ def service_area_check():
         check('a saved proposal detects a changed source subset before running', 'changed' in refuses(reviewed, plan))
         network.setSubsetString('')
     distant = dict(origin, y=6600500)
+    check('a start beyond the snap tolerance is refused before review',
+          'tolerance' in refuses(service_area, network.id(), distant, 10, 4.5, 25))
     if 'POINT_TOLERANCE' in plan['parameters']:
-        remote = service_area(network.id(), distant, 10, 4.5, 25)
-        error = refuses(run_algorithm, remote['algorithm_id'], remote['parameters'], record_trace=True)
-    else:
-        error = refuses(service_area, network.id(), distant, 10, 4.5, 25)
-    check('a start beyond the snap tolerance is refused', 'failed' in error.lower() or 'tolerance' in error.lower())
+        error = refuses(run_algorithm, plan['algorithm_id'], dict(plan['parameters'], START_POINT=distant),
+                        record_trace=True)
+        check('a direct Processing run also rejects a start beyond the snap tolerance',
+              'failed' in error.lower() or 'tolerance' in error.lower())
+        network.selectByIds(feature_ids[2:])
+        picked = dict(plan['parameters'], INPUT={'layer': network.id(), 'selected_only': True})
+        check('the snap-tolerance check uses the selected lines when the review requests them',
+              'tolerance' in refuses(prepare, plan['algorithm_id'], picked))
+        network.removeSelection()
     trace = processing_trace.for_layer(reach)
     check('the output links to its completed run with arguments, inputs and runtime versions',
           trace['status'] == 'succeeded' and trace['parameters']['INPUT'] == network.id()

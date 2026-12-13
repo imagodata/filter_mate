@@ -816,10 +816,12 @@ class SimulatedProject:
                 args = normalize_proposal(args)
             except ValueError as exc:
                 raise ToolFailure(str(exc)) from None
+            result = {'proposed': True}
+            if name := args.get('layout_name'):
+                result['layout_name'] = name
             if 'steps' in args:
-                return {'proposed': True, 'steps': [{key: step[key] for key in ('id', 'algorithm_id')}
-                                                     for step in args['steps']]}
-            return {'proposed': True, 'algorithm_id': args.get('algorithm_id') or 'native:serviceareafrompoint',
+                return {**result, 'steps': [{key: step[key] for key in ('id', 'algorithm_id')} for step in args['steps']]}
+            return {**result, 'algorithm_id': args.get('algorithm_id') or 'native:serviceareafrompoint',
                     'verification': 'inputs_checked'}
 
         def processing_history(args):

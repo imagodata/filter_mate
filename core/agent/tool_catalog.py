@@ -236,10 +236,12 @@ CHAT_ONLY = (
         'To prepare a timed service area from a map point use service_area with its project network layer, '
         'origin coordinates and CRS, duration and explicitly chosen speed. This proposal produces reachable lines '
         'and optional boundary points. Use a confirmed polygon-producing algorithm for polygon isochrones. '
+        'Use layout_name to review a print layout for the sole layer output of the final algorithm. '
         'The user can review and run the proposal from its card.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
             'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
+            'layout_name': {'type': 'string', 'maxLength': 100, 'default': ''},
             'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {

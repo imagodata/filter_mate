@@ -34,6 +34,10 @@ which layers were made if an input or provider changes or the user declines a la
 Use processing_history to inspect completed outputs and their checks. In the chat, use run_recipe when the user
 asks to replay a saved project recipe. Use the recipe's recorded inputs and the active mode's review.
 
+For a polygon intersection, `native:intersection` takes `INPUT` and `OVERLAY` and returns their shared geometry.
+Use the exact project layer names. Include `layout_name` in `propose_processing` when the same review should create
+the map of that output. An extraction by location keeps whole geometries for a spatial selection.
+
 For example, to review centroids of buffers along rivers, pass
 `{"steps":[{"id":"buffer","algorithm_id":"native:buffer","parameters":{"INPUT":"rivers","DISTANCE":40}},{"id":"centroids","algorithm_id":"native:centroids","parameters":{"INPUT":{"step":"buffer","output":"OUTPUT"}}}]}`.
 
@@ -83,7 +87,7 @@ counts what the layer shows now: filter first when the question is about a part 
    a rate or a density, circles (proportional) for a count (inhabitants, jobs), or colors when the user asks for
    colors, with one sentence that circles or a density read better; rules for thresholds the user gives.
 3. set_labels when names are asked.
-4. create_layout once the map looks right, with a title that says what it shows; export_layout only when the user asks
+4. For map layers already in the project, use create_layout with a clear title. Use export_layout if the user asks
    for a file.
 
 ## A relief map

@@ -241,7 +241,7 @@ class ProcessingProposalDialog(QDialog):
                     parameters, names = form.arguments()
                     steps.append({"id": step["id"], "algorithm_id": step["algorithm_id"],
                                   "parameters": parameters, "names": names})
-                self.revised = self._revise(self.plan, steps)
+                self.revised = self._revise(self.plan, steps, layout_name=self.forms[-1].layout_name())
             else:
                 form = self.forms[0]
                 self.revised = self._revise(self.plan, *form.arguments(), layout_name=form.layout_name())
