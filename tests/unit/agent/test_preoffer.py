@@ -165,6 +165,14 @@ def test_a_request_that_only_asks_or_advises_joins_no_skill():
     assert decide("Quel SCR me conseilles-tu pour comparer les surfaces de mes communes ? Ne modifie rien.").skills == ("projections",)
 
 
+def test_network_review_offers_the_general_proposal_when_a_layout_is_requested():
+    propose = po.Facts(kinds=frozenset({"vector"}), layers=1, posture=po.PROPOSE)
+    analysis = decide("Prépare une aire de desserte sur le réseau Routes.", propose)
+    assert "propose_service_area" in analysis.tools and "propose_processing" not in analysis.tools
+    illustrated = decide("Prépare une aire de desserte sur le réseau Routes et une mise en page.", propose)
+    assert "propose_processing" in illustrated.tools
+
+
 def test_processing_review_offers_the_editable_proposal_in_the_first_request():
     propose = po.Facts(kinds=frozenset({"vector"}), layers=1, posture=po.PROPOSE)
     review = decide("Fais un tampon de 25 m sur les bâtiments.", propose)

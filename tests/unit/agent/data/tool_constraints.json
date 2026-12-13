@@ -3310,6 +3310,91 @@
   ],
   "type": "object"
  },
+ "propose_service_area": {
+  "additionalProperties": false,
+  "properties": {
+   "backward": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "both": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "default_direction": {
+    "default": "both",
+    "enum": [
+     "forward",
+     "backward",
+     "both"
+    ],
+    "type": "string"
+   },
+   "direction_field": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "forward": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "minutes": {
+    "minimum": 0.001,
+    "type": "number"
+   },
+   "network": {
+    "maxLength": 300,
+    "minLength": 1,
+    "type": "string"
+   },
+   "origin": {
+    "additionalProperties": false,
+    "properties": {
+     "crs": {
+      "maxLength": 64,
+      "type": "string"
+     },
+     "x": {
+      "type": "number"
+     },
+     "y": {
+      "type": "number"
+     }
+    },
+    "required": [
+     "x",
+     "y",
+     "crs"
+    ],
+    "type": "object"
+   },
+   "snap_metres": {
+    "default": 100,
+    "minimum": 0.001,
+    "type": "number"
+   },
+   "speed_field": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "speed_kmh": {
+    "minimum": 0.001,
+    "type": "number"
+   }
+  },
+  "required": [
+   "network",
+   "origin",
+   "minutes",
+   "speed_kmh"
+  ],
+  "type": "object"
+ },
  "qgis_capabilities": {
   "additionalProperties": false,
   "properties": {},

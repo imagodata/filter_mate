@@ -265,7 +265,7 @@ RULES: Tuple[Rule, ...] = (
        "bathymetry_sources search_open_data describe_layer", skill="bathymetry"),
     _r("network_analysis", r"\b(?:isochron\w*|aires? de desserte|service areas?|iso[ -]?areas?|"
        r"reachable (?:lines|roads|segments)|troncons accessibles)\b",
-       "propose_processing processing_catalogue describe_layer", skill="network-analysis"),
+       "propose_service_area processing_catalogue describe_layer", skill="network-analysis"),
     _r("imagery_analysis", r"\b(?:ndvi|indice de vegetation normalise|normalized difference vegetation index)\b",
        "describe_layer describe_algorithm propose_processing", skill="imagery-analysis"),
     _r("processing_history", r"\b(?:trace (?:de la couche|du traitement|du calcul|d'execution)|"
@@ -439,6 +439,8 @@ def decide(text: str, facts: Facts, held: Mapping[str, object], *, skills: Optio
         candidates = ("propose_processing", "describe_algorithm") if rule.key == "processing" and processing_review else rule.tools
         if rule.key == "data_of_place" and not facts.prefers_osm:
             candidates = ("add_service_layer", "search_open_data")
+        elif rule.key == "network_analysis" and re.search(_LAYOUT, clean):
+            candidates = ("propose_processing", "processing_catalogue", "describe_layer")
         names = [name for name in candidates if wanted(name)]
         if not names:
             continue

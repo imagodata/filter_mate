@@ -244,6 +244,10 @@ La matrice complète `copilot-agent` avec les familles d’outils passe 12 cas s
 
 Une liste `steps: []` accompagnant un traitement ou une desserte ouvre la revue du traitement seul. Une liste vide seule reste insuffisante. Le panneau valide ce contrat sous QGIS 3.22, 3.44 et 4.4. Pour une recherche de catalogue simple, le banc vérifie que tous les appels omettent l’emprise et l’URL de contrôle. Deux essais Ollama sur trois passent. Les trois essais de desserte transmettent les coordonnées attendues et ajoutent tous une mise en page que le scénario écarte.
 
+La demande de tronçons accessibles dispose de `propose_service_area`, qui ouvre une revue avec une sortie en lignes. Les demandes de points de borne ou de mise en page passent par la proposition Processing générale. En l’absence de règle propre à la desserte, l’outil reprend la règle de permission de cette proposition. Le banc vérifie la revue et le refus d’une sortie supplémentaire sous QGIS 3.22, 3.44 et 4.4, ainsi que sur QGIS 4.4.0 natif Windows. [Banc QGIS](../../../tests/qgis_headless/check_agent_processing.py)
+
+Sur trois rejeux de chaque scénario réseau avec `copilot-agent` et les familles d’outils, huit essais sur neuf passent. La desserte ouvre la revue en trois requêtes lors des trois essais, avec la bonne coordonnée et les lignes demandées. Le diagnostic d’un fournisseur absent passe trois fois. Le troisième essai sur les polygones consulte le registre avec le bon filtre et termine en sept requêtes, au-delà de son budget de cinq.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

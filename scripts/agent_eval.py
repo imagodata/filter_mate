@@ -1048,6 +1048,7 @@ class SimulatedProject:
             'processing_history': processing_history,
             'search_geospatial_references': lambda args: {'kind': args['kind'], 'results': []},
             'propose_processing': propose_processing,
+            'propose_service_area': lambda args: propose_processing({'service_area': args}),
             'propose_processing_extension': lambda args: {'proposed': True, 'compatible_qgis': None},
             'processing_catalogue': processing_catalogue,
             'diagnose_processing': lambda args: local_plugin_diagnosis({

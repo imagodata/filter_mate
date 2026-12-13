@@ -115,7 +115,7 @@ def test_the_simulated_territorial_review_describes_intersection_and_clip(bench)
 def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid_layout(bench):
     case, = bench.load_cases(["network_service_area_from_map_point"])
     handler = bench.SimulatedProject(case["setup"]).handlers()["propose_processing"]
-    service_area = case["expect"][0][-1]["call_args"]["service_area"]
+    service_area = case["expect"][0][-1]["call_args"]
     nested = {"service_area": service_area, "input_layer": "routes"}
     proposal = handler({"parameters": nested, "layout_name": "Walking access"})
     assert proposal == {"proposed": True, "algorithm_id": "native:serviceareafrompoint",
@@ -555,12 +555,13 @@ def test_a_forced_mode_keeps_the_tools_the_cases_always_had(bench):
     assert result["passed"] and result["tool_errors"] == [] and result["asked"] == ["add_basemap (yes)"]
 
 
-@pytest.mark.parametrize("case_id", ["network_service_area_from_map_point", "workflow_review_processing_chain"])
-def test_slash_processing_skill_loads_before_the_first_model_request_in_propose(bench, case_id):
-    case = dict(bench.load_cases([case_id])[0], sent_contains=["propose_processing", "load_skill"])
+@pytest.mark.parametrize("case_id,tool", [("network_service_area_from_map_point", "propose_service_area"),
+                                        ("workflow_review_processing_chain", "propose_processing")])
+def test_slash_processing_skill_loads_before_the_first_model_request_in_propose(bench, case_id, tool):
+    case = dict(bench.load_cases([case_id])[0], sent_contains=[tool, "load_skill"])
     result = play(bench, case, families=True, mode="propose")
     assert result["passed"], result["reason"]
-    assert result["tools"] == ["load_skill", "propose_processing"] and result["model_calls"] == 2
+    assert result["tools"] == ["load_skill", tool] and result["model_calls"] == 2
     assert result["what_happened"][0]["disposition"] == "ran_alone"
     assert result["answer"] == "Done."
 
@@ -569,7 +570,14 @@ def test_service_area_evaluation_requires_the_review_arguments(bench):
     case = bench.load_cases(["network_service_area_from_map_point"])[0]
     script = bench.expected_script(case)
     provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
-    service_area = script[1]["args"]["service_area"]
+    service_area = script[1]["args"]
+    for fields, passes in [({}, True), ({"boundary": True}, False), ({"layout_name": "My map"}, False),
+                           ({"origin": {"x": 700000, "y": 660000}}, False)]:
+        expected = [script[0], dict(script[1], call_args=dict(service_area, **fields))]
+        result = bench.run_case(case, provider, bench.ScriptedTransport(expected), families=True, mode="propose")
+        assert result["passed"] == passes and "propose_service_area" in result["tools"]
+
+    script[1] = case["expect"][1][1]
     for parameters, passes in [(service_area, True), ({"service_area": service_area}, True),
                                (dict(service_area, origin={"x": 700000, "y": 6600000}), False),
                                (dict(service_area, speed_kmh=5), False)]:

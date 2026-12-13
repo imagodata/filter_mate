@@ -1571,6 +1571,17 @@ def service_area_check():
         check('a service area with an empty step list prepares the same reviewed output through the tool',
               answer.get('proposed') and answer['units'] == plan['units'] and answer['outputs'] == plan['outputs']
               and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)
+        reach_tool = next(spec for spec in chat_tools() if spec.name == 'propose_service_area')
+        reach_executor = ToolExecutor((reach_tool,), {reach_tool.name: chat._propose_service_area_tool})
+        prepared = reach_executor.execute(ToolCallPart('service-area-review', reach_tool.name, arguments))
+        invalid = reach_executor.execute(ToolCallPart('extra-map', reach_tool.name, dict(arguments, layout_name='Map')))
+        extra_points = reach_executor.execute(ToolCallPart('extra-points', reach_tool.name, dict(arguments, boundary=True)))
+        prepared_answer = json.loads(prepared.content) if not prepared.is_error else {}
+        check('the dedicated service-area tool opens a review for lines and rejects additional outputs',
+              prepared_answer.get('proposed') and prepared_answer['outputs'] == plan['outputs']
+              and 'layout_name' not in prepared_answer and invalid.is_error and 'layout_name' in invalid.content
+              and extra_points.is_error and 'boundary' in extra_points.content
+              and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)
         problem = ''
         try:
             propose(chat, dict(proposal, parameters=dict(repeated, origin_y=660000)))

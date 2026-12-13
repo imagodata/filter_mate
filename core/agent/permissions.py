@@ -412,8 +412,13 @@ class PermissionPolicy:
             self.end_rest()
         self.posture = posture
 
+    def _tool_rule(self, name: str) -> Optional[str]:
+        if name == "propose_service_area" and name not in self.rules:
+            return self.rules.get("propose_processing")
+        return self.rules.get(name)
+
     def turned_off(self, name: str) -> bool:
-        return self.rules.get(name) == RULE_NEVER
+        return self._tool_rule(name) == RULE_NEVER
 
     def offers_tool(self, spec) -> bool:
         """Whether to advertise a tool in the current mode. Calls still use verdict with their arguments."""
@@ -489,7 +494,7 @@ class PermissionPolicy:
             if spec.name != "ask_user" and self.level == ADVISOR:
                 return ASK
             return RUN
-        rule = self.rules.get(spec.name)
+        rule = self._tool_rule(spec.name)
         if rule == RULE_NEVER:
             return TURNED_OFF
         if spec.name in SETTINGS_TOOLS:

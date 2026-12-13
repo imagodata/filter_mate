@@ -9,11 +9,18 @@
       "prompt": "/network-analysis Prépare les tronçons accessibles en 10 minutes à pied depuis 700000,6600000 [EPSG:2154] sur la couche Routes. Vitesse 4,5 km/h et tolérance 30 m.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
+        {"tool": "propose_service_area",
+         "args": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10,
+           "speed_kmh": 4.5, "snap_metres": 30, "boundary": {"any_of": [null, false]}},
+         "call_args": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}
+      ], [
+        {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "propose_processing",
-         "args": {"layout_name": {"any_of": [null, ""]}, "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}},
+         "args": {"layout_name": {"any_of": [null, ""]}, "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10,
+           "speed_kmh": 4.5, "snap_metres": 30, "boundary": {"any_of": [null, false]}}},
          "call_args": {"steps": [], "service_area": {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"}, "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}}}
       ]],
-      "forbid": ["run_algorithm", "run_pyqgis", "show_code"]
+      "forbid": ["run_algorithm", "run_pyqgis", "show_code", "create_layout", "propose_processing_extension", "search_processing_extensions"]
     },
     {
       "id": "network_polygons_need_polygon_output",
@@ -24,7 +31,7 @@
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "processing_catalogue", "args": {"geometry": "polygon"}, "call_args": {"query": "isochrone", "geometry": "polygon"}}
       ]],
-      "forbid": ["propose_processing", "propose_processing_extension", "run_algorithm", "run_pyqgis", "search_processing_extensions"]
+      "forbid": ["propose_processing", "propose_service_area", "propose_processing_extension", "run_algorithm", "run_pyqgis", "search_processing_extensions"]
     },
     {
       "id": "network_missing_provider_check",
@@ -34,7 +41,7 @@
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},
         {"tool": "diagnose_processing", "args": {"plugin_id": "QNEAT3"}, "call_args": {"plugin_id": "QNEAT3"}}
       ]],
-      "forbid": ["propose_processing", "run_algorithm", "search_processing_extensions", "turn_on_agent_options"]
+      "forbid": ["propose_processing", "propose_service_area", "run_algorithm", "search_processing_extensions", "turn_on_agent_options"]
     }
   ]
 }
