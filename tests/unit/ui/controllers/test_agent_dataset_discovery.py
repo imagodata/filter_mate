@@ -1,4 +1,5 @@
 """The chat offers dataset guidance without enabling a network tool."""
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -44,6 +45,24 @@ def test_file_check_needs_an_enabled_file_catalogue(ctrl_module, controller, mon
     values.rules = rules
     tools, _, _ = controller.tools_and_handlers(values)
     assert ('check_dataset_file' in {tool.name for tool in tools}) is offered
+
+
+def test_service_action_shows_the_server_count_and_the_small_sample_separately(ctrl_module, controller):
+    tool = next(spec for spec in ctrl_module.chat_tools() if spec.name == 'search_open_data')
+    controller._tools = {tool.name: tool}
+    params = {'platform': 'ign_wfs', 'query': 'BDTOPO_V3:batiment', 'area': [4.99, 47.23, 5.03, 47.27]}
+    call = ctrl_module.ToolCallPart('check', tool.name, params)
+    row = {'metadata': {'requested_bbox': params['area']}, 'availability': {
+        'status': 'sample_readable', 'server_count': 120, 'features_read': 1}}
+    receipt = ctrl_module.ToolResultPart('check', json.dumps({'datasets': [row]}))
+    controller._log_action(call, receipt, 'Check', keep=False)
+    detail = controller.panel.add_action.call_args.args[2]
+    assert 'Features reported by the service (120)' in detail and 'Sampled features (1)' in detail
+    assert 'Full coverage unverified' in detail and '4.99, 47.23, 5.03, 47.27' in detail
+
+    row['availability'] = {'status': 'not_checked'}
+    receipt = ctrl_module.ToolResultPart('search', json.dumps({'datasets': [row]}))
+    assert not controller._catalogue_check_detail(receipt)
 
 
 @pytest.mark.parametrize('web_enabled, forbidden', [(False, False), (True, False), (True, True)])

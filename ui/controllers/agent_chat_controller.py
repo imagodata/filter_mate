@@ -5301,6 +5301,8 @@ class AgentChatController(QObject):
                 detail = one_line(result.content, MAX_DETAIL_CHARS) or detail
             elif call.name in ("add_service_layer", OSM_TOOL, ELEVATION_TOOL, POPULATION_TOOL):
                 detail = self._service_result_detail(result, raster=call.name in (ELEVATION_TOOL, POPULATION_TOOL)) or detail
+            elif call.name in (OPEN_DATA_TOOL, CHECK_DATASET_FILE):
+                detail = self._catalogue_check_detail(result) or detail
             count = self._kept_count(result)
             strong = self._layer_names(call)
             card = self.panel.add_action(label, not result.is_error, detail, count, strong)
@@ -5972,6 +5974,42 @@ class AgentChatController(QObject):
         if isinstance(data, dict) and not data.get("existing") and (bbox := geographic_bounds(data.get("requested_bbox"))):
             return _service_request_area_text(bbox, raster=raster)
         return ""
+
+    @staticmethod
+    def _catalogue_check_detail(result):
+        try:
+            data = json.loads(result.content)
+        except ValueError:
+            return ""
+        datasets = data.get("datasets") if isinstance(data, dict) else None
+        if not isinstance(datasets, list) or len(datasets) != 1 or not isinstance(datasets[0], dict):
+            return ""
+        evidence = datasets[0].get("availability")
+        metadata = datasets[0].get("metadata")
+        if not isinstance(evidence, dict) or evidence.get("status") == "not_checked" or not isinstance(metadata, dict):
+            return ""
+        bbox = geographic_bounds(metadata.get("requested_bbox"))
+        if not bbox:
+            return ""
+
+        details = []
+        for key, label in (
+            ("server_count", _tr("Features reported by the service ({})")),
+            ("features_read", _tr("Sampled features ({})") if evidence.get("status") == "sample_readable"
+             else _tr("Features read by QGIS ({})")),
+            ("pixels_read", _tr("Sampled pixels ({})")),
+        ):
+            value = evidence.get(key)
+            if type(value) is int and value >= 0:
+                details.append(label.format(value))
+        if evidence.get("bounds_relation") == "partial":
+            details.append(_tr("File bounds cover part of the area"))
+        elif evidence.get("status") == "sample_readable":
+            details.append(_tr("Full coverage unverified"))
+        details.append(_tr("Requested area (EPSG:4326) · {}").format(", ".join(map(str, bbox))))
+        if evidence.get("status") not in ("sample_readable", "response_verified") and (note := evidence.get("note")):
+            details.append(str(note))
+        return one_line(" · ".join(details), MAX_DETAIL_CHARS)
 
     def _source_confirmation_text(self, call: ToolCallPart) -> str:
         arguments = call.arguments

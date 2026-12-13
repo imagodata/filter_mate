@@ -1228,6 +1228,34 @@ Le service est lu en arrière-plan : la copie peut être annulée. Êtes-vous d'
         <translation>Emprise demandée au service (EPSG:4326) · {}</translation>
     </message>
     <message>
+        <source>Features reported by the service ({})</source>
+        <translation>Entités annoncées par le service ({})</translation>
+    </message>
+    <message>
+        <source>Sampled features ({})</source>
+        <translation>Entités échantillonnées ({})</translation>
+    </message>
+    <message>
+        <source>Features read by QGIS ({})</source>
+        <translation>Entités lues par QGIS ({})</translation>
+    </message>
+    <message>
+        <source>Sampled pixels ({})</source>
+        <translation>Pixels échantillonnés ({})</translation>
+    </message>
+    <message>
+        <source>File bounds cover part of the area</source>
+        <translation>Les bornes du fichier couvrent une partie de l’emprise</translation>
+    </message>
+    <message>
+        <source>Full coverage unverified</source>
+        <translation>Couverture complète non vérifiée</translation>
+    </message>
+    <message>
+        <source>Requested area (EPSG:4326) · {}</source>
+        <translation>Emprise demandée (EPSG:4326) · {}</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="5892"/>
         <source>Service filter · {}</source>
         <translation>Filtre envoyé au service · {}</translation>

@@ -603,11 +603,12 @@ def catalogue_file_check():
     from filter_mate.adapters.agent import source_metadata
     from filter_mate.adapters.public_api import file_availability, project_control, work_area
     from filter_mate.core.agent.open_data import RemoteFile
-    from filter_mate.core.agent.messages import ToolCallPart
+    from filter_mate.core.agent.messages import ToolCallPart, ToolResultPart
     from filter_mate.core.agent.tool_catalog import chat_tools
     from filter_mate.core.agent.tool_executor import ToolExecutor
     from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
     from filter_mate.filtermate_api.agent_tools import build_handlers
+    from filter_mate.ui.controllers.agent_chat_controller import AgentChatController
 
     project = QgsProject.instance()
     url = 'https://catalogue.example.org/files/stops.geojson'
@@ -660,6 +661,10 @@ def catalogue_file_check():
     check('a readable feature may come from a file covering only part of the area',
           partial['datasets'][0]['availability']['status'] == 'sample_readable'
           and partial['datasets'][0]['availability']['bounds_relation'] == 'partial')
+    detail = AgentChatController._catalogue_check_detail(ToolResultPart('partial', json.dumps(partial)))
+    check('the file check action shows the sampled feature, checked area and partial bounds',
+          'Sampled features (1)' in detail and 'File bounds cover part of the area' in detail
+          and '4.99, 47.23, 5.17, 47.27' in detail)
 
     with patch.object(project_control, '_probe', return_value=(url, RemoteFile('stops.geojson', False,
                                                                                file_availability.MAX_BYTES + 1))), \
