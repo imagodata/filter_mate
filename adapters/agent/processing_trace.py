@@ -428,7 +428,7 @@ class ProcessingAttempt:
 
     def layer(self, row, layer):
         self.record["layers"].append({key: row[key] for key in ("output", "layer_id", "name", "layer_kind")})
-        source_metadata.keep(layer, self.record.get("sources", []))
+        source_metadata.keep_lineage(layer, self.record.get("sources", []))
         output = row["output"]
         try:
             checks = output_checks(row, layer, self.output_types.get(output))

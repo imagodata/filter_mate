@@ -222,6 +222,13 @@ def main():
           restored.isValid() and restored.featureCount() == new_output.featureCount() == 1
           and not source_metadata.sources_of(restored) and not new_report.get("sources")
           and processing_trace.report_payload(record)["sources"] == [origin])
+    restored_buffer.setDataSource(str(replacement), restored_buffer.name(), "ogr")
+    later_run = processing_tools.run_algorithm("native:buffer", {"INPUT": buffer_id, "DISTANCE": 0.1}, record_trace=True)
+    later_output = project.mapLayer(later_run["layers"][0]["layer_id"])
+    check("a replaced Processing output loses its inherited source without changing the historical report",
+          restored_buffer.isValid() and not source_metadata.sources_of(restored_buffer)
+          and not processing_trace.for_layer(later_output).get("sources")
+          and processing_trace.report_payload(record)["sources"] == [origin])
 
     from filter_mate.adapters.agent.save_location import suggested_project_path
     check("a saved project's exact location is proposed again",

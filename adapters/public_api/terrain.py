@@ -719,7 +719,7 @@ def contour_lines(layer: str, interval: float, index_interval: Optional[float] =
             raise ValueError("the contours were drawn but QGIS cannot open the layer written")
         if not contours.crs().isValid() and source_crs.isValid():
             contours.setCrs(source_crs)
-        source_metadata.keep(contours, origin)
+        source_metadata.keep_lineage(contours, origin)
         _contour_style(contours, index_interval is not None)
         arranged = map_coherence.settle(contours, 'placed')  # its own style (brown, the index ones thicker): placed only
         kept = True

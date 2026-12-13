@@ -476,7 +476,7 @@ def persist(project, project_path: str, *, write_project: bool = True) -> str:
     """
     from qgis.core import QgsDataProvider, QgsReadWriteContext
     from qgis.PyQt.QtXml import QDomDocument
-    from .source_metadata import relocate_acquired_source
+    from .source_metadata import relocate_source_binding
     project_path = os.path.abspath(project_path)
     if not project_path.lower().endswith((".qgz", ".qgs")):
         raise ValueError("choose a QGIS project file (.qgz or .qgs)")
@@ -552,7 +552,7 @@ def persist(project, project_path: str, *, write_project: bool = True) -> str:
                 if derived.source == source:
                     original_sources = (derived.base_source, updated.base_source)
             if durable_source != source or original_sources:
-                relocate_acquired_source(layer, source, project_path, original_sources=original_sources)
+                relocate_source_binding(layer, source, project_path, original_sources=original_sources)
             layer.setCustomProperty(PERSISTENT_PROPERTY, True)
             # A local copy must open as a durable local layer even without FilterMate installed.
             from ...filtermate_core.domain.stream_copy import PROPERTY, LocalCopy

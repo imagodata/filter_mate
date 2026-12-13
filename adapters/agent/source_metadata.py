@@ -20,6 +20,8 @@ from .processing_checks import raster_pixel_coverage
 LAYER_PROPERTY = "filtermate/source_metadata"
 # Keep the persisted key used by earlier projects for STAC band bindings.
 ACQUIRED_SOURCE_PROPERTY = "filtermate/stac_asset_source"
+LINEAGE_SOURCE_PROPERTY = "filtermate/lineage_source"
+_SOURCE_BINDINGS = (ACQUIRED_SOURCE_PROPERTY, LINEAGE_SOURCE_PROPERTY)
 MAX_CANDIDATES = 256
 MAX_SOURCES = 24
 MAX_VECTOR_FIELDS = 64
@@ -581,16 +583,28 @@ def candidate(resource):
 
 def keep(layer, sources, *, keep_binding=False):
     if sources:
-        if not keep_binding and layer.customProperty(ACQUIRED_SOURCE_PROPERTY, ""):
-            layer.removeCustomProperty(ACQUIRED_SOURCE_PROPERTY)
+        if not keep_binding:
+            for key in _SOURCE_BINDINGS:
+                if layer.customProperty(key, ""):
+                    layer.removeCustomProperty(key)
         layer.setCustomProperty(LAYER_PROPERTY, json.dumps(sources[:MAX_SOURCES], ensure_ascii=False))
 
 
 def keep_acquisition(layer, source):
     """Record the provenance of the resource a newly acquired layer actually uses."""
-    keep(layer, [source])
-    project = layer.project()
-    _bind_source(layer, _acquired_layer_source(layer), project.fileName() if project else "")
+    _keep_bound(layer, [source], ACQUIRED_SOURCE_PROPERTY)
+
+
+def keep_lineage(layer, sources):
+    """Record the sources of a produced dataset without identifying it as an original asset."""
+    _keep_bound(layer, sources, LINEAGE_SOURCE_PROPERTY)
+
+
+def _keep_bound(layer, sources, key):
+    if sources:
+        keep(layer, sources)
+        project = layer.project()
+        _bind_source(layer, key, _provenance_source(layer), project.fileName() if project else "")
 
 
 def _source_digest(source):
@@ -615,10 +629,10 @@ def _relative_asset_digest(source, project_file):
     return ""
 
 
-def _bind_source(layer, source, project_file):
+def _bind_source(layer, key, source, project_file):
     absolute, relative = _asset_source_digest(source), _relative_asset_digest(source, project_file)
     # Keep the absolute match for Save As when the project still refers to these files in their old folder.
-    layer.setCustomProperty(ACQUIRED_SOURCE_PROPERTY, f"{absolute}:{relative}" if relative else absolute)
+    layer.setCustomProperty(key, f"{absolute}:{relative}" if relative else absolute)
 
 
 def _source_matches_binding(source, binding, project_file):
@@ -627,20 +641,21 @@ def _source_matches_binding(source, binding, project_file):
             or bool(relative and relative == _relative_asset_digest(source, project_file)))
 
 
-def relocate_acquired_source(layer, previous_source, project_file, *, original_sources=()):
-    """Move an acquisition binding when FilterMate copies its file into durable storage."""
-    binding = layer.customProperty(ACQUIRED_SOURCE_PROPERTY, "")
-    if not isinstance(binding, str) or not binding:
-        return
+def relocate_source_binding(layer, previous_source, project_file, *, original_sources=()):
+    """Move the provenance binding when FilterMate copies its file into durable storage."""
     project = layer.project()
     previous_project = project.fileName() if project else ""
-    if _source_matches_binding(previous_source, binding, previous_project):
-        _bind_source(layer, layer.source(), project_file)
-    elif original_sources and _source_matches_binding(original_sources[0], binding, previous_project):
-        _bind_source(layer, original_sources[1], project_file)
+    for key in _SOURCE_BINDINGS:
+        binding = layer.customProperty(key, "")
+        if not isinstance(binding, str) or not binding:
+            continue
+        if _source_matches_binding(previous_source, binding, previous_project):
+            _bind_source(layer, key, layer.source(), project_file)
+        elif original_sources and _source_matches_binding(original_sources[0], binding, previous_project):
+            _bind_source(layer, key, original_sources[1], project_file)
 
 
-def _acquired_layer_source(layer):
+def _provenance_source(layer):
     from ..qgis.stream_copy import record_of, stream_base
 
     if copy := record_of(layer):
@@ -653,7 +668,7 @@ def _matches_asset_binding(layer, binding):
         return False
     project = layer.project()
     project_file = project.fileName() if project else ""
-    if _source_matches_binding(_acquired_layer_source(layer), binding, project_file):
+    if _source_matches_binding(_provenance_source(layer), binding, project_file):
         return True
     from ..qgis.coverage_layers.snapshots import registry
     from ..qgis.stream_copy import saved_record, stream_base
@@ -737,9 +752,10 @@ def combined_coverage_notes(sources):
 def sources_of(layer):
     if layer is None or not hasattr(layer, "customProperty"):
         return []
-    digest = layer.customProperty(ACQUIRED_SOURCE_PROPERTY, "")
-    if digest and not _matches_asset_binding(layer, digest):
-        return []
+    for key in _SOURCE_BINDINGS:
+        digest = layer.customProperty(key, "")
+        if digest and not _matches_asset_binding(layer, digest):
+            return []
     raw = layer.customProperty(LAYER_PROPERTY, "")
     if not isinstance(raw, str) or not raw or len(raw) > 48_000:
         return []
