@@ -4,15 +4,24 @@ Every setting (targets, predicates, combination, buffer, display) is set in the 
 at use time the row shows the choice, by mode, and a locked summary of what the filter does with it.
 
 The choice of one feature has the gestures of one who replays the same filter all day: the feature before or after
-in the list as it is shown (two buttons, Up and Down at the picker), and a name typed then Enter.
+by name (two buttons, Up and Down at the picker), and a name typed then Enter. Both read the features of the layer in
+one order of their own (``ordered_features``), not the list of the picker: QGIS cuts it at its fetch limit, reloads it
+when it likes and orders it by provider on some versions. What the field shows, the feature the picker holds and the
+choice are one feature as soon as a name typed is settled or forgotten; while it is typed, nothing is chosen.
 """
 import logging
+from collections import namedtuple
 
-from qgis.core import QgsFeatureRequest, QgsProject
+from qgis.core import (
+    QgsApplication, QgsExpression, QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest, QgsProject,
+)
 from qgis.gui import QgsFeaturePickerWidget, QgsFieldExpressionWidget
-from qgis.PyQt.QtCore import QAbstractItemModel, QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtCore import (
+    QAbstractItemModel, QCoreApplication, QEvent, QLocale, QModelIndex, QObject, Qt, QTimer, pyqtSignal,
+)
 from qgis.PyQt.QtWidgets import (
-    QAbstractItemView, QComboBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+    QAbstractItemView, QApplication, QComboBox, QCompleter, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy,
+    QVBoxLayout, QWidget,
 )
 
 from ...adapters.modules.rows import WEB_SERVICE_SOURCE
@@ -44,7 +53,11 @@ STEP_BUTTONS = ("pushButton_spatial_previous", "pushButton_spatial_next")
 # QGIS 3.14 to 4.x), not read from qgis.core so that it is a number wherever the row is built.
 FEATURE_ID_ROLE = getattr(Qt.ItemDataRole.UserRole, "value", Qt.ItemDataRole.UserRole) + 4
 FID_NULL = -(2 ** 63)  # the id of the empty entry of the picker (custom_widgets._FID_NULL)
-SETTLE_TRIES = 60  # Enter waits for the list of the name typed this many times, 50 ms apart, while QGIS reads it
+# The features of a layer the steps go through, read once (``ordered_features``): about half a second for 200 000 on a
+# file or in memory. Up to EAGER_ORDERED they are read with the list, and the buttons are off at either end at once;
+# beyond, at the first step or name typed. A layer of more than MAX_ORDERED has no steps (their tooltip says why), and a
+# name typed is looked for by its provider (``matching_features``).
+EAGER_ORDERED, MAX_ORDERED = 20000, 300000
 
 
 def _tr(text):
@@ -101,6 +114,91 @@ def _scalar(value):
     return value if isinstance(value, (str, int, float)) and not isinstance(value, bool) else None
 
 
+_Order = namedtuple("_Order", "fids names rank")  # ids by name, their names, the place of each id
+
+
+def _is_null(value):
+    return value is None or (not isinstance(value, str) and callable(getattr(value, "isNull", None)) and value.isNull())
+
+
+def _text(value):
+    """A value of the display expression as the picker shows it (QVariant::toString)."""
+    if _is_null(value):
+        return ""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, float):
+        text = repr(value)
+        return text[:-2] if text.endswith(".0") else text
+    if callable(getattr(value, "toString", None)):  # QDate, QDateTime, QTime
+        try:
+            return value.toString(Qt.DateFormat.ISODate)
+        except TypeError:
+            return value.toString()
+    return str(value)
+
+
+def _name_rank(value):
+    """Where a value of the display stands: numbers by value, then texts without regard to case, then NULL."""
+    if _is_null(value):
+        return (2, 0, "")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return (0, value, "")
+    text = _text(value)
+    return (1, text.casefold(), text)
+
+
+def _display(layer, expression):
+    """The display expression ready to read features of ``layer``: (expression, context, request)."""
+    display = QgsExpression(expression or "")
+    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    display.prepare(context)
+    request = QgsFeatureRequest()
+    if not display.needsGeometry():
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+    request.setSubsetOfAttributes(display.referencedColumns(), layer.fields())
+    return display, context, request
+
+
+def _by_name(layer, display, context, request):
+    rows = []
+    for feature in layer.getFeatures(request):
+        context.setFeature(feature)
+        value = display.evaluate(context)
+        rows.append((_name_rank(value), feature.id(), _text(value)))
+    rows.sort(key=lambda row: (row[0], row[1]))
+    return [row[1] for row in rows], [row[2] for row in rows]
+
+
+def ordered_features(layer, expression):
+    """``(ids, names)`` of the features of ``layer`` in the order of their names (``expression``, the display of the
+    picker), then of their ids: the order of the steps and of a name typed, the same on every QGIS, whatever its list
+    holds or is reading."""
+    return _by_name(layer, *_display(layer, expression))
+
+
+def matching_features(layer, expression, typed):
+    """``(ids, names)`` as ``ordered_features``, of the features whose name contains ``typed`` only, looked for by the
+    provider: a name typed in a layer too large to be read whole (``MAX_ORDERED``)."""
+    display, context, request = _display(layer, expression)
+    pattern = "%" + typed.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    request.setFilterExpression(f"({expression}) ILIKE {QgsExpression.quotedString(pattern)}")
+    request.setExpressionContext(context)
+    return _by_name(layer, display, context, request)
+
+
+def display_name(layer, expression, fid):
+    """The name the picker shows of the feature ``fid`` of ``layer``."""
+    display, context, request = _display(layer, expression)
+    feature = next(iter(layer.getFeatures(request.setFilterFid(fid))), None)
+    if feature is None:
+        return ""
+    context.setFeature(feature)
+    return _text(display.evaluate(context))
+
+
 class _SummaryLabel(QLabel):
     """A locked line of text, cut with an ellipsis to the room it has; the whole text is its tooltip."""
 
@@ -128,6 +226,21 @@ class _SummaryLabel(QLabel):
         self._elide()
 
 
+class _PopupEvents(QObject):
+    """Installed on the application while a name is typed at a picker of one feature: the keys and clicks Qt sends
+    to the popup of its completer, a window of its own that QGIS makes (and makes again) as it likes, reach the row
+    before the completer, whichever completer it is (``SpatialRow._popup_event``)."""
+
+    def __init__(self, row):
+        super().__init__(row)
+        self._row = row
+
+    def eventFilter(self, watched, event):  # noqa: N802 - Qt name
+        if event.type() in (QEvent.Type.KeyPress, QEvent.Type.MouseButtonRelease):
+            return self._row._popup_event(watched, event)
+        return False
+
+
 class SpatialRow(QWidget):
     """The choice of a spatial filter, made at use time, and its locked summary.
 
@@ -147,17 +260,21 @@ class SpatialRow(QWidget):
         self._loading, self._valid, self._stage, self._clone = False, True, None, None
         self._clone_source, self._unclonable = None, False
         self._user_acted = False  # the user pressed, typed or activated at the single picker since the last fill
+        self._typing, self._popup_events = False, None
+        # The field kept its name as it lost the focus (its list opened), until the next key or click: the entry
+        # QComboBox then finds for the text is no choice
+        self._kept = False
         self._typed = False  # a name is being typed at the single picker: what it shows meanwhile is no choice
+        # The id of the feature chosen in the layer the picker lists, None for none: what the picker and its field are
+        # brought back to as soon as nothing is typed (``_follow``)
+        self._fid = None
+        self._order = self._count = None  # (key, the features by name), (key, how many): ``_ordered``, ``_counted``
+        self._data_watched = None  # the layer whose changes of data drop the order
         self.previous = self.next = None  # the buttons of the feature before and after, for one feature
         self._steps_timer = QTimer(self)
         self._steps_timer.setSingleShot(True)
         self._steps_timer.setInterval(0)
         self._steps_timer.timeout.connect(self._update_steps)
-        self._settle_timer = QTimer(self)  # Enter waits for the list of the name typed (``_settle_typed``)
-        self._settle_timer.setSingleShot(True)
-        self._settle_timer.setInterval(50)
-        self._settle_timer.timeout.connect(lambda: self._typed and self._settle_typed(False, self._settle_left))
-        self._settle_left = 0
         self._column = QVBoxLayout(self)
         self._column.setContentsMargins(0, 0, 0, 0)
         self._column.setSpacing(2)
@@ -181,6 +298,26 @@ class SpatialRow(QWidget):
         self._project.layersRemoved.connect(self._check_targets)
         self._show_summary()
         self.refill()
+
+    @property
+    def _typed(self):
+        """A name is being typed at the picker of one feature: what it shows meanwhile is no choice."""
+        return self._typing
+
+    @_typed.setter
+    def _typed(self, typing):
+        typing = bool(typing)
+        if typing == self._typing:
+            return
+        self._typing, self._kept = typing, False
+        application = QCoreApplication.instance()
+        if typing:
+            self._popup_events = _PopupEvents(self)
+            application.installEventFilter(self._popup_events)
+        elif self._popup_events is not None:
+            application.removeEventFilter(self._popup_events)
+            self._popup_events.deleteLater()
+            self._popup_events = None
 
     # --- The row ---------------------------------------------------------------------------------------------
 
@@ -305,6 +442,7 @@ class SpatialRow(QWidget):
         """The control of the mode of the widget, in the place of the one of another mode."""
         self._timer.stop()  # an expression typed for the control that goes is not read from the next one
         self._user_acted = self._typed = False
+        self._fid = None
         self.previous = self.next = None
         if self._slot is not None:
             self._column.removeWidget(self._slot)
@@ -335,8 +473,10 @@ class SpatialRow(QWidget):
             combo = self._combo()
             if combo is not None:
                 listed = combo.model()
+                # The picker reloads its list when it likes (a search, a feature beyond its fetch limit): it is
+                # brought back to the choice, and the buttons read again, once it is done
                 for signal in (listed.modelReset, listed.rowsInserted, listed.rowsRemoved, listed.layoutChanged,
-                               combo.currentIndexChanged):
+                               listed.dataChanged, combo.currentIndexChanged):
                     signal.connect(lambda *_args: self._steps_timer.start())  # not start(msec) from an argument
         elif mode == CUSTOM:
             self.control = QgsFieldExpressionWidget(slot)
@@ -375,12 +515,8 @@ class SpatialRow(QWidget):
         side = self.control.sizeHint().height()
         if side > 0:
             button.setFixedSize(side, side)  # square, as high as the picker beside it
-        if step < 0:
-            button.setToolTip(_tr("Previous in the list (Up)"))
-            button.setAccessibleName(_tr("Previous feature"))
-        else:
-            button.setToolTip(_tr("Next in the list (Down)"))
-            button.setAccessibleName(_tr("Next feature"))
+        button.setToolTip(self._step_tip(step, False))
+        button.setAccessibleName(_tr("Previous feature") if step < 0 else _tr("Next feature"))
         button.setEnabled(False)  # until the list is read (``_update_steps``)
         button.clicked.connect(lambda _checked=False: self.step(step))
         return button
@@ -413,6 +549,7 @@ class SpatialRow(QWidget):
 
     def _detach(self):
         """The controls let go of the layer they listed."""
+        self._fid = None
         if self.selection is not None:
             self.control.reset()
         elif self.control is not None:
@@ -426,12 +563,22 @@ class SpatialRow(QWidget):
         self._show_chosen(layer)
 
     def _show_chosen(self, layer):
-        """The picker on the feature chosen, or on its empty entry."""
+        """The picker on the feature chosen, or on its empty entry, and its field on its name."""
         found = self._features_of(layer, self.widget.get("chosen", [])[:1])
-        if found:
-            self.control.setFeature(found[0].id())
-        else:
-            clear_feature_picker_feature(self.control)
+        self._fid = found[0].id() if found else None
+        self._set_picker()
+        self._show_name()
+
+    def _set_picker(self):
+        """The picker on ``_fid`` (on its empty entry for none); what it reports of it is no choice."""
+        was, self._loading = self._loading, True
+        try:
+            if self._fid is not None:
+                self.control.setFeature(self._fid)
+            else:
+                clear_feature_picker_feature(self.control)
+        finally:
+            self._loading = was
 
     def _fill_list(self, layer):
         props = dict(infos=dict(primary_key_name=self.widget["key"],
@@ -490,6 +637,7 @@ class SpatialRow(QWidget):
             # The picker's feature may hold the attributes of its display only: read the whole one.
             key = _scalar(layer.getFeature(feature.id()).attribute(self.widget.get("key", "")))
         chosen = [] if key is None else [key]
+        self._fid = feature.id() if chosen else None
         if chosen == self.widget.get("chosen", [])[:1]:
             return  # the picker saying again what the program told it
         self.widget["chosen"] = chosen
@@ -498,9 +646,10 @@ class SpatialRow(QWidget):
     def _watch(self, widget):
         """Know when the user acts on ``widget``: a press or a key at it or at what it holds, its popups included.
 
-        The popup of a combo or of a completer is a window of its own, no child of the picker: it is watched
-        through the combo and the line edit that own it, and ``activated`` (a choice made in a popup) counts too.
-        Widgets the picker makes later are watched as they come (``ChildPolished``).
+        The popup of the combo is a window of its own, no child of the picker: it is watched through the combo that
+        owns it, and ``activated`` (a choice made in a popup) counts too, as the choice of a completer of the picker.
+        The popup of a completer is heard through the application while a name is typed (``_PopupEvents``). Widgets
+        the picker makes later are watched as they come (``ChildPolished``).
         """
         for each in [widget, *widget.findChildren(QWidget)]:
             each.installEventFilter(self)  # once, however often: Qt keeps one filter per object
@@ -508,15 +657,17 @@ class SpatialRow(QWidget):
                 continue  # polished again (ChildPolished comes at every polish): its signals are connected already
             each.setProperty(WATCHED, True)
             if isinstance(each, QComboBox):
-                each.activated.connect(self._activated)
+                each.activated.connect(self._activated)  # its row
                 self._watch_view(each.view())
             if isinstance(each, QLineEdit):
                 each.textEdited.connect(self._name_typed)  # keys, paste, cut: the user's edits only
                 if hasattr(each, "cleared"):  # QgsFilterLineEdit: its button empties the text, no edit of the user's
                     each.cleared.connect(self._name_cleared)
-            if isinstance(each, QLineEdit) and each.completer() is not None:
-                each.completer().activated.connect(self._activated)
-                self._watch_view(each.completer().popup())
+        for completer in widget.findChildren(QCompleter):
+            if not completer.property(WATCHED):
+                completer.setProperty(WATCHED, True)
+                # By its index: two features may bear the name it would give (``activated(str)``)
+                completer.activated[QModelIndex].connect(self._completed)
 
     def _watch_view(self, view):
         if view is not None:
@@ -526,13 +677,19 @@ class SpatialRow(QWidget):
 
     def eventFilter(self, watched, event):  # noqa: N802 - Qt name
         kind = event.type()
-        if kind == QEvent.Type.KeyPress and self._typing_at(watched) and self._key(event):
+        if kind == QEvent.Type.KeyPress and (self._typing_at(watched) and self._key(event)
+                                             or self._list_key(watched, event)):
             return True
         if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.KeyPress):
             self._user_acted = True
-        elif kind == QEvent.Type.FocusOut and self._typed and self._typing_at(watched) and event.reason() not in (
-                Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason):
-            self._settle_typed(exact=True)  # the field left: its popup or another window are not leaving it
+        elif kind == QEvent.Type.FocusOut and self._typed and self._typing_at(watched):
+            if event.reason() in (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason) or (
+                    self._into_list()):
+                # Its popup, its list or another window are not leaving it. QComboBox takes the text for one of its
+                # entries all the same as its field loses the focus (editingFinished): that is no choice of the user.
+                self._kept = True  # until the next key or click (``_popup_event``)
+            else:
+                self._settle_typed(exact=True)  # the field left
         elif kind == QEvent.Type.ChildPolished and isinstance(event.child(), QWidget):
             self._watch(event.child())
         return False
@@ -561,6 +718,12 @@ class SpatialRow(QWidget):
         combo = self._combo()
         line = combo.lineEdit() if combo is not None and combo.isEditable() else None
         return line if line is not None else self.control.findChild(QLineEdit)
+
+    def _into_list(self):
+        """Whether the focus went to the list of the picker: Alt+Down opens it over the name typed, and QComboBox
+        then gives its view the focus for another reason than its popup."""
+        combo = self._combo()
+        return combo is not None and QApplication.focusWidget() is combo.view()
 
     def _typing_at(self, watched):
         """Whether ``watched`` is where the keys of the picker of one feature go (its list, or the line of it)."""
@@ -601,43 +764,155 @@ class SpatialRow(QWidget):
         fid = combo.model().data(combo.model().index(combo.currentIndex(), 0), FEATURE_ID_ROLE)
         return fid if isinstance(fid, int) and not isinstance(fid, bool) and fid != FID_NULL else None
 
+    def _fid_at(self, index):
+        """The id of the feature of an entry of the picker's list (or of its completer); None for its empty entry."""
+        fid = index.data(FEATURE_ID_ROLE) if index is not None and index.isValid() else None
+        return fid if isinstance(fid, int) and not isinstance(fid, bool) and fid != FID_NULL else None
+
+    # --- The features in the order of their names -----------------------------------------------------------------
+
+    def _expression(self, layer):
+        """The display expression of the picker: the one of the widget, else the one of the layer."""
+        return self.widget.get("expression") or layer.displayExpression()
+
+    def _key_of(self, layer):
+        return (layer, layer.subsetString(), self._expression(layer))
+
+    def _counted(self, layer):
+        """How many features the picker lists (-1 when the provider does not know), counted once per layer and stage."""
+        key = (layer, layer.subsetString())
+        if self._count is None or self._count[0] != key:
+            self._count = (key, layer.featureCount())
+        return self._count[1]
+
+    def _too_many(self, layer):
+        return self._counted(layer) > MAX_ORDERED
+
+    def _ordered(self, build=True):
+        """The features the picker lists, by name then id (``ordered_features``): read once, again when the layer, its
+        stage, its display or its data change. None when there is no layer, when they are not read yet and ``build``
+        is False, or when they are too many (``MAX_ORDERED``)."""
+        layer = self._read_layer() if self.widget.get("mode") == SINGLE else None
+        if layer is None:
+            return None
+        key = self._key_of(layer)
+        if self._order is not None and self._order[0] == key:
+            return self._order[1]
+        if not build or self._too_many(layer):
+            return None
+        self._watch_data(layer)
+        fids, names = ordered_features(layer, key[2])
+        order = _Order(fids, names, {fid: index for index, fid in enumerate(fids)})
+        self._order = (key, order)
+        return order
+
+    def _watch_data(self, layer):
+        """The order of ``layer`` dropped when its features change (edited, added, deleted, its source reloaded)."""
+        if self._data_watched is layer:
+            return
+        if self._data_watched is not None:
+            try:
+                self._data_watched.dataChanged.disconnect(self._drop_order)
+                self._data_watched.layerModified.disconnect(self._drop_order)
+            except (RuntimeError, TypeError):  # deleted, or never connected
+                pass
+        self._data_watched = layer
+        layer.dataChanged.connect(self._drop_order)
+        layer.layerModified.connect(self._drop_order)
+
+    def _drop_order(self, *_args):
+        self._order = self._count = None
+        self._steps_timer.start()
+
+    def _name_of(self, fid):
+        """The name the picker shows of the feature ``fid`` of the layer it lists."""
+        order = self._ordered(build=False)
+        if order is not None and fid in order.rank:
+            return order.names[order.rank[fid]]
+        layer = self._read_layer()
+        return display_name(layer, self._expression(layer), fid) if layer is not None else ""
+
+    # --- The picker kept on the choice ----------------------------------------------------------------------------
+
+    def _show_name(self):
+        """The field of the picker shows the name of the choice, exactly, or the empty entry: never a name typed and
+        settled, a name the list completed, nor the name of another feature. Nothing while a name is typed."""
+        line = self._line()
+        if line is None or self._typed:
+            return
+        text = self._name_of(self._fid) if self._fid is not None else QgsApplication.nullRepresentation()
+        if line.text() != text:
+            line.setText(text)  # no textEdited: no name typed
+
+    def _follow(self):
+        """The picker on the choice again, its list whole, its field on its name, once it reloaded on its own: a feature
+        beyond its fetch limit is not in the list it reads again, and it moves to its first entry."""
+        if self._typed or self._loading or self.widget.get("mode") != SINGLE or self.control is None:
+            return
+        self._unsearch()
+        if self._current_id() != self._fid:
+            self._set_picker()
+            self._user_acted = False
+        self._show_name()
+
+    def _step_tip(self, step, over):
+        if over:
+            return _tr("No previous or next feature: the layer has more than {} features. Type a name, then "
+                       "Enter.").format(QLocale().toString(MAX_ORDERED))
+        return _tr("Previous by name (Up)") if step < 0 else _tr("Next by name (Down)")
+
     def _update_steps(self):
-        """The buttons of the feature before and after: off where there is none (the ends of the list)."""
+        """The picker brought back to the choice (``_follow``), and the buttons of the feature before and after: off at
+        either end of the features by name, and on a layer too large to go through, which their tooltip says. On a
+        layer of more than EAGER_ORDERED features, they are on until the first step reads them."""
         if self.previous is None:
             return
-        shown, current = [fid for fid, _name in self._shown()], self._current_id()
-        self.previous.setEnabled(neighbour(shown, current, -1) is not None)
-        self.next.setEnabled(neighbour(shown, current, 1) is not None)
+        self._follow()
+        layer = self._read_layer()
+        count = self._counted(layer) if layer is not None else 0
+        over = count > MAX_ORDERED
+        order = None if over or layer is None else self._ordered(build=count <= EAGER_ORDERED)
+        if order is not None:
+            before, after = (neighbour(order.fids, self._fid, step) is not None for step in (-1, 1))
+        else:
+            before = after = not over and count != 0
+        for button, step, enabled in ((self.previous, -1, before), (self.next, 1, after)):
+            button.setEnabled(enabled)
+            tip = self._step_tip(step, over)
+            if button.toolTip() != tip:
+                button.setToolTip(tip)
 
     def step(self, step):
-        """Choose the feature before (``step`` -1) or after (1) the one the picker shows, in its list as it shows it.
+        """Choose the feature before (``step`` -1) or after (1) the one chosen, by name (``ordered_features``): every
+        feature of the stage is reached, whatever the list of the picker holds, searches or is reading.
 
         The choice is said after the pause of the other controls (``flush`` says it at once): steps close together
         are one change, the last one, and a panel that applies by itself runs one pass. A name being typed is
-        forgotten: the step goes from the feature shown.
+        forgotten: the step goes from the choice.
 
         Returns:
-            True when another feature is chosen; False at either end of the list.
+            True when another feature is chosen; False at either end, or on a layer too large to go through.
         """
         if self.widget.get("mode") != SINGLE or self._loading:
             return False
-        target = neighbour([fid for fid, _name in self._shown()], self._current_id(), step)
+        if self._typed:
+            self._forget_typed()
+        order = self._ordered()
+        target = neighbour(order.fids, self._fid, step) if order is not None else None
         if target is None:
+            self._update_steps()
             return False
-        self._typed = False
         return self._choose(target, at_once=False)
 
     def _choose(self, fid, at_once):
-        """The feature ``fid`` of the list becomes the choice; said now, or after the pause (``step``)."""
-        layer = self._read_layer()
-        key = _scalar(layer.getFeature(fid).attribute(self.widget.get("key", ""))) if layer is not None else None
+        """The feature ``fid`` of the layer listed becomes the choice; said now, or after the pause (``step``)."""
+        feature = self._read_layer().getFeature(fid) if self._read_layer() is not None else None
+        valid = feature is not None and feature.isValid()
+        key = _scalar(feature.attribute(self.widget.get("key", ""))) if valid else None
         if key is None:
             return False
-        self._loading = True
-        try:
-            self.control.setFeature(fid)
-        finally:
-            self._loading = False
+        self._fid = fid
+        self._set_picker()
         self._user_acted = False  # what the picker reports from now on answers the program, until the user acts
         self.widget["chosen"] = [key]
         if at_once:
@@ -645,13 +920,28 @@ class SpatialRow(QWidget):
             self._commit()
         else:
             self._timer.start()
+        self._show_name()
         self._update_steps()
         return True
 
+    def _clear_choice(self):
+        """No feature chosen, said at once; True when there was one."""
+        changed = bool(self.widget.get("chosen"))
+        self.widget["chosen"] = []
+        self._fid = None
+        self._timer.stop()
+        self._show_again()
+        if changed:
+            self._emit()
+        return changed
+
+    # --- A name typed -----------------------------------------------------------------------------------------------
+
     def _typed_text(self):
-        """The name typed at the picker: its text, without the end the list completed it with (selected)."""
+        """The name typed at the picker: its text, without the end the list completed it with (selected); nothing for
+        the empty entry its button leaves (QgsFilterLineEdit.isNull)."""
         line = self._line()
-        if line is None:
+        if line is None or (callable(getattr(line, "isNull", None)) and line.isNull()):
             return ""
         text = line.text()
         if line.hasSelectedText() and line.selectionStart() + len(line.selectedText()) == len(text):
@@ -676,58 +966,112 @@ class SpatialRow(QWidget):
         if self._typed and key == Qt.Key.Key_Escape:
             self._forget_typed()
             return True
-        if (event.text() and event.text().isprintable()) or key in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete):
+        if (event.text() and event.text().isprintable()) or self._erases(key):
             self._name_typed()  # before the picker reads the key: what it shows of it is no choice
         return False
+
+    def _erases(self, key):
+        """Whether Backspace or Delete takes something out of the text of the picker (not at an end of it)."""
+        line = self._line()
+        if line is None or key not in (Qt.Key.Key_Backspace, Qt.Key.Key_Delete) or not line.text():
+            return False
+        if line.hasSelectedText():
+            return True
+        return line.cursorPosition() > 0 if key == Qt.Key.Key_Backspace else line.cursorPosition() < len(line.text())
+
+    def _popup_event(self, watched, event):
+        """A key or a click at the popup of the completer of the picker while a name is typed; True when the row
+        took it (``_PopupEvents``).
+
+        Qt sends the keys to the popup while it is open, and the completer hands Enter to QComboBox, which chooses as
+        it likes. Enter chooses the entry the user moved to in the popup, else what the name typed names, as at the
+        field; Escape forgets the name typed; a click chooses the entry clicked, by its id.
+        """
+        self._kept = False  # a key or a click of the user: an entry QComboBox reports now is theirs
+        popup = QApplication.activePopupWidget()
+        if (not self._typed or not isinstance(popup, QAbstractItemView) or self.widget.get("mode") != SINGLE
+                or not self._typing_at(QApplication.focusWidget())):
+            return False
+        if event.type() == QEvent.Type.KeyPress and watched is popup:
+            if event.key() not in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Escape):
+                return False
+            popup.hide()
+            if event.key() == Qt.Key.Key_Escape:
+                self._forget_typed()
+            elif popup.currentIndex().isValid():
+                self._take(self._fid_at(popup.currentIndex()))
+            else:
+                self._settle_typed(exact=False)
+            return True
+        if (event.type() == QEvent.Type.MouseButtonRelease and watched is popup.viewport()
+                and event.button() == Qt.MouseButton.LeftButton):
+            index = popup.indexAt(event.position().toPoint() if hasattr(event, "position") else event.pos())
+            if index.isValid():
+                popup.hide()
+                self._take(self._fid_at(index))
+                return True
+        return False
+
+    def _list_key(self, watched, event):
+        """Escape in the popup of the list of the picker while a name is typed: the name typed is forgotten, as at the
+        field (Enter there chooses its entry, by ``activated``)."""
+        combo = self._combo()
+        if not self._typed or combo is None or watched is not combo.view() or event.key() != Qt.Key.Key_Escape:
+            return False
+        combo.hidePopup()
+        self._forget_typed()
+        return True
 
     def _name_typed(self, *_args):
         """The user edits the text of the picker: a name being typed, what the picker shows meanwhile is no choice."""
         if not self._loading and self.widget.get("mode") == SINGLE:
             self._typed = True
-            self._settle_timer.stop()
 
     def _name_cleared(self, *_args):
         """The button of the text of the picker emptied it: no feature chosen, without waiting for Enter."""
-        if self._typed:
-            self._settle_typed(exact=True)
+        if not self._loading and self.widget.get("mode") == SINGLE and (self._typed or self._user_acted):
+            self._typed = False
+            self._clear_choice()
 
-    def _settle_typed(self, exact, tries=SETTLE_TRIES):
+    def _settle_typed(self, exact):
         """The name typed at the picker becomes the choice, said at once, or it is forgotten.
 
-        Enter (``exact`` False) takes the first feature of the list as it is shown whose name is the one typed, else
-        starts with it, else contains it (``spatial.typed_match``), without regard to case. The field left, or Filter
-        clicked (``exact``), keep an exact name only: a fragment typed and left is no choice. A name typed away is no
-        feature chosen. The list is shown whole again: the next step goes through all of it.
+        Enter (``exact`` False) takes the first feature by name (``ordered_features``) whose name is the one typed,
+        else starts with it, else contains it (``spatial.typed_match``), without regard to case; the name of the
+        choice typed again keeps it (two features may bear it). The field left, or Filter clicked (``exact``), keep an
+        exact name only: a fragment typed and left is no choice. A name typed away is no feature chosen. Whatever
+        happens, the field shows the name of the choice, and the list is whole again.
 
         Returns:
             True when the choice changed.
         """
-        self._settle_timer.stop()
-        model = self._picker_model()
-        if not exact and tries > 0 and model is not None and model.isLoading():
-            self._settle_left = tries - 1
-            self._settle_timer.start()
-            return False  # the list of the name typed is being read: it is what Enter chooses in
         typed = self._typed_text().strip()
         self._typed = False
         if not typed:
-            changed = bool(self.widget.get("chosen"))
-            self.widget["chosen"] = []
-            self._timer.stop()
+            return self._clear_choice()
+        if self._fid is not None and self._name_of(self._fid).strip().casefold() == typed.casefold():
             self._show_again()
-            if changed:
-                self._emit()
-            return changed
-        shown = self._shown()
-        index = typed_match([name for _fid, name in shown], typed)
-        if index is not None and exact and shown[index][1].strip().casefold() != typed.casefold():
+            return False
+        layer = self._read_layer()
+        if layer is None:
+            return False
+        order = self._ordered()
+        if order is not None:
+            fids, names = order.fids, order.names
+        elif self._too_many(layer):
+            fids, names = matching_features(layer, self._expression(layer), typed)
+        else:
+            fids, names = [], []
+        index = typed_match(names, typed)
+        if index is not None and exact and names[index].strip().casefold() != typed.casefold():
             index = None
         if index is None:
             self._show_again()
             return False
         before = list(self.applied.get("chosen") or [])
-        chosen = self._choose(shown[index][0], at_once=True)
+        chosen = self._choose(fids[index], at_once=True)
         self._unsearch()
+        self._show_name()
         return chosen and self.widget.get("chosen") != before
 
     def _forget_typed(self):
@@ -736,17 +1080,13 @@ class SpatialRow(QWidget):
         self._show_again()
 
     def _show_again(self):
-        """The picker back on the choice, its list whole."""
+        """The picker back on the choice, its list whole, its field on its name."""
         self._unsearch()
-        layer = self._read_layer()
-        if layer is None:
+        if self._read_layer() is None:
             return
-        self._loading = True
-        try:
-            self._show_chosen(layer)
-        finally:
-            self._loading = False
+        self._set_picker()
         self._user_acted = False
+        self._show_name()
 
     def _unsearch(self):
         """The list of the picker no longer limited to the text searched (kept by QGIS after a choice)."""
@@ -754,20 +1094,28 @@ class SpatialRow(QWidget):
         if model is not None and model.filterValue():
             model.setFilterValue("")
 
-    def _activated(self, *_args):
-        """A feature chosen in the popup of the picker (or of its completer): a choice, a name being typed or not."""
-        self._user_acted = True
-        if self._typed:
-            self._typed = False
-            QTimer.singleShot(0, self._take_shown)
-
-    def _take_shown(self):
-        """The feature the picker shows becomes the choice, and its list is whole again."""
-        if self._combo() is None:
-            return
-        self._user_acted = True
-        self._picked(self.control.feature())
+    def _take(self, fid):
+        """The feature ``fid`` of the list (None: its empty entry) becomes the choice, said at once."""
+        self._typed = False
+        if fid is None:
+            self._clear_choice()
+        elif not self._choose(fid, at_once=True):
+            self._show_again()
         self._unsearch()
+
+    def _activated(self, row):
+        """An entry of the list of the picker chosen by the user (its popup, a key, the wheel): the feature the picker
+        then reports is the user's choice (``_picked``). While a name is typed, it is the entry chosen, read by its row:
+        what the picker reports of it may come before the name typed is done with."""
+        self._user_acted = True
+        combo = self._combo()
+        if self._typed and not self._kept and combo is not None:
+            self._take(self._fid_at(combo.model().index(row, 0)))
+
+    def _completed(self, index):
+        """An entry of the popup of the completer of the picker chosen by the user: that feature, by its index."""
+        self._user_acted = True
+        self._take(self._fid_at(index))
 
     def _commit_expression(self):
         typed = self.control.expression().strip()

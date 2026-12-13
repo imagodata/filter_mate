@@ -39,17 +39,26 @@ class ClearableLine(QtWidgets.QLineEdit):
 
 class ListedPicker(QtWidgets.QWidget):
     """As QgsFeaturePickerWidget: the features of its layer listed by name under its empty entry, the list searched
-    by the text typed (contains, any case) with its first entry chosen and said at each key."""
+    by the text typed (contains, any case) with its first entry chosen and said at each key, and in a popup of a
+    completer. As QGIS', it lists ``limit`` features at most: one set beyond them is an extra entry at the top, and a
+    list read again without it moves to its first entry, which it says."""
 
     featureChanged = QtCore.pyqtSignal(object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.layer, self.display, self.null, self.fid, self.search, self.loading = None, None, False, None, "", False
+        self.limit, self.extra = None, None
         self.edit = ClearableLine(self)
         self.combo = QtWidgets.QComboBox(self)
         self.items = QtGui.QStandardItemModel(self.combo)
         self.combo.setModel(self.items)
+        completer = QtWidgets.QCompleter(self.items, self)
+        completer.setCompletionMode(QtWidgets.QCompleter.CompletionMode.PopupCompletion)
+        completer.setCaseSensitivity(QtCore.Qt.CaseSensitivity.CaseInsensitive)
+        completer.setFilterMode(QtCore.Qt.MatchFlag.MatchContains)
+        completer.setWidget(self.edit)
+        self.completer = completer
         layout = QtWidgets.QVBoxLayout(self)
         layout.addWidget(self.edit)
         layout.addWidget(self.combo)
@@ -72,7 +81,8 @@ class ListedPicker(QtWidgets.QWidget):
 
     def setFeature(self, fid):  # noqa: N802 - QGIS name
         self.fid = fid
-        self._show()
+        self.extra = fid if fid is not None and fid not in self._listed() else None
+        self._fill()
         self.edit.setText(NAMES.get(fid, "") if fid is not None else "")
         self.featureChanged.emit(FakeFeature(fid) if fid is not None else NullFeature(None))
 
@@ -84,8 +94,18 @@ class ListedPicker(QtWidgets.QWidget):
         return [self.items.item(number).data(role) for number in range(self.items.rowCount())]
 
     def set_search(self, text):
-        self.search = text
+        self.search, self.extra = text, None
         self._fill()
+        if self.fid is not None and self.fid not in self.shown():  # read again without it: on its first entry
+            self.fid = next((fid for fid in self.shown() if fid != _row_module().FID_NULL), None)
+            self.edit.setText(NAMES.get(self.fid, ""))
+            self._show()
+            self.featureChanged.emit(self.feature())
+
+    def _listed(self):
+        ids = [feature.id() for feature in self.layer.getFeatures()] if self.layer is not None else []
+        found = [fid for fid in sorted(ids, key=NAMES.get) if self.search.casefold() in NAMES[fid].casefold()]
+        return found if self.limit is None else found[:self.limit]
 
     def choose_in_list(self, fid):
         """What the user does: click an entry of the popup of the list."""
@@ -99,12 +119,10 @@ class ListedPicker(QtWidgets.QWidget):
             empty = QtGui.QStandardItem("NULL")
             empty.setData(module.FID_NULL, module.FEATURE_ID_ROLE)
             self.items.appendRow(empty)
-        ids = [feature.id() for feature in self.layer.getFeatures()] if self.layer is not None else []
-        for fid in sorted(ids, key=NAMES.get):
-            if self.search.casefold() in NAMES[fid].casefold():
-                item = QtGui.QStandardItem(NAMES[fid])
-                item.setData(fid, module.FEATURE_ID_ROLE)
-                self.items.appendRow(item)
+        for fid in ([self.extra] if self.extra is not None else []) + self._listed():
+            item = QtGui.QStandardItem(NAMES[fid])
+            item.setData(fid, module.FEATURE_ID_ROLE)
+            self.items.appendRow(item)
         self._show()
 
     def _show(self):
@@ -112,11 +130,15 @@ class ListedPicker(QtWidgets.QWidget):
         self.combo.setCurrentIndex(shown.index(self.fid) if self.fid in shown else (0 if shown else -1))
 
     def _searched(self, text):
-        self.set_search(text)
+        self.search, self.extra = text, None
+        self._fill()
         first = next((fid for fid in self.shown() if fid != _row_module().FID_NULL), None)
         self.fid = first
         self._show()
         self.featureChanged.emit(FakeFeature(first) if first is not None else NullFeature(None))
+        if text:
+            self.completer.setCompletionPrefix(text)
+            self.completer.complete()
 
     def _activated(self, index):
         fid = self.shown()[index]
@@ -131,6 +153,7 @@ def listed(world, monkeypatch):
     monkeypatch.setattr(world.module, "clear_feature_picker_feature", lambda picker: picker.setFeature(None))
     monkeypatch.setattr(world.module.SpatialRow, "_picker_model",
                         lambda self: getattr(self.control, "typed_model", None))
+    world.names.update(NAMES)
     return world
 
 
@@ -232,7 +255,7 @@ def test_the_steps_keep_to_the_stage_the_filter_above_imposes(listed):
     assert control.widget["chosen"] == [3] and not control.next.isEnabled()
 
 
-def test_the_steps_keep_to_the_text_searched_while_a_name_is_typed(listed):
+def test_a_step_while_a_name_is_typed_forgets_it_and_goes_from_the_choice(listed):
     control = single(listed, [3])
     sent = collected(control)
     typed(control, "zone 1")  # the list searched: « Old zone 12 », « Zone 12 », … « Zone 19 »
@@ -240,8 +263,10 @@ def test_the_steps_keep_to_the_text_searched_while_a_name_is_typed(listed):
     assert sent == [] and control.widget["chosen"] == [3]  # what the picker shows while typing is no choice
     assert control.control.fid == 4  # the picker on the first that contains it
     press(control, QtCore.Qt.Key.Key_Down)
-    assert control.widget["chosen"] == [2]  # the step goes from the feature shown, in the list searched
-    assert control.control.shown()[1:] == [4, 2, 1, 3, 5, 6, 7, 8, 9, 10]
+    # Never a step in the list searched: from the choice, by name, the name typed forgotten
+    assert control.widget["chosen"] == [5] and not control._typed
+    assert control.control.search == "" and control.control.edit.text() == NAMES[5]
+    assert control.control.shown()[1:] == SHOWN
 
 
 def test_a_picker_of_several_features_or_an_expression_has_no_steps(listed):
@@ -262,6 +287,7 @@ def test_enter_chooses_the_equal_name_then_the_one_it_starts_then_the_one_it_is_
     press(control, QtCore.Qt.Key.Key_Return)
     assert [row["chosen"] for row in sent] == [[chosen]]  # at once: no pause after Enter
     assert control.control.fid == chosen and control.control.search == ""  # the list whole again
+    assert control.control.edit.text() == NAMES[chosen] and not control._typed  # its name, not what was typed
 
 
 def test_enter_then_next_goes_to_the_zone_after_in_the_whole_list(listed):
@@ -283,16 +309,13 @@ def test_enter_leaves_out_the_end_the_list_completed_the_name_with(listed):
     assert sent[-1]["chosen"] == [2]  # « Zone 1 »: the first that starts with it
 
 
-def test_enter_waits_for_the_list_of_the_name_while_qgis_reads_it(listed):
+def test_enter_does_not_wait_for_the_list_qgis_reads(listed):
     control = single(listed, [5])
     sent = collected(control)
     typed(control, "zone 13")
-    control.control.loading = True
+    control.control.loading = True  # the list of the name typed is being read: Enter reads the layer
     press(control, QtCore.Qt.Key.Key_Return)
-    assert sent == []
-    control.control.loading = False
-    QTest.qWait(120)
-    assert [row["chosen"] for row in sent] == [[3]]
+    assert [row["chosen"] for row in sent] == [[3]] and control.control.fid == 3
 
 
 def test_a_name_typed_and_left_unfinished_chooses_nothing(listed):
@@ -301,6 +324,7 @@ def test_a_name_typed_and_left_unfinished_chooses_nothing(listed):
     typed(control, "zone 1")
     assert control.flush() is False  # Filter clicked, or the field left: an exact name only
     assert sent == [] and control.control.fid == 5 and control.control.search == ""
+    assert control.control.edit.text() == NAMES[5]  # the name of the choice the pass filters, not the fragment
     typed(control, "zone 13")
     assert control.flush() is True and sent[-1]["chosen"] == [3]
     typed(control, "nowhere")
@@ -333,6 +357,169 @@ def test_an_entry_clicked_in_the_list_while_typing_is_chosen(listed):
     control.control.choose_in_list(12)
     settle()
     assert [row["chosen"] for row in sent] == [[12]] and control.control.search == ""
+
+
+def popup_of(control):
+    """The popup of the completer of the picker, open: where Qt sends the keys while it is."""
+    QTest.qWaitForWindowExposed(control.window()) if control.isVisible() else None
+    popup = QtWidgets.QApplication.activePopupWidget()
+    assert popup is control.control.completer.popup() and popup.isVisible()
+    return popup
+
+
+def typed_in_view(listed, chosen, text):
+    """A row in a window, the focus in its field, ``text`` typed over the name it shows: the popup is open."""
+    control = single(listed, chosen)
+    control.show()
+    control.activateWindow()
+    control.control.edit.setFocus()
+    settle()
+    typed(control, text)
+    settle()
+    return control, collected(control)
+
+
+def test_enter_at_the_popup_chooses_what_the_name_typed_names_not_what_qcombobox_finds(listed):
+    control, sent = typed_in_view(listed, [7], "bis")
+    popup = popup_of(control)
+    QTest.keyClick(popup, QtCore.Qt.Key.Key_Return)
+    settle()
+    assert [row["chosen"] for row in sent] == [[1]] and not popup.isVisible()  # « Zone 12 bis »: it contains it
+    assert control.control.edit.text() == NAMES[1] and not control._typed and control.control.search == ""
+
+
+def test_enter_at_the_popup_on_an_entry_the_user_moved_to_chooses_it(listed):
+    control, sent = typed_in_view(listed, [7], "zone 1")
+    popup = popup_of(control)
+    for _ in range(3):  # the completer moves in its popup: no step
+        QTest.keyClick(popup, QtCore.Qt.Key.Key_Down)
+    entry = popup.currentIndex().data(_row_module().FEATURE_ID_ROLE)
+    # Not « Zone 12 », what the name typed names: the entry moved to, whatever the name typed
+    assert sent == [] and control.widget["chosen"] == [7] and entry not in (None, 7, 2)
+    QTest.keyClick(popup, QtCore.Qt.Key.Key_Return)
+    settle()
+    assert [row["chosen"] for row in sent] == [[entry]] and control.control.edit.text() == NAMES[entry]
+
+
+def test_escape_at_the_popup_forgets_the_name_typed_and_leaving_the_field_chooses_nothing(listed):
+    control, sent = typed_in_view(listed, [7], "zone 13")
+    popup = popup_of(control)
+    QTest.keyClick(popup, QtCore.Qt.Key.Key_Escape)
+    settle()
+    assert not popup.isVisible() and not control._typed and control.control.edit.text() == NAMES[7]
+    other = QtWidgets.QLineEdit(control)
+    other.show()
+    other.setFocus(QtCore.Qt.FocusReason.MouseFocusReason)
+    settle()
+    assert sent == [] and control.widget["chosen"] == [7]
+
+
+def test_escape_in_the_list_of_the_picker_forgets_the_name_typed(listed):
+    control, sent = typed_in_view(listed, [7], "zone 13")
+    popup_of(control).hide()
+    combo = control.control.combo
+    combo.showPopup()  # Alt+Down: the list of the picker, over the name typed
+    settle()
+    assert control._typed and combo.view().isVisible()
+    QTest.keyClick(combo.view(), QtCore.Qt.Key.Key_Escape)
+    settle()
+    assert not control._typed and not combo.view().isVisible() and control.control.edit.text() == NAMES[7]
+    assert sent == [] and control.widget["chosen"] == [7] and control.control.search == ""
+
+
+def test_an_entry_clicked_in_the_popup_is_chosen_by_its_id(listed):
+    listed.names[9] = NAMES[9] = "Zone 17"  # two features of one name: the one clicked
+    try:
+        control, sent = typed_in_view(listed, [3], "zone 17")
+        popup = popup_of(control)
+        rows = [popup.model().index(n, 0) for n in range(popup.model().rowCount())]
+        second = next(index for index in rows if index.data(_row_module().FEATURE_ID_ROLE) == 9)
+        QTest.mouseClick(popup.viewport(), QtCore.Qt.MouseButton.LeftButton,
+                         QtCore.Qt.KeyboardModifier.NoModifier, popup.visualRect(second).center())
+        settle()
+        assert [row["chosen"] for row in sent] == [[9]] and control.control.fid == 9
+    finally:
+        NAMES[9] = "Zone 18"
+
+
+def test_the_name_of_the_choice_typed_again_keeps_it_among_homonyms(listed):
+    listed.names[9] = NAMES[9] = "Zone 17"  # 8 and 9 bear one name
+    try:
+        control = single(listed, [9])
+        sent = collected(control)
+        typed(control, "Zone 17")
+        press(control, QtCore.Qt.Key.Key_Return)
+        assert sent == [] and control.widget["chosen"] == [9] and control.control.fid == 9
+        typed(control, "zone 17")
+        assert control.flush() is False and control.widget["chosen"] == [9]
+        control.step(-1)
+        assert control.widget["chosen"] == [8]  # by name, then by id
+    finally:
+        NAMES[9] = "Zone 18"
+
+
+def test_backspace_or_delete_that_erase_nothing_begin_no_name(listed):
+    control = single(listed, [5])
+    edit = control.control.edit
+    edit.setFocus()
+    edit.setCursorPosition(0)
+    press(control, QtCore.Qt.Key.Key_Backspace)
+    assert not control._typed and edit.text() == NAMES[5]
+    edit.setCursorPosition(len(edit.text()))
+    press(control, QtCore.Qt.Key.Key_Delete)
+    assert not control._typed
+    press(control, QtCore.Qt.Key.Key_Backspace)  # this one erases
+    assert control._typed
+
+
+def test_the_button_of_the_field_clicked_without_typing_chooses_nothing(listed):
+    control = single(listed, [5])
+    sent = collected(control)
+    control.control.edit.press_clear()  # the program: no user's hand on it
+    assert sent == [] and control.widget["chosen"] == [5]
+    QTest.mouseClick(control.control.edit, QtCore.Qt.MouseButton.LeftButton)
+    control.control.edit.press_clear()  # the user clicks its button
+    assert [row["chosen"] for row in sent] == [[]] and control.control.fid is None
+    assert control.control.edit.text() == "NULL"
+
+
+def test_steps_reach_every_feature_beyond_the_list_the_picker_holds(listed):
+    control = single(listed, [3])  # « Zone 13 »: the fourth by name, beyond a list of three
+    control.control.limit = 3
+    control.control.set_search("")
+    settle()
+    assert control.control.fid == 3 and control.control.shown()[1] == 3  # an extra entry at its top
+    assert control.previous.isEnabled() and control.next.isEnabled()
+    reached = [3]
+    while control.step(1):
+        settle()
+        reached.append(control.widget["chosen"][0])
+        assert control.control.fid == reached[-1] and control.control.edit.text() == NAMES[reached[-1]]
+    assert reached == SHOWN[3:] and not control.next.isEnabled() and control.previous.isEnabled()
+
+
+def test_enter_on_a_feature_beyond_the_list_keeps_the_picker_on_it_after_it_reads_its_list_again(listed):
+    control = single(listed, [5])
+    control.control.limit = 3
+    sent = collected(control)
+    typed(control, "zone 21")
+    press(control, QtCore.Qt.Key.Key_Return)  # the list read again without it: QGIS moves to its first entry
+    settle()
+    assert [row["chosen"] for row in sent] == [[12]] and control.control.fid == 12
+    assert control.control.edit.text() == "Zone 21" and control.control.search == ""
+    assert not control.next.isEnabled()
+    control.step(-1)
+    assert control.widget["chosen"] == [11]  # from it, not from the entry QGIS moved to
+
+
+def test_a_step_is_not_lost_while_the_picker_holds_its_choice_alone(listed):
+    control = single(listed, [5])
+    control.control.limit = 0  # reading its list again after a pass: the choice alone
+    control.control.set_search("")
+    settle()
+    assert control.control.shown()[1:] == [5] and control.previous.isEnabled() and control.next.isEnabled()
+    control.next.click()
+    assert control.widget["chosen"] == [6]
 
 
 # --- In a panel ------------------------------------------------------------------------------------------------
@@ -424,7 +611,7 @@ def test_no_zoom_without_the_option_without_a_change_or_without_a_spatial_filter
         monkeypatch.setattr(runner, command, lambda module_id, project=None: runner.RunReport(
             applied=APPLIED, stages=None, done={"L": "Zones"}))
         ctrl.run("m1", command)
-    monkeypatch.setattr(runner, "unfilter", lambda module, project=None, rows=None: runner.RunReport(
+    monkeypatch.setattr(runner, "unfilter", lambda module, project=None, rows=None, picks=None: runner.RunReport(
         applied={}, done={"L": "Zones"}))
     ctrl.run("m1", "unfilter")
     ctrl.run("m1", "reset")
@@ -465,18 +652,21 @@ def steps(monkeypatch):
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     asked, history = [], []
 
-    def unfilter(module, project=None, rows=None):
+    def unfilter(module, project=None, rows=None, picks=None):
         asked.append(rows)
-        history.append((model._copy(module["applied"]), model._copy(module["rows"]), model._copy(rows)))
-        return runner.RunReport(applied={}, rows=rows, choices=rows is not None, done={"L": "Layer"})
+        history.append((model._copy(module["applied"]), model._copy(module["rows"]), model._copy(rows),
+                        model._copy(picks or {})))
+        return runner.RunReport(applied={}, rows=rows, choices=rows is not None, done={"L": "Layer"},
+                                picks=None if rows is None else {})
 
     def undo(module_id, project=None):
-        applied, before, _after = history[-1]
-        return runner.RunReport(applied=applied, stages=None, rows=before, choices=True, done={"L": "Layer"})
+        applied, before, _after, picks = history[-1]
+        return runner.RunReport(applied=applied, stages=None, rows=before, choices=True, done={"L": "Layer"},
+                                picks=picks)
 
     def redo(module_id, project=None):
-        _applied, _before, after = history[-1]
-        return runner.RunReport(applied={}, stages=None, rows=after, choices=True, done={"L": "Layer"})
+        _applied, _before, after, _picks = history[-1]
+        return runner.RunReport(applied={}, stages=None, rows=after, choices=True, done={"L": "Layer"}, picks={})
 
     for name, step in (("unfilter", unfilter), ("undo", undo), ("redo", redo)):
         monkeypatch.setattr(runner, name, step)
@@ -523,12 +713,55 @@ def test_reset_all_in_a_panel_that_applies_by_itself_runs_no_pass(passes, monkey
     assert len(passes.made) == 1 and state.data[0]["rows"][1]["low"] == 5
 
 
+def test_reset_all_right_after_a_choice_drops_the_pass_the_choice_asked(passes, monkeypatch):
+    ctrl, state, tab = passes.ctrl, passes.state, passes.ctrl.tab("m1")
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=True))
+    steps(monkeypatch)
+    choose(tab, 5)
+    _APP.processEvents()
+    passes.made[0].finish(applied=APPLIED, done={"L": "Layer"})
+    _APP.processEvents()
+    choose(tab, 7)  # its pass is asked, not started yet
+    tab.reset_button.click()
+    QTest.qWait(DELAY + 150)
+    _APP.processEvents()
+    assert len(passes.made) == 1 and state.data[0]["rows"][1]["low"] == 0
+
+
+@pytest.mark.parametrize("command", ["unfilter", "reset"])
+def test_after_reset_all_or_unfilter_the_sources_are_read_as_they_are(passes, monkeypatch, command):
+    ctrl, tab = passes.ctrl, passes.ctrl.tab("m1")
+    steps(monkeypatch)
+    choose(tab, 5)
+    ctrl.run("m1", "filter", confirmed=True)
+    passes.made[0].finish(applied=APPLIED, done={"L": "Layer"})
+    handed = []
+    monkeypatch.setattr(ctrl, "_hand_stages", lambda module_id, stages: handed.append(stages))
+    monkeypatch.setattr(ctrl, "_set_notes", lambda module_id, replaced: handed.append(replaced))
+    ctrl.run("m1", command)
+    # None: worked out from what the panel still holds (a layer changed since keeps its filter), no stage of a pass
+    assert handed == [None, None]
+
+
 def test_reset_all_is_not_unfilter(passes, monkeypatch):
     ctrl, state, tab = passes.ctrl, passes.state, passes.ctrl.tab("m1")
     asked = steps(monkeypatch)
     choose(tab, 5)
     ctrl.run("m1", "unfilter")
     assert asked == [None] and state.data[0]["rows"][1]["low"] == 5  # Unfilter keeps the choices
+
+
+def test_reset_all_is_not_offered_for_the_choice_of_a_row_turned_off(passes):
+    ctrl, state = passes.ctrl, passes.state
+    assert state.data[0]["rows"][1]["id"] == "m1.w2"
+    state.data[0]["rows"][1].update(low=5, on=False)  # a row turned off chooses nothing
+    ctrl.reload()
+    ctrl.refresh_status()
+    assert ctrl.tab("m1").reset_button.isHidden()
+    state.data[0]["rows"][1]["on"] = True
+    ctrl.reload()
+    ctrl.refresh_status()
+    assert not ctrl.tab("m1").reset_button.isHidden()
 
 
 def test_reset_all_takes_back_the_choice_of_a_spatial_filter(listed, request, monkeypatch):

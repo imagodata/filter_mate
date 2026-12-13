@@ -64,6 +64,8 @@ class FakeRequest:
 
 class FakeLayer(QtCore.QObject):
     made = 0
+    dataChanged = QtCore.pyqtSignal()
+    layerModified = QtCore.pyqtSignal()
 
     def __init__(self, name="Zones", layer_id="Z", subset="", fields=("id", "name"), remote=False):
         super().__init__()
@@ -102,6 +104,12 @@ class FakeLayer(QtCore.QObject):
 
     def getFeature(self, fid):  # noqa: N802 - QGIS name
         return FakeFeature(fid)
+
+    def featureCount(self):  # noqa: N802 - QGIS name
+        return len(self.getFeatures())
+
+    def displayExpression(self):  # noqa: N802 - QGIS name
+        return ""
 
 
 class FakeFeaturePicker(QtWidgets.QWidget):
@@ -282,6 +290,19 @@ def world(monkeypatch):
     monkeypatch.setattr(module, "clear_feature_picker_feature", lambda picker: setattr(picker, "fid", None))
     monkeypatch.setattr(module, "classify_layer", lambda layer: types.SimpleNamespace(
         is_remote_service=getattr(layer, "remote", False)))
+    # The features by name, as QGIS reads them: their ids under the stage, by the name of each (``name_of``)
+    names = {}
+
+    def name_of(fid):
+        return names.get(fid, "F%d" % fid)
+
+    def ordered(layer, _expression):
+        fids = sorted((feature.id() for feature in layer.getFeatures()), key=lambda fid: (name_of(fid).casefold(), fid))
+        return fids, [name_of(fid) for fid in fids]
+
+    monkeypatch.setattr(module, "QgsApplication", types.SimpleNamespace(nullRepresentation=lambda: "NULL"))
+    monkeypatch.setattr(module, "ordered_features", ordered)
+    monkeypatch.setattr(module, "display_name", lambda layer, expression, fid: name_of(fid))
     made = []
 
     def build(row):
@@ -289,7 +310,7 @@ def world(monkeypatch):
         made.append(control)
         return control
 
-    yield types.SimpleNamespace(module=module, layers=layers, project=project, build=build)
+    yield types.SimpleNamespace(module=module, layers=layers, project=project, build=build, names=names)
     for control in made:
         try:
             control.deleteLater()
