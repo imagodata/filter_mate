@@ -166,6 +166,18 @@ class TestHandlers:
         assert "Coverage of the request is unverified" in unverified["copy_assessment"]
         assert streaming == sources[-1] and "copy_assessment" not in sources[0]
 
+    def test_describe_layer_reports_the_zonal_limit_for_a_rendered_raster(self, tmp_path):
+        rendered = LayerDetails("L1", "Relief", "raster", provider_type="wms")
+        failed, answer = run(Accessor(describe=rendered), tmp_path, "describe_layer", layer="Relief")
+        assert not failed
+        assert "WMS, WMTS or XYZ" in answer["zonal_statistics_limit"]
+        assert "numeric raster such as a DEM" in answer["zonal_statistics_limit"]
+
+        elevation = LayerDetails("L2", "MNT", "raster", provider_type="gdal")
+        failed, answer = run(Accessor(describe=elevation), tmp_path, "describe_layer", layer="MNT")
+        assert not failed
+        assert "zonal_statistics_limit" not in answer
+
     def test_reading_tools_defaults(self, api):
         accessor, root = api
         error, answer = run(accessor, root, "layer_statistics", layer="communes")

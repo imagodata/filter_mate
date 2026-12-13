@@ -33,11 +33,13 @@ from .accessors.main_thread import QGISBusy
 try:
     from ..core.agent.field_rows import field_row
     from ..core.agent.open_data import source_problem, sources_with_copy_assessments
+    from ..core.agent.processing_policy import zonal_raster_problem
     from ..core.agent.sql_guard import filter_problem
     from ..core.agent.tool_executor import ToolFailure
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
     from core.agent.open_data import source_problem, sources_with_copy_assessments
+    from core.agent.processing_policy import zonal_raster_problem
     from core.agent.sql_guard import filter_problem
     from core.agent.tool_executor import ToolFailure
 
@@ -238,6 +240,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             details["source_records"] = sources_with_copy_assessments(sources)
         else:
             details.pop("source_records", None)
+        if details["layer_kind"] == "raster" and (problem := zonal_raster_problem(details["provider_type"])):
+            details["zonal_statistics_limit"] = problem
         return details
 
     def field_values(args: Dict[str, Any]) -> Dict[str, Any]:

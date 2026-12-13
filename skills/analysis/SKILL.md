@@ -26,8 +26,9 @@ intersection, points to a heatmap, a slope. To answer "how many" or "how long", 
    name (GDAL, GRASS, SAGA, PDAL) or model for registered models; installed providers are included.
 2. Read describe_algorithm for parameter names and values. Copy exact option labels when possible.
    Check uncertain inputs with list_layers and describe_layer. A WMS or WMTS is a rendered map. Numeric raster
-   statistics require a raster with the values to measure, such as a DEM for elevations. If it is missing, ask
-   for that input or identify a source before offering the calculation.
+   statistics require a raster with the values to measure, such as a DEM for elevations.
+   For a verification request, report the limitation from zonal_statistics_limit in describe_layer and name
+   the missing numeric input in the answer. Wait for a request to obtain the missing input or run the calculation.
 3. In the chat, call propose_processing for an editable review in Propose mode or on request. The card asks before
    execution. For direct execution use run_algorithm. Pass layers by name or id and name the outputs.
 

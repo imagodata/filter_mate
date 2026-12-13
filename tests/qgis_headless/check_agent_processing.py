@@ -1230,6 +1230,8 @@ def zonal_statistics_check():
     from filter_mate.adapters.public_api.processing_model_from_runs import from_runs
     from filter_mate.adapters.public_api.processing_proposals import prepare, revise
     from filter_mate.core.agent.processing_policy import ZONAL_STATISTICS
+    from filter_mate.filtermate_api.accessors.qgis import QGISFilterMateAccessor
+    from filter_mate.filtermate_api.agent_tools import build_handlers
     from filter_mate.ui.controllers.agent_processing import _markdown_report, _replay_plan, _trace_text, history_tool
     from filter_mate.ui.widgets.agent_processing import ProcessingProposalDialog
 
@@ -1366,6 +1368,11 @@ def zonal_statistics_check():
     rendered = QgsRasterLayer('type=xyz&url=https://example.org/{z}/{x}/{y}.png', 'Rendered relief', 'wms')
     check('the offline XYZ fixture uses the rendered-map provider', rendered.isValid() and rendered.providerType() == 'wms')
     project.addMapLayer(rendered, False)
+    describe = build_handlers(QGISFilterMateAccessor(None, None), work)['describe_layer']
+    rendered_limit = describe({'layer': rendered.id()})['zonal_statistics_limit']
+    check('read-only layer inspection explains the zonal limitation for XYZ and leaves the DEM usable',
+          'numeric raster such as a DEM' in rendered_limit
+          and 'zonal_statistics_limit' not in describe({'layer': elevation.id()}))
     before_refusal = set(project.mapLayers())
     wrong = dict(parameters, INPUT_RASTER=rendered.id(), STATISTICS=[2])
     with patch.object(processing_tools, '_run', side_effect=AssertionError('a rendered map reached QGIS Processing')) as run:
