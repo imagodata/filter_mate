@@ -7,6 +7,7 @@ SVG and TIFF (georeferenced or not), the atlas over a filtered layer and its exp
 Prints one PASS / FAIL line per check; exits with 1 when one failed.
 """
 import json
+import math
 import os
 import sys
 import tempfile
@@ -307,12 +308,14 @@ def main():
     # --- 2026-11-22 review: names and expressions of the model stay where they belong
     escape = os.path.join(work, "escape")
     os.makedirs(escape)
-    layouts.set_atlas("Carte", "communes", file_name=f"'{escape}/evil_' || @atlas_featurenumber")
+    escape_expression = Path(escape).as_posix().replace("'", "''")
+    filename_expression = f"'{escape_expression}/evil_' || @atlas_featurenumber"
+    layouts.set_atlas("Carte", "communes", file_name=filename_expression)
     sandboxed = layouts.export_layout("Carte", folder, "png", dpi=72, atlas=True)
     check("atlas: a file name with a path stays in the folder of the atlas",
           not os.listdir(escape) and sandboxed["files"] >= 1, (os.listdir(escape), sandboxed))
     check("atlas: the export leaves the file name of the layout as it was",
-          project.layoutManager().layoutByName("Carte").atlas().filenameExpression().startswith("'" + escape))
+          project.layoutManager().layoutByName("Carte").atlas().filenameExpression() == filename_expression)
     for call, label in ((lambda: layouts.set_atlas("Carte", "communes", filter_expression="env('HOME') <> ''"),
                          "env() in a filter"),
                         (lambda: layouts.set_atlas("Carte", "communes", page_name="eval('1')"), "eval() in a name"),
@@ -355,6 +358,9 @@ def main():
     recorder = EffectsRecorder()
     recorder.before_call(ToolCallPart("n1", "create_layout", {"layout": "Brouillon"}))
     layouts.create_layout("Brouillon", title="Brouillon", extent_layer="communes")
+    outline = layouts._map_of(project.layoutManager().layoutByName("Brouillon")).extent()
+    check("a new layout has a valid map extent even after atlas exports",
+          math.isfinite(outline.width()) and math.isfinite(outline.height()) and outline.contains(layer.extent()), outline)
     effects = recorder.finish()
     check("a created layout is an effect of the turn", [effect[0] for effect in effects] == ["layout"],
           [effect[0] for effect in effects])
@@ -366,7 +372,16 @@ def main():
           project.layoutManager().layoutByName("Brouillon") is not None)
     from qgis.core import QgsLayoutItemLabel
     touched = project.layoutManager().layoutByName("Brouillon")
-    next(item for item in touched.items() if isinstance(item, QgsLayoutItemLabel)).setText("retouché en atelier")
+    heading = next(item for item in touched.items() if isinstance(item, QgsLayoutItemLabel))
+    layouts.edit_layout("Brouillon", [{"do": "set_text", "ref": layouts.item_ref(heading),
+                                       "text": "Brouillon", "font_size": 14}])
+    done, left = apply_effects(effects, undo=True)
+    check("undo: a font changed by the user protects the layout even with the same label text",
+          not done and left == ["Brouillon"] and project.layoutManager().layoutByName("Brouillon") is not None, (done, left))
+    heading = next(item for item in project.layoutManager().layoutByName("Brouillon").items()
+                   if isinstance(item, QgsLayoutItemLabel))
+    layouts.edit_layout("Brouillon", [{"do": "set_text", "ref": layouts.item_ref(heading),
+                                       "text": "retouché en atelier", "font_size": 20}])
     done, left = apply_effects(effects, undo=True)
     check("undo: a layout the user retouched stays, and is said",
           left == ["Brouillon"] and project.layoutManager().layoutByName("Brouillon") is not None, (done, left))

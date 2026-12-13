@@ -250,6 +250,8 @@ Sur trois rejeux de chaque scénario réseau avec `copilot-agent` et les famille
 
 L’export de mise en page joint un relevé JSON lorsque les couches exportées ont une provenance enregistrée. Il associe les fichiers aux sources des cartes et des tableaux, et identifie la couche de couverture d’un atlas. Le banc vérifie une carte dont la couche a changé et un atlas où les couches varient selon la page. L’Agent lie le fichier à côté de la carte. Les quatre contrôles passent sous QGIS 3.22, 3.44 et 4.4, ainsi que sous QGIS 4.4.0 natif Windows. [Banc des mises en page](../../../tests/qgis_headless/check_agent_layouts.py) · [API de rendu QGIS](https://qgis.org/pyqgis/3.44/core/QgsLayoutItemMap.html#qgis.core.QgsLayoutItemMap.layersToRender)
 
+L’annulation compare la police effective enregistrée par QGIS. Une modification manuelle de la taille du texte protège la mise en page, même si les mots restent identiques. Une carte dont l’emprise initiale est invalide récupère le cadrage attendu à partir des dimensions de son cadre. Les 63 contrôles de mise en page passent sous QGIS 3.22, 3.44 et 4.4 et sous QGIS 4.4.0 natif Windows. Les bancs Processing passent aussi sur les trois versions Linux. [Banc des mises en page](../../../tests/qgis_headless/check_agent_layouts.py)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

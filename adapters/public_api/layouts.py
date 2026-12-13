@@ -115,6 +115,24 @@ def _page_size(layout, page: str, orientation: str):
     return size.width(), size.height()
 
 
+def _zoom_to_extent(item, extent):
+    if not all(math.isfinite(value) and value > 0 for value in (extent.width(), extent.height())):
+        raise ValueError('the map extent needs a usable width and height')
+    current = item.extent()
+    if all(math.isfinite(value) and value > 0 for value in (current.width(), current.height())):
+        item.zoomToExtent(extent)
+        return
+
+    # Older QGIS can keep an invalid initial extent and reuse its aspect ratio in zoomToExtent.
+    from qgis.core import QgsRectangle
+    frame = item.rect()
+    if not all(math.isfinite(value) and value > 0 for value in (frame.width(), frame.height())):
+        raise ValueError('the map frame needs a usable width and height before setting its extent')
+    ratio = frame.width() / frame.height()
+    width = max(extent.width(), extent.height() * ratio)
+    item.setExtent(QgsRectangle.fromCenterAndSize(extent.center(), width, width / ratio))
+
+
 def _source_credits(layout, layers, width, height, mm):
     from qgis.core import QgsLayoutItemLabel, QgsLayoutPoint, QgsLayoutSize
     from qgis.PyQt.QtCore import QCoreApplication
@@ -201,7 +219,7 @@ def create_layout(name: str, title: str = '', page: str = 'A4', orientation: str
     map_item.setFrameEnabled(True)
     layout.addLayoutItem(map_item)
     rectangle, origin = _extent(extent, extent_layer, shown, crs)
-    map_item.zoomToExtent(rectangle)
+    _zoom_to_extent(map_item, rectangle)
     items = ['map']
     if title:
         label = QgsLayoutItemLabel(layout)
@@ -325,7 +343,7 @@ def _create_from_template(name: str, template: str, chosen: List[Any], shown: Li
             main.setKeepLayerSet(True)
         crs = main.crs() if main.crs().isValid() else project.crs()
         rectangle, origin = _extent(extent, extent_layer, shown, crs)
-        main.zoomToExtent(rectangle)
+        _zoom_to_extent(main, rectangle)
         scale = main.scale()
     if not project.layoutManager().addLayout(layout):
         raise ValueError(f"the layout {name!r} could not be added to the project")
@@ -900,7 +918,7 @@ def _set_map(layout, item, change: Dict[str, Any]) -> None:
         if layer is None:
             raise ValueError(f"layer {change['extent_layer']!r} not found")
         rectangle, _ = _extent(None, change['extent_layer'], [layer], item.crs())
-        item.zoomToExtent(rectangle)
+        _zoom_to_extent(item, rectangle)
     scale = _number(change, 'scale', 1, 1e9)
     if scale is not None:
         item.setScale(scale)
@@ -974,8 +992,8 @@ def _edit(layout, change: Dict[str, Any]) -> Dict[str, Any]:
             if change.get('layers') or change.get('extent_layer'):
                 _set_map(layout, item, change)
             else:
-                item.zoomToExtent(target.extent().buffered(max(target.extent().width(), target.extent().height())
-                                                           * 2.0))
+                outline = target.extent()
+                _zoom_to_extent(item, outline.buffered(max(outline.width(), outline.height()) * 2.0))
             overview = QgsLayoutItemMapOverview('FilterMate overview', item)
             overview.setLinkedMap(target)
             item.overviews().addOverview(overview)
@@ -1158,8 +1176,15 @@ def _finger_text(item) -> list:
     except (RuntimeError, AttributeError, TypeError, ValueError):
         pass
     try:
-        font = item.font()
-        shown.append([str(font.family()), round(float(font.pointSizeF()), 1), bool(font.bold()),
+        if hasattr(item, 'textFormat'):
+            text_format = item.textFormat()
+            font = text_format.font()
+            size, unit = text_format.size(), text_format.sizeUnit()
+            measurement = [round(float(size), 1), int(getattr(unit, 'value', unit))]
+        else:
+            font = item.font()
+            measurement = [round(float(font.pointSizeF()), 1), font.pixelSize()]
+        shown.append([str(font.family()), measurement, bool(font.bold()),
                       bool(font.italic()), bool(font.underline())])
     except (RuntimeError, AttributeError, TypeError, ValueError):
         pass
