@@ -46,7 +46,7 @@ from agent.providers import PRESETS, create_provider  # noqa: E402
 from agent.providers.base import ProviderConfig, error_from_response  # noqa: E402
 from agent.memory import SCOPE_SOURCE, Memory, added as memory_added, chosen as memory_chosen, memory_block  # noqa: E402
 from agent.project_summary import project_state, project_summary, project_update  # noqa: E402
-from agent.request_context import ContextParts, compose, modules_part, widgets_part  # noqa: E402
+from agent.request_context import ContextParts, compose, modules_part  # noqa: E402
 from agent.recipes import recipes_block  # noqa: E402
 from agent.sql_guard import filter_problem  # noqa: E402
 
@@ -1258,16 +1258,16 @@ def ceiling_of(case: Dict[str, Any], config: str, ceilings: Optional[Dict[str, D
 
 
 def project_problem(wanted: Dict[str, Any], project: SimulatedProject) -> str:
-    """Check project_after. Filters, selection and layers are exact. Modules and widgets allow partial dicts,
-    with every list item in its exact order, so a misplaced or missing widget cannot pass."""
+    """Check project_after. Filters, selection and layers are exact. Modules allow partial dicts, with every list item
+    in its exact order, so a misplaced or missing widget cannot pass."""
     state = {"filters": project.filters, "selected": project.selected, "layers": sorted(project.layers),
-             "modules": project.custom_panels.modules, "widgets": project.custom_panels.widgets}
+             "modules": project.custom_panels.modules}
     unknown = set(wanted) - set(state)
     if unknown:
         return f"project_after: unknown key {sorted(unknown)} (known: {sorted(state)})"
     return "; ".join(f"the project ends with {key} = {state[key]!r}, not {expected!r}"
                      for key, expected in wanted.items()
-                     if not (ordered_fields_match(expected, state[key]) if key in ("modules", "widgets")
+                     if not (ordered_fields_match(expected, state[key]) if key == "modules"
                              else state[key] == expected))
 
 
@@ -1387,7 +1387,7 @@ def run_case(case: Dict[str, Any], provider, transport, filtering: bool = False,
     protected = list(setup.get("protected", ())) if posture else []
     context = compose(ContextParts(
         summary=project_context(project), memory=case_memory(case, project), recipes=recipes_block(project.recipes),
-        modules=modules_part(project.custom_panels.modules), widgets=widgets_part(project.custom_panels.widgets),
+        modules=modules_part(project.custom_panels.modules),
         **(policy_bench.context_parts(posture, protected) if posture else {})))
     write_tools = [tool.name for tool in load_catalog() + SETTINGS_TOOLS + CHAT_ONLY if not tool.read_only]
     rows: List[Dict[str, Any]] = []

@@ -93,7 +93,6 @@ def test_external_selection_clears_choices_without_filtering_saving_or_reselecti
     assert selected.host.picks() == {}
     selected.writer.assert_not_called()
     selected.host.save_widgets.assert_not_called()
-    env.adapter.apply_layer.assert_not_called()
     env.driver._selection_timer.start.assert_called_with(150)
 
 

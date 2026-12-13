@@ -190,7 +190,7 @@ class WidgetEditor(_Editor):
     edited = pyqtSignal()
 
     def __init__(self, row=None, parent=None, project=None, embedded=False, kind="", exploring=None, fixed_source=False,
-                 dashboard=False, default_layer=""):
+                 default_layer=""):
         """Args:
             row: The widget to edit, None for a new one.
             parent: The parent widget.
@@ -200,7 +200,6 @@ class WidgetEditor(_Editor):
             exploring: ``layer_id -> {option: value}``, the EXPLORING options the project keeps for a layer; a spatial
                 filter takes its display expression from them when its source changes.
             fixed_source: Only the widget properties, including its field, are editable.
-            dashboard: Offer the widget types supported by the dashboard.
             default_layer: The preferred layer ID for a new widget.
         """
         super().__init__(_tr("Edit widget") if row else _tr("Add widget"), parent, embedded)
@@ -220,7 +219,7 @@ class WidgetEditor(_Editor):
         for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
                             ("stat", "Statistic"), ("chart", "Chart")):
             descriptor = kinds.get(name)
-            if descriptor is not None and (not dashboard or descriptor.dashboard):
+            if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
         _select(self.kind, self._row.get("kind"))
         self.layer = QComboBox(self)
@@ -262,7 +261,7 @@ class WidgetEditor(_Editor):
         if fixed_source:
             self._visible(self.layer, False)
             self._visible(self.kind, False)
-        if fixed_source or dashboard:
+        if fixed_source:
             self.show_title.hide()
         self.spatial = QWidget(self)
         spatial_form = self.spatial_form = QFormLayout(self.spatial)

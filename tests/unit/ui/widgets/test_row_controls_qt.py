@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The same registered controls work as standalone rows and inside dashboard cards."""
+"""The registered controls of the rows of the custom panels."""
 import importlib
 import os
 import pathlib
@@ -29,7 +29,6 @@ def _load():
             package.__path__ = [str(_ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(_ROOT)]
             sys.modules[_PKG + suffix] = package
         controls = importlib.import_module(f"{_PKG}.ui.widgets.row_controls")
-        strip = importlib.import_module(f"{_PKG}.ui.widgets.agent_widgets_strip")
         model = importlib.import_module(f"{_PKG}.core.agent.widgets")
         kinds = importlib.import_module(f"{_PKG}.core.modules.kinds")
         catalog = importlib.import_module(f"{_PKG}.core.agent.tool_catalog")
@@ -39,10 +38,10 @@ def _load():
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = previous
-    return app, controls, strip, model, kinds, catalog
+    return app, controls, model, kinds, catalog
 
 
-_APP, controls, strip, model, kinds, catalog = _load()
+_APP, controls, model, kinds, catalog = _load()
 
 
 def test_the_core_ui_and_tool_schema_agree_on_the_dashboard_kinds():
@@ -70,20 +69,17 @@ def test_an_unknown_kind_is_shown_as_plain_text():
     ("values", {"field": "status", "values": ["closed", "open"]}),
     ("stat", {}), ("chart", {"field": "status"}),
 ])
-def test_a_card_and_a_standalone_row_use_the_same_control(name, args):
+def test_each_kind_builds_its_registered_control(name, args):
     row = model.make([], name, "L", "Layer", **args)
     standalone = controls.build(row, None)
-    card = strip.WidgetCard(row)
-    assert type(card.control) is type(standalone)
+    assert isinstance(standalone, controls.RowControl) and standalone.widget["id"] == row["id"]
     if name == "stat":
         standalone.set_value("42")
-        card.set_value("42")
-        assert standalone.value.text() == card.value.text() == "42"
+        assert standalone.value.text() == "42"
     if name == "chart":
         bars = [{"value": "open", "count": 2, "others": False}]
         standalone.set_bars(bars)
         assert standalone.chart.bars == bars
-    card.deleteLater()
     standalone.deleteLater()
 
 

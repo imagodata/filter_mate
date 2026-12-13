@@ -207,7 +207,7 @@ def test_the_bench_project_is_like_a_real_one(weight):
     assert len(weight.CONVERSATION) == 13
     assert {"describe_layer", "field_values", "sample_features"} <= set(reads)
     context = weight.bench_context(project, None)
-    assert "Notes kept for this project" in context and "Widgets of the panel" in context
+    assert "Notes kept for this project" in context and "Custom tabs of the project" in context
 
 
 # --- the memory kept from one project to the next (core/agent/memory.py) --------------------------------------------------

@@ -22,9 +22,12 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
 * ``("bookmarks", "", before, after)``: the spatial bookmarks of the project, as XML;
 * ``("themes", "", before, after)``: the map themes of the project, as XML;
 * ``("current_style", layer_id, before, after)``: the style of its style manager a layer has on (a theme sets it);
-* ``("widgets", "", before, after)``: the widgets of the panel kept in the project (``core/agent/widgets.py``), any turn
-  that changed them (a tool, or a filter that let go of what a widget asked): undone, the conditions of the widgets taken
-  away leave the filters of their layers, and those the widgets brought back come back (``agent_widgets.apply_layer``);
+* ``("widgets", "", before, after)``: the widgets of the dashboard of AGENT a turn changed, until 2026-12-13: they are
+  rows of a custom panel since (``adapters/modules/dashboard.py``), and such an effect recorded before is passed over,
+  neither done nor left (the rest of its turn is undone as it was);
+* ``("modules", "", before, after)``: the custom panels of the project (``core/modules/model.py``), as JSON, a turn
+  that made, changed or removed one or a widget of one (``MODULE_TOOLS``): undone, each panel the turn changed goes back
+  to what it was, unless the user changed it since;
 * ``("favorite", "", data, "", name)``: a favorite the turn made (save_favorite), as the dict of its fields: undone, it
   goes (unless changed since); applied again, it comes back with its id;
 * ``("recipes", "", before, after)``: the recipes kept in the project (``core/agent/recipes.py``), as JSON;
@@ -60,7 +63,7 @@ style it has on) is theirs: undo and redo put back only what is still as the tur
 (``_CHECKED``). Not checked: what is read as a whole collection (the tree, the bookmarks, the themes: a group ticked
 or a theme of the user's elsewhere would keep the agent's from being undone, and QGIS writes the themes back in
 another order), a selection (a filter empties it by itself), the style of a raster (its XML follows the filter), the
-widgets and notes (the agent's own), the form of a layer (a field the turn added in the edit buffer, then taken back
+notes (the agent's own), the form of a layer (a field the turn added in the edit buffer, then taken back
 with its edits, changes its XML too). The edits, recipes and settings check in their own way.
 """
 from __future__ import annotations
@@ -227,9 +230,9 @@ def _themes_label() -> str:
     return QCoreApplication.translate("AgentChat", "map themes")
 
 
-def _widgets_label() -> str:
+def _modules_label() -> str:
     from qgis.PyQt.QtCore import QCoreApplication
-    return QCoreApplication.translate("AgentChat", "widgets of the panel")
+    return QCoreApplication.translate("Modules", "Custom panels")
 
 
 def _recipes_label() -> str:
@@ -268,21 +271,6 @@ _FAVORITE_FIELDS = ("name", "expression", "layer_id", "layer_name", "description
 def _same_favorite(favorite: Any, data: Dict[str, Any]) -> bool:
     """Whether a favorite is still what the turn made: nothing the user could have changed since."""
     return all(getattr(favorite, key, None) == data.get(key) for key in _FAVORITE_FIELDS)
-
-
-# The widgets of a turn when a filter ran without reading them: none of them is recorded for the turn.
-_WIDGETS_UNREAD = ""
-
-
-def _widgets_text(project: QgsProject) -> Optional[str]:
-    """The widgets of the project as text, to compare at the end of the turn; None when they cannot be read."""
-    try:
-        from .agent_widgets import read_widgets
-        from ...core.agent.widgets import dumps
-        return dumps(read_widgets(project))
-    except Exception:  # noqa: BLE001 - the call is refused by before_call
-        logger.debug("Agent undo: widgets not read", exc_info=True)
-        return None
 
 
 def _listed(value: Any) -> Sequence[Any]:
@@ -496,7 +484,6 @@ class EffectsRecorder:
         self._visibility: Dict[str, bool] = {}
         self._styles: Dict[str, str] = {}
         self._notes: Optional[Tuple[str, ...]] = None
-        self._widgets: Optional[str] = None
         self._modules: Optional[str] = None
         # The ids of the favorites when the save_favorite under way began, and those that came during such calls.
         self._favorite_call: Optional[Set[str]] = None
@@ -561,12 +548,6 @@ class EffectsRecorder:
                 if not writable(project):
                     raise ValueError("The custom tabs use a newer format.")
                 self._modules = dumps(read_modules(project))
-            if self._widgets is None:  # any call may move them: a filter that a widget no longer holds lets it go
-                # Read at the first call or never: read again at the next one, they would be what this call already
-                # made of them, and the undo would not put back its change (audit of 2026-11-30, L7).
-                self._widgets = _widgets_text(project)
-                if self._widgets is None:
-                    raise ValueError('the widgets could not be captured for undo')
             if name == "remove_layers":
                 for reference in _listed(arguments.get("layers")):
                     layer = _resolve(project, reference)
@@ -728,12 +709,6 @@ class EffectsRecorder:
         except RuntimeError:
             logger.warning("Agent undo: a layer could not be read before a step", exc_info=True)
             raise
-
-    def keep_widgets(self, attempt: "EffectsRecorder") -> None:
-        """A filter runs though its capture ``attempt`` failed (``TurnCheckpoint.begin``): the widgets read before it
-        stay the turn's, or none is recorded (read at a later call, they would be what the filter made of them)."""
-        if self._widgets is None:
-            self._widgets = attempt._widgets if attempt._widgets is not None else _WIDGETS_UNREAD
 
     def _keep_layout_state(self, project: QgsProject, layout_name: str) -> None:
         layout = project.layoutManager().layoutByName(layout_name)
@@ -954,10 +929,6 @@ class EffectsRecorder:
                 after = current_style(layer) if layer is not None else before
                 if after != before and before is not None and after is not None:
                     effects.append(("current_style", layer_id, before, after))
-        if self._widgets:  # neither None nor _WIDGETS_UNREAD
-            after_widgets = _widgets_text(project)
-            if after_widgets is not None and after_widgets != self._widgets:
-                effects.append(("widgets", "", self._widgets, after_widgets))
         if self._modules is not None:
             from ..modules.store import read_modules
             from ...core.modules.model import dumps
@@ -1315,11 +1286,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 elif layer is not None:
                     left.append(layer.name())
             elif kind == "modules":
-                from qgis.PyQt.QtCore import QCoreApplication
                 from ..modules import store
                 from ...core.modules import model
                 from ..public_api.panel_options import running_dock
-                label = QCoreApplication.translate("Modules", "Custom panels")
+                label = _modules_label()
                 dock = running_dock()
                 editor = getattr(dock, "_fm_layout_editor", None)
                 # A layout session open: reloading the tabs would close it, and its Discard would undo them again.
@@ -1351,25 +1321,9 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                     controller.reload()
                 done.append(label)
             elif kind == "widgets":
-                from . import agent_widgets
-                from ...core.agent.widgets import SHOWING, parse, rebased
-                before = agent_widgets.read_widgets(project)
-                protected = {layer_id for layer_id in keep}
-                after = rebased(before, parse(effect[3] if undo else effect[2]), parse(effect[2] if undo else effect[3]),
-                                skip=lambda widget: widget["layer_id"] in protected)
-                if after != before:
-                    agent_widgets.write_widgets(after, project)
-                    # The conditions of the widgets taken away leave the filters of their layers (and only them),
-                    # those of the widgets brought back come back, unless the filter restored holds them already. Only
-                    # the layers of the widgets the turn changed.
-                    changed = [widget for widget in before + after if widget not in before or widget not in after]
-                    for widget_layer_id in sorted({widget["layer_id"] for widget in changed
-                                                   if widget["kind"] not in SHOWING}):
-                        problem = agent_widgets.apply_layer(before, after, widget_layer_id, unique=True)
-                        layer = project.mapLayer(widget_layer_id)
-                        if problem and layer is not None:
-                            left.append(layer.name())
-                done.append(_widgets_label())
+                # The dashboard of AGENT is a custom panel since 2026-12-13: what its widgets did is not taken back
+                # nor said, the filters and the rest of the turn are (an old turn still undoes).
+                continue
             elif kind == "favorite":
                 service = _favorites_service()
                 data = effect[2]
@@ -1449,10 +1403,10 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
             logger.debug("Agent undo: %s of %s not applied", kind, layer_id, exc_info=True)
             left.append(layer_id or kind)
         except Exception:  # noqa: BLE001 - one effect that fails must not stop the others
-            if kind not in ("widgets", "modules", "favorite"):
+            if kind not in ("modules", "favorite"):
                 raise
             logger.warning("Agent undo: %s not put back", kind, exc_info=True)
-            left.append(_widgets_label() if kind in ("widgets", "modules") else effect[4])
+            left.append(_modules_label() if kind == "modules" else effect[4])
     label = _settings_label()  # one settings effect per step: their label once
     return _once(done, label), _once(left, label)
 

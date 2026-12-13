@@ -1,4 +1,5 @@
-"""The dashboard of AGENT (5.1) becomes one custom panel, applying by itself, holding what its widgets applied (PR 5)."""
+"""The dashboard of AGENT (5.1) becomes one custom panel, applying by itself, holding what its widgets applied (PR 5).
+"""
 import pytest
 
 from core.agent.widgets import dumps, layer_conditions, parse, recomposed

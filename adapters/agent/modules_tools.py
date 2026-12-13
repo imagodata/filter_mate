@@ -8,9 +8,9 @@ from ..modules import rows, runner, store
 EDITING_REFUSAL = ("The user is rearranging the panels of FilterMate: the custom tabs cannot change until they finish "
                    "editing the layout. Nothing was changed; try again later.")
 NEWER_FORMAT = "This project uses a newer custom tab format."
-# Where create_widget without module put the widget, for the model to tell the user.
-OPEN_PANEL = "Added to the custom panel open, {title} ({id})."
-NEW_PANEL = "Added to a new custom panel, {title} ({id}), that applies each choice by itself."
+# Where create_widget without module put the widget, for the model to tell the user: the panel open, or a new one.
+WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
+                "new": "Added to a new custom panel, {title} ({id}), that applies each choice by itself."}
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
 # The refusals of the panels proposed (create_proposed): the card says them in the words of the user.
 PROPOSALS_STALE = "The layers of the project changed since these panels were proposed: ask for them again."
@@ -185,5 +185,5 @@ class ModuleTools:
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
         if name == "create_widget" and not arguments.get("module_id", arguments.get("module")):
-            answer["note"] = (NEW_PANEL if new_panel else OPEN_PANEL).format(**answer["module"])
+            answer["note"] = WIDGET_PLACE["new" if new_panel else "open"].format(**answer["module"])
         return answer

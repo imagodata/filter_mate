@@ -4,7 +4,6 @@ This checks descriptions, destinations and order. It does not simulate Qt, proje
 spatial filtering or Undo; those belong to the QGIS benches. A spatial fixture names its stable ``key``
 explicitly: sample values alone cannot prove that a field uniquely identifies every feature.
 """
-import copy
 
 from agent.tool_executor import ToolFailure
 from modules import kinds, model
@@ -17,7 +16,6 @@ class SimulatedPanels:
         self.modules = []
         for panel in setup.get("modules", []):
             self.modules = model.with_module(self.modules, panel)
-        self.widgets = copy.deepcopy(setup.get("widgets", []))
 
     def _panel(self, reference):
         for panel in self.modules:

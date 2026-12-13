@@ -16,9 +16,8 @@ be drawn as it was before any of them, whatever history it comes from (:func:`st
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
 
 from .compare_states import (UNSHOWN_EFFECTS, BeforeMap, BeforeState, Effects, from_cross_operation, from_history_entry,
                              map_with_effects)
@@ -217,33 +216,13 @@ def step_key(ref: Any) -> Any:
 
 def changed_layers(ref: Any) -> FrozenSet[str]:
     """The ids of the layers whose filter or source an entry or an operation changed: those of its entry (a filter of
-    the dock), of its changes (an operation; a go-back keeps those it set back, TurnCheckpoint.back_to), and the
-    layers of the widgets it changed, whose conditions filter them (``agent_widgets.apply_layer``). Not what it did
-    beside them (a style, a selection, the visibility, the edits...): the freeze of H7 keeps a filter or a source from
-    coming back over a go-back, nothing else."""
+    the dock), of its changes (an operation; a go-back keeps those it set back, TurnCheckpoint.back_to). Not what it
+    did beside them (a style, a selection, the visibility, the edits, the widgets of the former dashboard...): the
+    freeze of H7 keeps a filter or a source from coming back over a go-back, nothing else."""
     changes = getattr(ref, "changes", None)
     if changes is not None:
-        ids = {before.layer_id for before, _after in changes}
-    else:
-        ids = {str(layer_id) for layer_id in getattr(ref, "layer_ids", ()) or ()}
-    for effect in getattr(ref, "effects", ()) or ():
-        if effect and effect[0] == "widgets" and len(effect) > 3:
-            ids.update(_widget_layers(effect[2], effect[3]))
-    return frozenset(ids)
-
-
-def _widget_layers(before: Any, after: Any) -> Set[str]:
-    """The layers of the widgets that differ between two states of the widgets of the panel (JSON lists)."""
-    lists = []
-    for stored in (before, after):
-        try:
-            value = json.loads(stored) if stored else []
-        except (TypeError, ValueError, RecursionError):
-            value = []
-        lists.append([widget for widget in value if isinstance(widget, dict)] if isinstance(value, list) else [])
-    first, second = lists
-    return {str(widget.get("layer_id")) for widget in first + second
-            if widget.get("layer_id") and (widget not in first or widget not in second)}
+        return frozenset(before.layer_id for before, _after in changes)
+    return frozenset(str(layer_id) for layer_id in getattr(ref, "layer_ids", ()) or ())
 
 
 def gone_back_over(items: Iterable[TimelineItem], ref: Any, layers: Optional[FrozenSet[str]] = None
@@ -440,7 +419,7 @@ def _effects_since(items: Sequence[TimelineItem], target: TimelineItem) -> List[
 
 # What going back to before a step undoes beside the filters: what makes the map (a layer added, removed, shown,
 # hidden, restyled, renamed, moved in the tree, the CRS of the project). Not the data (edits), nor what is the
-# agent's own or the user's elsewhere (notes, widgets, recipes, settings, bookmarks, themes, a selection, a layout).
+# agent's own or the user's elsewhere (notes, panels, recipes, settings, bookmarks, themes, a selection, a layout).
 BACK_EFFECTS = frozenset({"added", "removed", "visibility", "style", "current_style", "tree", "layer_name",
                           "project_crs"})
 

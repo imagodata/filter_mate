@@ -41,7 +41,7 @@ def test_widgets_go_to_their_panel_and_return_the_new_row_even_when_inserted_fir
     made = handlers["create_widget"]({"module": "m1", "kind": "stat", "layer": "communes_a1", "position": 0})
     assert made["widget"]["id"] == "m1.w2"
     assert [row["id"] for row in made["module"]["rows"]] == ["m1.w2", "m1.w1"]
-    assert not bench.project_problem({"widgets": [], "modules": [{"rows": [
+    assert not bench.project_problem({"modules": [{"rows": [
         {"id": "m1.w2", "kind": "stat", "aggregate": "count"},
         {"id": "m1.w1", "kind": "range", "field": "population", "minimum": 120, "maximum": 498003}]}],
         "filters": setup["filters"]}, project)

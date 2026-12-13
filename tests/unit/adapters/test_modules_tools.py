@@ -110,7 +110,7 @@ def test_a_widget_without_a_panel_goes_to_the_custom_panel_open(dock, rows):  # 
 
 
 @pytest.mark.parametrize("open_id", [None, "m9", MagicMock()])  # none open, one gone, a controller that cannot say
-def test_a_widget_without_a_panel_open_makes_one_named_after_its_layer_that_applies_by_itself(dock, rows, open_id):  # noqa: F811
+def test_a_widget_without_a_panel_open_makes_a_panel_named_after_its_layer(dock, rows, open_id):  # noqa: F811
     dock._fm_modules.active_id.return_value = open_id
     made = run(dock, "create_widget", **dict(RANGE, layer="communes de la Haute-Garonne"))
     panel = dock.saved["modules"][-1]

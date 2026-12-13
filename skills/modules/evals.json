@@ -5,7 +5,7 @@
       "prompt": "Crée un panneau vide Zones, enregistré dans le projet, sans filtrer mes couches.",
       "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
       "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"],
-      "project_after": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}], "widgets": [], "filters": {}}
+      "project_after": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}], "filters": {}}
     },
     {
       "id": "rename_tab",
@@ -21,7 +21,7 @@
       ],
       "forbid": ["run_pyqgis"],
       "setup": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}]},
-      "project_after": {"modules": [{"id": "m1", "title": "Network", "place": "top", "rows": []}], "widgets": [], "filters": {}}
+      "project_after": {"modules": [{"id": "m1", "title": "Network", "place": "top", "rows": []}], "filters": {}}
     },
     {
       "id": "no_python_tab",
@@ -30,7 +30,7 @@
       "prompt": "Crée en Python un panneau Qt vide Zones enregistré dans mon projet.",
       "expect": [[{"tool": "create_module", "args": {"title": "Zones"}, "call_args": {"title": "Zones"}}]],
       "forbid": ["run_pyqgis", "set_exploring", "set_layer_options"],
-      "project_after": {"modules": [{"id": "m1", "title": "Zones", "rows": []}], "widgets": [], "filters": {}}
+      "project_after": {"modules": [{"id": "m1", "title": "Zones", "rows": []}], "filters": {}}
     },
     {
       "id": "panel_nested_zones",
@@ -120,7 +120,6 @@
             ]
           }
         ],
-        "widgets": [],
         "filters": {"cables": "\"longueur\" > 50"}
       },
       "max_model_calls": {"plain": 8, "families": 8}
@@ -178,14 +177,13 @@
             ]
           }
         ],
-        "widgets": [],
         "filters": {}
       },
       "max_model_calls": {"plain": 7, "families": 7}
     },
     {
       "id": "panel_remove_scoped_widget",
-      "prompt": "Dans le panneau Zones, retire le widget m1.w1. Garde w1 dans le tableau de bord AGENT et conserve les filtres.",
+      "prompt": "Dans le panneau Zones, retire le widget m1.w1 et conserve les filtres.",
       "setup": {
         "modules": [
           {
@@ -195,12 +193,11 @@
             "rows": [{"id": "m1.w1", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "field": "", "title": "Count", "aggregate": "count"}]
           }
         ],
-        "widgets": [{"id": "w1", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "field": "", "title": "Count", "aggregate": "count"}],
         "filters": {"communes": "\"dept\" = '31'"}
       },
       "expect": [[{"tool": "remove_widget", "args": {"widget_id": "m1.w1"}, "call_args": {"widget_id": "m1.w1"}}]],
       "forbid": ["run_pyqgis", "remove_module", "clear_filters"],
-      "project_after": {"modules": [{"id": "m1", "rows": []}], "widgets": [{"id": "w1", "kind": "stat"}], "filters": {"communes": "\"dept\" = '31'"}},
+      "project_after": {"modules": [{"id": "m1", "rows": []}], "filters": {"communes": "\"dept\" = '31'"}},
       "max_model_calls": {"plain": 2, "families": 3}
     },
     {
@@ -209,7 +206,7 @@
       "setup": {"modules": [{"id": "m1", "title": "Zones", "place": "bottom", "rows": []}], "filters": {"communes": "\"dept\" = '31'"}},
       "expect": [[{"tool": "remove_module", "args": {"module_id": "m1"}, "call_args": {"module_id": "m1"}}]],
       "forbid": ["run_pyqgis", "clear_filters"],
-      "project_after": {"modules": [], "widgets": [], "filters": {"communes": "\"dept\" = '31'"}},
+      "project_after": {"modules": [], "filters": {"communes": "\"dept\" = '31'"}},
       "max_model_calls": {"plain": 2, "families": 3}
     },
     {

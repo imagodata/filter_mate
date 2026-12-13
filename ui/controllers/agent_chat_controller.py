@@ -89,7 +89,7 @@ from ...core.agent.providers.base import HttpRequest, encode_json, error_from_re
 from ...core.agent.providers.model_list import listing_url, models_from_listing
 from ...core.agent.project_summary import project_state, project_summary, project_update
 from ...core.agent.request_context import (
-    ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part, widgets_part,
+    ContextMemory, ContextParts, compose, decided_part, modules_part, protected_part,
 )
 from ...core.agent.messages import request_usage
 from ...core.agent.session import (
@@ -112,12 +112,10 @@ from ...core.agent.tool_catalog import (
     UNDO_AGENT_STEP, LOAD_SKILL, USE_TOOLS, VIEW_MAP, chat_tools, filtering_only, skill_tool, with_skill_tool,
     AGENT_OPTIONS, TURN_OFF_OPTIONS, TURN_ON_OPTIONS, SHOW_SETTINGS_LINK, DISABLED_TOOLS,
 )
-from ...core.agent.widgets import summary as widget_summary
 try:
     from ...filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
-from ...adapters.agent import agent_widgets
 from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json, connector_gate
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap
 from ...core.agent.session_io import dump as session_dump, parse as session_parse, resumable as session_resumable
@@ -138,7 +136,6 @@ from ..widgets.agent_panel import (
     ANSWER_CONVERSATION, ANSWER_NO, ANSWER_ONCE, AgentPanel, AgentSettingsDialog, ask_code, ask_plain,
     ask_with_conversation, preset_label, source_group_titles,
 )
-from .widgets_driver import DashboardWidgetsHost, install_widgets_driver
 
 logger = logging.getLogger("FilterMate.agent")
 # What on a layer changes the requests of the welcome: its selection, its filter, its source (a raster or a point cloud
@@ -466,10 +463,6 @@ class AgentChatController(QObject):
         self._speech = None  # multimedia is optional and loaded only when dictation/settings are opened
         self.panel.microphone_requested.connect(lambda: self._speech_controller().toggle())
         self.panel.microphone_cancel_requested.connect(self._cancel_speech)
-        self._widgets_driver = install_widgets_driver(parent_widget or self, plugin.get_public_api)
-        self._widgets_host = DashboardWidgetsHost(
-            self.panel.widgets_strip, lambda: self.panel.isVisible() and self._agent_shown(),
-            lambda problem: self._say(problem, error=True))
         self.panel.recipe_save_requested.connect(self._on_save_recipe)
         self.panel.recipe_run_requested.connect(self.run_recipe)
         self.panel.recipe_remove_requested.connect(self._on_remove_recipe)
@@ -494,8 +487,7 @@ class AgentChatController(QObject):
         except Exception:
             self._mcp.close()  # a controller that failed is never shut down: no server of it may stay listening
             raise
-        # Last: a controller that failed before is never shut down, and must not follow the project or own a host.
-        self._widgets_driver.add_host(self._widgets_host)
+        # Last: a controller that failed before is never shut down, and must not follow the project.
         QgsProject.instance().cleared.connect(self._on_project_cleared)
         QgsProject.instance().readProject.connect(self._on_project_read)
         QgsProject.instance().fileNameChanged.connect(self._on_file_name_changed)
@@ -728,7 +720,6 @@ class AgentChatController(QObject):
                 logger.exception("Agent panel: a step of its shutdown failed")
 
     def _unfollow_layers(self) -> None:
-        self._widgets_driver.remove_host("agent", self._widgets_host)
         self._follow_sources([])
         self._live_timer.stop()
 
@@ -946,7 +937,6 @@ class AgentChatController(QObject):
 
     def _refresh_history(self) -> None:
         self._charts.watch_layers()  # an undo or a redo may have brought a chart of a layout back
-        self._refresh_widgets()  # an undo or a redo may have brought widgets back or taken them away
         self._sync_undone_cards()  # before the buttons of the cards are decided
         self._refresh_recipes()
         self.panel.set_can_undo(TurnCheckpoint.can_undo())
@@ -1392,7 +1382,6 @@ class AgentChatController(QObject):
             self._keep_setup_offered()
         elif self._setup_card is None and not self._setup_offer and self._agent_shown():
             self.offer_starter_sources_once()  # after the offer of the setup, never beside it
-        self._widgets_driver.host_shown("agent")
 
     STARTER_OFFERED_KEY = "FilterMate/agent/starter_sources_offered"
     STARTER_SOURCES = ("overpass_fr", "osm_tiles", "photon")  # OpenStreetMap data, a basemap without a key, place search
@@ -3453,11 +3442,6 @@ class AgentChatController(QObject):
         # Not _remember_project: what the recipe changed is the user's doing, and the next request is told so.
         return not stop and not abandoned
 
-    # --- widgets ----------------------------------------------------------------
-
-    def _refresh_widgets(self) -> None:
-        self._widgets_driver.refresh("agent")
-
     def _undo_tool(self, _arguments) -> dict:
         """undo_agent_step: the last request of the agent taken back, as the Undo of the panel does it."""
         busy = self._checkpoint.busy()
@@ -4303,7 +4287,8 @@ class AgentChatController(QObject):
     def _project_context(self, full: bool = True) -> str:
         """The map, the layers, their filters, the selections now and what the user changed since the last answer:
         the whole of it at the first request and after the history was rewritten (``full``), else what changed only,
-        and the notes, the memory, widgets, recipes and protected layers when they changed (token diet, lot 3).
+        and the notes, the memory, the custom panels, recipes and protected layers when they changed (token diet,
+        lot 3).
 
         Sent after the request; empty when the project cannot be read.
         """
@@ -4320,10 +4305,6 @@ class AgentChatController(QObject):
             notes = ""
         memory = self._memory_part(read, query=getattr(self, "_last_request", ""))
         try:
-            widgets = widget_summary(agent_widgets.read_widgets(), share_values=load_settings().send_values)
-        except Exception:  # the request goes without them
-            widgets = []
-        try:
             from ...adapters.modules.store import read_modules
             modules = modules_part(read_modules())
         except Exception:
@@ -4339,7 +4320,7 @@ class AgentChatController(QObject):
         outcomes, self._settings_outcomes = self._settings_outcomes, []  # the cards answered since the last request
         self._outcomes_sent = outcomes  # given back if the request is taken out of the conversation
         return compose(self._context_memory.delta(ContextParts(
-            summary=summary, notes=notes, memory=memory, widgets=widgets_part(widgets), modules=modules, recipes=recipes,
+            summary=summary, notes=notes, memory=memory, modules=modules, recipes=recipes,
             protected=protected_part(protected), decided=decided_part(outcomes), level=self._level_part()),
             full))
 

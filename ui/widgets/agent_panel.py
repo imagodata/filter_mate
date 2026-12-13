@@ -34,7 +34,6 @@ from .agent_thread import DONE_COLOR, AgentThread, ElidedButton, ElidedLabel, pl
 from .agent_activity import AgentActivityIcon, phase_label
 from .agent_area_menu import AreaMenu
 from .bubble_menu import CURSOR, BubbleMenu, bubble
-from .agent_widgets_strip import WidgetsStrip
 from ...core.agent.example_prompts import (
     CATALOG as EXAMPLE_CATALOG, DATA, Facts, SHOWN as EXAMPLES_SHOWN, adjust as adjust_examples, pick as pick_examples,
 )
@@ -1099,9 +1098,6 @@ class AgentPanel(QFrame):
         layout.setSpacing(6)
         layout.addWidget(self.progress)  # a thin bar under the header while the agent works (mockup)
         layout.addWidget(self.stack, 1)
-        # The widgets the agent made for the user: they stay in view while the conversation scrolls.
-        self.widgets_strip = WidgetsStrip(self)
-        layout.addWidget(self.widgets_strip)
         layout.addLayout(actions)
         layout.addWidget(self.queue_row)
         layout.addLayout(ask)
@@ -1849,8 +1845,6 @@ class AgentPanel(QFrame):
         """Icons and colors of the current theme, as the mockup draws them."""
         dark = self._dark()
         palette = self._tokens()
-        if hasattr(self, "widgets_strip"):
-            self.widgets_strip.refresh_look()
         muted = palette["fm_text_muted"]
         self.destination.setStyleSheet(f"color: {muted};")
         stopping = self._working and not self.input.text().strip()

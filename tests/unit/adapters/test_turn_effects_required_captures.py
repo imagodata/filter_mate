@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """What a call may change and an undo must put back is read before the call, or the call is refused (audit of
-2026-11-30, L7 and L8): the widgets of the project, the favorites a save_favorite adds.
+2026-11-30, L7 and L8): the custom panels a widget goes to, the favorites a save_favorite adds. The widgets of the
+dashboard of AGENT were read too until 2026-12-13: an old turn that changed them still undoes, without them.
 
 ``turn_effects`` is loaded by path under a private package: ``core`` is the real one, QGIS and the project are
 stand-ins.
 """
-import copy
 import importlib.util
 import pathlib
 import sys
@@ -58,8 +58,7 @@ def effects(monkeypatch):
     monkeypatch.setitem(sys.modules, spec.name, module)
     spec.loader.exec_module(module)
     monkeypatch.setattr(module, "QgsProject", types.SimpleNamespace(instance=lambda: project))
-    state = types.SimpleNamespace(widgets='[]', favorites={})
-    monkeypatch.setattr(module, "_widgets_text", lambda project: state.widgets)
+    state = types.SimpleNamespace(favorites={})
     monkeypatch.setattr(module, "_favorites_by_id", lambda: state.favorites)
     monkeypatch.setattr(module, "_favorites_service", lambda: None)
     state.module = module
@@ -71,31 +70,21 @@ def _call(tool, **arguments):
     return types.SimpleNamespace(name=tool, arguments=arguments)
 
 
-def test_widgets_that_cannot_be_read_refuse_the_call(effects):
-    """Read again at the next call, they would be what this one already made of them: its change never undone."""
-    effects.widgets = None
-    with pytest.raises(ValueError, match="widgets"):
-        effects.new().before_call(_call("zoom_to"))
-
-
-def test_the_widgets_read_before_a_filter_let_run_stay_the_turns(effects):
-    """A filter runs though its capture failed (turn_checkpoint): what it read before it is kept."""
+def test_the_widgets_of_the_former_dashboard_are_neither_read_nor_recorded(effects):
+    """The dashboard is a custom panel since 2026-12-13: an entry left in the project is not the turn's to undo."""
+    assert not hasattr(effects.module, "_widgets_text") and not hasattr(effects.new(), "keep_widgets")
     recorder = effects.new()
-    attempt = copy.deepcopy(recorder)
-    attempt._widgets = '["before the filter"]'  # read, then another capture of the same call failed
-    recorder.keep_widgets(attempt)
-    effects.widgets = '["the filter let one go"]'
     recorder.before_call(_call("zoom_to"))
-    assert recorder.finish() == (("widgets", "", '["before the filter"]', '["the filter let one go"]'),)
-
-
-def test_widgets_not_read_before_a_filter_let_run_are_never_read_later(effects):
-    recorder = effects.new()
-    recorder.keep_widgets(copy.deepcopy(recorder))  # the filter's capture could not read them
-    effects.widgets = '["the filter let one go"]'
-    recorder.before_call(_call("zoom_to"))  # neither refused nor read now: they would be the filter's
-    effects.widgets = '["moved again"]'
     assert recorder.finish() == ()
+
+
+@pytest.mark.parametrize("undo", [True, False])
+def test_an_old_turn_that_changed_the_dashboard_undoes_without_it(effects, undo):
+    """A turn of the session made before the update (its effects in memory): the widgets effect is passed over, quietly,
+    the rest of the turn is undone (and applied again) as before."""
+    old = (("widgets", "", '[]', '[{"id": "w1", "kind": "stat", "layer_id": "L1"}]'),)
+    assert effects.module.apply_effects(old, undo=undo) == ([], [])
+    assert effects.module.apply_effects(old, undo=undo, presence=False, edits=False) == ([], [])
 
 
 def test_favorites_that_cannot_be_read_refuse_save_favorite(effects):

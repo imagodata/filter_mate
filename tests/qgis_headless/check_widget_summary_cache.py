@@ -44,9 +44,6 @@ class Host:
     def widgets(self):
         return self.rows
 
-    def immediate(self):
-        return False
-
     def in_view(self):
         return True
 
@@ -84,7 +81,7 @@ def main():
     stat = widgets.make([], "stat", layer.id(), layer.name(), field="n", aggregate="sum")
     chart = widgets.make([stat], "chart", layer.id(), layer.name(), field="group")
     parent = QWidget()
-    driver = WidgetsDriver(parent, lambda: None)
+    driver = WidgetsDriver(parent)
     counts = dict(stat=0, chart=0)
     original_stat, original_chart = agent_widgets.stat_value, agent_widgets.chart_bars
 
