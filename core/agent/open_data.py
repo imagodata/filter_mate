@@ -604,7 +604,8 @@ def file_availability_findings(result: Any) -> List[str]:
     if evidence.get("bounds_relation") == "partial":
         lines.append("The file bounds cover only part of the requested area.")
     if lines:
-        lines.append("The total count and full coverage remain unverified from this sample.")
+        lines.append("This sample establishes a readable result in the area. The total number of features or pixels "
+                     "in the area and data completeness remain unknown.")
     return lines
 
 

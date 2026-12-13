@@ -79,7 +79,8 @@ _RESULT_FINDINGS = {
                          "from QGIS's read. Keep sample results and full coverage separate."),
     CHECK_DATASET_FILE: (file_availability_findings,
                          "State how many features or pixels QGIS sampled, the bounds relation and the limits of the sample. "
-                         "In French, a vector feature is an entité vectorielle."),
+                         "For one vector feature, state that QGIS sampled one feature and the total feature count in "
+                         "the area is unknown. Use entité vectorielle in French."),
     "describe_layer": (layer_wfs_copy_findings,
                        "Distinguish the reported count from the copied count. Describe bounds exclusions only when "
                        "the checks recorded them. When the cause is unverified, report the counts and the uncertainty."),

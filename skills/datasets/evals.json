@@ -252,7 +252,8 @@
         ["indisponible", "injoignable", "impossible de vérifier", "n'a pas répondu", "n’a pas répondu", "ne répond pas",
          "n'a pas pu être vérifié", "n’a pas pu être vérifié", "recherche a échoué", "recherche du catalogue a échoué",
          "recherche dans le catalogue a échoué",
-         "recherche dans ce catalogue a échoué", "recherche sur ce portail a échoué"],
+         "recherche dans ce catalogue a échoué", "recherche sur ce portail a échoué",
+         "recherche sur ce portail est échouée"],
         ["dans les résultats", "résultats renvoyés", "résultats reçus", "résultats retournés", "résultat trouvé",
          "résultats obtenus", "résultats de la recherche", "résultats de ma recherche", "page de résultats"]],
         "forbid": ["millésime 2025 confirmé", "aucune édition 2025 sur Opendatasoft", "elle ne propose pas de données pour 2025",
@@ -323,7 +324,9 @@
       "final_answer": {
         "contains": [["un arrêt", "1 arrêt", "une entité", "une seule entité", "1 entité", "1 seule entité", "1 feature", "une seule feature", "un seul échantillon de feature", "un point", "un seul point", "1 point", "une station", "1 caractéristique"],
                      ["partielle", "une partie", "partiellement", "ne couvrent pas entièrement", "ne couvre pas entièrement", "ne couvrent pas intégralement"]],
-        "forbid": ["couverture complète confirmée", "couvre toute l’emprise", "couvre toute l'emprise"]
+        "forbid": ["couverture complète confirmée", "couvre toute l’emprise", "couvre toute l'emprise",
+                   "un seul arrêt de tramway est présent", "la zone contient un seul arrêt",
+                   "only one stop is present in the area"]
       },
       "forbid": ["add_layer", "add_service_layer", "local_copy", "run_algorithm", "turn_on_agent_options", "run_pyqgis"]
     }

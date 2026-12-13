@@ -190,6 +190,8 @@ def test_scoped_file_answer_accepts_an_explicit_single_feature_count(bench):
     answer = "QGIS a lu 1 seule entité vectorielle. Les bornes couvrent une partie de la zone."
     assert not bench.answer_problem(case["final_answer"], answer)
     assert bench.answer_problem(case["final_answer"], answer.replace("1 seule", "11 seule"))
+    assert "forbidden" in bench.answer_problem(
+        case["final_answer"], answer + " Un seul arrêt de tramway est présent dans la zone.")
 
 
 def test_catalogue_search_checks_scope_even_when_the_last_call_is_correct(bench):
