@@ -20,7 +20,9 @@ from .messages import (
 )
 from .open_data import catalogue_year_findings, file_availability_findings, layer_wfs_copy_findings, wfs_availability_findings
 from .preoffer import requested_read_tools, wants_filtered_zip
-from .processing_policy import local_catalogue_findings, local_diagnosis_findings, zonal_result_findings
+from .processing_policy import (
+    local_catalogue_findings, local_diagnosis_findings, processing_run_findings, zonal_result_findings,
+)
 from .providers.base import HttpRequest, Provider
 from .skills import loaded_skill_key, loaded_skills
 from .source_search import qgis_plugin_findings
@@ -77,6 +79,9 @@ _RESULT_FINDINGS = {
     "run_algorithm": (zonal_result_findings,
                        "Report the created layer and recorded coverage. Name the mean field if the result has one. "
                        "When the user only asked for the calculation, finish with those facts."),
+    "processing_history": (processing_run_findings,
+                           "Quote recorded source identifiers exactly and report any discrepancy requested by the user. "
+                           "Use the identifier as plain text when the recorded source has no page link."),
     "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
     "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,

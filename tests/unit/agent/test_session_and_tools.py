@@ -199,6 +199,10 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
         "algorithm": "native:zonalstatisticsfb", "layers": [{"zonal_coverage": {
             "mean_field": "alt_mean", "zones_checked": 4, "zones_without_values": 2, "complete": False}}]},
      ("checked 4 output zones", "among those checked: 2", "covered only part of the output zones")),
+    ("processing_history", {"layer": "NDVI"}, {"run_id": "ndvi-run", "algorithm_id": "filtermate:ndvi",
+        "sources": [{"id": "S2A_REFERENCE"}], "checks": [{"rule": "ndvi_valid_pixels", "status": "mismatch",
+            "observed": {"valid_pixels": 0, "checked_pixels": 3, "method": "exact"}}]},
+     ("Recorded source identifiers: S2A_REFERENCE", "Valid NDVI pixels observed: 0 among 3 checked", "discrepancy")),
     ("processing_catalogue", {"query": "isochrone", "geometry": "polygon"}, {
         "algorithms": [], "total": 0, "requested_output_geometry": "polygon"},
      ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it")),

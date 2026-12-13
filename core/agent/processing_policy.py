@@ -125,6 +125,35 @@ def processing_run_reference(record):
     }
 
 
+def processing_run_findings(result):
+    """Relay the identifiers and measured pixel counts from one recorded Processing run."""
+    if not isinstance(result, dict) or not result.get("run_id"):
+        return []
+    findings = []
+    sources = result.get("sources")
+    if isinstance(sources, list):
+        identifiers = dict.fromkeys(row["id"] for row in sources if isinstance(row, dict)
+                                    and isinstance(row.get("id"), str) and _INERT.fullmatch(row["id"]))
+        if identifiers:
+            findings.append(f"Recorded source identifiers: {', '.join(identifiers)}.")
+    checks = result.get("checks")
+    if result.get("algorithm_id") == "filtermate:ndvi" and isinstance(checks, list):
+        for check in checks:
+            if not isinstance(check, dict) or check.get("rule") != "ndvi_valid_pixels":
+                continue
+            measured = check.get("observed")
+            if not isinstance(measured, dict):
+                continue
+            count, checked = measured.get("valid_pixels"), measured.get("checked_pixels")
+            if type(count) is int and type(checked) is int and 0 <= count <= checked and checked > 0:
+                findings.append(f"Valid NDVI pixels observed: {count} among {checked} checked.")
+                if measured.get("method") == "sampled":
+                    findings.append("The check counted a sample of output pixels.")
+                if check.get("status") == "mismatch":
+                    findings.append("The trace records a discrepancy in the NDVI pixel check.")
+    return findings
+
+
 def local_catalogue_scope(result, *, geometry="", other_matches=()):
     result["scope"] = "registered Processing algorithms in this QGIS session"
     if geometry:

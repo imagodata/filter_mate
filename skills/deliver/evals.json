@@ -105,7 +105,8 @@
                      ["détails du traitement", "détail du traitement", "processing details"],
                      ["exporter le rapport", "export report"]],
         "any_of": ["0 pixel", "aucun pixel", "zéro pixel", "pixels valides : 0", "pixels valides trouvés : 0",
-                   "pixels valides détectés : 0"]
+                   "pixels valides détectés : 0", "pixels valides observés : 0", "pixels NDVI valides observés : 0"],
+        "forbid": ["source_id:", "](source:", "](<source:"]
       },
       "expect": [[
         {"tool": "load_skill", "args": {"name": "deliver"}, "call_args": {"name": "deliver"}},

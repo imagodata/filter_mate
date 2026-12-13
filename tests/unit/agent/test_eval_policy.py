@@ -79,6 +79,10 @@ def test_ndvi_report_requires_zero_valid_pixels_and_the_original_source(bench):
     details = "Source S2A_REFERENCE. Écart constaté. Dans Détails du traitement, exporter le rapport Markdown. "
     expected = case["final_answer"]
     assert not bench.answer_problem(expected, details + "Nombre de pixels valides détectés : **0**.")
+    assert not bench.answer_problem(expected, details + "Pixels valides observés : **0** sur 3 vérifiés.")
+    assert not bench.answer_problem(expected, details + "Pixels NDVI valides observés : 0.")
+    assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. [S2A_REFERENCE](<source_id:S2A_REFERENCE>)")
+    assert "forbidden" in bench.answer_problem(expected, details + "0 pixel valide. [S2A_REFERENCE](source:S2A_REFERENCE)")
     assert "omits" in bench.answer_problem(expected, details + "10 pixels sont valides.")
     assert "omits" in bench.answer_problem(expected, details + "Nombre de pixels valides détectés : 01.")
     assert "omits" in bench.answer_problem(expected, details.replace("S2A_REFERENCE", "autre") + "0 pixel valide.")
