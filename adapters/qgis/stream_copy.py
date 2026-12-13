@@ -775,35 +775,38 @@ class StreamCopyTask(QgsTask):
 
 def geojson_snapshot(window, name, area, crs, wkb_type, *, canceled=None):
     """Open a bounded WFS response in QGIS and retain the features whose bounds match the request."""
-    from pathlib import Path
+    from uuid import uuid4
+    from osgeo import gdal
     from qgis.core import QgsFeatureRequest, QgsVectorLayer, QgsWkbTypes
 
-    with tempfile.TemporaryDirectory(prefix='filtermate-wfs-') as folder:
-        incoming = Path(folder) / 'response.geojson'
-        incoming.write_bytes(window.content)
-        source = QgsVectorLayer(str(incoming), name, 'ogr')
-        try:
-            if not source.isValid():
-                raise ValueError('QGIS could not open the WFS GeoJSON response')
-            count = source.featureCount()
-            if (source.crs() != crs or count != window.count
-                    or QgsWkbTypes.geometryType(source.wkbType()) != QgsWkbTypes.geometryType(wkb_type)):
-                logger.debug('WFS GeoJSON check: CRS=%s/%s, count=%s/%s, geometry=%s/%s',
-                             source.crs().authid(), crs.authid(), count,
-                             window.count, source.wkbType(), wkb_type)
-                raise ValueError('QGIS could not verify the geometry, coordinate system and count of the WFS response')
-            inside = []
-            for feature in source.getFeatures():
-                if canceled is not None and canceled():
-                    raise RuntimeError(_tr("the copy was canceled"))
-                geometry = feature.geometry()
-                if geometry.isEmpty():
-                    raise ValueError('The WFS response contains a feature without geometry')
-                if geometry.boundingBox().intersects(area):
-                    inside.append(feature.id())
-            snapshot = source.materialize(QgsFeatureRequest().setFilterFids(inside))
-        finally:
-            del source  # release the GeoJSON before its temporary directory is removed on Windows
+    # OGR can keep an input file locked on Windows after QGIS releases the layer.
+    incoming = f'/vsimem/filtermate_wfs_{uuid4().hex}.geojson'
+    gdal.FileFromMemBuffer(incoming, window.content)
+    source = None
+    try:
+        source = QgsVectorLayer(incoming, name, 'ogr')
+        if not source.isValid():
+            raise ValueError('QGIS could not open the WFS GeoJSON response')
+        count = source.featureCount()
+        if (source.crs() != crs or count != window.count
+                or QgsWkbTypes.geometryType(source.wkbType()) != QgsWkbTypes.geometryType(wkb_type)):
+            logger.debug('WFS GeoJSON check: CRS=%s/%s, count=%s/%s, geometry=%s/%s',
+                         source.crs().authid(), crs.authid(), count,
+                         window.count, source.wkbType(), wkb_type)
+            raise ValueError('QGIS could not verify the geometry, coordinate system and count of the WFS response')
+        inside = []
+        for feature in source.getFeatures():
+            if canceled is not None and canceled():
+                raise RuntimeError(_tr("the copy was canceled"))
+            geometry = feature.geometry()
+            if geometry.isEmpty():
+                raise ValueError('The WFS response contains a feature without geometry')
+            if geometry.boundingBox().intersects(area):
+                inside.append(feature.id())
+        snapshot = source.materialize(QgsFeatureRequest().setFilterFids(inside))
+    finally:
+        del source
+        gdal.Unlink(incoming)
     if not snapshot.isValid() or snapshot.featureCount() != len(inside):
         raise ValueError('QGIS could not verify the subset for the requested bounds')
     return snapshot
