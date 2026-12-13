@@ -12221,6 +12221,21 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <translation>Cambios pendientes · pulse Filtrar</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>Lento en {names} · pulse Filtrar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>Se aplica automáticamente</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Aplicar automáticamente</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>Espere a que termine el filtrado.</translation>

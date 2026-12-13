@@ -12221,6 +12221,21 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <translation>May mga pagbabagong ilalapat · i-click ang I-filter</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>Mabagal para sa {names} · i-click ang I-filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>Awtomatikong inilalapat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Awtomatikong ilapat</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>Hintaying matapos ang pag-filter.</translation>

@@ -12221,6 +12221,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>有待应用的更改 · 点击筛选</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>{names} 较慢 · 点击筛选</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>自动应用</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>自动应用</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>请等待筛选完成。</translation>

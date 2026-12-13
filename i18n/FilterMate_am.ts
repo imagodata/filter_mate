@@ -12221,6 +12221,21 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <translation>የሚተገበሩ ለውጦች · አጣራ ይጫኑ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>በ{names} ላይ ቀርፋፋ · አጣራ ይጫኑ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>በራሱ ይተገበራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>በራሱ ተግብር</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>ማጣራቱ እስኪያበቃ ይጠብቁ።</translation>

@@ -26,7 +26,8 @@ STATUS_CUTS = 50000  # characters of a filter the state of a panel cuts at its A
 _ACTIVE = False  # a pass of a panel is under way (PanelPass); Unfilter, Undo and Redo run at once
 _METADATA = {}  # op_id -> (applied before, applied after); layer history lives in the dock service
 _SETTINGS = {}  # op_id -> (criteria before, criteria after)
-_PASSES = {}  # op_id -> (stages, replaced) of the pass: what Undo and Redo hand back to the rows of the panel
+# op_id -> (stages, replaced, rows) of the pass: what Undo and Redo hand back to the rows of the panel
+_PASSES = {}
 # What the panel says, in its words (ModulesController._words translates them, with their values).
 BUSY = "FilterMate is busy."
 EDITS_FIRST = "Save or discard layer edits before removing this filter."
@@ -56,6 +57,7 @@ class RunReport:
     # row id -> the subset its source had just before its step; None after an Undo or a Redo that cannot say it
     stages: object = field(default_factory=dict)
     replaced: dict = field(default_factory=dict)  # row id -> the names of the layers where a later filter replaced it
+    rows: object = None  # the rows as the step now applied had them (Undo, Redo); None when it is not known
     reason: tuple = ()  # the message of ``error`` and its values, when it is one of the panel's (``Said``)
 
 
@@ -133,7 +135,8 @@ def record_pass(module, before, layers, applied, report):
         _METADATA[operation.op_id] = (model._copy(module.get("applied", {})), model._copy(applied))
         previous = module if module.get("applied") else dict(module, rows=[])
         _SETTINGS[operation.op_id] = (module.get("applied_settings", settings(previous)), report.settings)
-        _PASSES[operation.op_id] = (dict(report.stages or {}), model._copy(report.replaced or {}))
+        _PASSES[operation.op_id] = (dict(report.stages or {}), model._copy(report.replaced or {}),
+                                    model._copy(module.get("rows", [])))
         get_cross_filter_service().history.push(operation)
         history = get_cross_filter_service().history
         kept = {op.op_id for key in history.sources() for op in history.undo_stack(key) + history.redo_stack(key)}
@@ -227,9 +230,9 @@ def _replay(module_id, redo, project):
     # What the sources held before their steps: those of the pass now applied again (Redo), or of the pass the
     # Undo goes back to; None when a layer was left as it is, or the pass is not known (the panel works it out).
     shown = operation if redo else next(iter(service.history.undo_stack(key)[-1:]), None)
-    report.stages, report.replaced = (
-        _PASSES.get(shown.op_id, (None, {})) if shown is not None and not service.last_skipped_ids
-        else (None, {}))
+    report.stages, report.replaced, report.rows = (
+        _PASSES.get(shown.op_id, (None, {}, None)) if shown is not None and not service.last_skipped_ids
+        else (None, {}, None))
     return report
 
 

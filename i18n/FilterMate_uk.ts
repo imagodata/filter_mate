@@ -12221,6 +12221,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Є зміни · натисніть Фільтрувати</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="798"/>
+        <source>Slow on {names} · click Filter</source>
+        <translation>Повільно для {names} · натисніть Фільтрувати</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="806"/>
+        <source>Applies automatically</source>
+        <translation>Застосовується автоматично</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1350"/>
+        <source>Apply automatically</source>
+        <translation>Застосовувати автоматично</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="191"/>
         <source>Wait for filtering to finish.</source>
         <translation>Дочекайтеся завершення фільтрування.</translation>

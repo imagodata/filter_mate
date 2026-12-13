@@ -553,6 +553,20 @@ def test_undo_and_redo_hand_back_the_stages_of_the_pass_they_go_to(env):
     assert env.runner.redo(tab["id"], project).stages == second.stages
 
 
+def test_undo_and_redo_hand_back_the_rows_of_the_pass_they_go_to(env):
+    """What a panel that applies by itself shows again after an Undo or a Redo: the rows of that pass."""
+    zones = Layer("Z", subset=USER)
+    project = Project(zones)
+    first, _report = _again(env, _panel(env), project, _values(env, ["a"], layer="Z"))
+    tab, _report = _again(env, first, project, _values(env, ["b"], layer="Z"))
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+
+    assert env.runner.undo(tab["id"], project).rows == first["rows"]
+    assert env.runner.undo(tab["id"], project).rows is None  # before the panel: nothing to say
+    assert env.runner.redo(tab["id"], project).rows == first["rows"]
+    assert env.runner.redo(tab["id"], project).rows == tab["rows"]
+
+
 # --- the rulings: the choice's key, nothing leaks from FILTERING ------------------------------------------------
 
 def test_the_choice_reads_the_key_of_the_row(env):

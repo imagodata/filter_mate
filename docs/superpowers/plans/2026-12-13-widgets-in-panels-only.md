@@ -74,4 +74,7 @@ visibles, fil des filtres actifs), relations entre couches par clé, lien entre 
 ## État
 
 - PR 1 : faite sur `claude/panels-only-widgets` (voir sa description pour les résultats des bancs).
-- PR 2 à 6 : à faire, dans l'ordre. PR 7 : attend une décision.
+- PR 2 : faite sur `claude/panel-auto-apply` (« Apply automatically » dans le menu « ⋯ » de la session du panneau ;
+  la ligne d'état dit « Applies automatically » ; cibles lentes : pas de passe ni de dialogue, la ligne d'état dit de
+  cliquer Filtrer).
+- PR 3 à 6 : à faire, dans l'ordre. PR 7 : attend une décision.
