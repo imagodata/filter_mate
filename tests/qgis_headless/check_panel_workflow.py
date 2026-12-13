@@ -560,7 +560,9 @@ def operator(plugin, modules, sections):
         check("the map goes to the zone", until(lambda: on("Zone 13"), 5),
               (canvas.extent().toString(1), to_map.transformBoundingBox(zone_rect("Zone 13")).toString(1)))
         check("one history step for the zone typed", steps() == before + 1, (steps(), before))
-        check("next is offered after the zone typed", control.next.isEnabled() and control.previous.isEnabled())
+        # The buttons come back once the pass is over and the row has taken its result: wait for them, not a pause.
+        check("next is offered after the zone typed",
+              until(lambda: control.next.isEnabled() and control.previous.isEnabled(), 10))
         control.next.click()
         nexted = until(lambda: len(starts) == 2 and done() and poles.featureCount() == ZONES["Zone 14"][1], 30)
         check("next goes to the zone after and filters it", nexted
