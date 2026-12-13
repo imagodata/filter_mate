@@ -202,13 +202,13 @@ Sur les essais locaux du scénario de remplacement, `copilot-agent` et `qwen3.5:
 
 #### Matrice rejouable des skills de sortie
 
-Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 21 cas passent avec le modèle scripté. Dix-sept ont eu au moins un essai conforme avec `copilot-agent`, en incluant les rejeux ciblés après correction. Les deux derniers rejeux de l’étude territoriale ont ouvert une proposition unique avec le titre exact de la mise en page. La chaîne tampon et centroïdes a dépassé son budget de requêtes dans un des deux derniers essais. Le cas du rapport NDVI a passé un rejeu sur deux. Dans l’autre, la réponse a omis l’identifiant exact de la source. La reproductibilité de la matrice et l’essai sur un fournisseur hébergé restent à vérifier. [Banc Agent](../../../scripts/agent_eval.py)
+Les identifiants ci-dessous s’utilisent avec l’option `--case` du banc. Les 21 cas passent avec le modèle scripté. Dix-neuf ont eu au moins un essai conforme avec `copilot-agent`, en incluant les rejeux ciblés. Les deux derniers rejeux de l’étude territoriale ont ouvert une proposition unique avec le titre exact de la mise en page. La chaîne tampon et centroïdes a dépassé son budget de requêtes dans un des deux derniers essais. Le cas du rapport NDVI a passé un rejeu sur deux. Dans l’autre, la réponse a omis l’identifiant exact de la source. Le cas zonal nominal dépasse encore son budget de requêtes et le cas WFS confond encore le comptage avant découpe avec le comptage dans l’emprise. La reproductibilité de la matrice et l’essai sur un fournisseur hébergé restent à vérifier. [Banc Agent](../../../scripts/agent_eval.py)
 
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
-| Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 2 sur 3 |
+| Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
 | Diagnostic | `processing_diag_local_registry` | `processing_diag_qgis_plugin_candidates` | `processing_diag_blocked_algorithm` | 3 sur 3 |
-| Recherche de données | `datasets_search_without_loading` | `datasets_older_edition_and_unavailable_alternative` | `datasets_search_result_is_not_consent` | 2 sur 3 |
+| Recherche de données | `datasets_search_without_loading` | `datasets_older_edition_and_unavailable_alternative` | `datasets_search_result_is_not_consent` | 3 sur 3 |
 | Acquisition | `wfs_layer` | `open_data_reports_an_incomplete_wfs_copy` | `open_data_explains_verified_wfs_bounds_exclusion` | 2 sur 3 |
 | Analyse | `analysis_zonal_mean` | `analysis_reports_zonal_coverage` | `analysis_wms_missing_numeric_elevation` | 2 sur 3 |
 | Chaîne et recette | `workflow_review_processing_chain` | `workflow_territorial_review_missing_zoning_input` | `workflow_reviews_territorial_intersection_and_layout_together` | 3 sur 3 |
