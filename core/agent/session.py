@@ -54,8 +54,7 @@ _READ_GUIDANCE = {
     SHOW_SETTINGS_LINK: ("For the user's request to see the Sources settings, call show_settings_link with "
                          'target "sources". The button completes this read-only navigation. The user controls it.'),
     "processing_history": ("Read the recorded run for the named output with processing_history. Base the reply on its "
-                           "checks and exact source IDs. For guidance on sharing, give the steps from Processing details "
-                           "to Export report in the requested format."),
+                           "checks, exact source IDs and report availability."),
     SEARCH_DATASETS: ("Start with one search_datasets call to the primary catalogue. Set fallback.platform to the "
                       "requested alternative and fallback.year to the user's target year. The tool reuses the query "
                       "for the alternative when needed and returns separate observations for each catalogue."),
@@ -63,7 +62,9 @@ _READ_GUIDANCE = {
 
 _REGISTRY_SCOPE = ("For a local capability check, report the catalogue result and its scope. "
                    "Name an exact algorithm ID only if a catalogue match or its signature verified it. "
-                   "When the user only asked for a local check, conclude with the local observations.")
+                   "When the user only asked for a local check, conclude with the local observations. "
+                   "When the current request also asked for official plugin candidates, cite the links returned "
+                   "by that repository search. This registry result only describes the running QGIS session.")
 _FILTERED_ZIP_GUIDANCE = (
     "For one filtered vector layer in a GeoPackage ZIP, make filter_and_export_zip your next write. "
     "Once you know the layer and its fields, pass the expression to that tool. Read the field type if needed and "
@@ -98,11 +99,8 @@ _RESULT_FINDINGS = {
                            "Write the identifier in backticks when its recorded source has no page link. "
                            "When reporting coverage, distinguish checked zones from zones with a usable result "
                            "and explain the effect of missing values using the observations in the trace. "
-                           "If the requested layer has no recorded run, report that observation for this layer. "
-                           "When the user asks how to share an existing report, include Processing details, then "
-                           "Export report and the requested format in the answer. The save dialog lets the user "
-                           "choose the filename and destination path. A request for guidance leaves that export "
-                           "step to the user."),
+                           "For a request about sharing, give the steps from report_export only when this run has "
+                           "that field. Include the requested format and leave the export step to the user."),
     "processing_catalogue": (local_catalogue_findings, _REGISTRY_SCOPE),
     "diagnose_processing": (local_diagnosis_findings, _REGISTRY_SCOPE),
     "search_processing_extensions": (qgis_plugin_findings,

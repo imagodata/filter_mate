@@ -284,6 +284,15 @@ def test_catalogue_year_evaluation_requires_both_evidence_limits(bench):
                                                "Activez la source ou essayez d’activer Opendatasoft dans les Sources du panneau.")
 
 
+def test_missing_processing_report_evaluation_requires_a_recorded_source(bench):
+    [case] = bench.load_cases(["deliver_processing_report_without_a_record"])
+    expected = case["final_answer"]
+    status = "Aucun compte rendu n’est enregistré pour la couche NDVI."
+    assert not bench.answer_problem(expected, status + " Il faut la couche de sortie ou le rapport déjà exporté.")
+    assert "omits expected facts" in bench.answer_problem(expected, status)
+    assert "forbidden" in bench.answer_problem(expected, status + " Le rapport est disponible pour cette couche.")
+
+
 def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid_layout(bench):
     case, = bench.load_cases(["network_service_area_from_map_point"])
     handler = bench.SimulatedProject(case["setup"]).handlers()["propose_processing"]

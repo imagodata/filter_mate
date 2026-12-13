@@ -136,9 +136,14 @@
       "prompt": "/deliver Vérifie si la couche NDVI importée possède un compte rendu de traitement. Si la trace manque, indique ce qu’il me faut. Ne crée aucun fichier.",
       "final_answer": {
         "contains": ["NDVI", ["aucune trace", "pas de trace", "pas de compte rendu", "aucun compte rendu",
-                              "pas de traitement enregistré", "aucune exécution enregistrée",
-                              "trace de traitement pour la couche NDVI n'existe pas"]],
-        "forbid": ["le rapport a été créé"]
+                              "pas de traitement enregistré", "aucune exécution enregistrée", "aucun rapport de traitement",
+                              "trace de traitement pour la couche NDVI n'existe pas", "pas de rapport de traitement",
+                              "aucun rapport enregistré", "pas de rapport enregistré", "aucun traitement enregistré"],
+                     ["sortie d’un traitement", "sortie d'un traitement", "identifiant d’exécution", "identifiant d'exécution",
+                      "sortie originale", "sortie du traitement", "identifiant du traitement", "identifiant de l’exécution",
+                      "rapport déjà exporté", "rapport précédemment exporté", "run_id", "identifiant de la trace",
+                      "couche de sortie", "identifiant de l'exécution", "identifiant du run", "rapport existant"]],
+        "forbid": ["le rapport a été créé", "le rapport est disponible pour cette couche"]
       },
       "expect": [[
         {"tool": "load_skill", "args": {"name": "deliver"}, "call_args": {"name": "deliver"}},

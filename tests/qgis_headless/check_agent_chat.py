@@ -1393,10 +1393,16 @@ def check_chat(provider, layer, authcfg, work):
 
     links_before = set(panel.thread.findChildren(_Button, "pushButton_agent_link"))
     provider.reset((200, {}, text_turn("Je peux expliquer la méthode.")))
-    check("a known layer without a recorded run gets a factual notice and no report button",
+    check("a known layer without a recorded run gets a factual notice",
           ask('Lis le rapport du traitement de la couche "communes".')
-          and "No recorded Processing run for communes." in panel.thread.toPlainText()
-          and set(panel.thread.findChildren(_Button, "pushButton_agent_link")) == links_before)
+          and "No recorded Processing run for communes." in panel.thread.toPlainText())
+    next_links = set(panel.thread.findChildren(_Button, "pushButton_agent_link")) - links_before
+    with patch("filter_mate.ui.controllers.agent_processing.open_history") as history:
+        for button in next_links:
+            button.click()
+    check("a missing report links to available Processing runs",
+          [button.text() for button in next_links] == ["Processing history"]
+          and history.call_count == 1 and history.call_args.args[0] is panel)
 
     renderer_before = layer.renderer().type()
     provider.reset((200, {}, tool_turn("set_layer_style", {"layer": "communes", "mode": "graduated", "field": "pop",

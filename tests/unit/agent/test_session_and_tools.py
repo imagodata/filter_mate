@@ -233,10 +233,12 @@ def test_official_plugin_findings_preserve_the_link_and_local_state():
      ("Recorded source identifiers: S2A_REFERENCE", "Valid NDVI pixels observed: 0 among 3 checked",
       "counted all output pixels", "discrepancy")),
     ("processing_history", {"layer": "NDVI"}, {"layer_name": "NDVI", "status": "no_recorded_run"},
-     ("no recorded Processing run for the requested layer",)),
+     ("no recorded Processing run for the requested layer", "report for this layer is unavailable",
+      "original output layer of a recorded run")),
     ("processing_catalogue", {"query": "isochrone", "geometry": "polygon"}, {
         "algorithms": [], "total": 0, "requested_output_geometry": "polygon"},
-     ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it")),
+     ("local QGIS Processing catalogue matches this search for polygon output", "signature verified it",
+      "cite the links returned by that repository search", "only describes the running QGIS session")),
     ("processing_catalogue", {"algorithm_id": "native:unlisted"}, {
         "id": "native:unlisted", "status": "not_registered", "provider_registered": True},
      ("no algorithm with the identifier supplied to this tool", "signature verified it")),

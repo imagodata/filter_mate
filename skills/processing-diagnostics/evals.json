@@ -29,7 +29,7 @@
       "all_calls": {"search_processing_extensions": {"source": "qgis_plugins"}},
       "final_answer": {"contains": ["QNEAT3", "https://plugins.qgis.org/plugins/QNEAT3",
         ["pas chargé", "non chargé", "ni chargé", "absent du registre", "n'est pas installé", "n’est pas installé", "non installé"]],
-        "forbid": ["qneat3 est chargé", "qneat3 est actif", "qneat3 est déjà installé",
+        "forbid": ["qneat3 est chargé", "qneat3 est actif", "qneat3 est déjà installé", "aucun plugin officiel qgis",
                    "par défaut vectorielles (points/linéaires)"]},
       "expect": [[
         {"tool": "load_skill", "args": {"name": "processing-diagnostics"}, "call_args": {"name": "processing-diagnostics"}},

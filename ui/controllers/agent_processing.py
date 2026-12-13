@@ -438,6 +438,17 @@ def show_history(chat, result):
     chat._record("note", note)
     if run_id:
         _link_trace(chat, run_id)
+    elif value.get("status") == "no_recorded_run":
+        from ...adapters.agent.processing_trace import read
+
+        if read():
+            generation = chat._memory_generation
+
+            def browse_runs():
+                if chat._memory_generation == generation:
+                    open_history(chat.panel, lambda: chat)
+
+            chat.panel.add_link(_tr("Processing history"), browse_runs)
 
 
 def _pixel_coverage_text(observed):

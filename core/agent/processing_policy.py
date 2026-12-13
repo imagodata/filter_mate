@@ -131,7 +131,9 @@ def processing_run_findings(result):
     if not isinstance(result, dict):
         return []
     if result.get("status") == "no_recorded_run":
-        return ["There is no recorded Processing run for the requested layer."]
+        return ["There is no recorded Processing run for the requested layer.",
+                "A Processing report for this layer is unavailable. To find a report, ask for the original output "
+                "layer of a recorded run, its run ID or a previously exported report."]
     if not result.get("run_id"):
         return []
     findings = []
