@@ -2015,7 +2015,7 @@
   {
    "name": "export_layout",
    "title": "Export a print layout",
-   "description": "Write a print layout of the project as PDF, PNG, JPG, SVG or TIFF in a sub-folder of the export root. A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). Returns path (relative to the sub-folder), bytes, and files and pages when several.",
+   "description": "Write a print layout of the project as PDF, PNG, JPG, SVG or TIFF in a sub-folder of the export root. A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). Returns path (relative to the sub-folder), bytes, and files and pages when several. A source manifest, when created, is named by sources_file.",
    "read_only": false,
    "destructive": true,
    "idempotent": false,

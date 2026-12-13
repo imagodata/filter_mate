@@ -831,7 +831,7 @@ def build_server(client: FilterMateClient) -> Any:
 
         A file of the same name there is kept: the new one is named <name>_2, <name>_3...; an image or SVG has one file
         per page. With atlas, a new folder <name>_atlas holds its pages (200 at most). Returns path (relative to the
-        sub-folder), bytes, and files and pages when several.
+        sub-folder), bytes, and files and pages when several. A source manifest, when created, is named by sources_file.
         """
         return await call("POST", "/layouts/export", _body(name=name, format=format, dpi=dpi, subfolder=subfolder,
                                                          georeference=georeference, atlas=atlas,

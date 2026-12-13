@@ -248,6 +248,8 @@ La demande de tronçons accessibles dispose de `propose_service_area`, qui ouvre
 
 Sur trois rejeux de chaque scénario réseau avec `copilot-agent` et les familles d’outils, huit essais sur neuf passent. La desserte ouvre la revue en trois requêtes lors des trois essais, avec la bonne coordonnée et les lignes demandées. Le diagnostic d’un fournisseur absent passe trois fois. Le troisième essai sur les polygones consulte le registre avec le bon filtre et termine en sept requêtes, au-delà de son budget de cinq.
 
+L’export de mise en page joint un relevé JSON lorsque les couches exportées ont une provenance enregistrée. Il associe les fichiers aux sources des cartes et des tableaux, et identifie la couche de couverture d’un atlas. Le banc vérifie une carte dont la couche a changé et un atlas où les couches varient selon la page. L’Agent lie le fichier à côté de la carte. Les quatre contrôles passent sous QGIS 3.22, 3.44 et 4.4, ainsi que sous QGIS 4.4.0 natif Windows. [Banc des mises en page](../../../tests/qgis_headless/check_agent_layouts.py) · [API de rendu QGIS](https://qgis.org/pyqgis/3.44/core/QgsLayoutItemMap.html#qgis.core.QgsLayoutItemMap.layersToRender)
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |

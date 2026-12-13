@@ -59,6 +59,22 @@ def test_all_pages_of_an_image_layout_are_linked(output_ui):
     assert host.panel.add_output.call_count == 3
 
 
+def test_layout_links_the_source_manifest_and_keeps_paths_inside_the_export_folder(output_ui):
+    module, outputs, host, root = output_ui
+    atlas = root / 'layouts' / 'atlas'
+    atlas.mkdir(parents=True)
+    file = atlas / 'filtermate-sources.json'
+    file.write_text('{}', encoding='utf-8')
+    outputs.from_result(SimpleNamespace(name='export_layout', arguments={}),
+                        SimpleNamespace(is_error=False, content=json.dumps({'path': 'atlas',
+                                                                             'sources_file': 'atlas/filtermate-sources.json'})))
+    assert host.panel.add_output.call_count == 2
+    host.panel.add_output.assert_any_call(str(file), str(file.relative_to(root)), False)
+    outside = root / file.name
+    outside.write_text('{}', encoding='utf-8')
+    assert module.exported_paths('export_layout', {}, {'path': 'atlas', 'sources_file': '../' + file.name}, root) == [atlas]
+
+
 def test_no_path_is_followed_from_failed_exports_or_unrelated_tools(output_ui):
     _, outputs, host, root = output_ui
     (root / 'file.pdf').write_bytes(b'file')

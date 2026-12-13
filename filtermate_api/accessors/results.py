@@ -395,6 +395,9 @@ class LayoutExport:
     files: int = 0
     pages: int = 0
     atlas: bool = False
+    # Companion JSON in the same export, when source evidence was recorded.
+    sources_file: str = ""
+    note: str = ""
 
 
 @dataclass(frozen=True)

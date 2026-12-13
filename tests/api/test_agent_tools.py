@@ -1157,6 +1157,24 @@ class TestRoutes:
             {"do": "add_text", "text": "a", "font": 3}]}).status_code == 422
         assert client.post("/layouts", json={"name": "T", "template": "Modèle"}).status_code == 200
 
+    def test_layout_manifest_path_is_relative_for_rest_and_chat(self, make_client, tmp_path, monkeypatch):
+        from filtermate_api.accessors import LayoutExport
+
+        def export_layout(name, folder, **options):
+            target = Path(folder) / "Atlas"
+            return LayoutExport(name=name, path=str(target), sources_file=str(target / "filtermate-sources.json"),
+                                note="Atlas note", atlas=True, files=2, pages=2)
+
+        accessor = Accessor()
+        monkeypatch.setattr(accessor, "export_layout", export_layout)
+        response = make_client(accessor).post("/layouts/export", json={"name": "Atlas", "atlas": True})
+        assert response.status_code == 200
+        error, chat = run(accessor, tmp_path, "export_layout", name="Atlas", atlas=True)
+        assert not error
+        for result in (response.json(), chat):
+            assert result["path"] == "Atlas" and result["sources_file"] == str(Path("Atlas") / "filtermate-sources.json")
+            assert result["note"] == "Atlas note" and result["files"] == result["pages"] == 2
+
     def test_edit_routes(self, client):
         response = client.post("/layers/features/update", json={"layer": "communes", "values": {"a": 1}, "expression": "true"})
         assert response.status_code == 200 and response.json()["changed"] == 1

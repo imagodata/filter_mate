@@ -520,8 +520,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
                                                atlas=bool(args.get("atlas")),
                                                single_file=args.get("single_file", True)))
         answer["path"] = os.path.relpath(answer["path"], str(folder))  # the paths of this machine are not sent
+        if answer.get("sources_file"):
+            answer["sources_file"] = os.path.relpath(answer["sources_file"], str(folder))
         # What a single file of one page does not need to say.
-        return {key: value for key, value in answer.items() if value or key not in ("files", "pages", "atlas")}
+        return {key: value for key, value in answer.items()
+                if value or key not in ("files", "pages", "atlas", "sources_file", "note")}
 
     def edit_layout(args: Dict[str, Any]) -> Dict[str, Any]:
         return accessor.edit_layout(args["layout"], [dict(change) for change in args["changes"]])
