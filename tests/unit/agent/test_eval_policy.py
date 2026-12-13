@@ -73,6 +73,16 @@ def test_final_answer_accepts_equivalent_phrases_and_rejects_unreconciled_counts
     assert "forbidden" in bench.answer_problem(expected, "Copie presque complète. 930 entités et 1 entité hors emprise.")
 
 
+def test_ndvi_report_requires_zero_valid_pixels_and_the_original_source(bench):
+    [case] = bench.load_cases(["deliver_processing_report_preserves_source_discrepancy"])
+    details = "Source S2A_REFERENCE. Écart constaté. Dans Détails du traitement, exporter le rapport Markdown. "
+    expected = case["final_answer"]
+    assert not bench.answer_problem(expected, details + "Nombre de pixels valides détectés : **0**.")
+    assert "omits" in bench.answer_problem(expected, details + "10 pixels sont valides.")
+    assert "omits" in bench.answer_problem(expected, details + "Nombre de pixels valides détectés : 01.")
+    assert "omits" in bench.answer_problem(expected, details.replace("S2A_REFERENCE", "autre") + "0 pixel valide.")
+
+
 def test_zip_delivery_is_scored_against_the_filter_used_when_the_files_were_written(bench):
     [case] = bench.load_cases(["deliver_zip_qgis_styles"])
     project = bench.SimulatedProject()

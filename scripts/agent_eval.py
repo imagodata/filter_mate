@@ -27,6 +27,7 @@ import copy
 import http.client
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -1488,18 +1489,30 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
 def answer_problem(expected: Mapping[str, Sequence[Any]], visible_text: str) -> str:
     """Check observable facts. Each required fact can list equivalent phrases."""
     answer = " ".join(visible_text.casefold().replace("**", "").split())
-    contradicted = [fragment for fragment in expected.get("forbid", ()) if fragment.casefold() in answer]
+
+    def contains(fragment):
+        text = fragment.casefold()
+        if not text or not (text[0].isdecimal() or text[-1].isdecimal()):
+            return text in answer
+        pattern = re.escape(text)
+        if text[0].isdecimal():
+            pattern = r"(?<!\d)" + pattern
+        if text[-1].isdecimal():
+            pattern += r"(?!\d)"
+        return re.search(pattern, answer) is not None
+
+    contradicted = [fragment for fragment in expected.get("forbid", ()) if contains(fragment)]
     if contradicted:
         return f"the answer contains a forbidden claim: {contradicted}"
     missing = []
     for fact in expected.get("contains", ()):
         forms = (fact,) if isinstance(fact, str) else fact
-        if not any(fragment.casefold() in answer for fragment in forms):
+        if not any(contains(fragment) for fragment in forms):
             missing.append(fact)
     if missing:
         return f"the answer omits expected facts: {missing}"
     alternatives = expected.get("any_of")
-    if alternatives and not any(fragment.casefold() in answer for fragment in alternatives):
+    if alternatives and not any(contains(fragment) for fragment in alternatives):
         return f"the answer omits each accepted form of the expected fact: {alternatives}"
     return ""
 
