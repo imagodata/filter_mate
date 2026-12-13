@@ -331,6 +331,23 @@ def strip():
 
 
 class TestStrip:
+    def test_nothing_shows_without_a_widget_and_a_widget_is_not_made_by_hand_here(self, strip):
+        # Widgets are made by hand in a custom panel; here the agent offers them (decided 2026-12-13).
+        assert strip.isHidden()
+        assert strip.findChild(QtWidgets.QToolButton, "toolButton_agent_widget_add") is None
+        strip.set_widgets([_stat(1)])
+        assert not strip.isHidden()
+        strip.set_widgets([])
+        assert strip.isHidden()
+
+    def test_the_last_widget_removed_can_still_be_undone(self, strip):
+        strip.set_widgets([_stat(1)])
+        strip.set_widgets([])
+        strip.set_dashboard_state(True, "", "", 0, False)
+        assert not strip.isHidden() and strip.findChild(QtWidgets.QToolButton, "toolButton_agent_widget_undo").isEnabled()
+        strip.set_dashboard_state(False, "", "", 0, False)
+        assert strip.isHidden()
+
     def test_as_high_as_the_cards_drawn_now_up_to_its_maximum(self, strip):
         strip.set_widgets([_values(1)])
         _run()
