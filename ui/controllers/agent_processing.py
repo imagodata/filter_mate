@@ -180,10 +180,12 @@ def _open_plugin_manager(plugin_manager, search):
         manager.showPluginManager()
 
 
-def open_catalogue(chat):
+def open_catalogue(chat, query=""):
     from ..widgets.agent_processing import ProcessingCatalogueDialog
 
     dialog = ProcessingCatalogueDialog(catalogue(), chat.panel, chat_of=lambda: chat)
+    if query:
+        dialog.query.setText(query)
     try:
         dialog.exec()
         if dialog.chosen:

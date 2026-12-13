@@ -19,7 +19,8 @@ from ...adapters.public_api.processing_proposals import available_layout_name, l
 from ...core.agent import library, library_products, skills
 from ...core.agent.open_data import KIND_STAC, extent_note
 from ...core.agent.sources import BUILT_IN as SOURCES
-from .agent_processing import _grid_details, _show_proposal, _vector_details, plugin_state_label, reference_status, skill_resource_states
+from .agent_processing import (_grid_details, _show_proposal, _vector_details, open_catalogue, plugin_state_label,
+                               reference_status, skill_resource_states)
 
 KEY = "agent_collections"
 PROFILE_KEY = "FilterMate/agent/collections"
@@ -58,7 +59,7 @@ def _store(project, profile, row):
         project.writeEntry(SCOPE, KEY, raw)
 
 
-def _detail(row, origin):
+def _detail(row, origin, project, processing=None):
     source_titles = {source.id: source.title for source in SOURCES}
     lines = [_tr(row["title"]), origin, _tr("Collection revision · {}").format(library.revision(row)[:12]),
              "", _tr(row["description"]), "", _tr(row["prompt"])]
@@ -69,11 +70,15 @@ def _detail(row, origin):
     for product in row["products"]:
         lines += ["", f"{_tr(product['title'])} · {product['id']}", _tr(product["use"])]
     if recipe := row.get("recipe"):
-        found = catalogue().detail(recipe["algorithm"])
-        lines += ["", _tr("Processing"), f"{recipe['algorithm']} · {found['status']}"]
+        found = processing if processing is not None else catalogue().detail(recipe["algorithm"])
+        lines += ["", _tr("Processing"), f"{recipe['algorithm']} · {_processing_status(found['status'])}"]
         if found.get("reason"):
             lines.append(found["reason"])
-        lines.extend(_role_label(role) for role in recipe["roles"])
+        layers = tuple(project.mapLayers().values())
+        for role in recipe["roles"]:
+            lines.append(_role_label(role))
+            if not any(not missing for _, missing in _role_layers(layers, role)):
+                lines.append(_tr("Input unavailable in this project: {}").format(_tr(role["label"])))
         if recipe.get("layout"):
             lines.append(_tr("Then create a print layout of the output: {}").format(_tr(recipe["layout"])))
     if row["references"]:
@@ -87,6 +92,12 @@ def _role_label(role):
     if fields := role.get("fields"):
         parts.append(_tr("Required fields · {}").format(", ".join(fields)))
     return "\n".join(parts)
+
+
+def _role_layers(layers, role):
+    for layer in layers:
+        if layer.isValid() and layer_geometry(layer) == role["geometry"]:
+            yield layer, missing_role_fields(layer, role)
 
 
 def _processing_status(value):
@@ -258,11 +269,8 @@ def _parameters(parent, recipe):
     for role in recipe["roles"]:
         combo = QComboBox(dialog)
         combo.addItem(_tr("Choose a layer"), "")
-        for layer in layers:
-            if not layer.isValid() or layer_geometry(layer) != role["geometry"]:
-                continue
+        for layer, missing in _role_layers(layers, role):
             text = f"{layer.name()} · {layer.crs().authid()} · {layer.id()[-8:]}"
-            missing = missing_role_fields(layer, role)
             if missing:
                 combo.addItem(text + " · " + _tr("Missing fields · {}").format(", ".join(missing)), "")
                 combo.model().item(combo.count() - 1).setEnabled(False)
@@ -294,7 +302,7 @@ def _import_scope(parent, row, filename):
     layout = QVBoxLayout(dialog)
     text = QPlainTextEdit(dialog)
     text.setReadOnly(True)
-    text.setPlainText(_detail(row, f"{_tr('Imported file')} · {filename}"))
+    text.setPlainText(_detail(row, f"{_tr('Imported file')} · {filename}", QgsProject.instance()))
     layout.addWidget(text)
     choices = QComboBox(dialog)
     choices.addItem(_tr("This project"), False)
@@ -423,17 +431,21 @@ class LibraryDialog(QDialog):
 
     def _show(self, *_):
         row, origin = self._entry()
+        recipe = row.get("recipe") if row else None
+        processing = catalogue().detail(recipe["algorithm"]) if recipe else None
         primary_label = {"saved_recipe": _tr("Open recipe"), "model": _tr("Open model draft"),
                          "product": _tr("Check this product in chat"), "project_reference": _tr("Review reference…")}
         self.draft.setText(next((label for key, label in primary_label.items() if row and key in row), _tr("Use in chat")))
         self.draft.setEnabled(row is not None)
-        self.recipe.setEnabled(bool(row and row.get("recipe")))
+        self.recipe.setEnabled(bool(recipe))
+        self.recipe.setText(_tr("Processing catalogue") if processing and processing["status"] != "eligible"
+                            else _tr("Prepare treatment"))
         self.references.setEnabled(bool(row and row.get("references")))
         self.export.setEnabled(bool(row and "version" in row))
         detail = ""
         if row:
             if "version" in row:
-                detail = _detail(row, origin)
+                detail = _detail(row, origin, self.project, processing)
             elif "model" in row:
                 detail = _model_detail(row["model"], origin)
             elif "product" in row:
@@ -478,10 +490,14 @@ class LibraryDialog(QDialog):
 
     def _choose_recipe(self):
         row, _origin = self._entry()
+        if not row or not row.get("recipe") or self.generation != self.chat._memory_generation:
+            return
         recipe = row["recipe"]
         try:
             if catalogue().detail(recipe["algorithm"])["status"] != "eligible":
-                raise ValueError(_tr("Review the Processing availability shown in this collection."))
+                self.chosen = ("catalogue", recipe["algorithm"])
+                self.accept()
+                return
             arguments = _parameters(self, recipe)
             if arguments is not None and self.generation == self.chat._memory_generation:
                 layout = available_layout_name(_tr(recipe.get("layout", "")), self.project)
@@ -584,6 +600,8 @@ def open_library(chat):
                     open_model(value)
                 except ValueError as exc:
                     QMessageBox.warning(chat.panel, _tr("Agent library"), str(exc))
+            elif action == "catalogue":
+                open_catalogue(chat, query=value)
             else:
                 _show_proposal(chat, value)
     finally:

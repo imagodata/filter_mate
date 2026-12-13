@@ -92,6 +92,8 @@ Créer une vue **Bibliothèque** dans l’Agent. Un utilisateur peut ouvrir une 
 
 **Acceptation.** Dans un autre projet, l’utilisateur ouvre la collection territoriale, associe deux couches, produit une carte et retrouve ses sources et sa méthode dans le compte rendu. Une référence introuvable, un champ absent ou un fournisseur incompatible donnent chacun une action possible dans la fiche. La collection locale et ses exemples sur données préparées sont disponibles sans compte.
 
+L’aperçu d’import et la fiche repèrent les rôles pour lesquels le projet ne possède aucune couche compatible. Le sélecteur indique les champs manquants et bloque la validation du rôle. Si l’algorithme est indisponible, la fiche donne accès au catalogue Processing avec son identifiant dans la recherche. Le banc importe la collection, vérifie le blocage quand le champ du zonage manque, puis résout les homonymes et retrouve les 50 m² attendus après restauration du champ. Il teste aussi l’accès au catalogue quand le fournisseur est absent. Les bancs Processing passent 278 contrôles sous QGIS 3.22 et 281 sous QGIS 3.44 et 4.4. Le parcours de la Bibliothèque passe aussi dans QGIS 4.4.0 natif Windows. [Bibliothèque](../../../ui/controllers/agent_library.py) · [Banc de portabilité](../../../tests/qgis_headless/check_agent_processing.py)
+
 ## Ordre d’implémentation et critères de sortie
 
 | Étape | Travaux | Validation avant de poursuivre |

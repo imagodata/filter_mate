@@ -51,13 +51,13 @@ def refuses(function, *args, **kwargs):
 def library_check():
     from qgis.PyQt.QtCore import QTimer
     from qgis.PyQt.QtWidgets import QApplication, QComboBox, QDialogButtonBox, QPlainTextEdit
-    from qgis.core import QgsLayoutItemMap
+    from qgis.core import QgsField, QgsLayoutItemMap
     from filter_mate.adapters.agent import reference_store, source_metadata
     from filter_mate.adapters.agent.processing_trace import attach_reference, for_layer, report_payload
     from filter_mate.adapters.agent.recipes_store import write_recipes
     from filter_mate.adapters.public_api.processing_tools import describe_algorithm, run_algorithm
     from filter_mate.core.agent import library
-    from filter_mate.ui.controllers.agent_library import LibraryDialog, _store, _stored
+    from filter_mate.ui.controllers.agent_library import LibraryDialog, _store, _stored, open_library
 
     preset = next(item for item in library.BUILT_IN if item['id'] == 'territorial-study')
     roles = [dict(role, fields=[field]) for role, field in zip(preset['recipe']['roles'], ('building_id', 'zone_code'))]
@@ -193,6 +193,62 @@ def library_check():
     check('the imported collection displays the required fields for both geometry roles',
           'Required fields · building_id' in dialog.details.toPlainText()
           and 'Required fields · zone_code' in dialog.details.toPlainText())
+
+    field_index = zoning.fields().indexFromName('zone_code')
+    zone_field = QgsField(zoning.fields().at(field_index))
+    project_layers = set(project.mapLayers())
+    missing_input = []
+
+    def inspect_blocked_binding():
+        picker = QApplication.activeModalWidget()
+        building_picker, zoning_picker = picker.findChildren(QComboBox)
+        building_picker.setCurrentIndex(building_picker.findData(buildings.id()))
+        ok = picker.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Ok)
+        missing_input.append(not ok.isEnabled() and all(not zoning_picker.itemData(index)
+                                                       for index in range(zoning_picker.count())))
+        picker.reject()
+
+    assert zoning.dataProvider().deleteAttributes([field_index])
+    zoning.updateFields()
+    try:
+        dialog.chosen = None
+        dialog._show()
+        unavailable = dialog.details.toPlainText()
+        QTimer.singleShot(0, inspect_blocked_binding)
+        dialog.recipe.click()
+        check('an imported recipe shows the unavailable role and blocks binding while its field is missing',
+              f"Input unavailable in this project: {roles[1]['label']}" in unavailable and missing_input == [True]
+              and dialog.chosen is None and set(project.mapLayers()) == project_layers)
+    finally:
+        assert zoning.dataProvider().addAttributes([zone_field])
+        zoning.updateFields()
+        dialog._show()
+
+    missing_provider = library.collection(dict(
+        collection, id='collection-missing-provider', title='Missing provider example',
+        recipe=dict(collection['recipe'], algorithm='fmuninstalled:intersection')))
+    provider_status = []
+
+    def open_provider_details():
+        picker = QApplication.activeModalWidget()
+        picker.query.setText(missing_provider['title'])
+        provider_status.append((picker.rows.count(), picker.recipe.text(), picker.details.toPlainText()))
+        if picker.recipe.isEnabled():
+            picker.recipe.click()
+        else:
+            picker.reject()
+
+    with patch('filter_mate.ui.controllers.agent_library._stored',
+               side_effect=lambda _project, profile: [] if profile else [missing_provider]), \
+            patch('filter_mate.ui.controllers.agent_library.open_catalogue') as open_catalogue:
+        QTimer.singleShot(0, open_provider_details)
+        open_library(dialog.chat)
+    check('a collection with a missing provider opens the Processing catalogue at its algorithm without running it',
+          provider_status[0][:2] == (1, 'Processing catalogue')
+          and 'fmuninstalled:intersection · Not registered' in provider_status[0][2]
+          and open_catalogue.call_args.kwargs == {'query': 'fmuninstalled:intersection'}
+          and set(project.mapLayers()) == project_layers)
+
     choices = []
 
     def bind():
