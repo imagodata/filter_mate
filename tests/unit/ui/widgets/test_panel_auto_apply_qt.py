@@ -485,3 +485,84 @@ def test_the_field_typed_in_has_the_focus_back_after_the_pass(passes):
     assert passes.made and _APP.focusWidget() is not box  # its panel is disabled during the pass
     passes.made[0].finish(applied=APPLIED)
     assert _APP.focusWidget() is box
+
+
+def opened_applied(passes, monkeypatch, low=3):
+    """A panel that applies by itself, opened with its layers holding its choice (a project saved, a dashboard of 5.1
+    converted): no step in its history yet."""
+    ctrl, tab = automatic(passes)
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    module = ctrl.modules()[0]
+    module["rows"][1]["low"] = low
+    module = dict(module, applied=APPLIED)
+    module["applied_settings"] = fingerprint(module)
+    ctrl.save(model.with_module(ctrl.modules(), module))
+    steps = [0]
+    monkeypatch.setattr(runner, "can_undo", lambda module_id: steps[0] > 0)
+    runner._FIRST_ROWS.pop("m1", None)
+    return ctrl, tab, runner, steps, module
+
+
+def test_undo_of_the_first_pass_puts_back_the_rows_the_panel_opened_with(passes, monkeypatch):
+    """Review of 2026-12-13 (G3): its first pass undone, the layers came back and the rows stayed on the choice undone
+    (« Changes to apply · click Filter »): no pass before it said them."""
+    ctrl, tab, runner, steps, opened = opened_applied(passes, monkeypatch)
+    choose(tab, 5)
+    _APP.processEvents()
+    passes.made[0].finish(applied=APPLIED, settings=fingerprint(passes.state.data[0]))
+    steps[0] = 1
+    _APP.processEvents()
+
+    def replay(module_id, redo, project=None):  # the history goes back before its only step: no pass to say the rows
+        steps[0] = 0
+        return runner.RunReport(applied=APPLIED, settings=opened["applied_settings"], stages=None)
+    monkeypatch.setattr(runner, "_replay", replay)
+    ctrl.run("m1", "undo")
+    _APP.processEvents()
+    module = passes.state.data[0]
+    assert module["rows"][1]["low"] == 3 and tab.control("m1.w2").low.value() == 3
+    assert module["applied_settings"] == fingerprint(module) and len(passes.made) == 1
+    ctrl.refresh_status()
+    assert "Changes to apply" not in tab._status.text()
+
+
+def test_the_rows_of_before_the_first_pass_are_those_of_before_the_first_choice(passes, monkeypatch):
+    ctrl, tab, runner, steps, opened = opened_applied(passes, monkeypatch)
+    choose(tab, 5)
+    choose(tab, 6)  # a second choice before the pass: not what the layers hold
+    assert runner._FIRST_ROWS["m1"][1]["low"] == 3
+    _APP.processEvents()
+    passes.made[0].finish(applied=APPLIED, settings=fingerprint(passes.state.data[0]))
+    steps[0] = 1
+    _APP.processEvents()
+    choose(tab, 8)  # the rows say what is applied, a step in the history: Undo has its pass to say them
+    assert runner._FIRST_ROWS["m1"][1]["low"] == 3
+
+
+def test_the_rows_of_a_panel_that_does_not_apply_by_itself_are_not_kept(passes, monkeypatch):
+    ctrl, tab, runner, steps, opened = opened_applied(passes, monkeypatch)
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=False))
+    choose(tab, 5)
+    assert "m1" not in runner._FIRST_ROWS
+
+
+@pytest.mark.parametrize("report, before, after", [
+    ({}, True, False),  # the first step undone: the rows of before it
+    ({}, True, True),  # a step before it: its pass says the rows (none here)
+    ({}, False, False),  # nothing to undo
+    ({"skipped": {"Layer": "Changed since, left as is."}}, True, False),  # a layer left as it is
+    ({"error": "FilterMate is busy."}, True, False),
+])
+def test_undo_hands_the_rows_of_before_the_first_step_only_when_it_undid_that_step(passes, monkeypatch, report,
+                                                                                   before, after):
+    runner = importlib.import_module(PKG + ".adapters.modules.runner")
+    states = iter((before, after))
+    monkeypatch.setattr(runner, "can_undo", lambda module_id: next(states))
+    monkeypatch.setattr(runner, "_replay", lambda module_id, redo, project=None: runner.RunReport(**report))
+    runner.hold_first_rows("m1", [{"id": "m1.w1", "low": 3}])
+    try:
+        rows = runner.undo("m1").rows
+    finally:
+        runner.forget("m1")
+    assert rows == ([{"id": "m1.w1", "low": 3}] if (before, after, report) == (True, False, {}) else None)
+    assert "m1" not in runner._FIRST_ROWS

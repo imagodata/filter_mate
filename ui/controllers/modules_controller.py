@@ -653,6 +653,12 @@ class ModulesController(QObject):
             return
         if not result:
             self._held.get(module_id, {}).pop(row["id"], None)  # the last gesture on a row wins
+        if (not result and before is not None and before.get("auto") and self._handing_stages != module_id
+                and before.get("applied_settings") == settings(before)):
+            from ...adapters.modules import runner
+            if not runner.can_undo(module_id):
+                # What its layers hold, said by its rows before this choice: Undo of its first pass gives them back
+                runner.hold_first_rows(module_id, before["rows"])
         try:
             modules = model.replaced_row(self.modules(), row)
             if self._handing_stages == module_id:
