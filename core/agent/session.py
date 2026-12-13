@@ -132,6 +132,15 @@ def _holds_results(message: Message) -> bool:
     return message.role == ROLE_USER and any(isinstance(part, ToolResultPart) for part in message.parts)
 
 
+def _failed_batch(asked: Message, answered: Message):
+    calls = asked.tool_calls
+    results = [part for part in answered.parts if isinstance(part, ToolResultPart)]
+    if not calls or len(calls) != len(results) or any(not part.is_error for part in results):
+        return None
+    # Provider call IDs change on each retry. Arguments and the actual errors describe the attempted work.
+    return [(replace(_documented(call), call_id=""), result.content) for call, result in zip(calls, results)]
+
+
 class AgentSession:
     """The conversation and its rules, without any transport."""
 
@@ -490,6 +499,12 @@ class AgentSession:
         if 0 < left <= self._limits.warn_turns_left:
             parts += (TextPart(TURNS_LEFT_NOTE.format(left)),)
         self._messages.append(Message(ROLE_USER, parts))
+        if self._turns >= 3 and results and all(result.is_error for result in results):
+            recent = self._messages[max(self._request_start + 1, len(self._messages) - 6):]
+            if len(recent) == 6 and (last := _failed_batch(*recent[4:])) is not None:
+                # Give the model chances to correct an error, then let it explain an unchanged failure.
+                if last == _failed_batch(*recent[:2]) == _failed_batch(*recent[2:4]):
+                    self._summary_only = True
 
     def assistant_text(self) -> str:
         """Text of the last answer of the model."""

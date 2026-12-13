@@ -15,7 +15,7 @@ from core.agent.providers import create_provider
 from core.agent.providers.base import ProviderConfig
 from core.agent.session import NOT_RUN, REASON_NO_ANSWER, AgentSession
 from core.agent.tool_catalog import ToolSpec, skill_tool
-from core.agent.tool_executor import ToolExecutor
+from core.agent.tool_executor import ToolExecutor, ToolFailure
 
 pytestmark = pytest.mark.unit
 
@@ -146,6 +146,62 @@ def test_ollama_can_continue_once_after_a_silent_turn(tool, response, model, eff
     engine.send("next request")
     next_request = json.loads(transport.starts[-1][0].body)
     assert next_request.get("think") == (effort or None) and next_request["tools"] == previous["tools"]
+
+
+def test_repeated_tool_failures_get_one_summary_without_tools(setup):
+    engine, session, transport, listener, checkpoint, seen = setup
+
+    def missing(args):
+        seen.append("read")
+        raise ToolFailure("The requested source is unavailable.")
+
+    engine._executor._handlers["read"] = missing
+    engine.send("Change the layer and check the source")
+    transport.emit(turn(STOP_TOOL_USE, call("write", "write1")))
+    for index in range(3):
+        assert json.loads(transport.starts[-1][0].body)["tools"]
+        transport.emit(turn(STOP_TOOL_USE, call("read", f"read{index}")))
+    summary = json.loads(transport.starts[-1][0].body)
+    assert not summary.get("tools") and "Report which actions succeeded" in summary["system"][0]["text"]
+    assert len(transport.starts) == 5
+    transport.emit(turn(STOP_TOOL_USE, call("write", "ignored")))
+    assert seen == ["write", "read", "read", "read"] and checkpoint.begins == 1
+    assert listener.outcomes[-1].kept_steps == 1 and len(transport.starts) == 5
+    assert session.messages[-1].parts[0].call_id == "read2"
+
+    engine.send("Check again now")
+    assert json.loads(transport.starts[-1][0].body)["tools"]
+
+
+@pytest.mark.parametrize("progress", ["arguments", "new error", "partial success", "user correction"])
+def test_changed_tool_batches_leave_room_for_a_correction(setup, progress):
+    engine, session, transport, listener, checkpoint, seen = setup
+    lookup = ToolSpec("lookup", "Read a source.", {"type": "object", "properties": {"name": {"type": "string"}}},
+                      read_only=True)
+    failure = "Source unavailable."
+
+    def lookup_source(args):
+        if args.get("name") == "available":
+            return {"ok": True}
+        raise ToolFailure(failure)
+
+    engine.offer_tools([lookup], {"lookup": lookup_source})
+    engine.send("Read the source")
+    for index in range(3):
+        name = "other" if index == 1 and progress == "arguments" else "requested"
+        failure = "Source offline." if index == 1 and progress == "new error" else "Source unavailable."
+        calls = [ToolCallPart(f"c{index}", "lookup", {"name": name})]
+        if progress == "partial success":
+            calls.append(ToolCallPart(f"ok{index}", "lookup", {"name": "available"}))
+        transport.emit(turn(STOP_TOOL_USE, *calls))
+        if index == 0 and progress == "user correction":
+            engine.push("The source has just been connected")
+
+    assert json.loads(transport.starts[-1][0].body)["tools"]
+    transport.emit(turn(STOP_TOOL_USE, ToolCallPart("corrected", "lookup", {"name": "available"})))
+    assert not session.messages[-1].parts[0].is_error
+    transport.emit(turn(STOP_END, TextPart("Source available.")))
+    assert listener.outcomes[-1].status == "done"
 
 
 def _skill_setup(setup, handler=None):

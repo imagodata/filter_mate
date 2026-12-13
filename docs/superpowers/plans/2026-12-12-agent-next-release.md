@@ -232,6 +232,10 @@ Un libellé simple donné dans une destination Processing sert désormais de nom
 
 La matrice Ollama suivante donne 12 cas conformes sur 21 en 90 requêtes. Le calcul zonal nominal et l’étude territoriale passent. La réponse sur la couverture zonale donne bien les deux zones sans moyenne avec une formulation ajoutée au barème après cet essai. Le modèle a répété une coordonnée réseau tronquée, puis a quitté deux demandes après le filtre ou le chargement du skill, avant de produire le ZIP ou le rapport. Le lien du candidat manque dans la réponse finale. L’acquisition WFS, le diagnostic des polygones et la chaîne dépassent le budget de requêtes.
 
+Après trois séries d’appels identiques terminées par les mêmes erreurs, l’Agent demande un bilan sans outils. Le rejeu des appels réseau enregistrés revient de seize à cinq requêtes. La coordonnée reste à corriger. Une variation des paramètres, des erreurs, un résultat réussi ou un nouveau message du demandeur permet de continuer. [Banc du moteur de chat](../../../tests/unit/agent/test_chat_engine.py)
+
+Dans le nouvel essai ciblé avec `copilot-agent`, la chaîne tampon et centroïdes passe en quatre requêtes. La desserte échoue en huit requêtes. La coordonnée est correcte dans cet essai, mais le modèle ajoute puis modifie des paramètres invalides à côté de la structure `service_area`.
+
 | Skill | Nominal | Donnée incomplète | Piège ou décision | Au moins un essai conforme |
 | --- | --- | --- | --- | --- |
 | Desserte | `network_service_area_from_map_point` | `network_missing_provider_check` | `network_polygons_need_polygon_output` | 3 sur 3 |
