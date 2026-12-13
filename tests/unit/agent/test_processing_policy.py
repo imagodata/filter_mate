@@ -64,6 +64,27 @@ def test_layout_misidentified_as_a_processing_step_points_to_the_review_field():
     assert normalize_proposal({"steps": steps}) == {"steps": steps}
 
 
+def test_nested_service_area_is_normalized_only_when_both_layer_references_agree():
+    service_area = {"network": "Routes", "origin": {"x": 700000, "y": 6600000, "crs": "EPSG:2154"},
+                    "minutes": 10, "speed_kmh": 4.5, "snap_metres": 30}
+    look_up = {"Routes": "roads_1", "roads_1": "roads_1", "roads_2": "roads_2"}.get
+    proposal = {"parameters": {"service_area": service_area, "input_layer": "roads_1"},
+                "layout_name": "Walking access"}
+    assert normalize_proposal(proposal, resolve_network=look_up) == {
+        "service_area": service_area, "layout_name": "Walking access"}
+    assert normalize_proposal({"parameters": {"service_area": service_area}}) == {"service_area": service_area}
+    with pytest.raises(ValueError, match="different Processing algorithm"):
+        normalize_proposal(dict(proposal, algorithm_id="native:buffer"), resolve_network=look_up)
+    with pytest.raises(ValueError, match="Use the layer ID"):
+        normalize_proposal(proposal, resolve_network={"roads_1": "roads_1"}.get)
+    with pytest.raises(ValueError, match="same unique project layer"):
+        normalize_proposal({"parameters": dict(proposal["parameters"], input_layer="roads_2")}, resolve_network=look_up)
+    with pytest.raises(ValueError, match="Unknown fields beside service_area"):
+        normalize_proposal({"parameters": dict(proposal["parameters"], DISTANCE=100)}, resolve_network=look_up)
+    with pytest.raises(ValueError, match="Give algorithm_id, steps or a complete top-level service_area"):
+        normalize_proposal({"parameters": {"input_layer": "roads_1"}})
+
+
 @pytest.mark.parametrize("provider", ["gdal", "grass", "saga", "pdal", "script", "model", "project", "filtermate"])
 def test_registered_providers_use_the_same_parameter_and_output_rules(provider):
     assert refusal(f"{provider}:x", provider, BUFFER) == ''

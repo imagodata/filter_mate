@@ -87,12 +87,34 @@ def test_a_scripted_run_of_the_new_cases_has_no_call_that_failed(bench):
             assert play(bench, case)["tool_errors"] == [], case["id"]
 
 
-def test_the_simulated_territorial_review_can_describe_the_intersection(bench):
+def test_the_simulated_territorial_review_describes_intersection_and_clip(bench):
     handlers = bench.SimulatedProject().handlers()
     algorithm = handlers["describe_algorithm"]({"algorithm_id": "native:intersection"})
     assert {row["name"] for row in algorithm["parameters"] if not row["optional"]} == {"INPUT", "OVERLAY", "OUTPUT"}
+    assert "attributes from both layers" in algorithm["help"]
+    clipped, = handlers["find_algorithms"]({"query": "clip"})["algorithms"]
+    assert clipped["id"] == "native:clip"
+    clip = handlers["describe_algorithm"]({"algorithm_id": clipped["id"]})
+    assert {row["name"] for row in clip["parameters"]} == {"INPUT", "OVERLAY", "OUTPUT"}
+    assert "Keeps input attributes" in clip["help"]
     with pytest.raises(bench.ToolFailure, match="use algorithm_id, parameters and layout_name without steps"):
         handlers["propose_processing"]({"steps": [{"algorithm_id": "native:intersection"}, {"algorithm_id": "create_layout"}]})
+
+
+def test_simulated_service_area_requires_a_project_network_and_preserves_a_valid_layout(bench):
+    case, = bench.load_cases(["network_service_area_from_map_point"])
+    handler = bench.SimulatedProject(case["setup"]).handlers()["propose_processing"]
+    service_area = case["expect"][0][-1]["call_args"]["service_area"]
+    nested = {"service_area": service_area, "input_layer": "routes"}
+    proposal = handler({"parameters": nested, "layout_name": "Walking access"})
+    assert proposal == {"proposed": True, "algorithm_id": "native:serviceareafrompoint",
+                        "layout_name": "Walking access", "verification": "inputs_checked"}
+    with pytest.raises(bench.ToolFailure, match="Layer not found"):
+        handler({"service_area": dict(service_area, network="missing")})
+    with pytest.raises(bench.ToolFailure, match="same unique project layer"):
+        handler({"parameters": dict(nested, input_layer="missing")})
+    with pytest.raises(bench.ToolFailure, match="Give algorithm_id"):
+        handler({"parameters": {"input_layer": "routes"}})
 
 
 def test_a_simulated_zonal_output_retains_its_name_mean_field_and_missing_zones(bench):

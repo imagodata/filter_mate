@@ -55,6 +55,7 @@ def library_check():
     from filter_mate.adapters.agent import reference_store, source_metadata
     from filter_mate.adapters.agent.processing_trace import attach_reference, for_layer, report_payload
     from filter_mate.adapters.agent.recipes_store import write_recipes
+    from filter_mate.adapters.public_api.processing_tools import describe_algorithm, run_algorithm
     from filter_mate.core.agent import library
     from filter_mate.ui.controllers.agent_library import LibraryDialog, _store, _stored
 
@@ -217,6 +218,15 @@ def library_check():
     areas = [feature.geometry().area() for feature in layer.getFeatures()]
     check('the territorial recipe reproduces the reference intersection and records its trace',
           areas == [50.0] and for_layer(layer)['status'] == 'succeeded')
+    clip = describe_algorithm('native:clip')
+    clipped = run_algorithm('native:clip', {'INPUT': buildings.id(), 'OVERLAY': zoning.id()})
+    clipped_layer = project.mapLayer(clipped['layers'][0]['layer_id'])
+    check('clip preserves input fields while the same intersection also carries the zoning fields',
+          {'INPUT', 'OVERLAY', 'OUTPUT'} <= {field['name'] for field in clip['parameters']}
+          and [feature.geometry().area() for feature in clipped_layer.getFeatures()] == areas
+          and 'building_id' in clipped_layer.fields().names() and 'zone_code' not in clipped_layer.fields().names()
+          and {'building_id', 'zone_code'} <= set(layer.fields().names()))
+    project.removeMapLayer(clipped_layer.id())
     observations = {item['rule']: item['observed'] for item in report_payload(for_layer(layer))['checks']}
     check('the trace measures the sum of polygon areas in square metres and counts identical geometries',
           observations['planar_area_m2'] == 50.0 and observations['duplicate_geometries'] == 0)
@@ -1448,11 +1458,17 @@ def service_area_check():
     chat._posture = 'propose'
     try:
         before = set(project.mapLayers())
+        before_layouts = set(project.layoutManager().layouts())
         arguments = {'network': network.id(), 'origin': origin, 'minutes': 10, 'speed_kmh': 4.5, 'snap_metres': 25}
         answer = propose(chat, {'algorithm_id': plan['algorithm_id'], 'parameters': arguments})
         check('service-area arguments in a generic proposal open the same QGIS review without generating layers',
               answer['proposed'] and answer['units'] == plan['units'] and answer['outputs'] == plan['outputs']
               and set(project.mapLayers()) == before)
+        nested = {'service_area': dict(arguments, network=network.name()), 'input_layer': network.id()}
+        answer = propose(chat, {'parameters': nested, 'layout_name': 'Pedestrian access'})
+        check('nested service-area name and ID open a review with the layout and preserve the project before approval',
+              answer['proposed'] and answer['outputs'] == plan['outputs'] and answer['layout_name'] == 'Pedestrian access'
+              and set(project.mapLayers()) == before and set(project.layoutManager().layouts()) == before_layouts)
     finally:
         chat.shutdown()
         host.close()

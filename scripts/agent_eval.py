@@ -478,6 +478,11 @@ class SimulatedProject:
                 {"name": "INPUT", "type": "source", "description": "Input layer", "optional": False},
                 {"name": "OUTPUT", "type": "sink", "description": "Centroids", "optional": False,
                  "destination": "FilterMate writes it to a temporary layer"}]),
+            "native:clip": ("Clip", "Vector overlay", [
+                {"name": "INPUT", "type": "source", "description": "Input layer", "optional": False},
+                {"name": "OVERLAY", "type": "source", "description": "Overlay layer", "optional": False},
+                {"name": "OUTPUT", "type": "sink", "description": "Clipped", "optional": False,
+                 "destination": REQUIRED_LAYER_DESTINATION_NOTE}]),
             "native:intersection": ("Intersection", "Vector overlay", [
                 {"name": "INPUT", "type": "source", "description": "Input layer", "optional": False},
                 {"name": "OVERLAY", "type": "source", "description": "Overlay layer", "optional": False},
@@ -517,10 +522,14 @@ class SimulatedProject:
                 {"name": "TRAVEL_COST2", "type": "number", "optional": False},
                 {"name": "OUTPUT_LINES", "type": "sink", "optional": True}]),
         }
+        algorithm_help = {
+            "native:clip": "Cuts the input geometries to the overlay boundary. Keeps input attributes.",
+            "native:intersection": "Returns the shared geometry and attributes from both layers.",
+        }
 
         def find_algorithms(args):
             words = args["query"].casefold().split()
-            found = [{"id": key, "name": name, "group": group, "summary": name}
+            found = [{"id": key, "name": name, "group": group, "summary": algorithm_help.get(key, name)}
                      for key, (name, group, _) in algorithms.items()
                      if all(word in f"{key} {name} {group}".casefold() for word in words)]
             return {"query": args["query"], "algorithms": found, "total": len(found)}
@@ -532,7 +541,8 @@ class SimulatedProject:
             output = ("OUTPUT", "outputRaster") if args["algorithm_id"] == "filtermate:ndvi" else (
                      ("OUTPUT_LINES", "outputVector") if args["algorithm_id"] == "native:serviceareafrompoint"
                      else ("OUTPUT", "outputVector"))
-            return {"id": args["algorithm_id"], "name": name, "group": group, "help": name, "parameters": parameters,
+            return {"id": args["algorithm_id"], "name": name, "group": group,
+                    "help": algorithm_help.get(args["algorithm_id"], name), "parameters": parameters,
                     "outputs": [{"name": output[0], "type": output[1], "description": name}]}
 
         def check_zonal_raster(algorithm, parameters):
@@ -962,7 +972,13 @@ class SimulatedProject:
 
         def propose_processing(args):
             try:
-                args = normalize_proposal(args)
+                args = normalize_proposal(args, resolve_network=self.by_ref.get)
+                if service_area := args.get("service_area"):
+                    _, network = self._layer(service_area["network"])
+                    if network["kind"] != "vector" or "Line" not in network.get("geometry", ""):
+                        raise ToolFailure("service_area.network must be a line layer of the project.")
+                    if args.get("layout_name") and service_area.get("boundary"):
+                        raise ToolFailure("A map needs exactly one Processing output layer")
                 outputs = {}
                 for step in args.get("steps") or (args,):
                     if algorithm := step.get("algorithm_id"):
@@ -1290,7 +1306,8 @@ def score_case(case: Dict[str, Any], calls: Sequence[Any], by_ref: Dict[str, str
         def step_made(step):
             def matches_call(call):
                 try:
-                    arguments = normalize_proposal(call.arguments) if call.name == "propose_processing" else call.arguments
+                    arguments = (normalize_proposal(call.arguments, resolve_network=by_ref.get)
+                                 if call.name == "propose_processing" else call.arguments)
                 except ValueError:
                     return False
                 return matches(step.get("args", {}), arguments, by_ref)

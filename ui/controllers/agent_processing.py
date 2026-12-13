@@ -216,9 +216,17 @@ def _proposal_result(plan, keys):
     return result
 
 
+def _network_identity(reference):
+    project = QgsProject.instance()
+    if layer := project.mapLayer(reference):
+        return layer.id()
+    matches = project.mapLayersByName(reference)
+    return matches[0].id() if len(matches) == 1 else None
+
+
 def propose(chat, arguments):
     try:
-        arguments = normalize_proposal(arguments)
+        arguments = normalize_proposal(arguments, resolve_network=_network_identity)
         layout_name = arguments.get("layout_name", "")
         if "steps" in arguments:
             plan = prepare_chain(arguments["steps"], arguments.get("objective", ""), layout_name=layout_name)

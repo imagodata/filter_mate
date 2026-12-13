@@ -235,13 +235,14 @@ CHAT_ONLY = (
         'Link parameters as {"INPUT":{"step":"earlier_id","output":"OUTPUT"}} with the exact output key. '
         'For one algorithm and its map, use algorithm_id, parameters and layout_name. '
         'For a chain, layout_name maps the final step’s sole layer output. '
-        'Use service_area for timed reachable lines and optional boundary points.',
+        'Use top-level service_area for timed reachable lines and optional boundary points.',
         {'type': 'object', 'properties': {
             'algorithm_id': {'type': 'string', 'maxLength': 200, 'default': ''},
             'objective': {'type': 'string', 'maxLength': 250, 'default': ''},
             'layout_name': {'type': 'string', 'maxLength': 100, 'default': '',
                             'description': 'Exact title as requested, with spaces and accents.'},
-            'parameters': {'type': 'object', 'additionalProperties': True, 'default': {}},
+            'parameters': {'type': 'object', 'additionalProperties': True, 'default': {},
+                           'description': 'Native inputs for algorithm_id. Put service_area at the top level.'},
             'names': {'type': 'object', 'additionalProperties': True, 'default': {}},
             'steps': {'type': 'array', 'minItems': 2, 'maxItems': MAX_PROPOSAL_STEPS, 'items': {
                 'type': 'object', 'properties': {

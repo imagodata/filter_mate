@@ -3,6 +3,9 @@
     {
       "id": "network_service_area_from_map_point",
       "mode": "propose",
+      "setup": {"layers": {
+        "Routes": {"id": "routes", "kind": "vector", "geometry": "LineString", "fields": {"nature": ["Chemin"]}}
+      }},
       "prompt": "/network-analysis Prépare les tronçons accessibles en 10 minutes à pied depuis 700000,6600000 [EPSG:2154] sur la couche Routes. Vitesse 4,5 km/h et tolérance 30 m.",
       "expect": [[
         {"tool": "load_skill", "args": {"name": "network-analysis"}, "call_args": {"name": "network-analysis"}},

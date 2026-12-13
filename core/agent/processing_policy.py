@@ -82,7 +82,7 @@ def unknown_parameter_problem(given, known):
     return f"unknown parameter(s) {names}. Use the exact parameter names from describe_algorithm"
 
 
-def normalize_proposal(arguments):
+def normalize_proposal(arguments, *, resolve_network=None):
     """Validate the proposal envelope and normalize explicit service-area arguments."""
     if "steps" in arguments:
         repeated = {key: arguments[key] for key in ("algorithm_id", "parameters", "names") if arguments.get(key)}
@@ -107,12 +107,19 @@ def normalize_proposal(arguments):
     service_area = arguments.get("service_area")
     if not isinstance(parameters, dict) or (service_area and not isinstance(service_area, dict)):
         raise ValueError("Supply the Processing inputs as an object.")
-    if service_area:
-        if algorithm and algorithm != SERVICE_AREA:
-            raise ValueError("A service area cannot also name a different Processing algorithm.")
-    elif algorithm != SERVICE_AREA or not any(key in parameters for key in (*SERVICE_AREA_SCHEMA["required"], "service_area")):
+    nested = "service_area" in parameters
+    uses_service_parameters = nested or (
+        algorithm == SERVICE_AREA and any(key in parameters for key in SERVICE_AREA_SCHEMA["required"]))
+    if not service_area and not uses_service_parameters:
+        if not algorithm:
+            raise ValueError("Give algorithm_id, steps or a complete top-level service_area for the Processing proposal.")
         return arguments
-    inputs = parameters["service_area"] if set(parameters) == {"service_area"} else parameters
+    if algorithm and algorithm != SERVICE_AREA:
+        raise ValueError("A service area cannot also name a different Processing algorithm.")
+    if nested and (extra := sorted(set(parameters) - {"service_area", "input_layer"})):
+        raise ValueError(f"Unknown fields beside service_area in parameters: {', '.join(extra)}. "
+                         "Put service_area at the top level and remove parameters.")
+    inputs = parameters["service_area"] if nested else parameters
     if not isinstance(inputs, dict):
         raise ValueError("Supply the service-area inputs as an object.")
     inputs = dict(inputs)
@@ -129,6 +136,16 @@ def normalize_proposal(arguments):
         raise ValueError(f"Supply a complete service_area, including the origin CRS. {errors[0]} "
                          "Use network, origin {x, y, crs}, minutes, speed_kmh and snap_metres. "
                          "For boundary points, use boundary. Native algorithm inputs belong in parameters.")
+    if nested and "input_layer" in parameters:
+        network = inputs["network"]
+        other = parameters["input_layer"]
+        if not isinstance(other, str) or not other.strip():
+            raise ValueError("input_layer must identify the same project layer as service_area.network.")
+        if resolve_network is not None:
+            network, other = resolve_network(network), resolve_network(other)
+        if not network or network != other:
+            raise ValueError("input_layer and service_area.network must identify the same unique project layer. "
+                             "Use the layer ID in top-level service_area.network and remove parameters.")
     proposal = dict(arguments)
     proposal.pop("algorithm_id", None)
     proposal.pop("parameters", None)
