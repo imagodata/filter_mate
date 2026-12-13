@@ -59,8 +59,8 @@ from agent.settings_reference import (  # noqa: E402
     describe as describe_settings, get as get_setting, plan as plan_settings, read_settings, set_leaf)
 from agent.performance import summary as performance_summary  # noqa: E402
 from agent.processing_policy import (  # noqa: E402
-    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, ZONAL_STATISTICS, is_output_reference, normalize_proposal, resolve_output_reference,
-    zonal_raster_problem)
+    LAYER_DESTINATIONS, PROCESSING_REPORT_NOTE, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS, is_output_reference,
+    normalize_proposal, resolve_output_reference, zonal_raster_problem)
 from agent.questions import answers_payload, parse_questions  # noqa: E402
 from agent.families import bringing, skill_tools, split_tools, unlocked, use_tools_handler  # noqa: E402
 from agent.permissions import respond_tool  # noqa: E402
@@ -490,7 +490,7 @@ class SimulatedProject:
                 {"name": "STATISTICS", "type": "enum", "description": "Statistics to calculate", "optional": True,
                  "options": ["Count", "Sum", "Mean", "Median", "St dev", "Minimum", "Maximum"], "default": [0, 1, 2]},
                 {"name": "OUTPUT", "type": "sink", "description": "Zonal Statistics", "optional": False,
-                 "destination": "FilterMate writes it to a temporary layer"}]),
+                 "destination": REQUIRED_LAYER_DESTINATION_NOTE}]),
             # It answers values and makes no layer.
             "native:rasterlayerstatistics": ("Raster layer statistics", "Raster analysis", [
                 {"name": "INPUT", "type": "raster", "description": "Input layer", "optional": False},
@@ -549,6 +549,20 @@ class SimulatedProject:
             row = {"output": "OUTPUT", "layer_id": f"{name.lower()}_1", "name": (args.get("names") or {}).get("OUTPUT", name),
                    "layer_kind": "vector", "feature_count": layer.get("count", 0)}
             if args["algorithm_id"] == ZONAL_STATISTICS:
+                if layer["kind"] != "vector" or "Polygon" not in layer.get("geometry", ""):
+                    raise ToolFailure("INPUT: give a polygon layer of the project.")
+                _, raster = self._layer(parameters.get("INPUT_RASTER", ""))
+                if raster["kind"] != "raster":
+                    raise ToolFailure("INPUT_RASTER: give a numeric raster layer of the project.")
+                output_flag = parameters.get("OUTPUT")
+                if output_flag is False:
+                    raise ToolFailure("OUTPUT is a required output: it cannot be skipped.")
+                if output_flag is not None and type(output_flag) is not bool:
+                    raise ToolFailure("OUTPUT is a required layer output. Omit it to create the layer.")
+                suffix = 1
+                while row["layer_id"] in self.by_ref:
+                    suffix += 1
+                    row["layer_id"] = f"{name.lower()}_{suffix}"
                 # The local fixture supplies one mean per zone, as read from an actual output by the QGIS bench.
                 output = dict(copy.deepcopy(layer), id=row["layer_id"], provider_type="ogr")
                 chosen = parameters.get("STATISTICS", [0, 1, 2])

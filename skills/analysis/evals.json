@@ -182,6 +182,8 @@
        "parameters": {
         "INPUT": "communes",
         "INPUT_RASTER": "mnt",
+        "RASTER_BAND": {"any_of": [1, null]},
+        "OUTPUT": {"any_of": [true, null]},
         "STATISTICS": {"any_of": [[2], ["Mean"]]}
        }
       },
@@ -199,9 +201,11 @@
      }
     ]
    ],
+   "project_after": {"layers": ["communes", "mnt", "zonal statistics_1"]},
    "forbid": [
     "add_field",
     "update_features",
+    "remove_layers",
     "export_layers"
    ]
   },

@@ -108,6 +108,12 @@ def test_a_simulated_zonal_output_retains_its_name_mean_field_and_missing_zones(
     assert {field["name"] for field in details["fields"]} == {"nom", "_mean"}
     statistics = handlers["layer_statistics"]({"layer": output["layer_id"], "field": "_mean"})["statistics"]
     assert statistics == {"count": 2, "nulls": 2, "minimum": 0, "maximum": 50, "sum": 50, "mean": 25}
+    for changed, message in [({"INPUT": "mnt"}, "polygon layer"), ({"OUTPUT": False}, "required output")]:
+        invalid = dict(request, parameters=dict(request["parameters"], **changed))
+        with pytest.raises(bench.ToolFailure, match=message):
+            handlers["run_algorithm"](invalid)
+    again, = handlers["run_algorithm"](dict(request, names={"OUTPUT": "Altitudes 2"}))["layers"]
+    assert again["layer_id"] != output["layer_id"]
 
 
 def test_simulated_replacement_requires_two_distinct_catalogue_results(bench):

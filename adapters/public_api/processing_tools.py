@@ -20,7 +20,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ...core.agent.processing_policy import (
     COMMAND_PARAMETERS, FILE_DESTINATIONS, GIVEN_TYPES, INTERPOLATION_TYPES, LAYER_DESTINATIONS, LAYER_INPUTS,
-    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, ZONAL_STATISTICS,
+    MEMORY_PROVIDERS, MULTI_LAYER_INPUTS, PLAIN_TYPES, REQUIRED_LAYER_DESTINATION_NOTE, ZONAL_STATISTICS,
     forced_values, matches, outside_value_problem, refusal, runs_outside, zonal_raster_problem,
 )
 from ...core.agent.sql_guard import processing_expression_problem
@@ -412,8 +412,8 @@ def _parameter(definition) -> Dict[str, Any]:
     row: Dict[str, Any] = {'name': definition.name(), 'type': kind, 'description': definition.description(),
                            'optional': _optional(definition)}
     if kind in LAYER_DESTINATIONS:
-        row['destination'] = ('FilterMate chooses its storage and adds the layer to the project; pass false to skip '
-                              'it when it is optional')
+        row['destination'] = ('FilterMate chooses its storage. Pass false to skip this optional layer.'
+                              if row['optional'] else REQUIRED_LAYER_DESTINATION_NOTE)
         row['created_by_default'] = bool(definition.createByDefault())
         return row
     default = _json(definition.defaultValue())

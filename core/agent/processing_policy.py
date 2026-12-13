@@ -42,6 +42,7 @@ OUTSIDE_TEXT = ("it would be handed to a program outside QGIS, which takes only 
 MEMORY_PROVIDERS = frozenset({"native", "qgis"})
 # What makes a layer: FilterMate gives each a managed destination, never a path from the model.
 LAYER_DESTINATIONS = frozenset({"sink", "vectorDestination", "rasterDestination", "pointCloudDestination"})
+REQUIRED_LAYER_DESTINATION_NOTE = "Required layer. Omit this parameter to let FilterMate create the layer in managed storage."
 MAX_PROPOSAL_STEPS = 6
 PROCESSING_REPORT_NOTE = (
     "This recorded run can be exported with all of its checks, including discrepancies. "
