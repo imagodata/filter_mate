@@ -8357,6 +8357,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>(üres)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Nincs elem</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Ismeretlen típus ebben a verzióban</translation>

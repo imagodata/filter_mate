@@ -8357,6 +8357,11 @@ Vklopiti strežnik MCP?</translation>
         <translation>(prazno)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Ni objektov</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Neznana vrsta v tej različici</translation>

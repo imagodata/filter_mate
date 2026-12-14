@@ -8357,6 +8357,11 @@ Turn the MCP server on?</source>
         <translation>(порожньо)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Немає об’єктів</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Невідомий тип у цій версії</translation>

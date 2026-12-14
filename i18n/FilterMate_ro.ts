@@ -8357,6 +8357,11 @@ Activați serverul MCP?</translation>
         <translation>(gol)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Nicio entitate</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Tip necunoscut în această versiune</translation>

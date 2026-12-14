@@ -8357,6 +8357,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>(bo‘sh)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Obyekt yo‘q</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Bu versiyada noma'lum tur</translation>

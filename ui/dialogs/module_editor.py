@@ -267,10 +267,13 @@ class WidgetEditor(_Editor):
                                (_word("AgentWidgets", "Data scope"), self.summary_scope), (_tr("Title"), self.title)):
             self.form.addRow(label, control)
             control.setAccessibleName(label)
-        # Off for a new widget: its control says enough in a panel of rows; a panel of groups titles each one.
+        # A new chart, range or list of values shows its name (kinds.named_when_new), until the box is changed: a
+        # change of kind follows it before. A widget edited keeps what it has; stored without it, it shows its name.
         self.show_title = QCheckBox(_tr("Show the name above the widget"), self)
         self.show_title.setObjectName("checkBox_module_show_title")
         self.show_title.setChecked(bool(self._row.get("show_title", bool(row))))
+        self._title_default = not row  # the box follows the kind of a new widget until it is changed
+        self.show_title.toggled.connect(self._title_toggled)
         self.form.addRow("", self.show_title)
         if fixed_source:
             self._visible(self.layer, False)
@@ -587,6 +590,9 @@ class WidgetEditor(_Editor):
             return '"' + expression.replace('"', '""') + '"'
         return expression
 
+    def _title_toggled(self, _checked):
+        self._title_default = False  # changed by the user, or for them (the options of a widget): theirs from now on
+
     def _kind_changed(self):
         kind = self.kind.currentData()
         self._visible(self.aggregate, kind == "stat")
@@ -596,6 +602,10 @@ class WidgetEditor(_Editor):
         self._visible(self.summary_scope, kind in ("stat", "chart", SUMMARY))
         # A count, statistics: always in a titled group, so no name to show or hide above it.
         self.show_title.setVisible(self._named and not kinds.shows_only(kind))
+        if self._title_default:
+            self.show_title.blockSignals(True)  # not a choice of the user
+            self.show_title.setChecked(kinds.named_when_new(kind))
+            self.show_title.blockSignals(False)
         self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "spatial")
         if self._spatial_area is not None:

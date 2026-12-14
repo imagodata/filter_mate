@@ -47,6 +47,13 @@ def get(name: str) -> Optional[Kind]:
     return _KINDS.get(name) if isinstance(name, str) else None
 
 
+def named_when_new(name: Any) -> bool:
+    """Whether a new widget of this kind shows its name above it until told otherwise: a chart, a range, a list of
+    values say nothing of their field by themselves (14/12/2026; off before for every new widget). A row stored
+    without ``show_title`` still shows its name, as before 08/12/2026 (model._row)."""
+    return name in (builtin.CHART, builtin.RANGE, builtin.VALUES)
+
+
 def shows_only(name: Any) -> bool:
     """Whether a widget only shows figures (a count, statistics): nothing to filter with, nothing to pick.
 

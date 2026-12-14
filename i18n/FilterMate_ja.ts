@@ -8357,6 +8357,11 @@ MCP サーバーをオンにしますか?</translation>
         <translation>(空)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>地物なし</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>このバージョンでは不明な種類です</translation>

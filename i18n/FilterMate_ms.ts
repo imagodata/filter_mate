@@ -8357,6 +8357,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>(kosong)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Tiada ciri</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Jenis tidak diketahui dalam versi ini</translation>

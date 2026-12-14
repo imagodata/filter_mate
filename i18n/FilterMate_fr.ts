@@ -8153,6 +8153,11 @@ Activer le serveur MCP ?</translation>
         <translation>(vide)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Aucune entité</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Type inconnu dans cette version</translation>

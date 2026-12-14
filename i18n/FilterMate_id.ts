@@ -8357,6 +8357,11 @@ Aktifkan server MCP?</translation>
         <translation>(kosong)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Tidak ada fitur</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Jenis tidak dikenal dalam versi ini</translation>

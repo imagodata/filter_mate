@@ -153,7 +153,7 @@ def test_a_list_without_any_colour_has_no_dot(real_qt):
 
 def test_a_list_shows_whole_lines(real_qt):
     control = values_control()
-    for size in (0, 7, 30):  # the font of the binding, then lines shorter and taller than 100 px / 6
+    for size in (0, 7, 30):  # the font of the binding, then short and tall lines
         if size:
             font = control.values.font()
             font.setPixelSize(size)
@@ -162,7 +162,61 @@ def test_a_list_shows_whole_lines(real_qt):
         line, frame = control.values.sizeHintForRow(0), 2 * control.values.frameWidth()
         room = control.values.maximumHeight() - frame
         assert room % line == 0, (size, line, room)
-        assert room // line >= controls.VALUES_LINES, (size, line, room)
+        assert room // line == 3 and control.values.minimumHeight() == control.values.maximumHeight(), (size, room)
+    control.close()
+
+
+LONG_VALUE = "Établissement recevant du public de 1re catégorie, bâtiment principal et annexes"
+
+
+@pytest.mark.parametrize("count", [1, 2])
+def test_a_long_value_is_elided_on_its_line_without_a_scrollbar(real_qt, count):
+    widget = dict(id="m1.w1", kind="values", layer_id="L", layer_name="L", field="type", title="",
+                  values=[f"{LONG_VALUE} {index}" for index in range(count)], chosen=[])
+    control = controls.ValuesControl(widget)
+    control.resize(160, 200)
+    control.show()
+    support._APP.processEvents()
+    values = control.values
+    line, frame = values.sizeHintForRow(0), 2 * values.frameWidth()
+    assert values.height() == count * line + frame  # whole lines
+    assert not values.horizontalScrollBar().isVisible() and not values.verticalScrollBar().isVisible()
+    assert values.viewport().height() >= count * line
+    assert values.textElideMode() == QtCore.Qt.TextElideMode.ElideMiddle
+    assert [values.item(index).toolTip() for index in range(count)] == widget["values"]
+    control.close()
+
+
+def test_a_list_without_values_is_one_line_high(real_qt):
+    widget = dict(id="m1.w1", kind="values", layer_id="L", layer_name="L", field="type", title="",
+                  values=[], chosen=[])
+    control = controls.ValuesControl(widget)
+    control.show()
+    support._APP.processEvents()
+    values = control.values
+    assert values.height() == values.fontMetrics().height() + 4 + 2 * values.frameWidth()
+    control.close()
+
+
+def test_a_list_is_as_tall_as_its_values_then_scrolls(real_qt):
+    for count, lines in ((1, 1), (5, 5), (controls.VALUES_LINES, controls.VALUES_LINES), (30, controls.VALUES_LINES)):
+        widget = dict(id="m1.w1", kind="values", layer_id="L", layer_name="L", field="type", title="",
+                      values=[f"v{index}" for index in range(count)], chosen=[])
+        control = controls.ValuesControl(widget)
+        control.show()
+        support._APP.processEvents()
+        line, frame = control.values.sizeHintForRow(0), 2 * control.values.frameWidth()
+        assert control.values.height() == lines * line + frame, (count, control.values.height())
+        control.close()
+
+
+def test_all_and_none_are_buttons(real_qt):
+    control = values_control()
+    buttons = control.findChildren(QtWidgets.QPushButton, "pushButton_agent_widget_tick")
+    assert [button.text() for button in buttons] == ["All", "None"]
+    assert not any(button.isFlat() for button in buttons)
+    buttons[1].click()
+    assert control.widget["chosen"] == []
     control.close()
 
 

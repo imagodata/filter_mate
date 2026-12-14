@@ -44,6 +44,15 @@ def _load():
 _APP, controls, model, kinds, catalog = _load()
 
 
+@pytest.fixture(autouse=True)
+def english():
+    """The figures of these tests in English, whatever the language of the machine running them (LC_ALL)."""
+    before = QtCore.QLocale()
+    QtCore.QLocale.setDefault(QtCore.QLocale(QtCore.QLocale.Language.English, QtCore.QLocale.Country.UnitedStates))
+    yield
+    QtCore.QLocale.setDefault(before)
+
+
 def test_the_core_ui_and_tool_schema_agree_on_the_dashboard_kinds():
     schema = next(tool.input_schema for tool in catalog.chat_tools() if tool.name == "create_widget")
     # The agent makes a spatial list as "cross" (the spatial filter is set by the agent in PR 7); a row of kind cross

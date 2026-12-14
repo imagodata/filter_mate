@@ -44,6 +44,14 @@ All notable changes to FilterMate will be documented in this file.
   "panel-design" tells it how to lay panels out in the QGIS window: one question per panel, about six widgets, what
   chooses above what shows. The split is undone with the turn. Undoing a turn now leaves in place the panels it
   made or removed when one of its panels was changed since: they may hold widgets moved from it.
+- The widgets of a panel are drawn alike. Charts write in the font of the dock; bars align their labels and write
+  each count at its end; columns are no wider than a bar and carry their value; the legend of a pie gives the count
+  and the share. A chart with nothing to show says "No feature" on one line. The histogram of a range is drawn as
+  the histogram of a chart, and takes the classes of the map when the style has them. Where the map gives no colour,
+  a value keeps one colour of a fixed palette, also when the list is filtered. Numbers use the decimal separator of
+  the system; the boxes of a range show the ends of the field as they are and read "1 234,5" as well as "1234.5".
+  A list of values is as tall as its values, eight lines at most; All and None are buttons. A new chart, range or
+  list shows its name above it; widgets saved before are unchanged.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area or an extent written without commas between its points is read when its ring closes.

@@ -8357,6 +8357,11 @@ Turn the MCP server on?</source>
         <translation>(κενό)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Κανένα στοιχείο</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Άγνωστος τύπος σε αυτή την έκδοση</translation>

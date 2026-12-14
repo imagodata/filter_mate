@@ -8357,6 +8357,11 @@ Zapnout server MCP?</translation>
         <translation>(prázdné)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Žádný prvek</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Neznámý typ v této verzi</translation>

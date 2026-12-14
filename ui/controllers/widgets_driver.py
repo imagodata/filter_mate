@@ -14,7 +14,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from ...adapters.agent import agent_widgets
 from ...core.agent.widgets import (
-    CHART, RANGE, STAT, VALUES, range_counts, range_reading_holds, unknown_bins, wide_open,
+    CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
 from ...core.modules.widget_types import EXTENT, SELECTION, SUMMARY
 from ..widgets.row_controls import number_text
@@ -461,6 +461,11 @@ class WidgetsDriver(QObject):
                         set_selection(row["id"], selected["counts"] if selected is not None else None, note)
                 elif row["kind"] == RANGE:
                     host.set_bars(row["id"], self._range_bars(host_id, row, used))
+                    if callable(set_colors):
+                        colors = self._range_colors(row)
+                        if self._hosts.get(host_id) is not host:
+                            break  # the read of a colour may have closed the panel
+                        set_colors(row["id"], colors)
                 elif row["kind"] == VALUES and callable(set_colors):
                     known = self._value_colors(row, row.get("values") or [])
                     if self._hosts.get(host_id) is not host:
@@ -503,6 +508,8 @@ class WidgetsDriver(QObject):
                 elif row["kind"] == VALUES:
                     known = self._value_colors(row, row.get("values") or [])
                     colors = [known.get(value) for value in row.get("values") or []]
+                elif row["kind"] == RANGE:
+                    colors = self._range_colors(row)
                 else:
                     continue
                 if self._hosts.get(host_id) is not host:
@@ -574,6 +581,20 @@ class WidgetsDriver(QObject):
                                         row.get("data_expression") or "")
         known = self._value_colors(row, [bar.get("value") for bar in bars if not bar.get("others")])
         return [None if bar.get("others") else known.get(bar.get("value")) for bar in bars]
+
+    @staticmethod
+    def _range_colors(row):
+        """The colours of the bins of the histogram of a range, as those of a chart histogram (``_bar_colors``):
+        the class of a graduated style on its field, the colour of a single symbol; None without a colour."""
+        if not row.get("maximum", 0) > row.get("minimum", 0):
+            return None
+        layer = agent_widgets.widget_layer(row)
+        if layer is None:
+            return None
+        from ...adapters.modules import symbology
+        edges = range_edges(row["minimum"], row["maximum"])
+        return symbology.bin_colors(layer, row.get("field") or "", list(zip(edges, edges[1:])),
+                                    row.get("data_expression") or "")
 
     def _statistics_shown(self, row, summaries, selections):
         """What a summary widget shows (``SummaryControl.set_statistics``): the statistics of the selection of its
