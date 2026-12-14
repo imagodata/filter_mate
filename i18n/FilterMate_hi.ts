@@ -2501,6 +2501,11 @@ Do you agree?</source>
         <translation>विजेट {} हटाया गया</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>पैनल {} बाँटा गया</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
         <source>Proposing panels for the project</source>
         <translation>प्रोजेक्ट के लिए पैनल सुझाए जा रहे हैं</translation>
@@ -14833,6 +14838,86 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
         <source>Edit widget</source>
         <translation>विजेट संपादित करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>पैनलों में बाँटें…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>“{title}” को {count} पैनलों में बाँटें?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>बाँटें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} विजेट</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>डॉक इस पैनल को पूरा दिखाता है: बाँटने के लिए कुछ नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>पैनल बदल गया है: इसका विभाजन फिर से देखें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} विजेट · {panels} पैनलों में बाँटें…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>लेयरों के हर समूह के लिए एक पैनल।</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>फ़िल्टर एक पैनल में, वे जो दिखाते हैं वह बगल में।</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>संख्याएँ एक पैनल में, चार्ट बगल में।</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>ज़ोन एक पैनल में, मान बगल में।</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>बराबर हिस्से, दिखाए गए क्रम में।</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · आँकड़े</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · संख्याएँ</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · चार्ट</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · मान</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="769"/>

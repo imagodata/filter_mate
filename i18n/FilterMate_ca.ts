@@ -2501,6 +2501,11 @@ Hi esteu d'acord?</translation>
         <translation>Giny {} eliminat</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>Panell {} dividit</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
         <source>Proposing panels for the project</source>
         <translation>Proposant plafons per al projecte</translation>
@@ -14833,6 +14838,86 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
         <source>Edit widget</source>
         <translation>Edita el giny</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>Divideix en panells…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>Voleu dividir «{title}» en {count} panells?</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>Divideix</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} giny(s)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>Un acoblador mostra aquest panell sencer: no hi ha res a dividir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>El panell ha canviat: torneu a mirar la seva divisió.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} ginys · divideix en {panels} panells…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>Un panell per grup de capes.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>Els filtres en un panell, el que mostren al costat.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>Els nombres en un panell, els gràfics al costat.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>Les zones en un panell, els valors al costat.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>Parts iguals, en l'ordre mostrat.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · xifres</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · nombres</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · gràfics</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · valors</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="769"/>

@@ -120,6 +120,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.layer_kind import LayerKind
 from ...core.agent.tool_executor import MAX_SKILL_RESULT_CHARS, ToolExecutor, ToolFailure, bounded_json, connector_gate
+from ...core.modules import split as panel_split
 from ...core.agent.transcript import entry as transcript_entry, recap as transcript_recap
 from ...core.agent.session_io import dump as session_dump, parse as session_parse, resumable as session_resumable
 from ...filtermate_api.agent_tools import build_handlers
@@ -173,6 +174,16 @@ MAX_LISTED = 20
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("AgentChat", text)
+
+
+def _split_words(message: str) -> str:
+    """A title a split gives a panel (core/modules/split.py) in the words of the user, as the dock gives it."""
+    return {
+        panel_split.FIGURES_TITLE: QCoreApplication.translate("Modules", "{} · figures"),
+        panel_split.NUMBERS_TITLE: QCoreApplication.translate("Modules", "{} · numbers"),
+        panel_split.CHARTS_TITLE: QCoreApplication.translate("Modules", "{} · charts"),
+        panel_split.VALUES_TITLE: QCoreApplication.translate("Modules", "{} · values"),
+    }.get(message, message)
 
 
 def _service_request_area_text(bbox, *, raster=False):
@@ -2257,7 +2268,7 @@ class AgentChatController(QObject):
                                                                                 share_values=values.send_values)
         handlers[REMOVE_WIDGET] = lambda arguments: self._remove_widget_tool(arguments,
                                                                               share_values=values.send_values)
-        for name in ("create_module", "set_module", "remove_module"):
+        for name in ("create_module", "set_module", "remove_module", "split_module"):
             handlers[name] = lambda arguments, tool=name: self._module_tool(tool, arguments, values.send_values)
         handlers[SHOW_CHART] = lambda arguments: self._charts.show_chart(arguments, share_values=values.send_values)
         handlers[RUN_CHART_CODE] = lambda arguments: self._charts.run_chart_code(arguments,
@@ -2949,7 +2960,8 @@ class AgentChatController(QObject):
 
     def _module_tool(self, name, arguments, share_values=True):
         from ...adapters.agent.modules_tools import ModuleTools
-        return ModuleTools(self._parent_widget, self._protection, self._request_panel).run(name, arguments, share_values)
+        return ModuleTools(self._parent_widget, self._protection, self._request_panel, _split_words).run(
+            name, arguments, share_values)
 
     # --- recipes ----------------------------------------------------------------
 
@@ -4696,6 +4708,7 @@ class AgentChatController(QObject):
             + (args.get("title") or args.get("module_id", "")),
             "remove_module": lambda: QCoreApplication.translate("Modules", "Delete this panel") + ": "
             + args.get("module_id", ""),
+            "split_module": lambda: _tr("Panel {} split").format(args.get("module_id", "")),
             PROPOSE_PANELS: lambda: _tr("Proposing panels for the project"),
             SAVE_RECIPE: lambda: _tr("Recipe kept: {}").format(args.get("name", "")),
             REMOVE_RECIPE: lambda: _tr("Recipe {} forgotten").format(args.get("recipe_id", "")),

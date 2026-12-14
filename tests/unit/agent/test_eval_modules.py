@@ -169,3 +169,34 @@ def test_existing_panels_are_sent_with_the_request_as_in_the_chat(bench):
     result = bench.run_case(case, bench.create_provider(bench.ProviderConfig("anthropic", "scripted")),
                             bench.ScriptedTransport(bench.expected_script(case)))
     assert result["passed"], result
+
+
+@pytest.mark.parametrize("families", [False, True])
+def test_panel_design_cases_run_without_tool_errors_and_check_the_result(bench, families):
+    cases = [case for case in bench.load_cases() if case.get("skill") == "panel-design"]
+    assert cases and all("modules" in case.get("project_after", {}) for case in cases)
+    for case in cases:
+        provider = bench.create_provider(bench.ProviderConfig("anthropic", "scripted"))
+        result = bench.run_case(case, provider, bench.ScriptedTransport(bench.expected_script(case)), families=families)
+        assert result["passed"] and not result["tool_errors"], (case["id"], result)
+
+
+def test_a_split_moves_the_widgets_on_the_bench_as_the_tool_does(bench):
+    case = next(case for case in bench.load_cases() if case["id"] == "panel_split_proposed")
+    project = bench.SimulatedProject(case["setup"])
+    handlers = project.handlers()
+    small = bench.SimulatedProject({"modules": [dict(case["setup"]["modules"][0],
+                                                     rows=case["setup"]["modules"][0]["rows"][:4])]})
+    with pytest.raises(bench.ToolFailure, match="holds 4 widgets"):
+        small.handlers()["split_module"]({"module_id": "m1"})
+    answer = handlers["split_module"]({"module_id": "Explore"})
+    assert (answer["created"], answer["how"]) == (["m2"], "layers")
+    assert [panel["title"] for panel in project.custom_panels.modules] == ["Explore", "routes"]
+    with pytest.raises(bench.ToolFailure, match="m1.w9"):
+        handlers["split_module"]({"module_id": "m1", "parts": [{"title": "Charts", "widgets": ["m1.w9"]}]})
+    assert setup_unchanged(case)
+
+
+def setup_unchanged(case):
+    """A run must not change the setup of its case, or the following run."""
+    return [row["id"] for row in case["setup"]["modules"][0]["rows"]] == [f"m1.w{n}" for n in range(1, 9)]

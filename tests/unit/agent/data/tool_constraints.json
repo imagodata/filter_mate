@@ -2784,6 +2784,7 @@
      "modules",
      "network-analysis",
      "open-data",
+     "panel-design",
      "panels",
      "processing-diagnostics",
      "processing-models",
@@ -5604,6 +5605,50 @@
   },
   "required": [
    "raster"
+  ],
+  "type": "object"
+ },
+ "split_module": {
+  "additionalProperties": false,
+  "properties": {
+   "module_id": {
+    "maxLength": 20,
+    "minLength": 1,
+    "type": "string"
+   },
+   "parts": {
+    "items": {
+     "additionalProperties": false,
+     "properties": {
+      "title": {
+       "maxLength": 24,
+       "minLength": 1,
+       "type": "string"
+      },
+      "widgets": {
+       "items": {
+        "maxLength": 20,
+        "minLength": 1,
+        "type": "string"
+       },
+       "maxItems": 11,
+       "minItems": 1,
+       "type": "array"
+      }
+     },
+     "required": [
+      "title",
+      "widgets"
+     ],
+     "type": "object"
+    },
+    "maxItems": 7,
+    "minItems": 1,
+    "type": "array"
+   }
+  },
+  "required": [
+   "module_id"
   ],
   "type": "object"
  },

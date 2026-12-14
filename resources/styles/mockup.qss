@@ -27,6 +27,7 @@
 #dockWidgetContents #widget_module_row_tools QPushButton,
 #dockWidgetContents QPushButton#pushButton_spatial_selection,
 #dockWidgetContents QPushButton#pushButton_module_add_widget,
+#dockWidgetContents QPushButton#pushButton_module_split,
 #dockWidgetContents #widget_module_starters QPushButton,
 #dockWidgetContents QPushButton#pushButton_module_create {
     background-color: {fm_field};
@@ -40,6 +41,7 @@
 #dockWidgetContents #widget_layout_row_inspector QPushButton:hover,
 #dockWidgetContents #widget_module_row_tools QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_add_widget:hover,
+#dockWidgetContents QPushButton#pushButton_module_split:hover,
 #dockWidgetContents #widget_module_starters QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_create:hover {
     background-color: {fm_hover};

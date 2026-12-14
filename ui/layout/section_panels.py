@@ -2415,6 +2415,10 @@ class SectionPanels:
                 copies = editor is None or editor.editing
                 commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
                 entries += [(command, key) for command in commands[1:]]
+            if modules is not None and modules.split_proposal(key[len("module_"):]) is not None:
+                # A panel of many widgets: the split proposed for it, asked before it is made.
+                commands.append("split")
+                entries.append(("split", key))
             for command in commands:
                 texts[command] = lambda _name, cmd=command: menu_label(cmd, section.stack)
                 runs[command] = lambda name, cmd=command: modules.menu_command(name[len("module_"):], cmd)
@@ -2443,7 +2447,7 @@ class SectionPanels:
             tools_action.triggered.connect(lambda _checked=False: editor.show_exploring_tools())
             menu.addSeparator()
         parts = {"detach": 0, "group": 0, "attach": 1, "detach_all": 2, "attach_all": 2,
-                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3}
+                 "move": 3, "rename": 3, "duplicate": 3, "delete": 3, "split": 3}
         before = None
         for command, name in entries:
             if before is not None and parts[command] != before:

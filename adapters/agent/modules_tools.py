@@ -2,7 +2,7 @@
 import logging
 
 from ...core.agent.tool_executor import ToolFailure
-from ...core.modules import kinds, model, profile
+from ...core.modules import kinds, model, profile, split
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
 from ..modules import rows, runner, store
@@ -22,6 +22,13 @@ WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is o
 WIDGET_PANEL_FULL = ("The custom panel {title} ({id}) holds {count} widgets already: name another panel with module, "
                      "or remove a widget first.")
 UNSCOPED_WIDGET = "A widget id names its custom panel (m1.w1): see the custom tabs of the project."
+# split_module without parts, on a panel a dock shows whole, or in a project that can take no panel more.
+SPLIT_SMALL = ("The custom panel {title} ({id}) holds {count} widgets: a dock shows about {size} without scrolling, so "
+               "FilterMate proposes no split. Nothing was changed; to split it anyway, describe parts.")
+SPLIT_CHAINED = ("The custom panel {title} ({id}) holds {count} widgets, but a spatial filter chains its filters in one "
+                 "pass: FilterMate proposes no split. Nothing was changed; to move what only shows (numbers, charts) "
+                 "to another panel, describe parts.")
+SPLIT_FULL = f"A project holds at most {model.MAX_MODULES} panels: remove one before splitting this one."
 # The refusals of the panels proposed (create_proposed): the card says them in the words of the user.
 PROPOSALS_STALE = "The layers of the project changed since these panels were proposed: ask for them again."
 PROPOSALS_THERE = "The project has one of these panels already: ask for the panels again."
@@ -51,14 +58,17 @@ def summary(modules, share_values=True):
 
 
 class ModuleTools:
-    def __init__(self, dock, protection, turn=None):
+    def __init__(self, dock, protection, turn=None, words=str):
         """
         Args:
             turn: What the tools keep from one call to the next of a request (the panel create_widget without module
                 went to), kept by the caller for the request; None: each call alone.
+            words: The titles a split gives its panels (core/modules/split.py) in the words of the user: a
+                translation, as the dock gives them; ``str``: in English.
         """
         self.dock, self.protection = dock, protection
         self.turn = {} if turn is None else turn
+        self.words = words
 
     def _save(self, modules):
         controller = getattr(self.dock, "_fm_modules", None)
@@ -161,6 +171,23 @@ class ModuleTools:
         except Exception:  # noqa: BLE001
             logger.exception("Agent: the panel %s made for a widget could not be opened", module_id)
 
+    @staticmethod
+    def _split(modules, module_id, parts):
+        """The split of a panel: the ``parts`` the model describes, else the one FilterMate proposes, in the order of
+        the panel (the dock proposes it in the order it shows, ``ModulesController.split_proposal``)."""
+        tab = next(tab for tab in modules if tab["id"] == module_id)
+        if parts is not None:
+            return split.chosen(tab, parts)
+        found = split.proposal(tab, room=model.MAX_MODULES - len(modules))
+        if found is None and len(tab["rows"]) >= split.SPLIT_FROM and len(modules) >= model.MAX_MODULES:
+            raise ToolFailure(SPLIT_FULL)
+        if found is None:
+            if len(tab["rows"]) >= split.SPLIT_FROM:
+                raise ToolFailure(SPLIT_CHAINED.format(title=tab["title"], id=module_id, count=len(tab["rows"])))
+            raise ToolFailure(SPLIT_SMALL.format(title=tab["title"], id=module_id, count=len(tab["rows"]),
+                                                 size=split.PANEL_SIZE))
+        return found
+
     def run(self, name, arguments, share_values=True):
         modules = self._modules()
         module_id = arguments.get("module_id", arguments.get("module", ""))
@@ -181,11 +208,11 @@ class ModuleTools:
             tab = next((tab for tab in modules if tab["id"] == module_id), None)
             if tab is not None and len(tab["rows"]) >= model.MAX_ROWS:
                 raise ToolFailure(WIDGET_PANEL_FULL.format(title=tab["title"], id=tab["id"], count=model.MAX_ROWS))
-        elif name in ("set_module", "remove_module", "create_widget"):
+        elif name in ("set_module", "remove_module", "create_widget", "split_module"):
             module_id = self._panel(modules, module_id)
         if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
-        made = None
+        made, created, found = None, None, None
         try:
             if new_panel:
                 tab = model.make_module(modules, "panel", auto=True)
@@ -218,6 +245,12 @@ class ModuleTools:
             elif name == "remove_widget":
                 module_id = arguments["widget_id"].split(".")[0]
                 modules = model.without_row(modules, arguments["widget_id"])
+            elif name == "split_module":
+                found = self._split(modules, module_id, arguments.get("parts"))
+                modules, created = split.made(modules, module_id, found, self.words)
+                # Nothing applied yet by the panels it adds, as a panel made in the dock (ModulesController.split)
+                modules = [dict(tab, applied_settings=settings(dict(tab, rows=[]))) if tab["id"] in created else tab
+                           for tab in modules]
             else:
                 raise ToolFailure("Unknown custom tab tool.")
             self._save(modules)
@@ -229,6 +262,8 @@ class ModuleTools:
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if created is not None:
+            answer.update(created=list(created), how=found.how)
         if place:
             answer["note"] = WIDGET_PLACE[place].format(**answer["module"])
             self.turn["panel"] = module_id  # the next widgets of the request without a panel go there too

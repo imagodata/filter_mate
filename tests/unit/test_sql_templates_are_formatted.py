@@ -25,6 +25,8 @@ ALLOWLIST = {
     ("adapters/backends/postgresql/cleanup.py", "SESSION_VIEW_PATTERN"),
     ("adapters/agent/modules_tools.py", "WIDGET_PANELS_FULL"),
     ("adapters/agent/modules_tools.py", "WIDGET_PANEL_FULL"),
+    ("adapters/agent/modules_tools.py", "SPLIT_SMALL"),
+    ("adapters/agent/modules_tools.py", "SPLIT_CHAINED"),
 }
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.

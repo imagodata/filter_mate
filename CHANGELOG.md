@@ -22,9 +22,22 @@ All notable changes to FilterMate will be documented in this file.
   for a chart its shape (bars, columns, histogram, pie). Two filters or three charts of a panel no longer have the
   same button. An icon chosen for a widget is kept.
 - A panel being edited shows one form at a time. Each widget is a line (its name, then its kind, layer and field);
-  its arrow, the button of its row, or Space on it, unfolds its settings and folds those of the others. A panel of
+  its arrow, its name, the button of its row, or Space on it, unfolds its settings and folds those of the others. A panel of
   twelve widgets is one screen instead of five. In the form of a spatial filter, the eight settings few widgets
   change (how filters combine, the buffer, the simplification) fold under "More settings", open when one was set.
+- A panel of many widgets can be split into panels that work together. From seven widgets, the menu of the panel
+  offers "Split into panels…", and the panel says so above its rows while it is edited. The split is proposed
+  first: widgets of layers nothing links go apart; else the filters stay and what they show (numbers, statistics,
+  charts) goes beside; else numbers and charts part. It is a step of the editing session, which Undo takes back.
+  The new panels keep the place, the icon and the options of the first, and the widgets their choices. Panels on
+  the same layer each add their conditions to its filter: a value ticked in one, the counts and charts of the
+  other follow, at once when both are in view (one in a panel of QGIS of its own), else when it is shown. A split
+  never parts the filters of layers a spatial filter links: one pass chains them. In a panel that applies by
+  itself, the passes a split asks start when the editing session ends, so each panel holds its own conditions.
+- The Agent splits a panel too (split_module): the split proposed, or the panels the request describes. The skill
+  "panel-design" tells it how to lay panels out in the QGIS window: one question per panel, about six widgets, what
+  chooses above what shows. The split is undone with the turn. Undoing a turn now leaves in place the panels it
+  made or removed when one of its panels was changed since: they may hold widgets moved from it.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area written without commas between its points is read when its ring closes.

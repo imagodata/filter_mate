@@ -151,6 +151,13 @@ class ModuleTab(QWidget):
             starters.addWidget(button)
         body_layout.addWidget(self.starters)
         body_layout.addStretch(1)
+        # A panel of many widgets, while it is edited: the split proposed for it, above its rows (``set_split``).
+        self._split_text = ""
+        self.split_button = QPushButton(self)
+        self.split_button.setObjectName("pushButton_module_split")
+        self.split_button.clicked.connect(lambda: self.widget_command.emit("split", ""))
+        self.split_button.hide()
+        layout.addWidget(self.split_button)
         layout.addWidget(body, 1)
         # What the panel says, and « Reset all » beside it while there is something to take back (``set_resettable``):
         # a panel at rest shows neither.
@@ -286,6 +293,7 @@ class ModuleTab(QWidget):
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
+        self.split_button.setVisible(editing and bool(self._split_text))
         # A panel whose widgets are all shown elsewhere is not a new panel: only one with no widget of its own
         # is offered the first ones, in its middle.
         new = not has_rows and not self._rows
@@ -403,6 +411,14 @@ class ModuleTab(QWidget):
         self._status.setProperty("error", bool(error))
         self._status.setVisible(bool(text))
 
+    def set_split(self, text, reason=""):
+        """Say the split proposed for this panel (shown while it is edited); "" when it has none."""
+        self._split_text = text
+        self.split_button.setText(text)
+        self.split_button.setToolTip(reason)
+        self.split_button.setAccessibleName(text)
+        self.split_button.setVisible(bool(text) and self._editing())
+
     def set_resettable(self, resettable):
         """Offer « Reset all » (a filter on the layers of the panel, or a choice of its rows to take back)."""
         if bool(resettable) != self._resettable:
@@ -412,6 +428,7 @@ class ModuleTab(QWidget):
     def set_busy(self, busy):
         self.reset_button.setEnabled(not busy)
         self.add_widget.setEnabled(not busy)
+        self.split_button.setEnabled(not busy)
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
         self.values.setEnabled(not busy)

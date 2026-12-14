@@ -1340,6 +1340,9 @@ class LayoutEditor(QObject):
                                lambda cmd=command: modules.menu_command(module_id, cmd))
                 if command == "duplicate":
                     action.setEnabled(len(modules.modules()) < model.MAX_MODULES)
+            if modules.split_proposal(module_id) is not None:  # a panel of many widgets
+                entry(menu, "split", menu_label("split", section.stack),
+                      lambda: modules.menu_command(module_id, "split"))
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
             shown = next((module.get("layout", "rows") for module in modules.modules()
                           if module["id"] == module_id), "rows")

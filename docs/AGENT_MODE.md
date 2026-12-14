@@ -1806,7 +1806,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-371 cases in French and English (54 shared, 212 with the skills, 71 of the modes and permissions, 34 of coverage; 371
+376 cases in French and English (54 shared, 217 with the skills, 71 of the modes and permissions, 34 of coverage; 376
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.
@@ -1936,4 +1936,6 @@ widget kinds are also available. Creation filters nothing: the user chooses the 
 shared Filter button. Rows run from top to bottom, followed by their attribute conditions. Undo,
 Redo and Unfilter follow the active tab; modified external filters are left alone. Its description travels with the QGIS project and
 its controls work with AGENT disabled. The turn records its tab edits for undo, preserving tabs changed since.
+`split_module` makes several tabs of one that holds too many widgets: the split FilterMate proposes, or the `parts`
+the user describes. The `panel-design` skill says how to order, group and split tabs that work together.
 Action widgets and the five additional widget kinds remain future work.
