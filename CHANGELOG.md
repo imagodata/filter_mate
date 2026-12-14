@@ -6,7 +6,7 @@ All notable changes to FilterMate will be documented in this file.
 
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
-  says so once. An area written without commas between its points is read when its ring closes.
+  says so once. An area or an extent written without commas between its points is read when its ring closes.
 - Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
   alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected

@@ -45,3 +45,16 @@ def test_the_wait_outlasts_the_slowest_tool_that_adds_a_layer():
     slowest = max(chains.values())
     assert chains["add_osm_features"] == slowest == 462.0
     assert server.ADD_LAYER_TIMEOUT >= queue + slowest + AFTER_THE_LAST_LIMIT, (server.ADD_LAYER_TIMEOUT, chains)
+
+
+def test_another_application_names_one_openstreetmap_server_which_is_what_the_wait_counts():
+    """The chain above is that of one server. The chat hands a request to the other servers the user enabled
+    (``fallbacks``), each one counting and answering in its own time (up to HANDOVER_WINDOW_S before the last one
+    starts): passed by REST or MCP, the wait of the client would end before the call."""
+    for relative in ("filtermate_api/server/routers/project.py", "filtermate_api/mcp/server.py"):
+        tree = ast.parse((ROOT / relative).read_text(encoding="utf-8"))
+        named = [node for node in ast.walk(tree)
+                 if (isinstance(node, ast.keyword) and node.arg == "fallbacks")
+                 or (isinstance(node, ast.arg) and node.arg == "fallbacks")
+                 or (isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "fallbacks")]
+        assert not named, relative

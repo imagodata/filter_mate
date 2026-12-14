@@ -41,6 +41,7 @@ SERVER_NAME = "filtermate"
 # (tests/api/test_mcp_add_layer_timeout.py reads them in the code):
 #   30 s    the REST API waits that long for the main thread of QGIS to start the call (accessors/main_thread.py)
 #   + 75 s  add_osm_features: a busy Overpass server is asked again for that long (core/agent/osm.RETRY_WINDOW_S)
+#           (one server: this client names it, and only the chat hands a request to the other servers enabled)
 #   + 57 s  then it counts what is there (osm.COUNT_TIMEOUT_S + osm_features.COUNT_MARGIN_S), and is left alone for
 #           osm.SPACING_S before the next request
 #   + 90 s  then Overpass has that long to answer (osm_features.REQUEST_TIMEOUT_MS)

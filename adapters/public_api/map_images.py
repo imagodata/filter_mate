@@ -66,8 +66,9 @@ def jpeg_base64(image) -> str:
 
 def _extent_in(crs, extent_wkt: str, extent_crs: str):
     """The bounding box of ``extent_wkt`` (in ``extent_crs``, or ``crs``) in ``crs``."""
-    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsGeometry, QgsProject
-    geometry = QgsGeometry.fromWkt(extent_wkt)
+    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject
+    from .work_area import wkt_geometry
+    geometry = wkt_geometry(extent_wkt)
     if geometry is None or geometry.isNull() or geometry.isEmpty():
         raise ValueError("the extent could not be read")
     source = QgsCoordinateReferenceSystem(extent_crs) if extent_crs else crs

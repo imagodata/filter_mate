@@ -19,10 +19,10 @@ from urllib.parse import quote
 from ...core.agent.open_data import KIND_OVERPASS, megabytes, resolve_platform
 from ..agent import data_store, source_metadata
 from ...core.agent.osm import (
-    ANOTHER as _ANOTHER, ATTRIBUTION, GEOMETRIES, LAYER_KINDS, MAX_BYTES, OSM_TYPES, Tag, area_problem, closed_way_is_area,
-    HANDOVER_WINDOW_S, SERVERS, SPACING_S, busy_note, busy_refusal, columns, cut_problem, default_name, gdal_config, is_busy,
-    layer_title, matches, next_wait, overpass_query, read_tags, remark_problem, retry_after, status_problem, status_refusal,
-    way_tags,
+    ATTRIBUTION, GEOMETRIES, LAYER_KINDS, MAX_BYTES, OSM_TYPES, Tag, area_problem, closed_way_is_area,
+    HANDOVER_WINDOW_S, SERVERS, SPACING_S, busy_note, busy_refusal, busy_words, columns, cut_problem, default_name,
+    failure_words, gdal_config, is_busy, layer_title, matches, next_wait, overpass_query, read_tags, remark_busy,
+    remark_problem, retry_after, slow_refusal, status_problem, status_refusal, way_tags,
 )
 from ...core.agent.elevation import quiet_message
 from ..agent.bounded_http import STOPPED as HTTP_STOPPED, TOO_LARGE, TOO_LONG, HttpFailure, fetch, pause
@@ -43,26 +43,28 @@ _TEMPORARY = "the answer could not be written in the temporary folder of QGIS (i
 MAX_FALLBACKS = 2  # other servers asked when the one named is busy
 _EARLY_S = 0.25  # a wait may end this much before its time: the server is asked all the same
 _LAST: Dict[str, float] = {}  # when the last request to each server ended (time.monotonic), by its address
+_CLOSED = "the project was closed"  # as the store of its data says it
 
 
 class _Busy(ValueError):
-    """A server that answered that it cannot take the request now: its status, and for how long it asks to be left
+    """A server that answered that it cannot take the request now: what it said, and for how long it asks to be left
     alone (None when it does not say)."""
 
-    def __init__(self, status: int, wait: Optional[float] = None) -> None:
-        super().__init__(f"busy ({status})")
-        self.status, self.wait = status, wait
+    def __init__(self, words: str, wait: Optional[float] = None) -> None:
+        super().__init__(words)
+        self.words, self.wait = words, wait
 
 
 class _Failed(ValueError):
     """A server that will not give this answer, whatever is waited: it did not answer, took its whole time, answered
-    an error or something else. Another server may. The message is what a model reads when no other server could
-    be asked; ``words`` is the same without the name of the server nor what to do, for a message that names several.
+    an error or something else. Another server may. ``words`` is what happened, without the name of the server nor
+    anything to do about it: what a model reads names every server asked and says what to do once (``osm.busy_refusal``,
+    ``osm.slow_refusal``). ``slow``: it could not count or finish in its time, which the area may be the cause of.
     """
 
-    def __init__(self, words: str, alone: str) -> None:
-        super().__init__(alone)
-        self.words = words
+    def __init__(self, words: str, slow: bool = False) -> None:
+        super().__init__(words)
+        self.words, self.slow = words, slow
 
 
 def _wait(seconds: float) -> None:
@@ -108,50 +110,61 @@ def _server(platform: str, extra_domains: str) -> str:
     return base
 
 
-def _ask(platform: str, url: str, query: str, path: str) -> None:
-    """Send ``query`` to the server and copy its answer to ``path``.
+def _ask(platform: str, url: str, query: str, path: str, store=None) -> None:
+    """Send ``query`` to the server and copy its answer to ``path``, a file of ``store`` (the store of the project
+    when none is given).
 
     Raises:
         _Busy: The server cannot take the request now.
         _Failed: It did not answer, took too long, answered an error or something that is not a whole answer.
         ValueError: Stopped, a query refused, an answer too large for the tool or for the server: what another
-            server would say too. The message names the platform as the model did, never its address.
+            server would say too; or an answer that could not be kept (a full disk, the project closed meanwhile).
+            The message names the platform as the model did, never its address.
     """
     received = [0]
+    unkept: List[str] = []  # why the store did not take a piece of the answer: no fault of the server
     virtual = data_store.is_managed(path)
-    with (data_store.store_for().writer(path) if virtual else open(path, 'wb')) as out:
+    # The store the path was made in: once its project is closed it says so, where the store of the project opened
+    # since would only fail to write in a folder that is gone ("is the disk full?").
+    with ((store or data_store.store_for()).writer(path) if virtual else open(path, 'wb')) as out:
         def keep(chunk: bytes) -> None:
-            (out if virtual else out.write)(chunk)
+            try:
+                (out if virtual else out.write)(chunk)
+            except ValueError as exc:  # a full disk, the store past its size, the project closed
+                unkept.append(str(exc))
+                raise
             received[0] += len(chunk)
         try:
             reply = _sent(url, body=b'data=' + quote(query, safe='').encode('ascii'), headers=_FORM,
                           max_bytes=MAX_BYTES, timeout_ms=REQUEST_TIMEOUT_MS, sink=keep, decompress_freely=True)
         except HttpFailure as exc:
+            if unkept:  # before anything else: the request ended on it, and another server changes nothing to it
+                raise ValueError(unkept[0]) from None
             if str(exc) == HTTP_STOPPED:
                 raise ValueError(STOPPED) from None
             if str(exc) == TOO_LARGE:
                 raise ValueError(f"the answer of {platform} weighs more than {megabytes(MAX_BYTES)}: ask for a smaller "
                                  "area, or for fewer tags") from None
             if str(exc) == TOO_LONG:
-                late = f"had not finished after {REQUEST_TIMEOUT_MS // 1000} s"
-                raise _Failed(late, f"{platform} {late}: ask for a smaller area, or {_ANOTHER}") from None
-            if 'written to disk' in str(exc):  # a full disk is no fault of the server
+                raise _Failed(f"had not finished after {REQUEST_TIMEOUT_MS // 1000} s", slow=True) from None
+            if 'written to disk' in str(exc) or 'could not be kept' in str(exc):  # no fault of the server
                 raise ValueError(_TEMPORARY) from None
-            raise _Failed(f"did not answer: {exc}", f"{platform} did not answer: {exc}; {_ANOTHER}") from None
+            raise _Failed(f"did not answer: {exc}") from None
     _refused(platform, reply)
     with (io.BytesIO(data_store.read_bytes(path)) if virtual else open(path, 'rb')) as stream:
         head = stream.read(600)
         stream.seek(max(0, received[0] - 4000))
         tail = stream.read()
     if b'<osm' not in head:
-        other = "answered with something that is not OpenStreetMap data"
-        raise _Failed(other, f"{platform} {other}; {_ANOTHER}")
+        raise _Failed("answered with something that is not OpenStreetMap data")
+    if remark_busy(tail):  # said in an answer (200) by some servers: busy, not a query too heavy
+        raise _Busy("the server answers that it is too busy")
     problem = remark_problem(tail)
     if problem:  # its time or its memory spent on this area: another server has the same limits
         raise ValueError(f"{platform}: {problem}")
     problem = cut_problem(tail)
     if problem:
-        raise _Failed(problem, f"{platform}: {problem}")
+        raise _Failed(problem)
 
 
 def _refused(platform: str, reply) -> None:
@@ -163,20 +176,20 @@ def _refused(platform: str, reply) -> None:
         _Failed: Any other status (an error of the server, an address that moved).
     """
     if is_busy(reply.status):
-        raise _Busy(reply.status, retry_after(reply.headers))
+        raise _Busy(busy_words(reply.status, retry_after(reply.headers)), retry_after(reply.headers))
     if reply.status == 400:
         raise ValueError(status_refusal(platform, reply.status))
     if status_problem(reply.status):
-        raise _Failed(status_problem(reply.status), status_refusal(platform, reply.status))
+        raise _Failed(failure_words(platform, reply.status))
 
 
 def _count(platform: str, url: str, asked, bbox) -> Optional[int]:
     """How many features the server holds with these tags in the area (``out count``: no feature comes back); None when
-    it did not say. A server that cannot count in the time allowed is told as too large an area.
+    it did not say.
 
     Raises:
         _Busy: The server cannot take the request now.
-        _Failed: It could not count in the time allowed, or answered an error.
+        _Failed: It could not count in the time allowed (``slow``), or answered an error.
         ValueError: Stopped, or a query refused.
     """
     from ...core.agent.osm import COUNT_TIMEOUT_S, overpass_count_query, parse_count
@@ -187,76 +200,91 @@ def _count(platform: str, url: str, asked, bbox) -> Optional[int]:
         if str(exc) == HTTP_STOPPED:
             raise ValueError(STOPPED) from None
         if str(exc) == TOO_LONG:
-            late = f"could not even count what is there in {COUNT_TIMEOUT_S + COUNT_MARGIN_S} s"
-            raise _Failed(late, f"{platform} {late}: the area is too large for it. Ask a smaller area (a district, one "
-                          "commune), or fewer tags") from None
+            raise _Failed(f"could not even count what is there in {COUNT_TIMEOUT_S + COUNT_MARGIN_S} s",
+                          slow=True) from None
         return None  # a server that does not answer the count is asked the features, and says what is wrong then
     _refused(platform, reply)  # a busy server, a moved address, a query refused: said now
     if b'"remark"' in reply.content[:2000] and parse_count(reply.content) is None:
-        late = "could not count what is there in the time it allows"
-        raise _Failed(late, f"{platform} {late}: the area is too large for it. Ask a smaller area (a district, one "
-                      "commune), or fewer tags")
+        if b'too busy' in reply.content[:2000].lower():
+            raise _Busy("the server answers that it is too busy")
+        raise _Failed("could not count what is there in the time it allows", slow=True)
     return parse_count(reply.content)
 
 
-def _fetched(servers: Sequence[Tuple[str, str]], asked, bbox, path: str) -> Tuple[str, str, Dict[str, str], float]:
-    """Copy to ``path`` the features asked, from the first of ``servers`` (name, address) that gives them.
+def _fetched(servers: Sequence[Tuple[str, str]], asked, bbox, path: str,
+             store=None) -> Tuple[str, str, Dict[str, str], float]:
+    """Copy to ``path`` (a file of ``store``) the features asked, from the first of ``servers`` (name, address) that
+    gives them.
 
     A server that is busy is left for the next one; once all are, the wait is done here and they are asked again
     (``core/agent/osm.py``: ``WAITS_S``, ``RETRY_WINDOW_S``), so that a model never has to. One that fails otherwise
     (silent, too slow, an error, an answer that is none) is left for the next one too, and not asked again. The
-    features are counted first, once: every server holds the same data.
+    features are counted first, once: every server holds the same data. A server whose count said nothing is not
+    asked to count again; two servers too slow for the area end the call: a third would be too.
 
     Returns:
         The name and the address of the server that answered, what each server that could not answer last said (by
         name), and the time waited between the rounds.
 
     Raises:
-        ValueError: Stopped, too many features, a query refused, or no server that gave the features: the message
-            then names each one asked and says not to ask again.
+        ValueError: Stopped, the project closed meanwhile, too many features, a query refused, an answer that could
+            not be kept, or no server that gave the features: the message then names each one asked, how many times,
+            and says what to do: a smaller area when they were too slow for this one, else not to ask again.
     """
     from ...core.agent.osm import MAX_FEATURES, area_km2, count_problem
     started = time.monotonic()
     said: Dict[str, str] = {}
     failed: Dict[str, _Failed] = {}
     not_before: Dict[str, float] = {}
+    asks: Dict[str, int] = {}
+    uncounted = set()  # the servers whose count said nothing
     counted = False
     waited = 0.0
     rounds = 0
+
+    def slow() -> List[str]:
+        return [name for name in failed if failed[name].slow]
+
     while True:
         rounds += 1
         for name, url in servers:
             if name in failed or not_before.get(name, 0.0) - time.monotonic() > _EARLY_S:
                 continue
-            if said and time.monotonic() - started > HANDOVER_WINDOW_S:
+            if len(slow()) >= 2 or (said and time.monotonic() - started > HANDOVER_WINDOW_S):
                 break  # the servers before took their whole time: the call ends here
+            asks[name] = asks.get(name, 0) + 1
             try:
-                if not counted:
+                if not counted and name not in uncounted:
                     count = _count(name, url, asked, bbox)
                     too_many = count_problem(count, MAX_FEATURES, area_km2(bbox))
                     if too_many:
                         raise ValueError(too_many)
                     counted = count is not None
-                _ask(name, url, overpass_query(asked, bbox), path)
+                    if not counted:
+                        uncounted.add(name)
+                _ask(name, url, overpass_query(asked, bbox), path, store)
                 return name, url, said, waited
             except _Busy as exc:
-                said[name] = status_problem(exc.status)
+                said[name] = exc.words
                 if exc.wait is not None:
                     not_before[name] = time.monotonic() + exc.wait
             except _Failed as exc:
                 failed[name], said[name] = exc, exc.words
+        tried = [(name, said[name], asks[name]) for name, _url in servers if name in said]
+        if slow() and (len(slow()) >= 2 or len(slow()) == len(tried)):
+            raise ValueError(slow_refusal(tried))  # the area is what is wrong: a smaller one is what to ask
         left = [name for name, _url in servers if name not in failed]
-        if len(servers) == 1 and rounds == 1 and failed:
-            raise ValueError(str(failed[servers[0][0]]))  # as one server says it, with what can be done about it
         now = time.monotonic()
         wait = next_wait(rounds, now - started, min(max(0.0, not_before.get(name, 0.0) - now) for name in left)) \
             if left else None
         if wait is None:
-            raise ValueError(busy_refusal([(name, said[name]) for name, _url in servers if name in said], rounds, waited))
+            raise ValueError(busy_refusal(tried, waited, alone=len(servers) == 1, smaller=bool(slow())))
         # No name here: the name of a server the user added is its address, which may hold a key.
         logger.info("add_osm_features: no server gave the features in round %d, asked again in %.0f s", rounds, wait)
         _wait(wait)
         waited += wait
+        if store is not None and data_store.store_for() is not store:
+            raise ValueError(_CLOSED)  # nothing more is asked of a server for a project that is gone
 
 
 def _as_point(shape, kind: str):
@@ -487,21 +515,26 @@ def add_osm_features(platform: str, tags: List[Dict[str, Any]], extent_wkt: str 
     try:
         with running('add_osm_features'):
             # Count first, as for a web service: few features come, many are never asked (2026-11-29).
-            answer = data_store.new_path('answer.osm')
-            answered, url, busy, waited = _fetched(servers, asked, bbox, answer)
-            config = data_store.new_path('osmconf.ini')
-            with data_store.store_for().writer(config) as write:
+            # One store to the end: a project closed while a server was waited for is said as such, and the layers of
+            # what was asked in it are not added to the one opened since.
+            store = data_store.store_for()
+            answer = store.new_path('answer.osm')
+            answered, url, busy, waited = _fetched(servers, asked, bbox, answer, store)
+            config = store.new_path('osmconf.ini')
+            with store.writer(config) as write:
                 write(gdal_config(asked).encode('utf-8'))
             unwritten = _NOT_WRITTEN
-            path = data_store.new_path('openstreetmap.gpkg')
+            path = store.new_path('openstreetmap.gpkg')
             counts = _in_background('add_osm_features',
                                     lambda ended: _convert(answer, config, path, asked, geometry, ended))
         found = [kind for kind in _ORDER if counts.get(kind)]
         if not found:
             only = '' if geometry in ('as_mapped', 'points') else f" as {geometry}"
+            # Another server than the one named answered: said, a server of one region holds nothing elsewhere.
+            other = busy_note(platform, answered, busy, waited).strip() if answered != platform else ''
             raise ValueError(f"no feature with these tags in this area{only}: check the key and the value as "
                              "OpenStreetMap writes them (amenity=hospital, building, highway=primary), or ask for a "
-                             "larger area")
+                             "larger area" + (f" ({other.rstrip('.')})" if other else ''))
         title = (name or '').strip()[:180] or default_name(asked)
         source = source_metadata.acquired({
             'platform': next((server.id for server in SERVERS if server.url == url), 'openstreetmap'),

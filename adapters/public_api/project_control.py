@@ -163,8 +163,9 @@ def blank_map_problem() -> str:
 
 def _asked_extent(extent_wkt: str, crs: Optional[str], default):
     """The bounding box of ``extent_wkt`` and the CRS it is in: ``crs``, else ``default``."""
-    from qgis.core import QgsCoordinateReferenceSystem, QgsGeometry
-    geometry = QgsGeometry.fromWkt(extent_wkt)
+    from qgis.core import QgsCoordinateReferenceSystem
+    from .work_area import wkt_geometry
+    geometry = wkt_geometry(extent_wkt)
     if geometry.isNull() or geometry.isEmpty():
         raise ValueError("the WKT could not be read")
     source = QgsCoordinateReferenceSystem(crs) if crs else default

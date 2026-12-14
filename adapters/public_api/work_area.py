@@ -225,6 +225,21 @@ def _given_crs(authid: str, default):
 _SCOPE, _KEY = "FilterMate", "agent_work_area"
 
 
+def wkt_geometry(wkt: str):
+    """The geometry of the WKT a request wrote for an extent, its points put back two by two when it has no comma
+    between them and one way only to be read (``rules.repaired_wkt``); a null geometry when QGIS cannot read it, which
+    the tool says in its own words.
+
+    Raises:
+        ValueError: No comma between its points and more than one way to read them: what to write is said.
+    """
+    from qgis.core import QgsGeometry
+    wkt, _repaired, problem = rules.repaired_wkt(wkt)
+    if problem:
+        raise ValueError(problem)
+    return QgsGeometry.fromWkt(wkt)
+
+
 def choice(project=None) -> str:
     """What the user chose in the panel, as ``core.agent.work_area.choice_text`` writes it ('' for none)."""
     from qgis.core import QgsProject

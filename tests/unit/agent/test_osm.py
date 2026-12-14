@@ -308,18 +308,57 @@ def test_the_waits_grow_and_end_within_the_window():
 
 def test_what_a_model_reads_when_no_server_answered_tells_it_to_stop():
     busy = [("overpass_fr", status_problem(429)), ("overpass_de", status_problem(502))]
-    said = osm.busy_refusal(busy, 4, 50.0)
-    assert "overpass_fr: the server answers that it got too many requests (429)" in said
-    assert "overpass_de: the server is busy (502)" in said and "up to 4 times over 50 s" in said
+    said = osm.busy_refusal([(name, words, 4) for name, words in busy], 50.0)
+    assert "overpass_fr, asked 4 times: the server answers that it got too many requests (429)" in said
+    assert "overpass_de, asked 4 times: the server is busy (502)" in said
+    assert "Nothing was added after 50 s of waiting." in said
     assert "Do not call add_osm_features again in this request" in said and "tell the user" in said
     # Every server enabled was asked: nothing sends the model to another one, nor to try again.
     assert "another" not in said and "try again" not in said
-    alone = osm.busy_refusal([("overpass_fr", status_problem(504))], 4, 50.0)
+    alone = osm.busy_refusal([("overpass_fr", status_problem(504), 4)], 50.0, alone=True)
     assert "busy (504)" in alone and "Do not call add_osm_features again" in alone
     # True for another application too (MCP, REST), which names its server itself: only the chat goes to another one.
     assert "when another one is enabled in the Sources tab, the chat asks it in its place" in alone
-    silent = osm.busy_refusal([("overpass_fr", "did not answer: no route"), ("overpass_de", status_problem(503))], 1, 0.0)
-    assert "overpass_fr: did not answer: no route; overpass_de: the server is busy (503). Asked once" in silent
+    # What each server was asked is its own: one that failed at once is not said to have been asked four times.
+    silent = osm.busy_refusal([("overpass_fr", "did not answer: no route", 1), ("overpass_de", status_problem(503), 4)],
+                              0.2)
+    assert silent.startswith("overpass_fr, asked once: did not answer: no route; overpass_de, asked 4 times: the server "
+                             "is busy (503). Nothing was added. Do not call")
+
+
+def test_one_server_said_of_several_enabled_is_not_said_to_be_alone():
+    """A second review of 2026-12-14: the first server took the whole time of the call, the others were never asked,
+    and the refusal said that one server only was enabled."""
+    said = osm.busy_refusal([("overpass_fr", "had not finished after 90 s", 1)], 0.0, smaller=True)
+    assert "could be asked" not in said and "Sources tab" not in said
+    assert said.endswith("A smaller area, or fewer tags, is lighter for these servers.")
+
+
+def test_servers_too_slow_for_an_area_say_to_ask_a_smaller_one_and_never_that_they_are_busy():
+    one = osm.slow_refusal([("overpass_fr", "could not even count what is there in 55 s", 1)])
+    assert one == ("overpass_fr, asked once: could not even count what is there in 55 s. Nothing was added: the area is "
+                   "too large for it in the time allowed. Ask a smaller area (a district, one commune), or fewer tags")
+    two = osm.slow_refusal([("overpass_fr", "x", 1), ("overpass_de", "y", 1)])
+    assert "too large for them" in two and "Do not call" not in two and "could not answer right now" not in two
+
+
+def test_what_a_failure_is_said_as_never_tells_to_try_again():
+    assert cut_problem(b"<way/>") == "the answer was cut before its end"
+    assert osm.failure_words("overpass_fr", 500) == "the server answered with an error (500)"
+    assert osm.failure_words("overpass_fr", 301).endswith("its address has changed")  # not the user's to correct
+    assert osm.failure_words("https://mine.example.org/api", 308).endswith("; it is corrected in the Sources tab")
+    assert osm.busy_words(429) == status_problem(429) == osm.busy_words(429, 30.0)
+    assert osm.busy_words(429, 3600.0) == status_problem(429) + "; it asks to be left alone for 60 min"
+
+
+@pytest.mark.parametrize("remark, busy", [
+    (b"<remark> runtime error: open64: 0 Success /osm3s_osm_base Dispatcher_Client::request_read_and_idx::timeout. "
+     b"The server is probably too busy to handle your request. </remark></osm>", True),
+    (b'<remark> runtime error: Query timed out in "query" at line 3 after 61 seconds. </remark></osm>', False),
+    (b"</osm>", False), (b"", False),
+])
+def test_a_remark_of_a_server_too_busy_is_not_a_query_too_heavy(remark, busy):
+    assert osm.remark_busy(remark) is busy
 
 
 def test_the_answer_says_which_server_gave_the_features():

@@ -45,10 +45,13 @@ _EWKT = re.compile(r"\s*SRID=(\d+);(.*)\Z", re.IGNORECASE | re.DOTALL)
 
 
 # The numbers between two parentheses with no comma at all: the points of a ring written in a row.
-_WRITTEN = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"  # as people write them too: .5, 1.
+# As people write them too: .5, 1. One way only to read a row of digits (no "1" then "1" in "11": a long row that
+# does not match would be tried in every way), and the digits of ASCII alone (float() reads others, QGIS does not).
+_WRITTEN = r"[-+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][-+]?[0-9]+)?"
 _ROW = re.compile(rf"\(\s*({_WRITTEN}(?:\s+{_WRITTEN})*)\s*\)")
-_MEASURED = re.compile(r"\b(?:Z|M|ZM)\s*\(", re.IGNORECASE)  # POLYGON Z (...): its points have more than two numbers
-_NO_COMMA = ("the WKT of the area has no comma between its points ({} numbers in a row): write each point as \"x y\", "
+# POLYGON Z (...), POLYGONZM(...): its points have more than two numbers. No name of a geometry ends in Z or M.
+_MEASURED = re.compile(r"(?:ZM|Z|M)\s*\(", re.IGNORECASE)
+_NO_COMMA = ("the WKT has no comma between its points ({} numbers in a row): write each point as \"x y\", "
              "part the points with commas and end on the first one, as POLYGON((x1 y1, x2 y2, x3 y3, x1 y1))")
 
 

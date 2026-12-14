@@ -1022,13 +1022,22 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   once all are busy the tool waits (5, 15 then 30 s, or what `Retry-After` says) and asks again, as long as
   `osm.RETRY_WINDOW_S` (75 s) allows. Stop ends the wait. Two requests to one server are `osm.SPACING_S` (2 s)
   apart. A server that fails otherwise (silent, too slow, an error, an answer that is none) is left for the next
-  one too and not asked again; alone, it says what it said before. The answer names the server that gave the
-  features; a refusal names every server asked and tells the model not to call the tool again in this request. A
-  query refused (400), too many features or an answer too large are said at once: another server says the same.
-  The wait of an MCP client counts it all (`ADD_LAYER_TIMEOUT`, 555 s).
+  one too and not asked again. Two other servers at most are asked (`MAX_FALLBACKS`), none once
+  `osm.HANDOVER_WINDOW_S` (150 s) has passed, and a count that said nothing is not asked again of its server.
+  Servers that could not count or finish in their time say the area too large, and to ask a smaller one
+  (`osm.slow_refusal`): two of them end the call. What a server said never tells to try again: the refusal does,
+  once. The answer names the server that gave the features, and the source the layer records is
+  that one; a refusal names every server asked with how many times it was, and tells the model not to call the
+  tool again in this request. A query refused (400), too many features or an answer too large are said at once:
+  another server says the same; so is an answer that could not be kept (a full disk, the store past its size).
+  A project closed while a server is waited for or answers is said as such: the call keeps the store of the
+  project it started in, no other server is asked, and no layer goes to the project opened since. Another
+  application (MCP, REST) names one server and gets no other one: its wait counts one. The wait of an MCP client counts it all (`ADD_LAYER_TIMEOUT`, 555 s).
 - An area whose points are written with no comma between them (`POLYGON((x y x y ...))`) is read two by two
   when the ring closes, and the answer says so; otherwise (a ring that does not close, one that also reads three
-  by three, a WKT that says Z or M) the refusal says what to write (`core/agent/work_area.repaired_wkt`).
+  by three, a WKT that says Z or M) the refusal says what to write (`core/agent/work_area.repaired_wkt`). The
+  extent of `zoom_to`, `map_image`, a bookmark and the search of objects in an image is read the same way
+  (`work_area.wkt_geometry`); the WKT of a feature to write is left as written.
 - A part of an answer is never given as the whole. An answer without its `</osm>` is refused before it is read.
   One GDAL cannot read to its end is refused too, and that is asked after every feature: GDAL tells that it
   could not read further on a call that still gives a feature, then gives those it had read and ends without a
@@ -1039,7 +1048,7 @@ features of OpenStreetMap that carry given tags in an area, from an Overpass ser
   `Building` with `building`, `Name`, `fid`, `geom` are refused the same way, before anything is sent.
 - The address of a server the user added never comes back to the model: neither whole, nor by its host name
   (`Host ... not found` named it).
-- Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (108 checks; Overpass servers
+- Checked by `tests/qgis_headless/check_agent_osm.py` in QGIS 3.22, LTR and latest (134 checks; Overpass servers
   of this machine that can be busy, stop short, be cut, redirect or go slow; with `FM_NET=1` the real ones).
 
 ### What the agent adds: where it goes and how it starts (2026-11-29)

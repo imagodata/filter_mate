@@ -215,7 +215,7 @@ def bookmark(action: str, name: str = "", extent_wkt: str = "", crs: str = "") -
     Raises:
         ValueError: An unknown action or bookmark, no name, an extent that is not WKT, no map to zoom.
     """
-    from qgis.core import QgsBookmark, QgsCoordinateReferenceSystem, QgsGeometry, QgsReferencedRectangle
+    from qgis.core import QgsBookmark, QgsCoordinateReferenceSystem, QgsReferencedRectangle
     if action not in BOOKMARK_ACTIONS:
         raise ValueError("action is list, add, zoom or remove")
     text = str(name or "").strip()
@@ -231,7 +231,8 @@ def bookmark(action: str, name: str = "", extent_wkt: str = "", crs: str = "") -
         except ValueError:  # no window: only an extent given
             canvas = None
         if extent_wkt:
-            geometry = QgsGeometry.fromWkt(extent_wkt)
+            from .work_area import wkt_geometry
+            geometry = wkt_geometry(extent_wkt)
             if geometry is None or geometry.isNull():
                 raise ValueError("extent_wkt is not a WKT geometry")
             target = QgsCoordinateReferenceSystem(crs) if crs else (

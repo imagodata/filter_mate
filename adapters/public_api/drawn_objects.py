@@ -319,10 +319,11 @@ def _example_geometry(image, example_layer: str, example_wkt: str, example_crs: 
 
 def _search_area(image, extent_wkt: str, extent_crs: str, fallback):
     """The rectangle searched, in the CRS of ``image`` and inside it: the extent given, the visible map, or ``fallback``."""
-    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsGeometry, QgsProject
+    from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject
     area = None
     if extent_wkt:
-        geometry = QgsGeometry.fromWkt(extent_wkt)
+        from .work_area import wkt_geometry
+        geometry = wkt_geometry(extent_wkt)
         if geometry is None or geometry.isNull() or geometry.isEmpty():
             raise ValueError("the extent could not be read")
         source = QgsCoordinateReferenceSystem(extent_crs) if extent_crs else image.crs()
