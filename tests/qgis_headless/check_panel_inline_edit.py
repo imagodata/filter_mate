@@ -56,7 +56,8 @@ def s_edit_widgets():
         ('range', 'bat_gpkg', dict(field='n'), {}),
         ('values', 'mro_gpkg', dict(field='name'), {}),
         ('stat', 'bat_gpkg', dict(aggregate='count'), {}),
-        ('chart', 'bat_gpkg', dict(field='n'), {})])
+        ('chart', 'bat_gpkg', dict(field='n'), {}),
+        ('summary', 'bat_gpkg', dict(field='n', statistics=['count', 'mean']), {})])
     yield H['settled'](1)
     tab = c.tab(pid)
     baseline = copy.deepcopy(H['stored'](pid))
@@ -66,7 +67,9 @@ def s_edit_widgets():
     require('inline: the editing session opens', e.begin_panel(tab.host_id()))
     yield H['later'](1)
     active = [c._inline.form(key) for key in ids]
-    require('inline: all five kinds have their own form', all(active) and len(active) == 5)
+    require('inline: all six kinds have their own form', all(active) and len(active) == 6)
+    require('inline: the statistics form holds its statistics',
+            c._inline.form(ids[5]).description().get('statistics') == ['count', 'mean'])
     require('inline: settings stay in their rows, without a widget window or Save button',
             all(not f.isWindow() and f.parentWidget() is e.rows[key].holder and f.buttons.isHidden()
                 for key, f in zip(ids, active)))
@@ -127,12 +130,12 @@ def s_edit_widgets():
 
     current = d.current_layer.id() if d.current_layer is not None else ''
     draft = c.edit_widget(pid, kind='stat')
-    require('inline: Add widget proposes the current layer and all five kinds',
-            not draft.isWindow() and draft.layer.currentData() == current and draft.kind.count() == 5)
+    require('inline: Add widget proposes the current layer and all six kinds',
+            not draft.isWindow() and draft.layer.currentData() == current and draft.kind.count() == 6)
     draft.title.setText('New count')
     c._inline.flush()
     require('inline: a valid new widget keeps the form it was typed in',
-            len(H['stored'](pid)['rows']) == 6 and c._inline.form(H['row_of'](pid, 5)['id']) is draft)
+            len(H['stored'](pid)['rows']) == 7 and c._inline.form(H['row_of'](pid, 6)['id']) is draft)
     require('inline: editing never changes FILTERING', H['filtering_seen']() == filtering)
 
     require('inline: Discard ends the session', e.abandon())
