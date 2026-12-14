@@ -8357,6 +8357,11 @@ Slå på MCP-serveren?</translation>
         <translation>(tom)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Ingen objekter</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Ukjent type i denne versjonen</translation>

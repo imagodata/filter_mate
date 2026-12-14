@@ -115,6 +115,11 @@
 #dockWidgetContents QLabel#label_raster_pixel_value {
     font-family: "IBM Plex Mono", "Consolas", "DejaVu Sans Mono", monospace;
 }
+/* The bounds of a range widget of a custom panel are figures of the panel: its font, as its charts and counts. */
+#dockWidgetContents QDoubleSpinBox#doubleSpinBox_agent_widget_low,
+#dockWidgetContents QDoubleSpinBox#doubleSpinBox_agent_widget_high {
+    font-family: "IBM Plex Sans", "Segoe UI", "Noto Sans", sans-serif;
+}
 #dockWidgetContents QLabel#label_raster_pixel_value {
     color: {fm_kind_raster};
     font-size: 20pt;
@@ -273,6 +278,31 @@
 /* The line that stands for the folded settings of a row of a panel being edited. */
 #dockWidgetContents QLabel[fm_muted="true"] {
     color: {fm_text_muted};
+}
+/* The name above a widget of a custom panel: as the title of the group of a count or of statistics. */
+#dockWidgetContents QGroupBox QLabel[fm_row_name="true"],
+#dockWidgetContents QgsCollapsibleGroupBox QLabel[fm_row_name="true"] {
+    color: {fm_text};
+    font-weight: 600;
+}
+/* All / None under the values of a list widget: two small buttons, the same in both themes. */
+#dockWidgetContents QPushButton#pushButton_agent_widget_tick {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-height: 18px;
+    min-width: 0px;
+    margin: 0px;
+    padding: 1px 10px;
+}
+#dockWidgetContents QPushButton#pushButton_agent_widget_tick:hover {
+    background-color: {fm_hover};
+    border-color: {fm_accent};
+}
+#dockWidgetContents QPushButton#pushButton_agent_widget_tick:disabled {
+    color: {fm_text_disabled};
+    border-color: {fm_group_border};
 }
 
 /* Layer card of the raster / point cloud panels. */

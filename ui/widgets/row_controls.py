@@ -6,13 +6,16 @@ filters: their host chooses whether and when to apply the emitted state.
 """
 from __future__ import annotations
 
+import re
+import unicodedata
 from copy import deepcopy
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from html import escape
-from math import atan2, degrees, floor, isfinite, log10
+from math import atan2, ceil, degrees, floor, isfinite, log10
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QLocale, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap, QValidator
 try:
     from qgis.PyQt.QtGui import QAction
 except ImportError:  # QGIS < 3.34.2 (Qt5): QAction is in QtWidgets
@@ -26,21 +29,28 @@ from ...core.modules.chart_picks import picked_bars
 from ...core.modules.widget_types import (
     BARS, CATEGORIES, COLUMNS, DATE, EXTENT, HISTOGRAM, LAYER, PIE, SELECTION, SUMMARY, decimals, summary_keys,
 )
-from .coverage_panels.histogram_widget import RangeHistogramWidget
+from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .checkable_menu import CheckableMenu
 
 APPLY_DELAY_MS = 400
-VALUES_MAX_HEIGHT = 100
-VALUES_LINES = 6  # the values a list shows before it scrolls
+VALUES_LINES = 8  # the values a list shows before it scrolls; a shorter list is as tall as its values
 _VALUE_ROLE = Qt.ItemDataRole.UserRole
 CHART_ROW = 16
+TICK_SCALE = 0.85  # the ticks of an axis (the bounds under a histogram, the labels under columns) are small print
+COLUMN_STEP = 50  # a column of categories is at most 48 px wide, the columns to the left: three values, three columns
+GROUP = "\u202f"  # thousands apart by a narrow no-break space in every language: neither "," nor "." is misread
 # The colours of a chart the map gives none: on a light panel, and on a dark one (grey figures on #5f5f5f could not
 # be read there).
 CHART_ACCENT, CHART_MUTED = "#2f6db5", "#5f5f5f"
 CHART_ACCENT_DARK, CHART_MUTED_DARK = "#5b9bdf", "#a3a3a3"
+# The slices of a pie the map gives no colour, on a light panel and on a dark one, slot by slot: a value keeps the slot
+# it was first seen with while its chart lives, whatever a filter leaves of the others.
+PIE_COLORS = ("#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+PIE_COLORS_DARK = ("#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263")
 VALUE_DOT = 10  # the dot of a value drawn in the colour the map gives it
 # A colour whose lightness is this close to the background's is outlined: a pale category stays a bar one can see.
 FAINT_CONTRAST = 0.16
+LEGEND_NAME = 9  # the average characters of a name of the legend of a pie it keeps before its counts and shares
 HISTOGRAM_HEIGHT = 64
 RANGE_HISTOGRAM_HEIGHT = HISTOGRAM_HEIGHT + 11
 RANGE_HISTOGRAM_MIN_WIDTH = 60
@@ -64,18 +74,96 @@ def value_text(value: Any) -> str:
     return _tr("(empty)") if value is None else str(value)
 
 
+def _decimals(text: str) -> str:
+    """``text``, a number written with "." before its decimals, with the decimal separator of the language of QGIS
+    (``QLocale()``, which QGIS sets to the user's): 3,5 in French."""
+    point = QLocale().decimalPoint()
+    return text.replace(".", point) if point and point != "." else text
+
+
 def number_text(value: Optional[float]) -> str:
     """A figure as a panel shows it: thousands apart, and the decimals it needs (12, 12.5, 3.33, 0.004), never 12.00
     nor 0.00 for 0.004: two decimals from 1 on, three significant digits below."""
     if value is None or not isfinite(value):
         return "—"
     if float(value).is_integer() and abs(value) < 1e15:
-        return f"{int(value):,}".replace(",", " ")
+        return f"{int(value):,}".replace(",", GROUP)
     size = abs(value)
     if size >= 1e15 or size < 1e-6:
-        return f"{value:.3g}"
+        return _decimals(f"{value:.3g}")
     places = 2 if size >= 1 else min(8, 2 - floor(log10(size)))
-    return f"{value:,.{places}f}".rstrip("0").rstrip(".").replace(",", " ")
+    return _decimals(f"{value:,.{places}f}".rstrip("0").rstrip(".").replace(",", GROUP))
+
+
+def share_text(count: float, total: float) -> str:
+    """The share of ``count`` in ``total``, a whole percentage: never 0 % for a few nor 100 % for nearly all."""
+    if total <= 0:
+        return ""
+    if count >= total:
+        return "100\u00a0%"
+    if count <= 0:
+        return "0\u00a0%"
+    share = 100.0 * count / total
+    return "<\u00a01\u00a0%" if share < 1 else f"{min(99, round(share))}\u00a0%"
+
+
+def box_text(value: float, places: int) -> str:
+    """A bound of a range as its box writes it: as the figures of a panel (thousands apart, the decimal separator of
+    the language), with ``places`` decimals at most, never the zeros after the last digit (0.5, not 0.500)."""
+    text = f"{value:,.{max(0, places)}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    if text == "-0":
+        text = "0"
+    return _decimals(text.replace(",", GROUP))
+
+
+def _separators() -> Tuple[str, str, str]:
+    """The decimal separator and the thousands separator of the language of QGIS (``QLocale()``: "٫" and "٬" in
+    Arabic, "." and "’" in Swiss German), and every sign a number may be written apart with."""
+    locale = QLocale()
+    point, group = locale.decimalPoint(), locale.groupSeparator()
+    signs = {".", ","} | {sign for sign in (point, group) if sign and not sign.isspace()}
+    if group in ("\u2019", "'"):
+        signs |= {"\u2019", "'"}  # the apostrophe typed for the one printed
+    return point, group, "".join(sorted(signs))
+
+
+def _minus(text: str) -> str:
+    """``text`` with its minus and plus signs as Python reads them (as typed, as printed, as the language writes)."""
+    locale = QLocale()
+    for sign, plain in ((locale.negativeSign(), "-"), (locale.positiveSign(), "+"), ("\u2212", "-")):
+        if sign and sign not in "-+":
+            text = text.replace(sign, plain)
+    return "".join(char for char in text if unicodedata.category(char) != "Cf")  # marks of direction
+
+
+def parse_number(text: str) -> Optional[float]:
+    """The number a person typed in a box, None if it is none. Spaces of any kind between the thousands. The decimal
+    separator of the language is always the decimals. One thousands separator of the language before three digits
+    (1,234 in English, 1.234 in German) is the thousands; one sign written several times (1,234,567) too; two signs
+    written: the last one is the decimals. Any other single "," or "." is the decimals (1.5 in French)."""
+    point, group, signs = _separators()
+    bare = _minus("".join(char for char in str(text) if not char.isspace()))
+    found = [char for char in bare if char in signs]
+    decimal = found[-1] if len(set(found)) > 1 else None
+    if len(found) == 1 and found[0] != point:
+        thousands = re.fullmatch(r"[-+]?(\d{1,3})\D\d{3}", bare)
+        # 0.123 has no thousands, whatever the language
+        grouped = (found[0] == group or {found[0], group} <= {"\u2019", "'"}) and thousands and int(thousands[1])
+        decimal = None if grouped else found[0]
+    elif len(found) == 1:
+        decimal = point
+    if decimal is not None:
+        head, _decimal, tail = bare.rpartition(decimal)
+        bare = "".join(char for char in head if char not in signs) + "." + tail
+    else:
+        bare = "".join(char for char in bare if char not in signs)
+    try:
+        number = float(bare)
+    except ValueError:
+        return None
+    return number if isfinite(number) else None
 
 
 def lightness(color: QColor) -> float:
@@ -117,10 +205,35 @@ def value_dot(color: Optional[str], ratio: float = 1.0) -> QIcon:
 def short_number(value: float) -> str:
     """A bound of a histogram, short: 1 200, 0.35, 1.2e+07."""
     if abs(value) >= 1e7:
-        return f"{value:.2g}"
+        return _decimals(f"{value:.2g}")
     if float(value).is_integer():
-        return f"{int(value):,}".replace(",", "\u202f")
-    return f"{value:.3g}"
+        return f"{int(value):,}".replace(",", GROUP)
+    return _decimals(f"{value:.3g}")
+
+
+def dark_panel(widget: QWidget) -> bool:
+    """Whether ``widget`` stands on a dark panel: told by its text, which a style sheet always sets, while the
+    background may be that of a parent."""
+    return lightness(widget.palette().text().color()) > 0.6
+
+
+def panel_ground(widget: QWidget) -> QColor:
+    """The colour of the panel ``widget`` is drawn on (that of its palette, unless a parent paints another one)."""
+    window = widget.palette().window().color()
+    dark = dark_panel(widget)
+    if (lightness(window) < 0.5) != dark:  # the palette does not hold the background a parent paints
+        return QColor("#2b2b2b" if dark else "#ffffff")
+    return window
+
+
+def tick_font(font: QFont) -> QFont:
+    """``font`` at the size of the ticks of an axis."""
+    small = QFont(font)
+    if small.pointSizeF() > 0:
+        small.setPointSizeF(small.pointSizeF() * TICK_SCALE)
+    elif small.pixelSize() > 0:
+        small.setPixelSize(max(1, round(small.pixelSize() * TICK_SCALE)))
+    return small
 
 
 class ChartView(QWidget):
@@ -140,10 +253,10 @@ class ChartView(QWidget):
         self._brush_moved = False
         self.accent = QColor(CHART_ACCENT)
         self.muted = QColor(CHART_MUTED)
-        font = self.font()
-        if font.pointSizeF() > 0:
-            font.setPointSizeF(font.pointSizeF() * 0.85)  # a chart is small print, as the layer name beside it
-            self.setFont(font)
+        self.read = None  # what the bars were read as: None not yet, False not readable, True read (maybe none)
+        self._slots = {}  # value -> [slot of the pie colours, when it was last shown]: see _slot_colors
+        self._clock = 0
+        # Labels and counts at the size of the text of the dock; the ticks of an axis smaller (tick_font).
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.setMouseTracking(True)
@@ -155,6 +268,7 @@ class ChartView(QWidget):
         return max(CHART_ROW, self.fontMetrics().height() + 4)
 
     def set_bars(self, bars) -> None:
+        self.read = bars is not None
         bars = list(bars or [])
         if bars != self.bars:
             self._brush = self._brush_before = None  # changed bins may no longer match the held mouse indices
@@ -177,9 +291,9 @@ class ChartView(QWidget):
     def bar_colors(self):
         """The colour each bar is drawn in, opaque: the map's where it gives one, else the chart's own.
 
-        Without a colour of the map, as before: the accent (a wheel of hues for a pie), grey for the other values.
-        With some: a bar the map gives none is grey. A pie whose slices would all be one colour (a layer drawn with
-        a single symbol) is drawn in shades of it.
+        Without a colour of the map: the accent (the colours of PIE_COLORS for a pie, each value in the slot it was
+        first seen with), grey for the other values. With some: a bar the map gives none is grey. A pie whose slices
+        would all be one colour (a layer drawn with a single symbol) is drawn in shades of it.
         """
         self._theme()
         pie = self.mode == CATEGORIES and self.shape == PIE
@@ -187,12 +301,13 @@ class ChartView(QWidget):
         known = [color for color, bar in zip(given, self.bars) if color and not bar.get("others")]
         result = []
         if not known:
-            for index, bar in enumerate(self.bars):
+            slots = iter(self._slot_colors([bar.get("value") for bar in self.bars if not bar.get("others")])
+                         if pie else [])
+            for bar in self.bars:
                 if bar.get("others"):
                     result.append(QColor(self.muted))
                 elif pie:
-                    result.append(QColor.fromHsv((max(0, self.accent.hue()) + index * 137) % 360, 165,
-                                                 max(165, self.accent.value())))
+                    result.append(next(slots))
                 else:
                     result.append(QColor(self.accent))
             return result
@@ -212,16 +327,54 @@ class ChartView(QWidget):
                 result.append(QColor(self.muted))
         return result
 
+    def _slot_colors(self, values) -> list:
+        """The colour of the slice of each of ``values``, the values shown, without a colour of the map: that of its
+        slot of PIE_COLORS, kept while the chart knows the value (a filter that leaves out other values does not
+        recolour it). A new value takes a free slot, else the slot of the value absent for the longest time: two
+        values shown together never share a colour, and the chart knows 8 values besides those it shows, no more.
+        Past 8 values shown at once (a host that gives more than MAX_BARS), the slots come round once more a shade
+        apart, lent only while the value is shown; past 16, a shade is shared."""
+        count = len(PIE_COLORS)
+        keys = [(type(value).__name__, repr(value)) for value in values]  # repr: a NaN is one key, 1 and True two
+        shown = set(keys)
+        self._clock += 1
+        for key in [key for key, (slot, _seen) in self._slots.items() if slot >= count and key not in shown]:
+            del self._slots[key]
+        for key in keys:
+            if key in self._slots:
+                self._slots[key][1] = self._clock
+        for key in keys:
+            if key in self._slots:
+                continue
+            held = {slot for slot, _seen in self._slots.values()}
+            absent = sorted((seen, slot, other) for other, (slot, seen) in self._slots.items()
+                            if other not in shown and slot < count)
+            if len(held & set(range(count))) < count:
+                slot = min(set(range(count)) - held)
+            elif absent:
+                slot = absent[0][1]
+                del self._slots[absent[0][2]]
+            elif len(held) < 2 * count:
+                slot = min(set(range(count, 2 * count)) - held)
+            else:
+                continue  # shared below, kept nowhere
+            self._slots[key] = [slot, self._clock]
+        dark = self._dark()
+        colors = PIE_COLORS_DARK if dark else PIE_COLORS
+        result = []
+        for index, key in enumerate(keys):
+            slot = self._slots[key][0] if key in self._slots else count + index % count
+            color = QColor(colors[slot % count])
+            if slot >= count:  # the one spare shade: lighter on a dark panel, darker on a light one
+                color = color.lighter(140) if dark else color.darker(140)
+            result.append(color)
+        return result
+
     def _dark(self) -> bool:
-        """Whether the chart stands on a dark panel: told by its text, which a style sheet always sets, while the
-        background may be that of a parent."""
-        return lightness(self.palette().text().color()) > 0.6
+        return dark_panel(self)
 
     def _background(self) -> QColor:
-        window = self.palette().window().color()
-        if (lightness(window) < 0.5) != self._dark():  # the palette does not hold the background a parent paints
-            return QColor("#2b2b2b" if self._dark() else "#ffffff")
-        return window
+        return panel_ground(self)
 
     def _theme(self) -> None:
         """The accent and the grey of the chart for the panel it stands on, light or dark."""
@@ -253,11 +406,21 @@ class ChartView(QWidget):
         self.selected = list(counts) if counts is not None and len(counts) == len(self.bars) else None
         self.update()
 
+    def _bar_columns(self) -> Tuple[int, int]:
+        """The width of the labels of horizontal bars, and of their counts: the widest label and a gap, kept between
+        a quarter and 55 % of the chart (elided beyond); the widest count shown, not seven digits held for any."""
+        metrics, width = self.fontMetrics(), self.width()
+        # + 2: Qt elides a text of fractional width at its integer advance; + 6: the gap before the bars
+        widest = max((metrics.horizontalAdvance(self.label(bar)) for bar in self.bars), default=0) + 2 + 6
+        label = int(min(max(widest, width * 0.25), width * 0.55))
+        count = max((metrics.horizontalAdvance(number_text(bar["count"])) for bar in self.bars), default=0) + 2
+        return label, count
+
     def _fill_rects(self):
         if self.mode != CATEGORIES or self.shape == COLUMNS:
             return self.bar_rects()
-        label = int(self.width() * 0.38)
-        room = max(4, self.width() - label - self.fontMetrics().horizontalAdvance("0000000") - 8)
+        label, count = self._bar_columns()
+        room = max(4, self.width() - label - count - 8)
         top = max((bar["count"] for bar in self.bars), default=0) or 1
         return [QRectF(label, index * self.row() + 3, max(1.0, room * bar["count"] / top), self.row() - 6)
                 for index, bar in enumerate(self.bars)]
@@ -285,10 +448,24 @@ class ChartView(QWidget):
         if self.mode == CATEGORIES and self.shape == BARS:
             return [QRectF(0, index * self.row(), self.width(), self.row()) for index in range(len(self.bars))]
         top = max((bar["count"] for bar in self.bars), default=0) or 1
-        step = self.width() / len(self.bars) if self.bars else 0
-        return [QRectF(index * step + 1, HISTOGRAM_HEIGHT - HISTOGRAM_HEIGHT * bar["count"] / top,
+        step, band = self._step(), self._band()
+        return [QRectF(index * step + 1, band + HISTOGRAM_HEIGHT - HISTOGRAM_HEIGHT * bar["count"] / top,
                        max(1.0, step - 2), HISTOGRAM_HEIGHT * bar["count"] / top)
                 for index, bar in enumerate(self.bars)]
+
+    def _columns(self) -> bool:
+        return self.mode == CATEGORIES and self.shape == COLUMNS
+
+    def _step(self) -> float:
+        """The width each bar of a vertical chart takes: a histogram its whole width, a column at most COLUMN_STEP."""
+        if not self.bars:
+            return 0.0
+        step = self.width() / len(self.bars)
+        return min(step, COLUMN_STEP) if self._columns() else step
+
+    def _band(self) -> int:
+        """The height above the columns, where their values are written."""
+        return self.fontMetrics().height() if self._columns() else 0
 
     def bar_at(self, pos):
         pos = QPointF(pos)  # QHelpEvent supplies a QPoint, while the hit areas are QRectF.
@@ -299,11 +476,11 @@ class ChartView(QWidget):
                 angle = (90 - degrees(atan2(-dy, dx))) % 360 * 16
                 return next((i for i, (start, end) in enumerate(angles) if start <= angle < end), None)
             return next((i for i, rect in enumerate(legend) if rect.contains(pos.x(), pos.y())), None)
-        if self.mode == CATEGORIES and self.shape == COLUMNS:
-            step = self.width() / max(1, len(self.bars))
-            if HISTOGRAM_HEIGHT <= pos.y() < self.height() and 0 <= pos.x() < self.width():
-                index = int(pos.x() / step)
-                return index if index < len(self.bars) else None
+        if self._columns():
+            step = self._step()
+            # The whole height: a column, its figure above it and its name under it.
+            if 0 <= pos.y() < self.height() and 0 <= pos.x() < step * len(self.bars):
+                return min(int(pos.x() / step), len(self.bars) - 1)
         return next((index for index, rect in enumerate(self.bar_rects()) if rect.contains(pos.x(), pos.y())), None)
 
     def _pie_layout(self):
@@ -317,8 +494,26 @@ class ChartView(QWidget):
             edges.append(round(5760 * count / total))
         x = circle.right() + 8
         top = (height - len(self.bars) * self.row()) / 2
-        legend = [QRectF(x, top + i * self.row(), max(0, width - x), self.row()) for i in range(len(self.bars))]
+        label, count, share = self._legend_columns(max(0.0, width - x))
+        wide = 12 + label + (8 + count if count else 0) + (6 + share if share else 0)  # all it draws, to hit and ring
+        legend = [QRectF(x, top + i * self.row(), wide, self.row()) for i in range(len(self.bars))]
         return circle, list(zip(edges, edges[1:])), legend
+
+    def _legend_columns(self, room: float) -> Tuple[int, int, int]:
+        """The width of the names, of the counts and of the shares of the legend of a pie (0: a column left out): the
+        count right after the longest name (elided when the room is short), not at the far edge of the panel. A
+        narrow pie keeps its names (LEGEND_NAME average characters at least): it leaves out the shares first, then the
+        counts, which its tooltips still give."""
+        metrics = self.fontMetrics()
+        total = sum(bar["count"] for bar in self.bars)
+        count = max((metrics.horizontalAdvance(number_text(bar["count"])) for bar in self.bars), default=0) + 2
+        share = max((metrics.horizontalAdvance(share_text(bar["count"], total)) for bar in self.bars), default=0) + 2
+        widest = max((metrics.horizontalAdvance(self.label(bar)) for bar in self.bars), default=0) + 2
+        least = min(widest, LEGEND_NAME * metrics.averageCharWidth())
+        for count, share in ((count, share), (count, 0), (0, 0)):
+            name = room - 12 - (8 + count if count else 0) - (6 + share if share else 0)
+            if name >= least or not count:
+                return int(max(0, min(widest, name))), count, share
 
     def highlighted(self):
         """The current bars represented by the choice, matched by value or exact numeric endpoints."""
@@ -405,12 +600,19 @@ class ChartView(QWidget):
             super().keyPressEvent(event)
 
     def _fit(self) -> None:
-        if self.mode == CATEGORIES and self.shape == BARS:
+        if not self.bars and self.read is not None:
+            self.setFixedHeight(self.fontMetrics().height() + 4)  # one line says there is nothing to draw
+        elif self.mode == CATEGORIES and self.shape == BARS:
             self.setFixedHeight(max(1, len(self.bars)) * self.row() + 2)
         elif self.mode == CATEGORIES and self.shape == PIE:
             self.setFixedHeight(max(108, len(self.bars) * self.row() + 4))
         else:
-            self.setFixedHeight(HISTOGRAM_HEIGHT + self.fontMetrics().height() + 4)
+            self.setFixedHeight(self._band() + HISTOGRAM_HEIGHT + QFontMetrics(tick_font(self.font())).height() + 4)
+
+    def changeEvent(self, event):  # noqa: N802 - Qt
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange) and hasattr(self, "read"):
+            self._fit()  # the font of the dock, given once the chart is in it
 
     def label(self, bar) -> str:
         if bar.get("others"):
@@ -440,6 +642,9 @@ class ChartView(QWidget):
         circle, angles, legend = self._pie_layout()
         metrics = self.fontMetrics()
         colors = self.bar_colors()
+        total = sum(bar["count"] for bar in self.bars)
+        label_width, count_width, share_width = self._legend_columns(max(0.0, self.width() - circle.right() - 8))
+        right = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight
         # Slices told apart by a thin line of the background: two neighbours may have the colour of one symbol.
         several = sum(1 for bar in self.bars if bar["count"]) > 1
         edge = QPen(self._background(), 1) if several else QPen(Qt.PenStyle.NoPen)
@@ -458,13 +663,17 @@ class ChartView(QWidget):
                 painter.drawPie(circle, 1440 - start, -span)
             self._fill(painter, QRectF(rect.x(), rect.center().y() - 4, 8, 8), color, self._faint(color))
             painter.setPen(self.palette().text().color())
-            count = number_text(bar["count"])
-            count_width = metrics.horizontalAdvance(count)
-            label_width = max(0, int(rect.width()) - count_width - 16)
             text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width)
             painter.drawText(QRectF(rect.x() + 12, rect.y(), label_width, rect.height()),
                              int(Qt.AlignmentFlag.AlignVCenter), text)
-            painter.drawText(rect, int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), count)
+            left = rect.x() + 12 + label_width + 8
+            if count_width:
+                painter.drawText(QRectF(left, rect.y(), count_width, rect.height()), int(right),
+                                 number_text(bar["count"]))
+            if share_width:
+                painter.setPen(self.muted)
+                painter.drawText(QRectF(left + count_width + 6, rect.y(), share_width, rect.height()), int(right),
+                                 share_text(bar["count"], total))
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(self.palette().text().color())
         for index in highlighted:
@@ -477,8 +686,11 @@ class ChartView(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if not self.bars:
-            painter.setPen(self.muted)
-            painter.drawText(self.rect(), int(Qt.AlignmentFlag.AlignCenter), "—")
+            if self.read is not None:  # before the first reading, nothing to say yet
+                painter.setPen(self.muted)
+                painter.drawText(QRectF(self.rect()), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft),
+                                 # a histogram may be empty with features whose field holds no number
+                                 _tr("No feature") if self.read and self.mode == CATEGORIES else "—")
             painter.end()
             return
         highlighted = set(self.highlighted())
@@ -508,15 +720,14 @@ class ChartView(QWidget):
             return colors[index] if mapped else self.accent
 
         if self.mode == CATEGORIES and self.shape == BARS:
-            label_width = int(width * 0.38)
-            count_width = metrics.horizontalAdvance("0000000")
+            label_width, count_width = self._bar_columns()
             room = max(4, width - label_width - count_width - 8)
             line = self.row()
             for row, bar in enumerate(self.bars):
                 y = rectangles[row].y()
                 painter.setPen(self.muted if bar.get("others") else self.palette().text().color())
-                text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width - 4)
-                painter.drawText(QRectF(0, y, label_width - 4, line), int(Qt.AlignmentFlag.AlignVCenter), text)
+                text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width - 6)
+                painter.drawText(QRectF(0, y, label_width - 6, line), int(Qt.AlignmentFlag.AlignVCenter), text)
                 length = room * bar["count"] / top
                 self._fill(painter, fills[row], color(row, bar), outlined(row))
                 if selection:
@@ -538,9 +749,18 @@ class ChartView(QWidget):
                     painter.setBrush(Qt.BrushStyle.NoBrush)
                     painter.drawRect(rectangles[index])
             painter.setPen(self.muted)
-            baseline = QRectF(0, HISTOGRAM_HEIGHT + 2, width, metrics.height())
+            step, band = self._step(), self._band()
+            if self._columns():  # the value over its column, where it fits
+                for rect, bar in zip(rectangles, self.bars):
+                    count = number_text(bar["count"])
+                    if metrics.horizontalAdvance(count) <= step - 2:
+                        painter.drawText(QRectF(rect.x() - 1, rect.top() - band, step, band),
+                                         int(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignBottom), count)
+            ticks = tick_font(self.font())
+            painter.setFont(ticks)
+            metrics = QFontMetrics(ticks)
+            baseline = QRectF(0, band + HISTOGRAM_HEIGHT + 2, width, metrics.height())
             if self.mode == CATEGORIES or any(bar.get("label") for bar in self.bars):
-                step = width / len(self.bars)
                 for index, bar in enumerate(self.bars):
                     label = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, max(0, int(step) - 3))
                     painter.drawText(QRectF(index * step, baseline.y(), step, baseline.height()),
@@ -635,6 +855,101 @@ class RowControl(QWidget):
             self.note.setVisible(bool(parts))
 
 
+def _places(value: float, most: int = 4) -> int:
+    """The decimals ``value`` is written with, ``most`` at most."""
+    return next((places for places in range(most) if round(value, places) == value), most)
+
+
+class NumberBox(QDoubleSpinBox):
+    """A bound of a range written as the other figures of a panel (thousands apart, the decimal separator of the
+    language, no zeros after the last digit), at its ends the end of the field itself with the decimals of the data
+    (4 at most: the box holds its value rounded, see RangeControl._bound), rounded outward so that the minimum is
+    never shown above the field nor the maximum below it; read as parse_number reads, with the signs of the language
+    (an Arabic box writes 0٫5 and reads it back)."""
+
+    def __init__(self, ends: Tuple[float, float], parent=None) -> None:
+        super().__init__(parent)
+        self._ends = ends
+
+    def textFromValue(self, value: float) -> str:  # noqa: N802 - Qt
+        places = self.decimals()
+        if value <= self.minimum() or value >= self.maximum():
+            low = value <= self.minimum()
+            value = self._ends[0] if low else self._ends[1]
+            places = max(places, _places(value))
+            if isfinite(value) and round(value, places) != value:  # 0.123456 shown 0.1234 from, 0.1235 to
+                value = Decimal(repr(value)).quantize(Decimal(1).scaleb(-places), ROUND_FLOOR if low else ROUND_CEILING)
+        return box_text(value, places)
+
+    def valueFromText(self, text: str) -> float:  # noqa: N802 - Qt
+        typed = "".join(str(text).split())
+        for end in (self.minimum(), self.maximum()):
+            if typed == "".join(self.textFromValue(end).split()):
+                return end  # an end as shown: not rounded twice to its neighbour
+        number = parse_number(text)
+        return self.value() if number is None else round(number, self.decimals())
+
+    def validate(self, text: str, position: int):
+        _point, _group, signs = _separators()
+        bare = _minus("".join(str(text).split()))
+        if any(not (char.isdecimal() or char in signs or char in "+-eE") for char in bare):
+            return QValidator.State.Invalid, text, position
+        state = QValidator.State.Acceptable if parse_number(text) is not None else QValidator.State.Intermediate
+        return state, text, position
+
+
+class RangeBars(RangeHistogramWidget):
+    """The histogram under the bounds of a range, drawn as the histogram of a chart: its bars in the colours of the
+    map where the style gives them, else in the accent of the chart for a light or a dark panel, faded outside the
+    bounds; on the panel itself, no box; light handles beside the bars they bound, not over the first or the last."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.colors = None
+
+    def set_colors(self, colors) -> None:
+        """The colour the map draws each bin with (None for a bin it gives none); None: the colour of the chart."""
+        colors = list(colors) if colors is not None and any(colors) else None
+        if colors != self.colors:
+            self.colors = colors
+            self.update()
+
+    def _paint_plot(self, painter, rect, palette) -> None:
+        pass  # a chart histogram stands on the panel itself
+
+    def _bar_color(self, index, inside, accent, muted):
+        dark = dark_panel(self)
+        colors = self.colors if self.colors is not None and len(self.colors) == len(self._counts) else None
+        if colors is None:
+            color = QColor(CHART_ACCENT_DARK if dark else CHART_ACCENT)
+        else:
+            color = QColor(colors[index] or (CHART_MUTED_DARK if dark else CHART_MUTED))
+        if not inside:
+            color.setAlpha(90)  # as the bars a chart leaves out of its choice
+        return color
+
+    def _paint_bar(self, painter, rect, color) -> None:
+        painter.fillRect(rect, color)
+        ground = panel_ground(self)
+        if abs(lightness(color) - lightness(ground)) < FAINT_CONTRAST and rect.width() > 2 and rect.height() > 2:
+            line = QColor(CHART_MUTED_DARK if dark_panel(self) else CHART_MUTED)  # as ChartView._fill: seen at all
+            line.setAlpha(color.alpha())
+            painter.setPen(QPen(line, 1))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(rect.adjusted(0.5, 0.5, -0.5, -0.5))
+
+    def _paint_handles(self, painter, rect, palette) -> None:
+        color = palette.color(QPalette.ColorRole.WindowText)
+        low, high = self._effective_range()
+        for side, value in ((LOW_HANDLE, low), (HIGH_HANDLE, high)):
+            x = rect.left() + x_of(value, rect.width(), self._minimum, self._maximum)
+            width = 2 if side == self._drag_handle else 1  # the handle dragged, thicker as the one of the raster
+            # The pixel columns just outside the bars kept: the first bar whole under a handle at the minimum.
+            column = floor(x) - width if side == LOW_HANDLE else ceil(x)
+            painter.fillRect(QRectF(column, rect.top(), width, rect.height()), color)
+            painter.fillRect(QRectF(column - 2, rect.bottom() + 1, 5, _GRIP_HEIGHT - 2), color)
+
+
 class RangeControl(RowControl):
     """Two numeric bounds and the histogram and handles they share."""
 
@@ -653,7 +968,7 @@ class RangeControl(RowControl):
     def _spin(self) -> QDoubleSpinBox:
         widget = self.widget
         places = decimals(widget)
-        box = QDoubleSpinBox(self)
+        box = NumberBox((widget["minimum"], widget["maximum"]), self)
         box.setDecimals(places)
         box.setRange(widget["minimum"], widget["maximum"])  # rounded to the decimals: see _bound
         box.setSingleStep(max((widget["maximum"] - widget["minimum"]) / 100.0, 10.0 ** -places))
@@ -673,7 +988,7 @@ class RangeControl(RowControl):
     def _build_histogram(self) -> RangeHistogramWidget:
         """The bars of the field, the handles on the bounds; hidden until bars are read (set_bars)."""
         widget = self.widget
-        self.histogram = RangeHistogramWidget(self)
+        self.histogram = RangeBars(self)
         self.histogram.setObjectName("widget_agent_range_histogram")
         # Neither its width (280 px wished, 200 at least) nor its height (90 px wished) comes from the histogram.
         self.histogram.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
@@ -685,6 +1000,11 @@ class RangeControl(RowControl):
         self.histogram.rangeChanged.connect(self._on_histogram)
         self.histogram.hide()
         return self.histogram
+
+    def set_colors(self, colors) -> None:
+        """The colours the map draws the bins of the histogram with, as a chart histogram takes them."""
+        if self.histogram is not None:
+            self.histogram.set_colors(colors)
 
     def _histogram_range(self) -> tuple:
         """The range the histogram holds when it shows the state of the widget: None for a bound at an end."""
@@ -762,11 +1082,14 @@ class ValuesControl(RowControl):
         column.setSpacing(2)
         self.values = QListWidget(box)
         self.values.setObjectName("listWidget_agent_widget_values")
-        self.values.setMaximumHeight(VALUES_MAX_HEIGHT)
         self.values.setIconSize(QSize(VALUE_DOT, VALUE_DOT))
+        # A long value elided in its middle, whole in its tooltip: no scrollbar under the lines (see _fit_values).
+        self.values.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.values.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         chosen = self.widget["chosen"]
         for value in self.widget["values"]:
             item = QListWidgetItem(value_text(value), self.values)
+            item.setToolTip(item.text())
             item.setData(_VALUE_ROLE, value)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if value in chosen else Qt.CheckState.Unchecked)
@@ -774,10 +1097,10 @@ class ValuesControl(RowControl):
         self.values.itemChanged.connect(self._on_values)
         self._values_menu = CheckableMenu(self.values, self._on_values)
         buttons = QHBoxLayout()
+        buttons.setSpacing(4)
         for text, state in ((_tr("All"), Qt.CheckState.Checked), (_tr("None"), Qt.CheckState.Unchecked)):
             button = QPushButton(text, box)
-            button.setObjectName("pushButton_agent_widget_tick")
-            button.setFlat(True)
+            button.setObjectName("pushButton_agent_widget_tick")  # a small button, the same in both themes (mockup.qss)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(lambda _checked=False, state=state: self._tick_all(state))
             buttons.addWidget(button)
@@ -810,13 +1133,16 @@ class ValuesControl(RowControl):
         self._fit_values()  # a line with a dot is taller
 
     def _fit_values(self) -> None:
-        """Whole lines: with the dot of a value, or under a style with more room, a line is taller than the 100 px
-        of the list divided by six, which would cut the last one shown."""
+        """As tall as its values, VALUES_LINES at most, then it scrolls; whole lines (a line with the dot of a value,
+        or under a style with more room, is taller). A value hidden by the search keeps its line: no jump. No value:
+        one line of the text of the list, empty."""
+        frame = 2 * self.values.frameWidth()
+        if not self.values.count():
+            self.values.setFixedHeight(self.values.fontMetrics().height() + 4 + frame)
+            return
         line = self.values.sizeHintForRow(0)
         if line > 0:
-            frame = 2 * self.values.frameWidth()
-            lines = max(VALUES_LINES, (VALUES_MAX_HEIGHT - frame) // line)  # short lines: as many as 100 px hold
-            self.values.setMaximumHeight(lines * line + frame)
+            self.values.setFixedHeight(min(self.values.count(), VALUES_LINES) * line + frame)
 
     def showEvent(self, event):  # noqa: N802 - Qt
         super().showEvent(event)

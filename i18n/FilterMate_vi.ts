@@ -8357,6 +8357,11 @@ Bật máy chủ MCP?</translation>
         <translation>(trống)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Không có đối tượng</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Loại không xác định trong phiên bản này</translation>

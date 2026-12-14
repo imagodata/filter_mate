@@ -8357,6 +8357,11 @@ Turn the MCP server on?</source>
         <translation>(vacío)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Ninguna entidad</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Tipo desconocido en esta versión</translation>

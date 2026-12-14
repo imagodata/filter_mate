@@ -8357,6 +8357,11 @@ De MCP-server inschakelen?</translation>
         <translation>(leeg)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Geen object</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Onbekend type in deze versie</translation>

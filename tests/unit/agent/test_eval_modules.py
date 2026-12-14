@@ -200,3 +200,15 @@ def test_a_split_moves_the_widgets_on_the_bench_as_the_tool_does(bench):
 def setup_unchanged(case):
     """A run must not change the setup of its case, or the following run."""
     return [row["id"] for row in case["setup"]["modules"][0]["rows"]] == [f"m1.w{n}" for n in range(1, 9)]
+
+
+def test_a_widget_made_by_the_bench_shows_its_name_as_one_made_by_the_agent(bench):
+    project = bench.SimulatedProject(panel_setup())
+    handlers = project.handlers()
+    for kind in ("range", "chart"):
+        handlers["create_widget"]({"module": "m1", "kind": kind, "layer": "communes", "field": "population"})
+    handlers["create_widget"]({"module": "m1", "kind": "stat", "layer": "communes"})
+    handlers["create_widget"]({"module": "m1", "kind": "chart", "layer": "communes", "field": "population",
+                               "show_title": False})
+    stored = project.custom_panels.modules[0]["rows"]
+    assert [row["show_title"] for row in stored] == [True, True, False, False]  # as rows.create_row

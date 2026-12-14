@@ -79,7 +79,8 @@ class SimulatedPanels:
             options.update(key=key, display=display, targets=targets,
                            predicates=args.get("predicates", ["Intersect"]), buffer=args.get("buffer", 0))
         base = dict(id=model.new_row_id(panel), kind=kind, layer_id=layer["id"], layer_name=name,
-                    field=field, title=args.get("title", ""), show_title=False)
+                    field=field, title=args.get("title", ""),
+                    show_title=bool(args.get("show_title", kinds.named_when_new(kind))))  # as rows.create_row
         return descriptor.make(base, **options)
 
     def summary(self):

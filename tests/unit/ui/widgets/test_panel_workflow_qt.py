@@ -202,6 +202,27 @@ def test_the_editor_of_a_new_widget_starts_with_the_kind_it_was_asked(monkeypatc
     plain.deleteLater()
 
 
+def test_a_new_chart_range_or_list_shows_its_name_until_the_box_is_changed(monkeypatch):
+    editor_module = importlib.import_module(PKG + ".ui.dialogs.module_editor")
+    project = types.SimpleNamespace(mapLayers=lambda: {})
+    for kind, named in (("values", True), ("range", True), ("chart", True), ("spatial", False)):
+        editor = editor_module.WidgetEditor(project=project, kind=kind)
+        assert editor.show_title.isChecked() is named and editor.description()["show_title"] is named, kind
+        editor.deleteLater()
+    editor = editor_module.WidgetEditor(project=project, kind="spatial")
+    editor.kind.setCurrentIndex(editor.kind.findData("chart"))  # the box follows the kind...
+    assert editor.show_title.isChecked()
+    editor.show_title.setChecked(False)
+    editor.kind.setCurrentIndex(editor.kind.findData("values"))  # ...until it is changed
+    assert not editor.show_title.isChecked()
+    editor.deleteLater()
+    monkeypatch.setattr(editor_module.store, "layer_of", lambda row, project=None: None)
+    for stored, named in (({"kind": "chart", "field": "n"}, True), ({"kind": "chart", "show_title": False}, False)):
+        editor = editor_module.WidgetEditor(stored, project=project)  # a widget edited keeps what it has
+        assert editor.show_title.isChecked() is named
+        editor.deleteLater()
+
+
 def test_a_panel_with_rows_shows_neither_the_empty_words_nor_the_starters(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     dock.show()

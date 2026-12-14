@@ -8357,6 +8357,11 @@ Vols activar el servidor MCP?</translation>
         <translation>(buit)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Cap entitat</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Tipus desconegut en aquesta versió</translation>
