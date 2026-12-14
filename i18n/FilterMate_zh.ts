@@ -19139,6 +19139,161 @@ onnxruntime 通过 pip 从 PyPI 获取，模型来自 huggingface.co/{1}，每�
         <source>Leave full screen (Esc)</source>
         <translation>退出全屏 (Esc)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Columns</source>
+        <translation>列</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Zones</source>
+        <translation>区域</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>The panels side by side, as in the dock</source>
+        <translation>面板并排显示，与停靠面板中相同</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
+        <translation>每个控件按用途摆放：数字在顶部，用于选择的在左侧，用于显示的在平铺块中</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter</source>
+        <translation>过滤</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>清除筛选</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo</source>
+        <translation>重做</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset all</source>
+        <translation>全部重置</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Apply</source>
+        <translation>应用</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>More</source>
+        <translation>更多</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>{}: changes to apply</source>
+        <translation>{}：有待应用的更改</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically</source>
+        <translation>自动应用</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically: {}</source>
+        <translation>自动应用：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter {}</source>
+        <translation>过滤 {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter the panels with changes to apply: {}</source>
+        <translation>过滤有待应用更改的面板：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel has changes to apply</source>
+        <translation>没有面板有待应用的更改</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter: {}</source>
+        <translation>清除筛选：{}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel is filtered</source>
+        <translation>没有面板被过滤</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo in {}</source>
+        <translation>在 {} 中撤销</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to undo</source>
+        <translation>没有可撤销的操作</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo in {}</source>
+        <translation>在 {} 中重做</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to redo</source>
+        <translation>没有可重做的操作</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns while the layout of its panels is edited</source>
+        <translation>编辑面板布局期间以列显示</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: the window is too narrow for zones</source>
+        <translation>列：窗口太窄，无法显示区域</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: a panel shows a widget of FilterMate itself</source>
+        <translation>列：某个面板显示了 FilterMate 自身的控件</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Use “{}”</source>
+        <translation>使用“{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Fold “{}”</source>
+        <translation>折叠“{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfold “{}”</source>
+        <translation>展开“{}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Automatic size</source>
+        <translation>自动大小</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset the layout of the window</source>
+        <translation>重置窗口布局</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

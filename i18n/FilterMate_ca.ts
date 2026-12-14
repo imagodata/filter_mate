@@ -19139,6 +19139,161 @@ onnxruntime ve de PyPI amb pip, el model de huggingface.co/{1}, cada fitxer veri
         <source>Leave full screen (Esc)</source>
         <translation>Surt de la pantalla completa (Esc)</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Columns</source>
+        <translation>Columnes</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Zones</source>
+        <translation>Zones</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>The panels side by side, as in the dock</source>
+        <translation>Els panells de costat, com al panell acoblat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Every widget by what it does: the figures at the top, what chooses at the left, what shows in tiles</source>
+        <translation>Cada giny segons el que fa: les xifres a dalt, el que tria a l'esquerra, el que mostra en mosaics</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter</source>
+        <translation>Filtra</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter</source>
+        <translation>Treu el filtre</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo</source>
+        <translation>Desfés</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo</source>
+        <translation>Refés</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset all</source>
+        <translation>Restableix-ho tot</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Apply</source>
+        <translation>Aplica</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>More</source>
+        <translation>Més</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>{}: changes to apply</source>
+        <translation>{}: canvis per aplicar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically</source>
+        <translation>S'aplica automàticament</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Applies automatically: {}</source>
+        <translation>S'aplica automàticament: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter {}</source>
+        <translation>Filtra {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Filter the panels with changes to apply: {}</source>
+        <translation>Filtra els panells amb canvis per aplicar: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel has changes to apply</source>
+        <translation>Cap panell té canvis per aplicar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfilter: {}</source>
+        <translation>Treu el filtre: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>No panel is filtered</source>
+        <translation>Cap panell està filtrat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Undo in {}</source>
+        <translation>Desfés a {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to undo</source>
+        <translation>Res a desfer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Redo in {}</source>
+        <translation>Refés a {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Nothing to redo</source>
+        <translation>Res a refer</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns while the layout of its panels is edited</source>
+        <translation>En columnes mentre s'edita la disposició dels seus panells</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: the window is too narrow for zones</source>
+        <translation>Columnes: la finestra és massa estreta per a les zones</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Columns: a panel shows a widget of FilterMate itself</source>
+        <translation>Columnes: un panell mostra un giny del mateix FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Use “{}”</source>
+        <translation>Utilitza «{}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Fold “{}”</source>
+        <translation>Replega «{}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Unfold “{}”</source>
+        <translation>Desplega «{}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Automatic size</source>
+        <translation>Mida automàtica</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Reset the layout of the window</source>
+        <translation>Restableix la disposició de la finestra</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

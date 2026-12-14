@@ -6,8 +6,14 @@
 * Its panels are columns of a splitter, each under its title and a button that brings it back to the dock (its
   menu on the title: that of its chip). The pages are those of the dock, moved by ui/layout/section_panels.py the
   way it moves them to a panel of QGIS: the same widgets, the same passes, the buttons of the section with it.
-* Closed, its panels go back to the dock; with none left, it closes. What it holds, in what order, the widths of
-  its columns and where it stands are kept with the layout of the project (core/modules/panels_window.py).
+  Narrower than its columns, it scrolls across them rather than leave the screen.
+* Or in zones (the default, ui/layout/panels_zones.py): every widget of its panels by what it does, the figures in
+  a row, what chooses in a rail, what shows in tiles. The banner above says what waits for Filter, and acts on the
+  panels it names.
+* Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, in what order, the
+  widths of its columns, columns or zones and where it stands are kept with the layout of the project
+  (core/modules/panels_window.py).
+* It never takes the focus by itself (a project opened, Undo): only when the user asks for it.
 """
 from __future__ import annotations
 
@@ -15,13 +21,15 @@ from typing import Any, Dict, List, Optional, Sequence
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRect, QRectF, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen
-from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QScrollArea, QSizePolicy, QSplitter, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
+                                 QSplitter, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 try:
     from qgis.PyQt.QtGui import QShortcut
 except ImportError:  # QGIS < 3.34.2 (Qt5): QShortcut is in QtWidgets
     from qgis.PyQt.QtWidgets import QShortcut
 
+from ...core.modules.panels_window import COLUMNS, ZONES, clean_adjustments, layout_of
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
 from .section_registry import REGISTRY
 
@@ -29,6 +37,7 @@ WINDOW_NAME = "FilterMatePanelsWindow"
 CONTENTS_NAME = "dockWidgetContents"  # the rules of the style sheets of the dock all start from this name
 MARGIN = 2  # as the contents of the dock and of its panels
 GAP = 6  # between two columns: the handle of the splitter
+ACTIONS = ("filter", "undo", "redo", "unfilter")  # of the banner, as the buttons of the dock it takes its icons from
 
 
 def _tr(text: str) -> str:
@@ -180,11 +189,16 @@ class _Column(QWidget):
 
 
 class PanelsWindow(QWidget):
-    """The window: its panels in columns, in the order of ``members``."""
+    """The window: its panels in columns, in the order of ``members``, or in zones."""
 
     closed_by_user = pyqtSignal()
+    # Closed by the application, not by the user (QApplication.closeAllWindows as QGIS closes, a close the user may
+    # cancel): its panels stay in it.
+    closed_by_application = pyqtSignal()
     back_asked = pyqtSignal(str)  # the button of a column: its panel back to the dock
     menu_asked = pyqtSignal(str, object)  # a right click on the title of a column, at this place of the screen
+    layout_chosen = pyqtSignal()  # the user chose columns or zones
+    adjusted = pyqtSignal()  # the user moved or sized a widget in zones, or the rail (``adjustments``)
 
     def __init__(self, parent: Optional[QWidget], dock: Any) -> None:
         super().__init__(parent, Qt.WindowType.Window)
@@ -195,10 +209,16 @@ class PanelsWindow(QWidget):
         self._normal: Optional[QRect] = None  # the last geometry seen neither maximized nor full screen
         self._was_maximized = False  # before full screen: what leaving it goes back to
         self.placed = False  # shown once at least: where it stands is its own, not that of the layout read
+        self.chosen_layout = ZONES  # what the user chose; columns all the same while its panels are edited, or narrow
+        # What the user set in zones over their automatic arrangement: core/modules/panels_window.clean_adjustments.
+        self.adjustments: Dict[str, Any] = {}
+        self.menu_builder = None  # (panel, parent) -> the menu of the chip of the panel (SectionPanels.build_menu)
         self.setObjectName(WINDOW_NAME)
         self.setWindowTitle(_tr("FilterMate panels"))
         self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.WindowMinMaxButtonsHint
                             | Qt.WindowType.WindowCloseButtonHint)
+        # Shown by itself (a project opened, Undo, the dock shown again), it does not take the focus from QGIS.
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -207,25 +227,128 @@ class PanelsWindow(QWidget):
         body = QVBoxLayout(self.contents)
         body.setContentsMargins(MARGIN, MARGIN, MARGIN, MARGIN)
         body.setSpacing(MARGIN)
-        self.bar = QWidget(self.contents)
-        self.bar.setObjectName("widget_panels_window_bar")
-        row = QHBoxLayout(self.bar)
-        row.setContentsMargins(0, 0, 0, 0)
-        row.addStretch(1)
-        self.full_button = _Button(_Button.FULL, dock, "", self.bar)
-        self.full_button.clicked.connect(self.toggle_full_screen)
-        row.addWidget(self.full_button)
-        self.splitter = QSplitter(Qt.Orientation.Horizontal, self.contents)
+        self._make_bar(dock)
+        self.stack = QStackedWidget(self.contents)
+        self.stack.setObjectName("stackedWidget_panels_window")
+        # The columns scroll across when the window is narrower than they need: it never leaves the screen for them.
+        self.columns_area = QScrollArea(self.stack)
+        self.columns_area.setObjectName("scrollArea_panels_window_columns")
+        self.columns_area.setWidgetResizable(True)
+        self.columns_area.setFrameShape(QFrame.Shape.NoFrame)
+        self.columns_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # each column scrolls
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.setObjectName("splitter_panels_window")
         self.splitter.setChildrenCollapsible(False)
         self.splitter.setHandleWidth(GAP)
+        self.columns_area.setWidget(self.splitter)
+        self.stack.addWidget(self.columns_area)
+        from .panels_zones import Zones
+        self.zones = Zones(self)
+        self.stack.addWidget(self.zones)
         body.addWidget(self.bar)
-        body.addWidget(self.splitter, 1)
+        body.addWidget(self.stack, 1)
         outer.addWidget(self.contents)
         self._full_key = QShortcut(QKeySequence("F11"), self)
         self._full_key.setContext(Qt.ShortcutContext.WindowShortcut)
         self._full_key.activated.connect(self.toggle_full_screen)
         self._say_full_screen()
+
+    def _make_bar(self, dock: Any) -> None:
+        """The banner: the title, what waits for Filter (``notes``), the actions on the panels it names, columns or
+        zones, full screen. ui/layout/panels_zones.py says what is in it."""
+        self.bar = QWidget(self.contents)
+        self.bar.setObjectName("widget_panels_window_bar")
+        self.bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        row = QHBoxLayout(self.bar)
+        row.setContentsMargins(8, 3, 4, 3)
+        row.setSpacing(6)
+        self.heading = QLabel(_tr("FilterMate panels"), self.bar)
+        self.heading.setObjectName("label_panels_window_heading")
+        self.heading.setMinimumWidth(1)  # its words when there is room; the banner is never wider for them
+        row.addWidget(self.heading)
+        self.notes = QWidget(self.bar)
+        self.notes.setObjectName("widget_panels_window_notes")
+        self.notes.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        notes = QHBoxLayout(self.notes)
+        notes.setContentsMargins(0, 0, 0, 0)
+        notes.setSpacing(6)
+        notes.addStretch(1)
+        row.addWidget(self.notes, 1)
+        self.action_buttons: Dict[str, QPushButton] = {}
+        for command in ACTIONS:
+            button = QPushButton(self.bar)
+            button.setObjectName(f"pushButton_panels_window_{command}")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            source = getattr(dock, {"filter": "pushButton_action_filter", "undo": "pushButton_action_undo_filter",
+                                    "redo": "pushButton_action_redo_filter",
+                                    "unfilter": "pushButton_action_unfilter"}[command], None)
+            if source is not None and not source.icon().isNull():
+                button.setIcon(source.icon())
+                button.setIconSize(source.iconSize())
+            else:
+                button.setText({"filter": _tr("Filter"), "undo": _tr("Undo"), "redo": _tr("Redo"),
+                                "unfilter": _tr("Unfilter")}[command])
+            button.setEnabled(False)
+            row.addWidget(button)
+            self.action_buttons[command] = button
+        self._layouts = QButtonGroup(self.bar)
+        self._layouts.setExclusive(True)
+        self.layout_buttons: Dict[str, QPushButton] = {}
+        for name, text, tip in ((COLUMNS, _tr("Columns"), _tr("The panels side by side, as in the dock")),
+                                (ZONES, _tr("Zones"), _tr("Every widget by what it does: the figures at the top, "
+                                                          "what chooses at the left, what shows in tiles"))):
+            button = QPushButton(text, self.bar)
+            button.setObjectName(f"pushButton_panels_window_{name}")
+            button.setCheckable(True)
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves no focus frame on it
+            button.setToolTip(tip)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _checked=False, chosen=name: self.set_layout(chosen, by_user=True))
+            self._layouts.addButton(button)
+            row.addWidget(button)
+            self.layout_buttons[name] = button
+        self.layout_buttons[ZONES].setChecked(True)
+        # The menu of the zones (ui/layout/panels_zones.py fills it): their layout back to the automatic one.
+        self.more_button = QToolButton(self.bar)
+        self.more_button.setObjectName("toolButton_panels_window_more")
+        self.more_button.setText("⋯")
+        self.more_button.setAutoRaise(True)
+        self.more_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more_button.setToolTip(_tr("More"))
+        self.more_button.setAccessibleName(_tr("More"))
+        self.more_button.hide()  # shown with the zones
+        row.addWidget(self.more_button)
+        self.full_button = _Button(_Button.FULL, dock, "", self.bar)
+        self.full_button.clicked.connect(self.toggle_full_screen)
+        row.addWidget(self.full_button)
+
+    # --- columns or zones ---------------------------------------------------------------
+
+    def set_layout(self, layout: Any, by_user: bool = False) -> None:
+        """Columns or zones, as the user chose (``by_user``: said, the layout of the project keeps it) or as the
+        layout read says (zones when it says nothing)."""
+        layout = layout_of(layout)
+        changed = layout != self.chosen_layout
+        self.chosen_layout = layout
+        self.layout_buttons[layout].setChecked(True)
+        self.zones.decide()
+        if changed and by_user:
+            self.layout_chosen.emit()
+
+    def set_adjustments(self, value: Any, by_user: bool = False) -> None:
+        """What the user set in zones (``by_user``: said, the layout of the project keeps it with the project), or as
+        the layout read says (nothing: the automatic arrangement)."""
+        adjustments = clean_adjustments(value)
+        changed = adjustments != self.adjustments
+        self.adjustments = adjustments
+        if changed:
+            self.zones.adjusted()
+            if by_user:
+                self.adjusted.emit()
+
+    def shows_zones(self) -> bool:
+        return self.stack.currentWidget() is self.zones
 
     # --- its panels -------------------------------------------------------------------
 
@@ -238,12 +361,17 @@ class PanelsWindow(QWidget):
         self._columns[key] = column
         self.members = members[:at] + [key] + members[at:]
         self._current = key
+        if hasattr(page, "placer"):  # a panel of the project: its rows tell the zones when they are built again
+            page.placer = self.zones
+        self.zones.decide()
 
     def take(self, key: str) -> Optional[QWidget]:
         """The page of ``key``, out of the window (the bar of its buttons left before); None when it is not here."""
-        column = self._columns.pop(key, None)
+        column = self._columns.get(key)
         if column is None:
             return None
+        self.zones.forget(key)  # its controls back in its rows before it leaves
+        self._columns.pop(key, None)
         page = column.release(getattr(self.dock, CONTENTS_NAME, None))
         column.hide()
         column.setParent(None)
@@ -251,6 +379,9 @@ class PanelsWindow(QWidget):
         self.members = [name for name in self.members if name != key]
         if self._current == key:
             self._current = self.members[0] if self.members else None
+        if getattr(page, "placer", None) is self.zones and page not in self.zones.lenders():
+            page.placer = None
+        self.zones.decide()
         return page
 
     def open(self, key: Optional[str]) -> None:
@@ -259,15 +390,6 @@ class PanelsWindow(QWidget):
             self._current = key
 
     def current(self) -> Optional[str]:
-        return self._current
-
-    def focused(self) -> Optional[str]:
-        """The panel the focus is in, else the one asked for last."""
-        widget = self.focusWidget()
-        if widget is not None:
-            for key, column in self._columns.items():
-                if column.isAncestorOf(widget):
-                    return key
         return self._current
 
     def page(self, key: str) -> Optional[QWidget]:
@@ -282,17 +404,26 @@ class PanelsWindow(QWidget):
     def column(self, key: str) -> Optional[_Column]:
         return self._columns.get(key)
 
+    @staticmethod
+    def title_of(key: str) -> str:
+        section = REGISTRY.get(key)
+        return section.title if section is not None else key
+
     def retitle(self, key: Optional[str] = None) -> None:
         for name, column in self._columns.items():
             if key is None or name == key:
                 column.retitle()
+        self.zones.retitle()
 
     def set_order(self, order: Sequence[str]) -> None:
         wanted = [key for key in order if key in self._columns] + [key for key in self.members if key not in order]
         for index, key in enumerate(wanted):
             if self.splitter.indexOf(self._columns[key]) != index:
                 self.splitter.insertWidget(index, self._columns[key])
+        changed = wanted != self.members
         self.members = wanted
+        if changed:
+            self.zones.decide()
 
     # --- the widths of the columns ------------------------------------------------------
 
@@ -330,7 +461,7 @@ class PanelsWindow(QWidget):
 
     def show_as(self, geometry: QRect, maximized: bool, full_screen: bool) -> None:
         """Shown at ``geometry`` (whole on one screen: core/modules/panels_window.placed), then maximized or full
-        screen on that screen as it was."""
+        screen on that screen as it was; without taking the focus (``bring_forward`` does, when asked)."""
         self._normal = QRect(geometry)
         self.setGeometry(geometry)
         self._was_maximized = bool(maximized)
@@ -342,6 +473,13 @@ class PanelsWindow(QWidget):
         else:
             self.showNormal()
         self._say_full_screen()
+
+    def bring_forward(self) -> None:
+        """In front, with the focus: the user asked for it (a menu entry)."""
+        if self.isMinimized():
+            self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
+        self.raise_()
+        self.activateWindow()
 
     def toggle_full_screen(self) -> None:
         """Full screen on the screen the window is on, or back to how it was before."""
@@ -382,6 +520,9 @@ class PanelsWindow(QWidget):
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
         self._note_normal()
+        zones = getattr(self, "zones", None)
+        if zones is not None:
+            zones.decide()  # narrower than zones need: columns, and back
 
     def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().changeEvent(event)
@@ -398,4 +539,9 @@ class PanelsWindow(QWidget):
 
     def closeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().closeEvent(event)
-        self.closed_by_user.emit()
+        # Its close button, Alt+F4: the window system asks, the event is spontaneous. Not so when the application
+        # closes every window (QApplication.closeAllWindows, as QGIS quits): the user may still cancel its quitting.
+        if event.spontaneous():
+            self.closed_by_user.emit()
+        else:
+            self.closed_by_application.emit()

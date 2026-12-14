@@ -230,6 +230,10 @@ class _OrderList(QListWidget):
 class LayoutEditor(QObject):
     """The layout entry owns placement; the original row owner keeps every business signal."""
 
+    # A session began, changed panel, or ended: the panels window shows the panels edited in columns (ui/layout/
+    # panels_zones.py), where their rows are, as in the dock. Said before anything of the session is placed.
+    session_changed = pyqtSignal()
+
     def __init__(self, dock):
         super().__init__(dock)
         self.dock = dock
@@ -859,6 +863,7 @@ class LayoutEditor(QObject):
         modules = getattr(self.dock, "_fm_modules", None)
         if modules is not None:
             self._quietly(modules.close_widget_editors)
+        self._quietly(self.session_changed.emit)
         self.toggle.setChecked(False)
         self._set_rails_editing()
         self.toolbar.hide()
@@ -1503,8 +1508,11 @@ class LayoutEditor(QObject):
                 return
             if self._roomed is None:
                 splitter = page.parentWidget()
-                while splitter is not None and not isinstance(splitter, QSplitter):
-                    splitter = splitter.parentWidget()
+                # The splitter of the dock or of a panel of QGIS; not those of the panels window (its columns, its zones),
+                # nor anything past the window the page is in.
+                while splitter is not None and not (isinstance(splitter, QSplitter)
+                                                    and not splitter.objectName().startswith("splitter_panels_window")):
+                    splitter = None if splitter.isWindow() else splitter.parentWidget()
                 self._roomed = (page, floor, splitter, splitter.sizes() if splitter is not None else None)
                 self._room_moved = False
                 if splitter is not None:
@@ -1637,7 +1645,8 @@ class LayoutEditor(QObject):
         finally:
             self._quietly(self._thaw)
         for step in (self._refresh_handles, self._configure_tabs, self._set_rails_editing, self._buttons,
-                     self._update_context_bars, self._place_edit_ui, self.dock.select_tabTools_index):
+                     self._update_context_bars, self._place_edit_ui, self.dock.select_tabTools_index,
+                     self.session_changed.emit):
             self._quietly(step)
         if reason == "panel_removed":
             from ...infrastructure.feedback import show_warning
@@ -1662,6 +1671,7 @@ class LayoutEditor(QObject):
             self._end_session("done")
             return
         self.editing = True
+        self._quietly(self.session_changed.emit)  # the panels window in columns first: the rows are edited there
         self._busy_timer.start()
         self._refresh_discard()
         if not self.is_editing("exploring"):

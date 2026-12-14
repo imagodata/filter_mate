@@ -152,7 +152,7 @@ class WelcomeTour:
             if apart:
                 panels.detach_all()
             else:
-                panels.attach_all()
+                panels.attach_all(window=False)  # the panels window is no part of the tour
         except Exception:
             logger.exception("Tour: the sections could not be moved")
             return False

@@ -59,6 +59,7 @@ class ModulesController(QObject):
         self._editors = []
         self._generation, self._loading, self._closed = 0, False, False
         self._feedback = None
+        self._confirming = None  # the panel whose question on large targets is open (_confirm_filter)
         self._pass = None  # the PanelPass under way (adapters/modules/panel_pass.py): the panel is busy meanwhile
         self._stages = {}  # panel id -> {row id: the subset its source had just before its step}, in memory only
         self._handing_stages = None  # the panel whose stages are being handed to its rows right after its pass
@@ -131,7 +132,7 @@ class ModulesController(QObject):
         shown = getattr(sections, "is_open", None)
         key = model.section_key(self._active)
         if key in getattr(sections, "detached", ()):
-            return self._active if self._tabs[self._active].isVisible() else None
+            return self._active if self._shown(self._tabs[self._active]) else None
         if callable(shown) and not shown(key):
             return None
         return self._active
@@ -181,11 +182,26 @@ class ModulesController(QObject):
             if self._needs_select:
                 self._action_timer.start()
 
+    @staticmethod
+    def _shown(tab):
+        """Its page on screen, or its controls in the zones of the panels window, its page hidden then."""
+        placer = getattr(tab, "placer", None)
+        return tab.isVisible() or (placer is not None and placer.in_view(tab) is True)
+
+    @staticmethod
+    def _holds(tab, widget):
+        """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the zones of the panels
+        window (ui/layout/panels_zones.py), which is no longer in its page."""
+        if widget is tab or tab.isAncestorOf(widget):
+            return True
+        owner = getattr(getattr(tab, "placer", None), "owner_of", None)
+        return callable(owner) and owner(widget) is tab
+
     def _focus_changed(self, _before, widget):
         if self._closed or self._loading or widget is None:
             return
         for module_id, tab in list(self._tabs.items()):
-            if widget is tab or tab.isAncestorOf(widget):
+            if self._holds(tab, widget):
                 self.section_opened(model.section_key(module_id))
                 return
         for key in ("filtering", "agent", "exporting", "configuration"):
@@ -216,6 +232,32 @@ class ModulesController(QObject):
                     undo=not busy and (runner.can_undo(module_id) if undo_walk is None else undo_walk),
                     redo=not busy and (runner.can_redo(module_id) if redo_walk is None else redo_walk),
                     unfilter=not busy and bool(module.get("applied")))
+
+    def panel_state(self, module_id):
+        """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
+        it acts on that panel only, whichever has the focus. Its title; whether it applies by itself; a choice that
+        waits for Filter (a panel that does not apply by itself, or one held as slow); a filter it applied; its own
+        Undo and Redo (the history of each panel is its own); busy. None for a panel the project does not have.
+        """
+        if self._closed or self._loading:
+            return None
+        tab = self.tab(module_id)
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        if tab is None or module is None:
+            return None
+        from ...adapters.modules import runner
+        shown = settings(self._picked(module, tab))
+        changed = "applied_settings" in module and module["applied_settings"] != shown
+        slow = self._slow.get(module_id)
+        held = slow is not None and slow[1] == shown
+        auto = bool(module.get("auto"))
+        busy = (self._feedback is not None
+                or getattr(self._dock, "_filtering_in_progress", False) is True
+                or getattr(self._dock, "_plugin_busy", False) is True
+                or self._panel_editing(model.section_key(module_id)))
+        return dict(title=module["title"], auto=auto, pending=(changed and not auto) or held, valid=tab.is_valid(),
+                    applied=bool(module.get("applied")), undo=runner.can_undo(module_id),
+                    redo=runner.can_redo(module_id), busy=busy)
 
     def update_actions(self):
         states = self.action_states()
@@ -290,6 +332,7 @@ class ModulesController(QObject):
             except RuntimeError:
                 pass
         self._menus.clear()
+        self._confirming = None  # its question gone with the menus
 
     def _panel_editing(self, host):
         editor = getattr(self._dock, "_fm_layout_editor", None)
@@ -1089,7 +1132,8 @@ class ModulesController(QObject):
                 self.refresh_status()
                 return None
             if slow:
-                self._confirm_filter(module_id, slow)
+                if self._confirming is None:  # one question at a time
+                    self._confirm_filter(module_id, slow)
                 return None
             # The choices the charts show travel with the pass: saved with its result only (``_apply_report``)
             return self._start_pass(self._picked(module, tab), tab, auto, rows_before=module["rows"])
@@ -1143,7 +1187,7 @@ class ModulesController(QObject):
         focus = QApplication.focusWidget()
         # The field typed in loses the focus with its disabled panel: given back when the pass it started is over.
         self._focus = focus if auto and focus is not None and any(
-            page.isAncestorOf(focus) for page in self._tabs.values()) else None
+            self._holds(page, focus) for page in self._tabs.values()) else None
         self.update_actions()
         self.create_button.setEnabled(False)
         for page in self._tabs.values():
@@ -1515,6 +1559,13 @@ class ModulesController(QObject):
             menu.close()
             if generation == self._generation:
                 self.run(module_id, "filter", confirmed=True)
+
+        def closed():
+            if self._confirming == module_id:
+                self._confirming = None  # answered either way: the next panel of a queue may go
+        # Open: the queue of the panels window waits for the answer (ui/layout/panels_zones.py, _running).
+        self._confirming = module_id
+        menu.aboutToHide.connect(closed)
         confirm.clicked.connect(accepted)
         cancel.clicked.connect(menu.close)
         self._menus.append(menu)

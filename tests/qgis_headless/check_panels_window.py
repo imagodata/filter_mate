@@ -23,8 +23,14 @@ three custom panels (the filters, a count, a pie):
   gives them all back;
 - what the window holds, its order, its widths and where it stands come back after the panels are read again and
   after the project is opened again, on the screen when the one it stood on is gone; full screen and back;
+- in zones, with a fourth panel that waits for Filter (a chart, statistics, a list): each widget in its zone, the
+  same controls; a choice in the rail updates a tile and a figure; the Filter of the banner applies that panel and
+  no other; a layout session shows columns, its end zones; a widget added, removed, moved, a split and a panel
+  deleted; columns kept with the project; 1600, 900 and 600 px wide; back to the dock with every row in its place;
 - the plugin unloaded with the window open leaves nothing behind; loaded again (as at the next start of QGIS), the
   window comes back with its panels.
+
+The first part is in columns (the user chooses them in the banner): the widths of the columns are its subject.
 """
 import faulthandler
 import json
@@ -38,10 +44,10 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QRect, QSettings, Qt, QTimer
-from qgis.PyQt.QtGui import QGuiApplication
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QMouseEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication
+from qgis.PyQt.QtWidgets import QApplication, QMenu, QWidget
 import qgis.utils
 
 faulthandler.enable()
@@ -264,6 +270,10 @@ def main():
     check("its menu now brings it back to the dock", "action_section_attach" in menu_names(f_key)
           and "action_section_window" not in menu_names(f_key), menu_names(f_key))
     check("a step of the layout of the project", (saved_window() or {}).get("members") == [f_key], saved_window())
+    check("it opens in zones, the default", window().chosen_layout == "zones")
+    window().layout_buttons["columns"].click()
+    check("the user chooses columns in its banner", window().chosen_layout == "columns"
+          and window().stack.currentWidget() is window().columns_area)
 
     # A choice in the window, the count in the dock.
     sections.open_section(c_key)
@@ -411,6 +421,8 @@ def main():
           until(lambda: list(panels.windowed()) == kept[0] and window() is not None and window().isVisible(), 20),
           panels.windowed())
     settle(1500)
+    check("in columns, as the user chose before the project was saved", window().chosen_layout == "columns"
+          and window().stack.currentWidget() is window().columns_area, window().chosen_layout)
     check("at their widths, where it stood", close(ratios(window().sizes()), kept[1])
           and window().geometry() == kept[2], (window().sizes(), window().geometry(), kept))
     layer = project.mapLayersByName("places")[0]
@@ -450,8 +462,13 @@ def main():
     QTest.keyClick(holder, Qt.Key.Key_F11)
     check("F11 again leaves it", until(lambda: not holder.isFullScreen(), 5))
 
+    # --- zones ------------------------------------------------------------------------------------------------------
+    zones_checks(locals())
+
     # --- closed, then unloaded ------------------------------------------------------------------------------------
-    holder.close()
+    holder = window()
+    holder.activateWindow()
+    QApplication.sendEvent(holder.windowHandle(), QCloseEvent())  # its close button: the window system asks
     settle(800)
     check("closed, the window gives every panel back to the dock", not panels.windowed()
           and all(dock.isAncestorOf(panels._page(key)) for key in keys), panels.windowed())
@@ -488,6 +505,332 @@ def main():
     check("no unhandled Python exception", not ERRORS, ERRORS[:1])
 
 
+def zones_checks(scope):
+    """The window in zones, with a fourth panel that waits for Filter: a chart of bars, statistics and a list."""
+    names = ("project", "project_path", "layer", "modules", "sections", "editor", "panels", "dock", "keys", "model",
+             "done", "stored", "control", "row_id", "count", "tick", "window", "saved_window", "shot", "filters",
+             "counter", "pie", "runner")
+    (project, project_path, layer, modules, sections, editor, panels, dock, keys, model, done, stored, control, row_id,
+     count, tick, window, saved_window, shot, filters, counter, pie, runner) = (scope[name] for name in names)
+    f_key, c_key, p_key = keys
+    until(done, 30)
+    layer = project.mapLayersByName("places")[0]  # the one of the project opened last
+    mixed = modules.create("Mixed", widget=dict(kind="chart", layer=layer.id(), field="type", title="Bars"))
+    modules.save_widget(mixed, dict(kind="summary", layer=layer.id(), field="stars", title="Stars"))
+    modules.save_widget(mixed, dict(kind="values", layer=layer.id(), field="old", title="Old ones"))
+    modules.menu_command(mixed, "auto_off")  # this one waits for Filter
+    modules.menu_command(filters, "auto_on")
+    settle(1200)
+    if editor.editing:  # a panel made with its widgets may open its session: done
+        editor.finish()
+        settle(600)
+    m_key = model.section_key(mixed)
+    require("the fourth panel opens in the window", panels.to_window(m_key) and panels.windowed()[-1] == m_key,
+            panels.windowed())
+    holder = window()
+    holder.setGeometry(QRect(0, 0, 1600, 900))
+    holder.layout_buttons["zones"].click()
+    settle(1500)
+    zones = holder.zones
+    require("the window shows zones", zones.active and holder.shows_zones(), (
+        holder.width(), holder.chosen_layout, zones._edited(), zones._plan() is None, [
+            [(values.itemAt(index).widget() or values.itemAt(index)).__class__.__name__ + ":" + (
+                values.itemAt(index).widget().objectName() if values.itemAt(index).widget() else "")
+             for index in range(values.count())]
+            for values in (holder.page(key)._values for key in holder.members)]))
+    figures = [row for _panel, row in zones._arranged["figures"]]
+    rail = [(panel, list(rows)) for panel, rows in zones._arranged["rail"]]
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    check("the count is a figure", figures == [row_id(counter, "Count")], figures)
+    check("the lists are in the rail, by panel in the order of the window",
+          rail == [(f_key, [row_id(filters, "Types")]), (m_key, [row_id(mixed, "Old ones")])], rail)
+    check("the charts and the statistics are tiles", tiles == [row_id(pie, "Pie"), row_id(mixed, "Bars"),
+                                                               row_id(mixed, "Stars")], tiles)
+    tab_of = {key: modules.tab(key[len("module_"):]) for key in panels.windowed()}
+    lent_ok = all(lent.control is lent.owner._views[row][1] and zones.isAncestorOf(lent.control)
+                  and not lent.holder.isAncestorOf(lent.control) for row, lent in zones._lent.items())
+    check("the same controls as in the rows, lent to the zones", lent_ok and len(zones._lent) == 6, sorted(zones._lent))
+    check("the margin buttons stay in their panels", all(
+        tab.keys.isAncestorOf(view[0]) for tab in tab_of.values() for view in tab._views.values()))
+    group = zones._groups[f_key]
+    check("a group of the rail is titled by its panel", group.title.text() == "Filters", group.title.text())
+    shot("10_zones_1600.png")
+
+    # A choice in the rail: a tile and a figure follow.
+    before = count(counter)
+    tick(filters, "Types", ("bar",), False)
+    check("a value unticked in the rail filters the layer",
+          until(lambda: "bar" not in layer.subsetString() and done(), 30), (before, layer.subsetString()))
+    check("the figure follows", until(lambda: count(counter) == "24", 15), (before, count(counter)))
+    check("the tile of the pie follows", until(lambda: [bar["value"] for bar in control(pie, "Pie").chart.bars]
+                                               == ["cafe"], 15), control(pie, "Pie").chart.bars)
+
+    # The Filter of the banner names its panel.
+    applied = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
+    tick(mixed, "Old ones", (0, "0"), False)
+    zones.refresh_banner()
+    settle(600)
+    zones.refresh_banner()
+    filter_button = holder.action_buttons["filter"]
+    check("the banner says the panel that waits", until(lambda: filter_button.isEnabled(), 10)
+          and filter_button.toolTip().endswith(": Mixed"), filter_button.toolTip())
+    filter_button.click()
+    check("its Filter applies that panel", until(lambda: done() and bool((stored(mixed) or {}).get("applied")), 30),
+          stored(mixed))
+    check("and no other", {module_id: (stored(module_id) or {}).get("applied") for module_id in
+                           (filters, counter, pie)} == applied, applied)
+    check("the figure follows the panel applied", until(lambda: count(counter) == "12", 15),
+          (count(counter), layer.subsetString()))
+    zones.refresh_banner()
+    check("nothing waits any more", not filter_button.isEnabled(), filter_button.toolTip())
+    undo = holder.action_buttons["undo"]
+    check("Undo names the panels that can", undo.isEnabled() and "Mixed" in undo.toolTip(), undo.toolTip())
+    review_checks(dict(scope, layer=layer, holder=holder, zones=zones, mixed=mixed, m_key=m_key))
+
+    # A layout session on one of its panels: columns, then zones.
+    require("a session opens on a panel of the window", editor.begin_panel(m_key))
+    settle(800)
+    check("the window shows columns while it is edited", not zones.active and not holder.shows_zones()
+          and not zones._lent)
+    check("the banner says so", "edited" in " ".join(label.text() for label in holder.notes.findChildren(
+        type(holder.heading))), [label.text() for label in holder.notes.findChildren(type(holder.heading))])
+    check("Done ends it, zones again", editor.finish() is not False and until(lambda: zones.active, 5))
+
+    # A widget added, removed, moved; a split; a panel deleted.
+    modules.save_widget(mixed, dict(kind="stat", layer=layer.id(), aggregate="count", title="Mixed count"))
+    settle(1000)
+    added = row_id(mixed, "Mixed count")
+    check("a figure added is lent to the figures, last", [row for _p, row in zones._arranged["figures"]][-1] == added
+          and added in zones._lent, zones._arranged["figures"])
+    added_control = zones._lent[added].control
+    added_control.setObjectName("bench_removed_figure")
+    tab_of[m_key].widget_command.emit("remove", added)
+    settle(1000)
+    check("removed, it leaves the zones", added not in zones._lent and not any(
+        row == added for _p, row in zones._arranged["figures"]), zones._arranged["figures"])
+    check("and its control is gone", not [widget for widget in QApplication.allWidgets()
+                                          if widget.objectName() == "bench_removed_figure"])
+    stars = row_id(mixed, "Stars")
+    require("a session to move a widget", editor.begin_panel(m_key))
+    settle(600)
+    editor.move_row(stars, m_key, 0)
+    settle(400)
+    check("Done after a widget moved", editor.finish() is not False and until(lambda: zones.active, 5))
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    check("moved first in its panel, it moves among the tiles",
+          tiles.index(stars) < tiles.index(row_id(mixed, "Bars")), tiles)
+    created = modules.split(mixed, parts=[{"title": "Stars apart", "widgets": [stars]}])
+    require("a panel of the window is split", len(created) == 1, created)
+    editor.finish()
+    until(done, 30)
+    settle(1200)
+    check("what went with the split leaves the zones", stars not in zones._lent and zones.active, sorted(zones._lent))
+    apart = model.section_key(created[0])
+    stars = row_id(created[0], "Stars")  # a widget of the new panel now
+    check("the new panel opens in the window, its tile with it", panels.to_window(apart) and until(
+        lambda: stars in zones._lent, 5), sorted(zones._lent))
+    zones._lent[stars].control.setObjectName("bench_deleted_stars")
+    modules.delete(created[0])
+    settle(1200)
+    check("deleted, its panel leaves the zones, nothing of it left", apart not in panels.windowed()
+          and stars not in zones._lent and not [widget for widget in QApplication.allWidgets()
+                                                if not sip.isdeleted(widget)
+                                                and widget.objectName() == "bench_deleted_stars"], sorted(zones._lent))
+
+    # Columns kept with the project.
+    holder.layout_buttons["columns"].click()
+    require("the project is saved in columns", project.write(project_path))
+    project.clear()
+    settle(1500)
+    require("and opened again", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible() and len(panels.windowed()) == 4, 20)
+    settle(1500)
+    holder = window()
+    check("its window opens in columns", holder.chosen_layout == "columns" and not holder.zones.active,
+          (holder.chosen_layout, panels.windowed()))
+    holder.layout_buttons["zones"].click()
+    zones = holder.zones
+    holder.setGeometry(QRect(0, 0, 1600, 900))
+    settle(1200)
+    columns = {}
+    for width in (1600, 900, 600):
+        holder.resize(width, 800)
+        settle(800)
+        columns[width] = zones._grid_columns[1] if zones.active else "columns"
+    check("1600, 900, 600 px wide: 3 or 4 columns of tiles, 2, then the columns of the panels",
+          columns[1600] in (3, 4) and columns[900] == 2 and columns[600] == "columns", columns)
+    holder.resize(1280, 720)
+    settle(800)
+    check("wide again, zones", zones.active, holder.width())
+    shot("11_zones_1280.png")
+
+    # What the user sets over the automatic arrangement: kept with the project, through the columns and back,
+    # automatic again from the banner.
+    zones, holder = adjust_checks(dict(scope, project=project, holder=holder, zones=zones, mixed=mixed))
+
+    # Back to the dock: every row in its place, with its margin button.
+    m_tab = modules.tab(mixed)
+    menu = zones.menu(m_key)
+    attach = next((action for action in menu.actions() if action.objectName() == "action_section_attach"), None)
+    require("the menu of its group brings it back to the dock", attach is not None,
+            [action.objectName() for action in menu.actions()])
+    attach.trigger()
+    menu.deleteLater()
+    settle(1000)
+    values = m_tab._values
+    holders = [values.itemAt(index).widget() for index in range(values.count()) if values.itemAt(index).widget()]
+    check("back in the dock, its rows are in their order", holders == [m_tab._views[row["id"]][3]
+                                                                       for row in m_tab.widgets()],
+          [holder_.objectName() for holder_ in holders])
+    check("each control in its row, under its name", all(
+        view[3].layout().indexOf(view[1]) == 1 and view[3].layout().indexOf(view[2]) == 2
+        for view in m_tab._views.values()))
+    check("with its margin button", all(view[0].isHidden() == bool(view[0].property("fm_keyless"))
+                                        and m_tab.keys.isAncestorOf(view[0]) for view in m_tab._views.values()), [
+        (view[0].objectName(), view[0].isHidden()) for view in m_tab._views.values()])
+    modules.delete(mixed)
+    settle(1000)
+
+
+def review_checks(scope):
+    """Ctrl+Z and Ctrl+Y with the keyboard in a control lent to the zones act on its panel, and on no other; a
+    gesture interrupted gives the keyboard back; a click on the chip of a panel of the window brings it in front."""
+    (holder, zones, mixed, m_key, panels, sections, dock, stored, count, counter, filters, pie, done,
+     row_id) = (scope[name] for name in ("holder", "zones", "mixed", "m_key", "panels", "sections", "dock", "stored",
+                                         "count", "counter", "filters", "pie", "done", "row_id"))
+    others = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
+    lent = zones._lent[row_id(mixed, "Old ones")].control
+    holder.activateWindow()
+    lent.setFocus()
+    settle(400)
+    real = QApplication.focusWidget() is lent or lent.isAncestorOf(QApplication.focusWidget())
+    focus = QApplication.focusWidget
+    if not real:  # no window manager to give the window the keyboard: where the focus is, said
+        QApplication.focusWidget = staticmethod(lambda: lent)
+    try:
+        check("the keyboard in a lent control names its panel" + ("" if real else " (focus said)"),
+              panels.zones_focus() == m_key, panels.zones_focus())
+        dock._on_undo_shortcut()
+        check("Ctrl+Z there undoes the filter of that panel", until(
+            lambda: done() and not (stored(mixed) or {}).get("applied") and count(counter) == "24", 30),
+            (stored(mixed), count(counter)))
+        check("and of no other", {module_id: (stored(module_id) or {}).get("applied") for module_id in
+                                  (filters, counter, pie)} == others)
+        dock._on_redo_shortcut()
+        check("Ctrl+Y there redoes it", until(
+            lambda: done() and bool((stored(mixed) or {}).get("applied")) and count(counter) == "12", 30),
+            (stored(mixed), count(counter)))
+        QApplication.focusWidget = staticmethod(lambda: holder.more_button)  # the banner: in no control
+        check("in the banner, no panel is named", panels.zones_focus() is None, panels.zones_focus())
+        dock._on_undo_shortcut()
+        settle(600)
+        check("and Ctrl+Z there undoes nothing", bool((stored(mixed) or {}).get("applied"))
+              and count(counter) == "12" and {module_id: (stored(module_id) or {}).get("applied")
+                                               for module_id in (filters, counter, pie)} == others)
+    finally:
+        QApplication.focusWidget = focus
+
+    # A drag of a tile: the keyboard stays QGIS's; the window deactivated (Alt+Tab), it is cancelled.
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    first, second = (zones._lent[row].frame for row in tiles[:2])
+    start = first.title.geometry().center()
+    for kind, place, buttons in ((QEvent.Type.MouseButtonPress, start, Qt.MouseButton.LeftButton),
+                                 (QEvent.Type.MouseMove, start + QPoint(20, 0), Qt.MouseButton.LeftButton),
+                                 (QEvent.Type.MouseMove, first.mapFrom(first.parentWidget(),
+                                                                       second.geometry().center()),
+                                  Qt.MouseButton.LeftButton)):
+        QApplication.sendEvent(first, QMouseEvent(kind, QPointF(place), QPointF(first.mapToGlobal(place)),
+                                                  Qt.MouseButton.LeftButton if kind != QEvent.Type.MouseMove
+                                                  else Qt.MouseButton.NoButton, buttons,
+                                                  Qt.KeyboardModifier.NoModifier))
+        settle(150)
+    check("a tile dragged by its name: the others make room, the keyboard stays where it was",
+          zones.gesture is not None and QWidget.keyboardGrabber() is None, (zones.gesture, QWidget.keyboardGrabber()))
+    QApplication.sendEvent(holder, QEvent(QEvent.Type.WindowDeactivate))
+    settle(300)
+    check("the window deactivated: the drag is cancelled, nothing kept",
+          zones.gesture is None and [row for _panel, row in zones._arranged["tiles"]] == tiles
+          and "order" not in holder.adjustments, (zones.gesture, holder.adjustments))
+
+    # The chip of a panel of the window: a click brings the window in front; a section opened by the program not.
+    asked = []
+    holder.bring_forward = lambda: asked.append("front")
+    try:
+        check("a panel shown in the zones is open", sections.is_open(m_key))
+        sections.open_section(m_key)
+        check("opened by the program, the window stays where it is", asked == [], asked)
+        sections._on_top_chip(m_key)
+        check("a click on its chip brings it in front", asked == ["front"], asked)
+    finally:
+        del holder.bring_forward
+
+
+def adjust_checks(scope):
+    """A tile wider and higher, the tiles in another order, the rail wider: kept, saved, read again, reset."""
+    project, project_path, modules, panels, window, row_id, pie, mixed, shot = (scope[name] for name in (
+        "project", "project_path", "modules", "panels", "window", "row_id", "pie", "mixed", "shot"))
+    holder, zones = scope["holder"], scope["zones"]
+    pie_row, bars = row_id(pie, "Pie"), row_id(mixed, "Bars")
+    project.setDirty(False)
+    tiles = [row for _panel, row in zones._arranged["tiles"]]
+    zones.key(zones._lent[pie_row].frame, "Alt+Right")  # the keys move the tile after the next one
+    zones._set_sizes(pie_row, span=2, height=336)  # where an edge dragged lands (unit tests drag them)
+    zones.body.moveSplitter(360, 1)
+    settle(1000)
+    order = [row for _panel, row in zones._arranged["tiles"]]
+    frame = zones._lent[pie_row].frame
+    grid = zones._tiles
+    chart = zones._lent[pie_row].control.chart
+    check("the keys moved the tile after the next one", order.index(pie_row) == tiles.index(pie_row) + 1
+          and bars in order, (tiles, order))
+    check("the tile spans two columns, as high as set, its pie larger",
+          grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336 and chart.offered > 0,
+          (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered))
+    rail = zones.rail.width()  # the handle at 360 in the splitter: the rail about as wide (its frame, its style)
+    check("the rail as wide as its handle left it", 340 <= rail <= 370, rail)
+    kept = dict(holder.adjustments)
+    check("all three kept with the window", kept.get("rail") == rail and kept.get("tiles", {}).get(pie_row) == {
+        "span": 2, "height": 336} and pie_row in kept.get("order", []), kept)
+    check("a size set is not a change of the project to save", not project.isDirty())
+    shot("12_zones_adjusted.png")
+    holder.resize(600, 720)
+    settle(800)
+    check("narrow, columns: every chart as high as in the dock", not zones.active and chart.offered == 0)
+    holder.resize(1280, 720)
+    settle(1000)
+    check("wide again: what the user set is back", zones.active and holder.adjustments == kept
+          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail.width() == rail
+          and chart.offered > 0, (holder.adjustments, zones.rail.width()))
+    require("the project is saved with what was set in zones", project.write(project_path))
+    project.clear()
+    settle(1500)
+    require("and opened again", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible() and len(panels.windowed()) == 4, 20)
+    settle(1500)
+    holder = window()
+    zones = holder.zones
+    holder.setGeometry(QRect(0, 0, 1280, 720))
+    settle(1200)
+    frame = zones._lent.get(pie_row).frame if pie_row in zones._lent else None
+    check("read again: the order, the span, the height, the rail", holder.adjustments == kept and zones.active
+          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail.width() == rail
+          and frame is not None and zones._tiles.getItemPosition(zones._tiles.indexOf(frame))[3] == 2
+          and frame.height() >= 336, (holder.adjustments, zones.rail.width(), sorted(zones._lent)))
+    holder.more_button.click()
+    menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
+    reset = next((action for action in (menu.actions() if menu else []) if action.objectName()
+                  == "action_panels_window_reset_layout"), None)
+    require("the banner offers to reset the layout of the window", reset is not None and reset.isEnabled())
+    reset.trigger()
+    menu.close()
+    settle(1000)
+    check("reset: the automatic arrangement again", holder.adjustments == {} and 260 <= zones.rail.width() <= 300
+          and [row for _panel, row in zones._arranged["tiles"]] == tiles
+          and zones._lent[pie_row].control.chart.offered == 0, (holder.adjustments, zones.rail.width()))
+    modules.tab(mixed)  # still there
+    return zones, holder
+
+
 def run():
     try:
         main()
@@ -501,9 +844,9 @@ def run():
 
 
 def watchdog():
-    check("watchdog", False, "The recipe exceeded five minutes")
+    check("watchdog", False, "The recipe exceeded eight minutes")
     os._exit(2)
 
 
-QTimer.singleShot(5 * 60 * 1000, watchdog)
+QTimer.singleShot(8 * 60 * 1000, watchdog)
 QTimer.singleShot(0, run)

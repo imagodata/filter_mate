@@ -40,6 +40,20 @@ All notable changes to FilterMate will be documented in this file.
   leaves. The panels are the same as in the dock and filter the same way. Closing the window brings them back to
   the dock. The project remembers which panels were in it, their order, their widths and where the window stood;
   if that screen is gone, the window opens on the screen of QGIS.
+- The panels window lays its widgets out by role, in zones: the counts in a row of figures at the top, the lists,
+  ranges and spatial filters in a rail at the left grouped by panel, the charts and statistics in tiles that take
+  one to four columns as the window widens. The widgets are those of the panels, not copies. Its banner says which
+  panels have changes to apply; its Filter applies exactly those, one after the other, and Unfilter, Undo and Redo
+  name the panel they act on. "Columns" in the banner shows the panels side by side again, and the project keeps
+  the choice. The window shows columns while its panels are edited and when it is narrower than 700 px. It no
+  longer takes the focus when it opens by itself, scrolls sideways when its columns are wider than the screen, and
+  a QGIS closing that is canceled leaves its panels in it.
+- In zones, a widget can be dragged by its name to another place in its zone (a filter stays in the group of its
+  panel), a tile made one or more columns wider from its right edge and higher, in steps, from its bottom edge, and
+  the rail wider or narrower from its handle. Alt+arrows move the widget that has the focus, Alt+Shift+arrows size
+  a tile. A higher chart draws taller columns or a larger pie, a list shows more values. The project keeps these
+  settings with the window; "Automatic size" in the menu of a tile and "Reset the layout of the window" in the menu
+  of the banner bring back the automatic arrangement. The dock and the columns are not affected.
 - The Agent splits a panel too (split_module): the split proposed, or the panels the request describes. The skill
   "panel-design" tells it how to lay panels out in the QGIS window: one question per panel, about six widgets, what
   chooses above what shows. The split is undone with the turn. Undoing a turn now leaves in place the panels it

@@ -937,15 +937,127 @@
     color: {fm_text};
     font-weight: 600;
 }
+/* The banner: a band of the header colour over the whole width, under a rule. */
 #dockWidgetContents QWidget#widget_panels_window_bar {
+    background-color: {fm_header};
+    border: none;
+    border-bottom: 1px solid {fm_section_border};
+}
+#dockWidgetContents QLabel#label_panels_window_heading {
     background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+/* What waits: a muted word; a panel with changes to apply, the accent; an error, the danger colour. */
+#dockWidgetContents QLabel#label_panels_window_note {
+    background: transparent;
+    color: {fm_text_muted};
+}
+#dockWidgetContents QLabel#label_panels_window_note[fm_note="pending"] {
+    color: {fm_accent};
+    font-weight: 600;
+}
+#dockWidgetContents QLabel#label_panels_window_note[fm_note="error"] {
+    color: {fm_danger};
+}
+/* Columns | Zones: two light buttons, the one chosen marked as a selected chip. */
+#dockWidgetContents QPushButton#pushButton_panels_window_columns,
+#dockWidgetContents QPushButton#pushButton_panels_window_zones {
+    background-color: transparent;
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 3px 10px;
+    min-height: 0px;
+    color: {fm_text_muted};
+    font-weight: 500;
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_columns:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_zones:hover {
+    background-color: {fm_hover};
+    color: {fm_text};
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_columns:checked,
+#dockWidgetContents QPushButton#pushButton_panels_window_zones:checked {
+    background-color: {fm_active};
+    border: 1px solid {fm_active_border};
+    color: {fm_text};
+    font-weight: 600;
+    padding: 3px 10px;
 }
 /* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
-#dockWidgetContents QSplitter#splitter_panels_window::handle {
+#dockWidgetContents QSplitter#splitter_panels_window::handle,
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle {
     background-color: transparent;
     width: 6px;
     margin: 0px;
 }
-#dockWidgetContents QSplitter#splitter_panels_window::handle:hover {
+#dockWidgetContents QSplitter#splitter_panels_window::handle:hover,
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:hover {
     background-color: {fm_active};
+}
+#dockWidgetContents QSplitter#splitter_panels_window::handle:pressed,
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:pressed {
+    background-color: {fm_active_border};
+}
+
+/* Zones (ui/layout/panels_zones.py): the figures, the groups of the rail and the tiles on the surface of a group,
+   each under a rule, without a shadow; the background of the dock between them. */
+#dockWidgetContents QWidget#widget_panels_window_zones,
+#dockWidgetContents QWidget#widget_panels_window_body,
+#dockWidgetContents QWidget#widget_panels_window_figures,
+#dockWidgetContents QWidget#widget_panels_window_rail,
+#dockWidgetContents QWidget#widget_panels_window_tiles,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_zones,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_zones > QWidget > QWidget#widget_panels_window_body {
+    background-color: {fm_bg};
+}
+#dockWidgetContents QFrame#frame_panels_window_figure,
+#dockWidgetContents QFrame#frame_panels_window_group,
+#dockWidgetContents QFrame#frame_panels_window_tile {
+    background-color: {fm_group};
+    border: 1px solid {fm_group_border};
+    border-radius: 6px;
+}
+#dockWidgetContents QWidget#widget_panels_window_filter {
+    background: transparent;
+    border: none;
+}
+/* With the keyboard on it (Alt+arrows move it, Alt+Shift+arrows size a tile); dragged by its name: where it lands. */
+#dockWidgetContents QFrame#frame_panels_window_figure:focus,
+#dockWidgetContents QFrame#frame_panels_window_tile:focus {
+    border-color: {fm_active_border};
+}
+#dockWidgetContents QFrame#frame_panels_window_figure[fm_moving="true"],
+#dockWidgetContents QFrame#frame_panels_window_tile[fm_moving="true"],
+#dockWidgetContents QWidget#widget_panels_window_filter[fm_moving="true"] {
+    border: 1px dashed {fm_accent};
+    border-radius: 6px;
+}
+#dockWidgetContents QLabel#label_panels_window_group_title {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+#dockWidgetContents QFrame#frame_panels_window_tile QLabel#label_panels_window_name {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+#dockWidgetContents QFrame#frame_panels_window_figure QLabel#label_panels_window_name,
+#dockWidgetContents QWidget#widget_panels_window_filter QLabel#label_panels_window_name {
+    background: transparent;
+    color: {fm_text_muted};
+}
+#dockWidgetContents QToolButton#toolButton_panels_window_menu,
+#dockWidgetContents QToolButton#toolButton_panels_window_more {
+    background: transparent;
+    border: none;
+    color: {fm_text_muted};
+    padding: 0px 4px;
+}
+#dockWidgetContents QToolButton#toolButton_panels_window_menu:hover,
+#dockWidgetContents QToolButton#toolButton_panels_window_more:hover {
+    background-color: {fm_hover};
+    border-radius: 4px;
+    color: {fm_text};
 }

@@ -569,7 +569,7 @@ class DockSections(QObject):
             else:
                 self._headers[key].setChecked(True)
             return
-        self.open_top(key)
+        self.open_top(key, by_user=True)
 
     def _told_open(self, key=None) -> None:
         """Another section may be open, or none: the panels compare it with what was (a click on the open chip
@@ -804,13 +804,17 @@ class DockSections(QObject):
             self.open_section(key)
         self.refresh_rails()
 
-    def open_section(self, key: str) -> bool:
-        """Open a registered page, or bring its detached panel to the front."""
+    def open_section(self, key: str, by_user: bool = False) -> bool:
+        """Open a registered page, or bring its detached panel to the front (``by_user``: the user asked, a click:
+        the panels window comes in front with the focus; opened by the program, it does not take it)."""
         if key not in self._pages or not self.section_shown(key):
             return False
         if key in self.detached:
             if self.raise_detached is not None:
-                self.raise_detached(key)
+                if by_user:
+                    self.raise_detached(key, by_user=True)
+                else:
+                    self.raise_detached(key)
         elif key in TOP_KEYS:
             self.open_top(key)
         else:
@@ -835,6 +839,11 @@ class DockSections(QObject):
         if page is None:
             return False
         if key in self.detached:
+            # In the panels window showing zones its page is hidden: its controls are in view there.
+            placer = getattr(page, "placer", None)
+            zoned = placer.in_view(page) if placer is not None else None
+            if zoned is not None:
+                return bool(zoned)
             return page.isVisible() and not page.visibleRegion().isEmpty()
         return not page.isHidden()
 
@@ -863,12 +872,16 @@ class DockSections(QObject):
         return (page is not None and key not in self.detached
                 and (self.bottom_key() == key if key in BOTTOM_KEYS else not page.isHidden()))
 
-    def open_top(self, key: Optional[str]) -> None:
+    def open_top(self, key: Optional[str], by_user: bool = False) -> None:
         """Open ``key`` in the top stack and apply the rules. One section of it stays open: None, or a section
-        that is not there, opens EXPLORING. A section in its own panel has that panel come forward instead."""
+        that is not there, opens EXPLORING. A section in its own panel has that panel come forward instead (with
+        the focus when the user clicked for it: ``by_user``)."""
         if key in self.detached:
             if self.raise_detached is not None:
-                self.raise_detached(key)
+                if by_user:
+                    self.raise_detached(key, by_user=True)
+                else:
+                    self.raise_detached(key)
             return
         if (key == "agent" and "exploring" not in self.detached
                 and self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)):
@@ -908,7 +921,7 @@ class DockSections(QObject):
         nothing has to stay open there, and the lower stack takes the room. Not when it is the only section of the
         dock."""
         if not self._open_in_stack(key):
-            self.open_top(key)
+            self.open_top(key, by_user=True)
         elif self._may_fold_top():
             self._open_top(None)
 

@@ -256,6 +256,9 @@ class ChartView(QWidget):
         self.read = None  # what the bars were read as: None not yet, False not readable, True read (maybe none)
         self._slots = {}  # value -> [slot of the pie colours, when it was last shown]: see _slot_colors
         self._clock = 0
+        # The height a tile of the panels window offers beyond what the chart needs (ui/layout/panels_zones.py): a
+        # histogram, columns, a pie draw larger in it. 0 in the dock and in the columns: nothing changes there.
+        self.offered = 0
         # Labels and counts at the size of the text of the dock; the ticks of an axis smaller (tick_font).
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
@@ -266,6 +269,25 @@ class ChartView(QWidget):
 
     def row(self) -> int:
         return max(CHART_ROW, self.fontMetrics().height() + 4)
+
+    def grows(self) -> bool:
+        """Whether a taller chart draws larger: a histogram, columns, a pie. Bars keep their thickness, and show
+        every value already: they do not stretch."""
+        return not (self.mode == CATEGORIES and self.shape == BARS)
+
+    def offer_height(self, extra: int) -> int:
+        """Draw ``extra`` pixels taller than it needs (the tile it is shown in is that much higher); the pixels it
+        takes: none for bars."""
+        offered = max(0, int(extra)) if self.grows() else 0
+        if offered != self.offered:
+            self.offered = offered
+            self._fit()
+            self.update()
+        return offered
+
+    def _plot(self) -> float:
+        """The height of the bars of a histogram or of columns, at their tallest."""
+        return HISTOGRAM_HEIGHT + self.offered
 
     def set_bars(self, bars) -> None:
         self.read = bars is not None
@@ -449,8 +471,9 @@ class ChartView(QWidget):
             return [QRectF(0, index * self.row(), self.width(), self.row()) for index in range(len(self.bars))]
         top = max((bar["count"] for bar in self.bars), default=0) or 1
         step, band = self._step(), self._band()
-        return [QRectF(index * step + 1, band + HISTOGRAM_HEIGHT - HISTOGRAM_HEIGHT * bar["count"] / top,
-                       max(1.0, step - 2), HISTOGRAM_HEIGHT * bar["count"] / top)
+        plot = self._plot()
+        return [QRectF(index * step + 1, band + plot - plot * bar["count"] / top,
+                       max(1.0, step - 2), plot * bar["count"] / top)
                 for index, bar in enumerate(self.bars)]
 
     def _columns(self) -> bool:
@@ -486,6 +509,10 @@ class ChartView(QWidget):
     def _pie_layout(self):
         width, height = self.width(), self.height()
         diameter = max(0, min(int(width * 0.43) - 8, height - 4))
+        if self.offered:  # a higher tile: as large as its height lets it, beside its whole legend
+            label, count, share = self._legend_columns(float("inf"))
+            legend = 12 + label + 8 + count + 6 + share
+            diameter = max(diameter, min(height - 4, int(width - legend) - 10))
         circle = QRectF(2, (height - diameter) / 2, diameter, diameter)
         total, count = sum(bar["count"] for bar in self.bars) or 1, 0
         edges = [0]
@@ -605,9 +632,9 @@ class ChartView(QWidget):
         elif self.mode == CATEGORIES and self.shape == BARS:
             self.setFixedHeight(max(1, len(self.bars)) * self.row() + 2)
         elif self.mode == CATEGORIES and self.shape == PIE:
-            self.setFixedHeight(max(108, len(self.bars) * self.row() + 4))
+            self.setFixedHeight(max(108, len(self.bars) * self.row() + 4) + self.offered)
         else:
-            self.setFixedHeight(self._band() + HISTOGRAM_HEIGHT + QFontMetrics(tick_font(self.font())).height() + 4)
+            self.setFixedHeight(self._band() + int(self._plot()) + QFontMetrics(tick_font(self.font())).height() + 4)
 
     def changeEvent(self, event):  # noqa: N802 - Qt
         super().changeEvent(event)
@@ -759,7 +786,7 @@ class ChartView(QWidget):
             ticks = tick_font(self.font())
             painter.setFont(ticks)
             metrics = QFontMetrics(ticks)
-            baseline = QRectF(0, band + HISTOGRAM_HEIGHT + 2, width, metrics.height())
+            baseline = QRectF(0, band + self._plot() + 2, width, metrics.height())
             if self.mode == CATEGORIES or any(bar.get("label") for bar in self.bars):
                 for index, bar in enumerate(self.bars):
                     label = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, max(0, int(step) - 3))
@@ -787,6 +814,11 @@ class RowControl(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(APPLY_DELAY_MS)
         self._timer.timeout.connect(self._emit)
+
+    def offer_height(self, extra: int) -> int:
+        """Show more in ``extra`` pixels of height a tile of the panels window offers (ui/layout/panels_zones.py):
+        the pixels it takes. Nothing by default; 0 gives back the height it has in the dock."""
+        return 0
 
     def _column(self) -> QVBoxLayout:
         column = QVBoxLayout(self)
@@ -985,6 +1017,16 @@ class RangeControl(RowControl):
             return self.widget["maximum"]
         return box.value()
 
+    def offer_height(self, extra: int) -> int:
+        """A taller histogram: its bars, its handles where they were along it."""
+        if self.histogram is None:
+            return 0
+        extra = max(0, int(extra))
+        if extra != self._offered:
+            self._offered = extra
+            self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + extra)
+        return extra
+
     def _build_histogram(self) -> RangeHistogramWidget:
         """The bars of the field, the handles on the bounds; hidden until bars are read (set_bars)."""
         widget = self.widget
@@ -994,6 +1036,7 @@ class RangeControl(RowControl):
         self.histogram.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.histogram.setMinimumWidth(RANGE_HISTOGRAM_MIN_WIDTH)
         self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT)
+        self._offered = 0  # offer_height: the histogram that much taller
         self.histogram.set_decimals(decimals(widget))  # 0 for whole numbers: the handles stop on them
         self.histogram.set_histogram([], widget["minimum"], widget["maximum"])  # its bounds first: set_range clamps
         self.histogram.set_range(widget["low"], widget["high"])
@@ -1142,7 +1185,19 @@ class ValuesControl(RowControl):
             return
         line = self.values.sizeHintForRow(0)
         if line > 0:
-            self.values.setFixedHeight(min(self.values.count(), VALUES_LINES) * line + frame)
+            more = getattr(self, "_offered", 0) // line  # whole lines of the height a tile offers
+            self.values.setFixedHeight(min(self.values.count(), VALUES_LINES + more) * line + frame)
+
+    def offer_height(self, extra: int) -> int:
+        """More of its values before it scrolls, a whole line for each line of height offered; none when it shows
+        them all."""
+        self._offered = max(0, int(extra))
+        self._fit_values()
+        line = self.values.sizeHintForRow(0) if self.values.count() else 0
+        if line <= 0:
+            return 0
+        count = self.values.count()
+        return (min(count, VALUES_LINES + self._offered // line) - min(count, VALUES_LINES)) * line
 
     def showEvent(self, event):  # noqa: N802 - Qt
         super().showEvent(event)
@@ -1275,6 +1330,9 @@ class ChartControl(RowControl):
 
     def clear_pick(self):
         self.chart.clear_pick()
+
+    def offer_height(self, extra: int) -> int:
+        return self.chart.offer_height(extra)
 
 
 def statistic_names() -> Dict[str, str]:

@@ -14,7 +14,8 @@ import pytest
 pytestmark = pytest.mark.unit
 
 _ROOT = pathlib.Path(__file__).resolve().parents[3]
-_NAMES = ("_agent_panel_has_focus", "_on_undo_shortcut", "_on_redo_shortcut")
+# With the panels window in zones (_zones_target, _zones_run): not here, the shortcuts act as before.
+_NAMES = ("_agent_panel_has_focus", "_on_undo_shortcut", "_on_redo_shortcut", "_zones_target", "_zones_run")
 
 
 def _methods(focus):
@@ -23,7 +24,7 @@ def _methods(focus):
     wanted = [node for node in owner.body if isinstance(node, ast.FunctionDef) and node.name in _NAMES]
     assert {node.name for node in wanted} == set(_NAMES)
     application = types.SimpleNamespace(focusWidget=lambda: focus)
-    namespace = {"QtWidgets": types.SimpleNamespace(QApplication=application)}
+    namespace = {"QtWidgets": types.SimpleNamespace(QApplication=application), "logger": MagicMock()}
     exec(compile(ast.fix_missing_locations(ast.Module(body=wanted, type_ignores=[])), "filter_mate_dockwidget.py",
                  "exec"), namespace)
     return namespace
@@ -134,4 +135,23 @@ def test_agent_open_with_exploring_in_its_panel_takes_the_shortcuts_in_its_page(
     dock = _dock(field, _Panel(["agent", "exploring"], [field], current="agent"))
     dock._on_undo_shortcut()
     dock._agent_chat._on_undo.assert_called_once_with()
+    dock.launchTaskEvent.assert_not_called()
+
+
+def test_in_the_zones_of_the_panels_window_they_walk_the_panel_of_the_control_the_keyboard_is_in():
+    dock = _dock(object(), _Panel(["agent"], []))
+    modules = MagicMock()
+    modules.panel_state.return_value = {"undo": True, "redo": True, "busy": False}
+    dock._fm_modules = modules
+    dock._fm_panels.zones_focus = lambda: "module_m3"
+    dock._on_undo_shortcut()
+    dock._on_redo_shortcut()
+    assert [call.args for call in modules.run.call_args_list] == [("m3", "undo"), ("m3", "redo")]
+    dock.launchTaskEvent.assert_not_called()
+    dock._agent_chat._on_undo.assert_not_called()
+    modules.run.reset_mock()
+    dock._fm_panels.zones_focus = lambda: None  # in the window, in no control: no panel, nothing
+    dock._on_undo_shortcut()
+    dock._on_redo_shortcut()
+    modules.run.assert_not_called()
     dock.launchTaskEvent.assert_not_called()

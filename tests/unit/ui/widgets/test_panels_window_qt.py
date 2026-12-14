@@ -113,6 +113,11 @@ def setup(monkeypatch, registered):
     _flush()
 
 
+def _close_as_the_user(window):
+    """What its close button does: the window system asks the window (its widget gets a spontaneous close event)."""
+    _app().sendEvent(window.windowHandle(), QtGui.QCloseEvent())
+
+
 def _pages(dock):
     return dock._fm_sections._pages
 
@@ -143,8 +148,9 @@ def test_a_column_holds_the_page_itself_under_its_title_and_gives_it_back(lone_w
 
 def test_a_long_title_is_cut_rather_than_widen_its_column(lone_window):
     window, pages = lone_window
-    window.add("module_m3", pages["module_m3"])
-    window.resize(220, 300)
+    for key in ("module_m3", "module_m1", "module_m2"):
+        window.add(key, pages[key])
+    window.resize(window.minimumSizeHint().width(), 300)  # three columns in the width of the banner
     window.show()
     _flush()
     title = window.column("module_m3").title
@@ -228,13 +234,21 @@ def test_full_screen_by_its_button_or_f11_and_escape_leaves_it(lone_window):
 
 
 def test_closed_by_the_user_it_says_so(lone_window):
+    """Its close button: the window system asks (a spontaneous event). The application closing every window (QGIS
+    quits, QApplication.closeAllWindows) is not the user: said apart."""
     window, pages = lone_window
     window.add("module_m1", pages["module_m1"])
     window.show()
+    _flush()
     closed = []
-    window.closed_by_user.connect(lambda: closed.append(True))
+    window.closed_by_user.connect(lambda: closed.append("user"))
+    window.closed_by_application.connect(lambda: closed.append("application"))
+    _close_as_the_user(window)
+    assert closed == ["user"]
+    window.show()
+    _flush()
     window.close()
-    assert closed == [True]
+    assert closed == ["user", "application"]
 
 
 def test_what_a_column_was_given_besides_its_page_waits_in_the_dock(lone_window):
@@ -317,7 +331,8 @@ def test_closed_by_the_user_its_panels_come_back_to_the_dock(setup):
     panels, dock, _main, remembered = setup
     panels.all_to_window()
     window = panels._panels_window
-    window.close()
+    _flush()
+    _close_as_the_user(window)
     assert panels.windowed() == KEYS  # not during the close event
     _flush()
     assert panels.windowed() == () and remembered[-1] == ()
@@ -390,18 +405,27 @@ def test_unloaded_nothing_is_left_behind(setup):
     assert not [widget for widget in _app().topLevelWidgets() if widget.objectName() == "FilterMatePanelsWindow"]
 
 
-def test_activated_the_window_gives_filter_to_the_panel_it_has_the_focus_in(setup):
+def test_closed_by_the_application_its_panels_stay_and_it_comes_back(setup):
+    """QGIS closing every window, its quitting then canceled: the panels were not sent back to the dock, and the
+    window is there again, where it was."""
+    panels, _dock, main, _remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    _flush()
+    window.close()
+    assert not window.isVisible() and panels.windowed() == KEYS
+    _flush()
+    assert panels.windowed() == KEYS and window.isVisible() and main.isVisible()
+
+
+def test_activated_the_window_decides_nothing_and_it_shows_without_the_focus(setup):
+    """Filter in the window names its panels (its banner): the activation of the window chooses none of them. Shown by
+    itself (a project, Undo, the dock shown again), it does not take the focus from QGIS."""
     panels, dock, _main, _remembered = setup
     opened = []
     dock._fm_modules = type("Modules", (), {"section_opened": lambda _self, key: opened.append(key)})()
     panels.all_to_window()
     window = panels._panels_window
     _app().sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.WindowActivate))
-    assert opened == ["module_m3"]  # none has the focus: the one that came last
-    field = QtWidgets.QLineEdit(_pages(dock)["module_m2"])
-    field.show()
-    field.setFocus()
-    _flush()
-    assert window.focused() == "module_m2"  # the widget it gives the focus back to when it is activated
-    _app().sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.WindowActivate))
-    assert opened[-1] == "module_m2"
+    assert opened == [] and not hasattr(window, "focused")
+    assert window.testAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating)

@@ -81,7 +81,7 @@ def _pixels(value: Any) -> Optional[int]:
 def _window(value: Any, in_panels: set) -> Optional[dict]:
     """The panels window (core/modules/panels_window.py): the panels it holds in their order, not one that is in a
     panel of QGIS too; the width of each column (none when they cannot be told apart); where it stands, maximized or
-    full screen. None when there is nothing of it to read."""
+    full screen; in columns or in zones. None when there is nothing of it to read."""
     if not isinstance(value, dict):
         return None
     raw = value.get("members")
@@ -101,6 +101,12 @@ def _window(value: Any, in_panels: set) -> Optional[dict]:
             out["geometry"] = rect
     for flag in ("maximized", "full_screen"):
         out[flag] = value.get(flag) is True
+    if value.get("layout") in ("columns", "zones"):  # core/modules/panels_window.LAYOUTS; zones when absent
+        out["layout"] = value["layout"]
+    from .panels_window import clean_adjustments
+    zones = clean_adjustments(value.get("zones"))
+    if zones:  # what the user set in zones: orders, spans and heights of tiles, the width of the rail
+        out["zones"] = zones
     return out
 
 

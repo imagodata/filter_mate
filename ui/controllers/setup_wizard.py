@@ -252,7 +252,9 @@ class SetupWizard:
             return ""
         try:
             from ..layout.section_panels import DETACHABLE
-            apart = panels.detached()
+            # The panels window is no arrangement of the setup: what it holds stays there, apart from this question.
+            in_window = getattr(panels, "in_window", lambda _key: False)
+            apart = [key for key in panels.detached() if not in_window(key)]
             movable = any(panels.can_detach(key) for key in DETACHABLE)
         except Exception:
             logger.debug("Setup: the panels of the sections were not read", exc_info=True)
@@ -423,7 +425,7 @@ class SetupWizard:
             if layout == wizard.IN_PANELS:
                 panels.detach_all()
             else:
-                panels.attach_all()
+                panels.attach_all(window=False)  # the panels window stays: "as before" would not reopen it
         except Exception:
             logger.exception("Setup: the sections could not be moved")
             return None

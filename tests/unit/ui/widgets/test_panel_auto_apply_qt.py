@@ -566,3 +566,18 @@ def test_undo_hands_the_rows_of_before_the_first_step_only_when_it_undid_that_st
         runner.forget("m1")
     assert rows == ([{"id": "m1.w1", "low": 3}] if (before, after, report) == (True, False, {}) else None)
     assert "m1" not in runner._FIRST_ROWS
+
+
+def test_one_question_on_large_targets_at_a_time_and_it_is_known_while_it_is_open(passes, monkeypatch):
+    """The Filter of the panels window waits while it is open (ui/layout/panels_zones.py, Zones._running): a second
+    panel never starts its pass under it, and the answer is never refused for a pass already running."""
+    ctrl, tab = automatic(passes, on=False)
+    monkeypatch.setattr(ctrl, "_slow_targets", lambda module: ["Roads"])
+    assert ctrl._confirming is None
+    ctrl.run("m1", "filter")
+    assert ctrl._confirming == "m1" and len(ctrl._menus) == 1 and not passes.made
+    ctrl.run("m1", "filter")  # asked again while it is open: no second question
+    assert len(ctrl._menus) == 1
+    ctrl._menus[0].close()  # answered: Cancel, or Escape
+    _APP.processEvents()
+    assert ctrl._confirming is None and not passes.made

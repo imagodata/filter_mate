@@ -1101,11 +1101,17 @@ class SectionPanels:
             self._remember()
         return True
 
-    def attach_all(self, remember: bool = True) -> None:
+    def attach_all(self, remember: bool = True, window: bool = True) -> None:
         """Every section back in the dock. Remembered: none is kept as apart, not even one that is turned off
-        now (it used to go back to its panel the day it was turned on again, against this last word)."""
+        now (it used to go back to its panel the day it was turned on again, against this last word).
+
+        Args:
+            window: The panels of the panels window too. The setup and the tour leave them there (``window=False``):
+                their "everything in FilterMate" is about the panels of QGIS, and "as before" does not reopen it.
+        """
         for key in self.detached():
-            self.attach(key, remember)
+            if window or not self.in_window(key):
+                self.attach(key, remember)
         if remember:
             _save(())
 
@@ -1141,8 +1147,8 @@ class SectionPanels:
             window.add(key, page, index)
             self._home[key] = window
             self._after_change(self._dock)  # its buttons go with it, the dock folds what left
-            if show:
-                self._show_window()
+            if show:  # asked by the user (a menu entry): in front, its columns fitted again
+                self._show_window(front=True, refit=True)
             if remember:
                 self._remember()
             return True
@@ -1161,7 +1167,7 @@ class SectionPanels:
         moved = [key for key in window_candidates(mates, self.in_dock(), self.windowed())
                  if self.to_window(key, remember=False, show=False)]
         if moved:
-            self._show_window()
+            self._show_window(front=True, refit=True)
             self._remember()
         return moved
 
@@ -1172,9 +1178,10 @@ class SectionPanels:
 
     def window_state(self) -> Optional[Dict[str, Any]]:
         """What the layout of the project keeps of the panels window (core/modules/panel_layout.py checks it): the
-        panels it holds in their order, the width of each, where it stands, maximized or full screen. Where it stood
-        and the widths stay known while it is closed: it opens there again. None while it was never used (a project
-        that never had it gets no entry for it)."""
+        panels it holds in their order, the width of each, where it stands, maximized or full screen, columns or
+        zones, what the user set in zones (of the widgets the project still has). Where it stood and the widths stay
+        known while it is closed: it opens there again. None while it was never used (a project that never had it
+        gets no entry for it)."""
         window = self._panels_window
         members = list(window.members) if window is not None else []
         if not members and not self._window_memory and not self._window_widths:
@@ -1183,7 +1190,13 @@ class SectionPanels:
             self._keep_window_place()
         from ...core.modules.panels_window import column_sizes
         state = {name: value for name, value in self._window_memory.items()
-                 if name in ("geometry", "maximized", "full_screen")}
+                 if name in ("geometry", "maximized", "full_screen", "layout", "zones")}
+        if window is not None:
+            state["layout"] = window.chosen_layout
+        if "zones" in state:
+            state["zones"] = self._known_adjustments(state["zones"])
+            if not state["zones"]:
+                del state["zones"]
         state["members"] = members
         known = self._window_widths
         state["sizes"] = column_sizes(members, list(known), list(known.values())) if members else []
@@ -1193,7 +1206,9 @@ class SectionPanels:
         """The panels window as a layout keeps it (a project read, a step of a layout session put back): the panels it
         names, in that order, that the dock has and can let go; every other panel of the window back in the dock.
         Opened where it stood, maximized or full screen as it was (``core/modules/panels_window.placed``: on the
-        screen of QGIS when its screen is gone); already open, it stays where the user has it. Those that came."""
+        screen of QGIS when its screen is gone); shown once already in this project (open, or closed by the user and
+        brought back by Undo), it stays where the user had it. In columns or in zones as it says (zones when it says
+        nothing). Those that came."""
         if self._closing:
             return []
         state = state if isinstance(state, dict) else {}
@@ -1204,10 +1219,19 @@ class SectionPanels:
         wanted = [key for index, key in enumerate(named) if key not in named[:index] and key in pages
                   and key in present and REGISTRY.get(key) is not None and REGISTRY.get(key).custom]
         window = self._panels_window
-        if window is None or not window.isVisible():
+        if window is None or not window.placed:  # what the user did with the window since is not a step: it stays
+            from ...core.modules.panels_window import layout_of
             for name in ("geometry", "maximized", "full_screen"):
                 if name in state:
                     self._window_memory[name] = state[name]
+            if "layout" in state:
+                self._window_memory["layout"] = layout_of(state["layout"])
+            self._window_memory.pop("zones", None)
+            if state.get("zones"):
+                self._window_memory["zones"] = state["zones"]
+            if window is not None:
+                window.set_layout(state.get("layout"))
+                window.set_adjustments(state.get("zones"))
         sizes = state.get("sizes") or []
         if len(sizes) == len(named):
             self._window_widths.update({key: size for key, size in zip(named, sizes)
@@ -1235,6 +1259,8 @@ class SectionPanels:
         window = self._panels_window
         if window is not None and not window.members:
             window.placed = False
+            window.set_layout(None)  # zones, unless the layout of the project that comes says columns
+            window.set_adjustments(None)  # and their automatic arrangement
 
     def _holders(self) -> List[Any]:
         """The panels of QGIS, and the panels window when there is one: where a section apart may be."""
@@ -1255,14 +1281,22 @@ class SectionPanels:
             styled = Qt.WidgetAttribute.WA_StyledBackground
             window.contents.setAttribute(styled, contents.testAttribute(styled))
         window.closed_by_user.connect(self._on_window_closed)
+        window.closed_by_application.connect(self._on_window_closed_by_application)
         window.back_asked.connect(lambda key: self.attach(key))
         window.menu_asked.connect(lambda key, place: self._popup(key, window, place))
+        window.menu_builder = self.build_menu
+        window.layout_chosen.connect(self._note_window_layout)
+        window.adjusted.connect(self._note_window_adjusted)
         window.splitter.splitterMoved.connect(lambda *_args: self._note_widths())
-        window.installEventFilter(self._watch)  # activated: its panel with the focus is the one Filter acts for
+        # Not watched for its activation: the panel Filter acts for is named by the banner of the window, never
+        # guessed from the panel that had the focus when it was activated.
         shortcuts = getattr(dock, "keyboard_shortcuts_for", None)
         if callable(shortcuts):  # F5, Ctrl+Z and Ctrl+Y of the dock, with the focus in the window
             window.shortcuts = shortcuts(window)
         self._panels_window = window
+        if "layout" in self._window_memory:
+            window.set_layout(self._window_memory["layout"])
+        window.set_adjustments(self._window_memory.get("zones"))
         self._style_window()
         return window
 
@@ -1293,21 +1327,35 @@ class SectionPanels:
         here = here or QGuiApplication.primaryScreen()
         return areas, (screens.index(here) if here in screens else 0)
 
-    def _show_window(self) -> None:
-        """The window in view with its panels: opened where it stood, or the columns fitted when it is open. Not while
-        the dock is closed: it comes back with it."""
+    def _show_window(self, front: bool = False, refit: bool = False) -> None:
+        """The window in view with its panels, opened where it stood, without taking the focus. Not while the dock is
+        closed: it comes back with it.
+
+        Args:
+            front: The user asked for it (a menu entry): in front, with the focus.
+            refit: Its panels changed: its columns at their widths again. Not otherwise: a section opened (by the
+                agent, by a session) leaves the widths the user gave them.
+        """
         window = self._panels_window
         if window is None or not window.members or self._hidden_with_dock:
             return
         if window.isVisible():
-            self._fit_columns()
+            if refit:
+                self._fit_columns()
+            if front:
+                window.bring_forward()
             return
         from qgis.PyQt.QtCore import QRect, QTimer
-        from ...core.modules.panels_window import placed
+        from ...core.modules.panels_window import on_its_screen, placed
         areas, current = self._screens()
         memory = self._window_memory
         rect = placed(memory.get("geometry"), areas, current, len(window.members))
-        window.show_as(QRect(*rect), bool(memory.get("maximized")), bool(memory.get("full_screen")))
+        # Its screen gone, it opens on the screen of QGIS as a window: maximized or full screen there would cover it.
+        home = on_its_screen(memory.get("geometry"), areas)
+        window.show_as(QRect(*rect), home and bool(memory.get("maximized")),
+                       home and bool(memory.get("full_screen")))
+        if front:
+            window.bring_forward()
         self._fit_columns()
         QTimer.singleShot(0, self._fit_columns)  # again once the window manager has given it its size
 
@@ -1364,6 +1412,54 @@ class SectionPanels:
         from qgis.PyQt.QtCore import QTimer
         QTimer.singleShot(0, self._attach_window_closed)
 
+    def _on_window_closed_by_application(self) -> None:
+        """The application closed every window (QApplication.closeAllWindows, as QGIS quits): the panels stay in
+        the window. If QGIS goes on (its quitting canceled, a project to save), the window comes back as it was."""
+        if self._closing or self._panels_window is None:
+            return
+        self._keep_window_place()
+        from qgis.PyQt.QtCore import QTimer
+        QTimer.singleShot(0, self._reopen_window)
+
+    def _reopen_window(self) -> None:
+        window, main = self._panels_window, self._main_window()
+        try:
+            if (self._closing or window is None or main is None or not main.isVisible() or window.isVisible()
+                    or not window.members):
+                return
+        except RuntimeError:
+            return
+        self._show_window()
+
+    def _note_window_layout(self) -> None:
+        """Columns or zones, as the user chose: kept with the other things of the window that are not a step of
+        the layout (its place, the widths of its columns), written with the project."""
+        window = self._panels_window
+        if window is not None:
+            self._window_memory["layout"] = window.chosen_layout
+
+    def _note_window_adjusted(self) -> None:
+        """A widget moved or sized in zones, the rail made wider: kept as the choice of columns or zones is (not a
+        step of the layout, no Undo for it, the project is not said modified for it), written with the project."""
+        window = self._panels_window
+        if window is None:
+            return
+        if window.adjustments:
+            self._window_memory["zones"] = dict(window.adjustments)
+        else:
+            self._window_memory.pop("zones", None)
+
+    def _known_adjustments(self, adjustments: Any) -> Dict[str, Any]:
+        """``adjustments`` of the widgets the project still has: a widget removed takes what was set for it along."""
+        from ...core.modules.panels_window import clean_adjustments, pruned
+        adjustments = clean_adjustments(adjustments)
+        modules = getattr(self._dock, "_fm_modules", None)
+        tabs = getattr(modules, "_tabs", None)
+        if not isinstance(tabs, dict) or not tabs:  # its panels not read yet: nothing is known gone
+            return adjustments
+        known = [row_id for tab in tabs.values() for row_id in getattr(tab, "_rows", {})]
+        return pruned(adjustments, known)
+
     def _attach_window_closed(self) -> None:
         window, main = self._panels_window, self._main_window()
         try:
@@ -1384,6 +1480,7 @@ class SectionPanels:
         if window is None:
             return
         try:
+            window.zones.release_all()  # any control still lent goes back to its row (none once they are home)
             window.hide()
             window.setParent(None)
             window.deleteLater()
@@ -2500,9 +2597,25 @@ class SectionPanels:
         area = viewport.parentWidget() if viewport is not None else None
         return area if isinstance(area, QScrollArea) and area.widget() is page else None
 
-    def raise_panel(self, key: str) -> None:
-        """The panel of ``key`` in view, with ``key`` open in it; the panels window in front of the others."""
-        from qgis.PyQt.QtCore import Qt
+    def zones_focus(self) -> Any:
+        """The keyboard in the panels window showing zones: the panel (``module_…``) of the control lent to them it
+        is in, None in none of them (its banner, an empty place); False when the keyboard is elsewhere. Ctrl+Z,
+        Ctrl+Y and Ctrl+Shift+E there act on that panel, or on none: never on the panel open in the dock."""
+        from qgis.PyQt.QtWidgets import QApplication
+        window, focus = self._panels_window, QApplication.focusWidget()
+        try:
+            if window is None or focus is None or not window.zones.active or not (
+                    focus is window or window.isAncestorOf(focus)):
+                return False
+            tab = window.zones.owner_of(focus)
+            return tab.host_id() if tab is not None and hasattr(tab, "host_id") else None
+        except RuntimeError:
+            return False
+
+    def raise_panel(self, key: str, by_user: bool = False) -> None:
+        """The panel of ``key`` in view, with ``key`` open in it; a panel of QGIS in front of the others, the panels
+        window shown: in front, with the focus, only when the user asked for it (``by_user``: a click on its
+        chip); not when a section is opened by the agent, a session, a project."""
         panel = self._home.get(key)
         if panel is None:
             return
@@ -2511,10 +2624,9 @@ class SectionPanels:
             if self._hidden_with_dock:
                 return  # the dock is closed: its panels come back with it, this one with ``key`` open
             if panel is self._panels_window:
-                self._show_window()
-                if panel.isMinimized():
-                    panel.setWindowState(panel.windowState() & ~Qt.WindowState.WindowMinimized)
-                panel.raise_()
+                # Shown when it was not, without the focus nor its columns sized again: a section opened by the
+                # agent, a session or a project does not take the window from where the user has it.
+                self._show_window(front=by_user)
                 return
             panel.show()
             panel.raise_()
@@ -2539,12 +2651,10 @@ class SectionPanels:
         from qgis.PyQt.QtWidgets import QAbstractButton
         try:
             kind = event.type()
-            window = self._panels_window
-            if kind == QEvent.Type.WindowActivate and (watched in self._panels or
-                                                       (window is not None and watched is window)):
+            if kind == QEvent.Type.WindowActivate and watched in self._panels:
                 modules = getattr(self._dock, "_fm_modules", None)
-                if modules is not None:  # the panels window: the panel it had the focus in (Filter acts for it)
-                    modules.section_opened(watched.focused() if watched is window else watched.current())
+                if modules is not None:
+                    modules.section_opened(watched.current())
             presses = (QEvent.Type.MouseButtonPress, QEvent.Type.NonClientAreaMouseButtonPress)
             if kind in presses or kind in (QEvent.Type.MouseButtonRelease, QEvent.Type.NonClientAreaMouseButtonRelease):
                 holder = watched if (watched is self._dock or watched in self._panels) else None

@@ -87,7 +87,7 @@ class FakePanels:
         self.kept = [tuple(group) for group in self.panels]
 
     def detached(self):
-        return tuple(key for key in DETACHABLE if any(key in group for group in self.panels))
+        return tuple(key for key in DETACHABLE + tuple(self.windowed) if any(key in group for group in self.panels))
 
     def groups(self):
         return tuple(tuple(group) for group in self.panels)
@@ -137,11 +137,17 @@ class FakePanels:
         self._remember()
         return left
 
-    def attach_all(self, remember=True):
+    def attach_all(self, remember=True, window=True):
         for key in self.detached():
-            self.attach(key, remember)
+            if window or not self.in_window(key):
+                self.attach(key, remember)
         if remember:
             self.kept = []
+
+    windowed = ()  # the panels of the panels window (a group of ``panels`` too, as SectionPanels.detached says)
+
+    def in_window(self, key):
+        return key in self.windowed
 
     def arrange(self, groups, remember=True):
         before = self.groups()
@@ -560,6 +566,27 @@ def test_the_links_of_the_tour_do_what_they_say(world, chat):
     assert links[0] == "Merge every section back into FilterMate"
     chat.panel.links[links[0]]()
     assert panels.detached() == ()
+
+
+def test_the_panels_window_is_no_arrangement_of_the_setup_nor_of_the_tour(world, chat):
+    """Its panels are not "apart" for the layout question, and "everything in FilterMate" leaves them in it: "as
+    before" could not reopen it."""
+    panels = chat._parent_widget._fm_panels = FakePanels(groups=[["module_m1"]])
+    panels.windowed = ("module_m1",)
+    chat.wizard = world.setup.SetupWizard(chat)
+    chat.wizard.start()
+    _answer(world, chat)  # features
+    _answer(world, chat)  # look
+    layout = chat.panel.questions[-1]
+    assert [option.label for option in layout[0].options if option.selected] == ["All in the FilterMate panel"]
+    assert len(layout[0].options) == 2  # nothing apart but the window: "As they are now" is not a choice
+
+    panels.panels.append(["filtering"])
+    chat.panel.said.clear()
+    world.tour.WelcomeTour(chat).show()
+    assert ("link", "Merge every section back into FilterMate") in chat.panel.said
+    chat.panel.links["Merge every section back into FilterMate"]()
+    assert panels.detached() == ("module_m1",)
 
 
 def test_the_tour_names_a_section_turned_off(world, chat):

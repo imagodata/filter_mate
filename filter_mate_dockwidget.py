@@ -8335,10 +8335,40 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             return
         self._on_redo_shortcut()
 
+    def _zones_target(self):
+        """The keyboard in the panels window showing zones (ui/layout/section_panels.py ``zones_focus``): the
+        panel of the control it is in, or None; False elsewhere."""
+        held = getattr(getattr(self, '_fm_panels', None), 'zones_focus', None)
+        try:
+            return held() if callable(held) else False
+        except Exception:  # noqa: BLE001 - the shortcut acts as in the dock
+            logger.debug("The panels window did not say where the keyboard is", exc_info=True)
+            return False
+
+    def _zones_run(self, target, command):
+        """Undo or Redo of the panel whose control the keyboard is in, in the zones of the panels window; none
+        when it is in none of them."""
+        modules = getattr(self, '_fm_modules', None)
+        if not target or modules is None:
+            return
+        module_id = target[len("module_"):] if target.startswith("module_") else target
+        state = modules.panel_state(module_id)
+        if state is not None and state.get(command) and not state.get("busy"):
+            modules.run(module_id, command)
+
     def _toggle_layout_editing(self):
         editor = getattr(self, '_fm_layout_editor', None)
-        if editor is not None:
-            editor.toggle_editing()  # the panel the keyboard is in, as the pencil of the title bar
+        if editor is None:
+            return
+        target = self._zones_target()
+        if target is not False:  # in the zones: the panel of the control the keyboard is in, or none
+            if editor.editing:
+                editor.toggle_editing()
+            elif target:
+                editor.begin_panel(target)
+                editor.toggle.setChecked(editor.editing)
+            return
+        editor.toggle_editing()  # the panel the keyboard is in, as the pencil of the title bar
 
     def findChildren(self, *args, **kwargs):  # noqa: N802 - Qt name
         """The children of the dock, and what its sections shown in their own QGIS panel hold: moved there, their
@@ -8381,6 +8411,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _on_undo_shortcut(self):
         """Handle Ctrl+Z to undo last filter, or the last step of the agent from the panel of AGENT."""
+        target = self._zones_target()
+        if target is not False:
+            self._zones_run(target, "undo")
+            return
         editor = getattr(self, '_fm_layout_editor', None)
         if editor is not None and editor.is_editing(editor.active_panel()) is True:
             editor.undo()
@@ -8393,6 +8427,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
     def _on_redo_shortcut(self):
         """Handle Ctrl+Y to redo last filter, or the last step undone of the agent from the panel of AGENT."""
+        target = self._zones_target()
+        if target is not False:
+            self._zones_run(target, "redo")
+            return
         editor = getattr(self, '_fm_layout_editor', None)
         if editor is not None and editor.is_editing(editor.active_panel()) is True:
             editor.redo()

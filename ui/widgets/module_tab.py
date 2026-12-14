@@ -73,6 +73,10 @@ class ModuleTab(QWidget):
         self._forms = {}  # row id -> its persistent embedded settings form, outside the frozen use-time control
         self.layer_resolver = None
         self.row_acceptor = None
+        # The zones of the panels window (ui/layout/panels_zones.py), while this panel is there or lends it a widget:
+        # they show its controls elsewhere, the rows stay here. Told when its rows are built again and when what it
+        # says changes; asked whether it is in view.
+        self.placer = None
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
         self._placing = False  # while the rows are built (_set_widgets)
@@ -206,6 +210,10 @@ class ModuleTab(QWidget):
         return False
 
     def in_view(self):
+        placer = self.placer
+        shown = placer.in_view(self) if placer is not None else None
+        if shown is not None:
+            return shown
         editor = getattr(self, "_layout_editor", None)
         if editor is not None and editor.owner_in_view(self.host_id()):
             return True
@@ -407,9 +415,20 @@ class ModuleTab(QWidget):
         self.buttons = dict(buttons)
 
     def set_status(self, text, error=False):
+        said = (text, bool(error)) != (self._status.text(), bool(self._status.property("error")))
         self._status.setText(text)
         self._status.setProperty("error", bool(error))
         self._status.setVisible(bool(text))
+        if said:
+            self._tell_placer()
+
+    def status(self):
+        """What the panel says under its rows, and whether it is an error."""
+        return self._status.text(), bool(self._status.property("error"))
+
+    def _tell_placer(self):
+        if self.placer is not None:
+            self.placer.said(self)
 
     def set_split(self, text, reason=""):
         """Say the split proposed for this panel (shown while it is edited); "" when it has none."""
@@ -424,6 +443,10 @@ class ModuleTab(QWidget):
         if bool(resettable) != self._resettable:
             self._resettable = bool(resettable)
             self.reset_button.setVisible(self._resettable and not self._editing() and bool(self._rows))
+            self._tell_placer()
+
+    def resettable(self):
+        return self._resettable
 
     def set_busy(self, busy):
         self.reset_button.setEnabled(not busy)
@@ -432,6 +455,7 @@ class ModuleTab(QWidget):
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
         self.values.setEnabled(not busy)
+        self._tell_placer()  # the controls shown elsewhere are not children of ``values``: they follow it there
 
     def control(self, row_id):
         return self._views[row_id][1]
@@ -703,6 +727,8 @@ class ModuleTab(QWidget):
         finally:
             if managed:
                 editor.modules_changed()
+            if self.placer is not None:
+                self.placer.placed(self)
 
     def _set_widgets(self, rows):
         order = tuple(row["id"] for row in rows)
