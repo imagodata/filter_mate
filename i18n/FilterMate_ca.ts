@@ -14835,6 +14835,21 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <translation>Edita el giny</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>Més paràmetres</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>Amaga els paràmetres</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>Mostra els paràmetres</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>Comença amb</translation>

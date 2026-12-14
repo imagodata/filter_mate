@@ -9,7 +9,9 @@ import runpy
 
 from qgis.PyQt.QtCore import QPoint, Qt
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QCheckBox, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox, QToolButton
+from qgis.PyQt.QtWidgets import (
+    QApplication, QCheckBox, QLabel, QLineEdit, QScrollArea, QStyle, QStyleOptionGroupBox, QToolButton,
+)
 
 os.environ['FM_ONLY'] = 'inline'
 REPO = os.environ.get('FM_REPO', '/src')
@@ -77,6 +79,27 @@ def s_edit_widgets():
             all(f.isEnabled() and tab.control(key).isHidden() and not tab.control(key).isEnabled()
                 for key, f in zip(ids, active)))
     capture('inline-rows')
+
+    def line_of(key):
+        return tab._views[key][3].findChild(QLabel, 'label_module_row_settings_' + key.replace('.', '_'))
+
+    require('inline: every form is folded, a line of its settings under the name of its row',
+            all(f.isHidden() for f in active) and all(line_of(key).isVisible() and line_of(key).text() for key in ids),
+            [(f.isHidden(), line_of(key).text()) for key, f in zip(ids, active)])
+    folded = tab.sizeHint().height()
+    tab.open_form(ids[0])
+    yield H['later'](.4)
+    require('inline: the settings of one row unfold, those of the others stay folded',
+            active[0].isVisible() and all(f.isHidden() for f in active[1:]) and not line_of(ids[0]).isVisible())
+    require('inline: a spatial filter folds the eight settings few widgets change',
+            active[0].more.isVisible() and not active[0].more.isChecked() and active[0].buffer.isHidden())
+    capture('inline-one-form')
+    tab.open_form(ids[4])
+    yield H['later'](.4)
+    require('inline: one form at a time', active[4].isVisible() and active[0].isHidden()
+            and tab.sizeHint().height() > folded)
+    tab.open_form(ids[0])
+    yield H['later'](.4)
 
     form = c._inline.form(ids[0])
     scroll_to(form.title)
@@ -196,14 +219,17 @@ def s_edit_widgets():
     capture('groups-collapsed')
     capture('first-group-collapsed', first)
     require('inline: grouped settings open', e.begin_panel(tab.host_id()))
-    require('inline: a collapsed group expands to show its settings',
-            not first.isCollapsed() and c._inline.form(ids[0]).isVisible())
+    require('inline: a collapsed group expands, its settings folded under its name until asked for',
+            not first.isCollapsed() and c._inline.form(ids[0]).isHidden())
+    tab.open_form(ids[0])
+    yield H['later'](.3)
+    require('inline: the settings of a group unfold as those of a row', c._inline.form(ids[0]).isVisible())
 
     # The entire panel scrolls, including its forms; the shared Done/Discard bar stays in view.
     d.setFloating(True)
     d.resize(400, 650)
     yield H['later'](.7)
-    last = c._inline.form(ids[4])
+    last = c._inline.form(ids[0])  # the one form unfolded: the longest, the spatial filter
     area = scroll_to(last)
     yield H['later'](.5)
     require('inline: a narrow dock scrolls its whole form instead of opening a window',

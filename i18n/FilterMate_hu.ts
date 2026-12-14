@@ -14835,6 +14835,21 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <translation>Vezérlő szerkesztése</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>További beállítások</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>Beállítások elrejtése</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>Beállítások megjelenítése</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>Kiindulás</translation>

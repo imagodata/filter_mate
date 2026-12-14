@@ -14835,6 +14835,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>विजेट संपादित करें</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>और सेटिंग्स</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>सेटिंग्स छिपाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>सेटिंग्स दिखाएँ</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>यहाँ से शुरू करें</translation>

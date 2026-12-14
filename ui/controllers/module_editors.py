@@ -117,6 +117,8 @@ class ModuleEditors:
             form = self._drafts[module_id] = self._make(tab, kind=kind)
             tab.add_editor(form)
         if form is not None:
+            if row_id and tab is not None:
+                tab.open_form(row_id)  # the settings asked for, unfolded; those of the other rows fold
             form.show()
             form.layer.setFocus()
             layout = getattr(self.controller._dock, "_fm_layout_editor", None)
@@ -196,6 +198,7 @@ class ModuleEditors:
             return True
         if not form.is_valid():
             form.show_error(_tr("Complete the widget settings before they can be saved."))
+            self._unfold(form)
             return False
         description = form.description()
         if form._row_id and description == form._saved_description and not force:
@@ -212,6 +215,8 @@ class ModuleEditors:
                 self._drafts.pop(form._module_id, None)
                 self.forms[row["id"]] = form
             ctrl.tab(form._module_id).set_editor(row["id"], form)
+            if not previous_id:
+                self._unfold(form)  # a widget just added keeps the form it was typed in, open
             self._saving = True
             writing = True
             ctrl.save(model.with_row(modules, form._module_id, row))
@@ -235,10 +240,18 @@ class ModuleEditors:
                 self._drafts[form._module_id] = form
                 ctrl.tab(form._module_id).add_editor(form)
             form.show_error(str(exc))
+            self._unfold(form)
             return False
         finally:
             self._saving = False
             self.refresh()
+
+    def _unfold(self, form):
+        """Show the settings of a row whose form has something to say (an error, a widget just added): a panel
+        being edited folds every form but one, and an error in a folded one would not be seen."""
+        tab = self.controller.tab(form._module_id)
+        if tab is not None and form._row_id:
+            tab.open_form(form._row_id)
 
     def flush(self, say=False):
         """Keep valid edits before Done/project save. Incomplete drafts never replace saved settings."""

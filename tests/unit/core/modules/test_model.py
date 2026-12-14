@@ -384,3 +384,19 @@ def test_the_neutral_panel_chooses_nothing_and_keeps_what_only_shows_or_defines_
     assert rows[5] == unknown
     assert panel == before  # a copy
     assert model.neutral(model.neutral(panel)) == model.neutral(panel)
+
+
+def test_the_button_of_a_row_says_what_its_widget_does_unless_an_icon_was_chosen():
+    def stored(kind, **settings):
+        return dict(id="m1.w1", kind=kind, icon=kinds.get(kind).icon, **settings)
+    assert model.row_icon(stored("range")) == "widget_range.svg"
+    assert model.row_icon(stored("values")) == "widget_values.svg"
+    assert [model.row_icon(stored("chart", mode="categories", shape=shape)) for shape in ("", "bars", "columns", "pie")] \
+        == ["chart_bars.svg", "chart_bars.svg", "chart_columns.svg", "chart_pie.svg"]
+    assert model.row_icon(stored("chart", mode="histogram")) == "chart_histogram.svg"
+    assert model.row_icon(stored("spatial")) == "layers.png"
+    # An icon picked in the grid is kept; one no version knows, or a row of no known kind, falls back.
+    assert model.row_icon(dict(stored("values"), icon="zoom.png")) == "zoom.png"
+    assert model.row_icon(dict(stored("values"), icon="../secret.png")) == "widget_values.svg"
+    assert model.row_icon({"kind": "unknown", "icon": "zoom.png"}) == "zoom.png"
+    assert model.row_icon({"kind": "unknown"}) == model.DEFAULT_ICON

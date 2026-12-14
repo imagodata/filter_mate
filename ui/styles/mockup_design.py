@@ -221,6 +221,18 @@ ICON_BODIES: Dict[str, str] = {
     'group_expand': '<path d="M9 6l7 6-7 6z" fill="currentColor"/>',
     'group_collapse': '<path d="M6 9l6 7 6-7z" fill="currentColor"/>',
     'star': '<path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1.1 6.2L12 17.4 6.4 20.3l1.1-6.2L3 9.7l6.2-.9z" fill="currentColor"/>',
+    # The buttons of the rows of a panel, by what the widget does (core/modules/model.py row_icon): a slider for
+    # a range, a list to tick for values, and the shape of a chart.
+    'widget_range': '<path d="M2.5 12h3M11.5 12h1M18.5 12h3"/><circle cx="8.5" cy="12" r="3"/>'
+                    '<circle cx="15.5" cy="12" r="3"/>',
+    'widget_values': '<path d="M3.5 6.5l1.7 1.7L8.5 4.5M12 6.5h9M12 12h9M3.5 17.5l1.7 1.7 3.3-3.7M12 17.5h9"/>'
+                     '<rect x="3.5" y="10" width="4.5" height="4.5" rx="1"/>',
+    'chart_bars': '<path d="M4 3v18"/><rect x="4" y="5" width="11" height="3.5"/>'
+                  '<rect x="4" y="10.25" width="16" height="3.5"/><rect x="4" y="15.5" width="7" height="3.5"/>',
+    'chart_columns': '<path d="M3 20h18"/><rect x="5" y="10" width="3.5" height="10"/>'
+                     '<rect x="10.25" y="4" width="3.5" height="16"/><rect x="15.5" y="13" width="3.5" height="7"/>',
+    'chart_histogram': '<path d="M3 20h18M4 20v-6h4v-6h4v-4h4v9h4v7M8 14v6M12 8v12M16 13v7"/>',
+    'chart_pie': '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4M12 12H3"/>',
 }
 
 # PNG files of the plugin replaced by a mockup icon. Files not listed keep their artwork.
@@ -228,6 +240,10 @@ PNG_TO_ICON: Dict[str, str] = {
     'layout_edit.svg': 'edit', 'layout_grip.svg': 'grip',
     'layout_up.svg': 'up', 'layout_down.svg': 'down', 'layout_done.svg': 'done',
     'layout_remove.svg': 'trash', 'layout_tools.svg': 'settings',
+    'row_unfold.svg': 'group_expand', 'row_fold.svg': 'group_collapse',
+    'widget_range.svg': 'widget_range', 'widget_values.svg': 'widget_values',
+    'chart_bars.svg': 'chart_bars', 'chart_columns.svg': 'chart_columns',
+    'chart_histogram.svg': 'chart_histogram', 'chart_pie.svg': 'chart_pie',
     'identify.png': 'identify', 'identify_alt.png': 'identify',
     'zoom.png': 'zoom',
     'select_black.png': 'select', 'selection_white.png': 'select',

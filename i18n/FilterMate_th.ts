@@ -14835,6 +14835,21 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>แก้ไขวิดเจ็ต</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>การตั้งค่าเพิ่มเติม</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>ซ่อนการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>แสดงการตั้งค่า</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>
         <source>Start with</source>
         <translation>เริ่มจาก</translation>

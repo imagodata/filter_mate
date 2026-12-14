@@ -18,6 +18,13 @@ All notable changes to FilterMate will be documented in this file.
   EXPLORING, and the project remembers which ones are folded. In a panel shown as groups, every group has its arrow
   again, and a folded group stays folded when its widget is edited. While a panel is edited, the keyboard reaches
   the row of a count on its grip.
+- The button of a row of a panel says what its widget does: a slider for a range, a list to tick for values, and
+  for a chart its shape (bars, columns, histogram, pie). Two filters or three charts of a panel no longer have the
+  same button. An icon chosen for a widget is kept.
+- A panel being edited shows one form at a time. Each widget is a line (its name, then its kind, layer and field);
+  its arrow, the button of its row, or Space on it, unfolds its settings and folds those of the others. A panel of
+  twelve widgets is one screen instead of five. In the form of a spatial filter, the eight settings few widgets
+  change (how filters combine, the buffer, the simplification) fold under "More settings", open when one was set.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area written without commas between its points is read when its ring closes.

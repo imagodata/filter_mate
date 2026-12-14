@@ -1177,7 +1177,8 @@ def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     tools = ctrl.tab("m1").findChildren(QtWidgets.QWidget, "widget_module_row_tools")
     for bar in tools:
         visible = [button for button in bar.findChildren(QtWidgets.QPushButton) if not button.isHidden()]
-        assert len(visible) == 2
+        assert len(visible) == 3
+        assert any("_fold_" in button.objectName() for button in visible)
         assert any("_edit_" in button.objectName() for button in visible)
         assert any("_remove_" in button.objectName() for button in visible)
     grip = editor.rows["m1.w1"].holder.findChild(QtWidgets.QPushButton, "toolButton_layout_row_grip")

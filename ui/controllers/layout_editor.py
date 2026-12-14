@@ -18,6 +18,7 @@ from ...core.modules import panel_layout
 from ...core.modules.model import section_key as model_section_key
 from ..layout.exploring_layout import GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
 from ..layout.section_registry import REGISTRY
+from ..layout.mockup_layout import BAND as ROW_BAND
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
 from ..widgets.module_rows_drag import ROW_MIME, RowDrag
 from ..widgets.checkable_menu import CheckableMenu
@@ -2547,16 +2548,33 @@ class LayoutEditor(QObject):
                 self._start_drag(row_id)
             return True
         if kind == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+            clicked = self._press is not None and self._press[0] is watched  # no drag started from this press
             self._press = None
             self._selected = row_id
             self._update_inspector()
+            row = self.rows[row_id]
+            # The button of a row, or the band of its name: the settings of the row unfold, or fold back.
+            if clicked and (watched is row.button or (watched is row.holder and event.pos().y() <= ROW_BAND)):
+                self._toggle_settings(row_id)
             return True
         if kind == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self._selected = row_id
             self._update_inspector()
+            self._toggle_settings(row_id)
             return True
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and watched in stops:
             return self._row_key(row_id, event, kind == QEvent.Type.KeyPress)
+        return False
+
+    def _toggle_settings(self, row_id):
+        """Unfold the settings of a row of a custom panel being edited, or fold them back (ModuleTab.toggle_form).
+        The rows of FILTERING and of EXPORTING have no settings form: nothing to do."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        for tab in list(getattr(modules, "_tabs", {}).values()) if modules is not None else ():
+            if row_id in getattr(tab, "_forms", {}):
+                tab.toggle_form(row_id)
+                QTimer.singleShot(0, self._reveal_selected)
+                return True
         return False
 
     def _row_key(self, row_id, event, pressed):

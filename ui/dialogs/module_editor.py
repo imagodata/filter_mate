@@ -4,7 +4,8 @@ from qgis.gui import QgsFieldExpressionWidget
 from qgis.PyQt.QtCore import QCoreApplication, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QGridLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QSpinBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget, QScrollArea,
+    QListWidget, QListWidgetItem, QPushButton, QSpinBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QScrollArea,
     QFrame, QHeaderView, QSizePolicy,
 )
 
@@ -318,6 +319,15 @@ class WidgetEditor(_Editor):
             item.setCheckState(Qt.CheckState.Checked if name in settings["geometric_predicates"]
                                else Qt.CheckState.Unchecked)
         spatial_form.addRow(_tr("Spatial predicates"), self.predicates)
+        # In a panel, the eight settings most widgets leave as they are (how the filters combine, the buffer, the
+        # simplification) fold under one line: the form of a spatial filter was three screens of a dock high.
+        self.more = QPushButton(self.spatial)
+        self.more.setObjectName("pushButton_module_more_settings")
+        self.more.setCheckable(True)
+        self.more.setFlat(True)
+        self.more.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.more.setStyleSheet("text-align: left;")
+        spatial_form.addRow(self.more)
         self.source_operator = self._operators(settings["source_layer_combine_operator"])
         ask(_tr("Combine with the filter of the source layer"), self.source_operator)
         self.other_operator = self._operators(settings["other_layers_combine_operator"])
@@ -349,6 +359,15 @@ class WidgetEditor(_Editor):
         self.simplify.setDecimals(4)
         self.simplify.setValue(settings["simplify_tolerance"])
         spatial_form.addRow(_tr("Simplify tolerance"), self.simplify)
+        self._more_settings = (self.source_operator, self.other_operator, self.buffer, self.buffer_type,
+                               self.segments, self.buffer_expression, self.centroids, self.simplify)
+        # Shown at once when one of them was set: a buffer of 150 m must not hide under a folded line.
+        changed = any(settings[key] != DEFAULT_SETTINGS[key] for key in DEFAULT_SETTINGS
+                      if key != "geometric_predicates")
+        self.more.setVisible(embedded)
+        self.more.toggled.connect(self._show_more)
+        self.more.setChecked(changed or not embedded)
+        self._show_more(self.more.isChecked())
         self.filter_source = QCheckBox(_tr("Also filter the source layer on the chosen features"), self.spatial)
         self.filter_source.setObjectName("checkBox_module_filter_source")
         self.filter_source.setChecked(bool(self._row.get("filter_source", True)))
@@ -460,12 +479,16 @@ class WidgetEditor(_Editor):
         predicates.ensurePolished()
         row = max(predicates.sizeHintForRow(0), targets.sizeHintForRow(0) if targets.topLevelItemCount() else 0,
                   targets.fontMetrics().height() + 4)
-        every = row * predicates.count() + 2 * predicates.frameWidth() + 2
+        # In a panel each list is as high as what it lists: sized for the dialog, they left blank rows to scroll.
+        own = predicates.sizeHintForRow(0) if self._embedded and predicates.sizeHintForRow(0) > 0 else row
+        every = own * predicates.count() + 2 * predicates.frameWidth() + 2
         predicates.setMinimumHeight(every)
         predicates.setMaximumHeight(every)
         chrome = 2 * targets.frameWidth() + targets.header().sizeHint().height() + 2
         room = self._room()
         rows = TARGET_ROWS
+        if self._embedded:
+            rows = min(rows, max(3, targets.topLevelItemCount()))
         targets.setMinimumHeight(rows * row + chrome)
         while room and rows > 3 and self._whole("minimumSizeHint") > room:
             rows -= 1
@@ -740,6 +763,25 @@ class WidgetEditor(_Editor):
 
     def is_valid(self):
         return self._valid
+
+    def _show_more(self, shown):
+        """Unfold or fold the settings of a spatial filter that few widgets change (``self._more_settings``)."""
+        self.more.setText(("▾ " if shown else "▸ ") + _tr("More settings"))
+        for control in self._more_settings:
+            control.setVisible(shown)
+            label = self.spatial_form.labelForField(control)
+            if label is not None:
+                label.setVisible(shown)
+
+    def settings_line(self):
+        """One line that stands for these settings while a panel shows them folded: what the widget is (the
+        shape of a chart, what a count computes), its layer, its field or expression."""
+        kind = self.kind.currentData()
+        what = {"chart": self.chart_format, "stat": self.aggregate}.get(kind, self.kind).currentText()
+        parts = [what, self.layer.currentText()]
+        if kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"):
+            parts.append(self.field.currentField()[0])
+        return " · ".join(part.strip() for part in parts if part and part.strip())
 
     def description(self):
         kind = self.kind.currentData()
