@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A new custom panel applies each choice by itself: ticking a value filters the layer, and the counts and charts of
+  the same layer follow. This holds for a panel made in the dock and for one the Agent makes. Panels saved before
+  keep their mode; the option stays in the menu of the panel.
+- Charts and value lists of a panel take the colours of the map. They read the symbols of the layer (single symbol,
+  categories, graduated classes, rules) and follow them when they change. A value the map draws in several colours
+  without a majority, or does not draw, stays grey.
+- A Statistics widget shows the statistics of a field or an expression in a panel, as the Statistical Summary panel
+  of QGIS: numbers, text and dates each have their own. It follows the filter, the selection or the map extent, and
+  a right-click copies the table. The count widget shows its figure larger, and numbers keep the decimals they need.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area written without commas between its points is read when its ring closes.

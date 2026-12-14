@@ -8377,6 +8377,116 @@ Activați serverul MCP?</translation>
         <translation>Număr</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} selectate din {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>Mai mult de {} entități de citit: filtrați mai întâi stratul.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>Statisticile unui strat de serviciu web nu sunt citite: folosiți o copie locală a acestuia.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>Câmpul {} nu mai este în strat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>Copiază statisticile</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} zile</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 zi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>selectate / total</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>Lungime medie</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>Lungime maximă</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>Lungime minimă</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>Lipsă (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>Interval intercuartilic</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>A treia cuartilă</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>Prima cuartilă</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>Valori distincte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>Majoritate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>Minoritate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>Amplitudine</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>Abatere standard de eșantion</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>Abatere standard</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>Mediană</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
         <source>Maximum</source>
         <translation>Maxim</translation>
@@ -14408,6 +14518,11 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="128"/>
         <source>Count</source>
         <translation>Număr</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>Statistici</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>

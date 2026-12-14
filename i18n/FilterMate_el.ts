@@ -8377,6 +8377,116 @@ Turn the MCP server on?</source>
         <translation>Πλήθος</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} επιλεγμένα από {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>Περισσότερα από {} στοιχεία προς ανάγνωση: φιλτράρετε πρώτα το επίπεδο.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>Τα στατιστικά ενός επιπέδου διαδικτυακής υπηρεσίας δεν διαβάζονται: χρησιμοποιήστε ένα τοπικό αντίγραφό του.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>Το πεδίο {} δεν υπάρχει πλέον στο επίπεδο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>Αντιγραφή στατιστικών</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} ημέρες</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 ημέρα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>επιλεγμένα / σύνολο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>Μέσο μήκος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>Μέγιστο μήκος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>Ελάχιστο μήκος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>Ελλείπουσες (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>Ενδοτεταρτημοριακό εύρος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>Τρίτο τεταρτημόριο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>Πρώτο τεταρτημόριο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>Διακριτές τιμές</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>Πλειοψηφία</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>Μειοψηφία</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>Εύρος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>Τυπική απόκλιση δείγματος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>Τυπική απόκλιση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>Διάμεσος</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
         <source>Maximum</source>
         <translation>Μέγιστο</translation>
@@ -14408,6 +14518,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="128"/>
         <source>Count</source>
         <translation>Πλήθος</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>Στατιστικά</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>
