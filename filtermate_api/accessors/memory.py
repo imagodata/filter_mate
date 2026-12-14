@@ -575,7 +575,8 @@ class InMemoryAccessor:
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None,
+                         fallbacks: Optional[List[str]] = None) -> OsmResult:
         shown = [f"{tag['key']}={tag['value']}" if tag.get("value") else tag["key"] for tag in tags]
         kinds = ["points", "polygons"] if geometry == "as_mapped" else [geometry]
         made = []

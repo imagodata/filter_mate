@@ -33,7 +33,7 @@ from .accessors.main_thread import QGISBusy
 try:
     from ..core.agent.field_rows import field_row
     from ..core.agent.open_data import (
-        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
+        FILE_CATALOGUE_KINDS, KIND_OVERPASS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
         request_wfs_correction, request_wfs_typename, resolve_platform, source_problem, sources_with_copy_assessments,
         wfs_identifier_error,
     )
@@ -43,7 +43,7 @@ try:
 except ImportError:  # the API package loaded on its own, with the plugin root on the path
     from core.agent.field_rows import field_row
     from core.agent.open_data import (
-        FILE_CATALOGUE_KINDS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
+        FILE_CATALOGUE_KINDS, KIND_OVERPASS, KIND_WFS, REQUEST_WFS_LAYER, WFS_LAYER_ID_REQUIRED, catalogue_year_search,
         request_wfs_correction, request_wfs_typename, resolve_platform, source_problem, sources_with_copy_assessments,
         wfs_identifier_error,
     )
@@ -794,10 +794,44 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             name=args["name"], extra_domains=extra_domains, area=args.get("area") or None)))
         return {key: value for key, value in answer.items() if value not in (None, "")}
 
+    def _other_osm_servers(named: str) -> list:
+        """The other OpenStreetMap servers the user enabled, as ``(name of the model, platform)``: where a request
+        goes when the server named is busy. Never one the user did not tick."""
+        others = []
+        for name in sorted(enabled_platforms):
+            if name == named.lower():
+                continue
+            resolved = _allowed_platform(name)
+            try:
+                kind, _ = resolve_platform(resolved, extra_domains)
+            except ValueError:
+                continue
+            if kind == KIND_OVERPASS:
+                others.append((name, resolved))
+        return others
+
     def add_osm_features(args: Dict[str, Any]) -> Dict[str, Any]:
-        answer = _asked(args, lambda platform: asdict(accessor.add_osm_features(
-            platform, args["tags"], extent_wkt=args["extent_wkt"], crs=args["crs"], geometry=args["geometry"],
-            name=args["name"], extra_domains=extra_domains, area=args.get("area") or None)))
+        named = args["platform"]
+        resolved = _allowed_platform(named)
+        others = _other_osm_servers(named)
+        known = [(named, resolved)] + others
+
+        def as_named(text: str) -> str:  # every server asked is told by the name a model knows, never its address
+            for name, platform in known:
+                text = _renamed(text, platform, name)
+            return text
+
+        try:
+            answer = asdict(accessor.add_osm_features(
+                resolved, args["tags"], extent_wkt=args["extent_wkt"], crs=args["crs"], geometry=args["geometry"],
+                name=args["name"], extra_domains=extra_domains, area=args.get("area") or None,
+                **({"fallbacks": [platform for _name, platform in others]} if others else {})))
+        except FilterRejected as exc:
+            raise FilterRejected(as_named(str(exc))) from None
+        # The server that gave the features, which is another one when the one named was busy.
+        gave = str(answer.get("platform") or "").lower()
+        answer["platform"] = next((name for name, platform in known if platform.lower() == gave), named)
+        answer["note"] = as_named(answer.get("note") or "")
         answer["feature_count"] = sum(row.get("feature_count", 0) for row in answer["layers"])  # the card shows it
         return {key: value for key, value in answer.items() if value not in (None, "")}
 

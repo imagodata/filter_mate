@@ -348,8 +348,11 @@ class FilterMateAccessor(Protocol):
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
-        """Add the OpenStreetMap features that carry given tags in an area; raises FilterRejected when refused."""
+                         extra_domains: Optional[str] = None, area: Optional[str] = None,
+                         fallbacks: Optional[List[str]] = None) -> OsmResult:
+        """Add the OpenStreetMap features that carry given tags in an area; raises FilterRejected when refused.
+
+        ``fallbacks``: other Overpass servers the caller may be answered by when ``platform`` is busy."""
         ...
 
     def check_osm(self, platform: str, extra_domains: Optional[str] = None) -> None:

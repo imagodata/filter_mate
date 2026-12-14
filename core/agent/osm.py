@@ -323,6 +323,80 @@ def cut_problem(tail: bytes) -> str:
 
 REDIRECTS = (301, 302, 303, 307, 308)
 ANOTHER = "ask another OpenStreetMap server of the list when one is enabled, or try again in a minute"
+# A server that answers one of these is busy, not wrong: the same request passes a moment later, or on another server.
+# 2026-12-14: a model that read "busy" asked again at once, eight times in one request (429 four times from one
+# server, 502 three times from the other), each time reading its whole conversation again. The waiting is done here,
+# by the tool, and what a model reads at the end says not to ask again.
+BUSY_STATUSES = (429, 502, 503, 504)
+# What is waited before each new round of requests once every server asked was busy; a server that says how long it
+# wants to be left alone (Retry-After) is not asked before that.
+WAITS_S = (5, 15, 30)
+# No new round starts once this much time has passed since the first request: a call ends, busy servers or not (the
+# wait of an MCP client counts it, filtermate_api/mcp/server.py).
+RETRY_WINDOW_S = 75
+# Between the end of a request to a server and the next one sent to it: these servers are run by volunteers, and
+# they answer 429 to requests that follow each other at once (a count, then the features, then the next call).
+SPACING_S = 2.0
+# A server is not handed the request of another one once this much time has passed in a call: a server that takes
+# its whole time before failing is not followed by two more that do the same.
+HANDOVER_WINDOW_S = 150
+NOT_AGAIN = ("Do not call add_osm_features again in this request: tell the user that the OpenStreetMap servers could "
+             "not answer right now, and that the same request can be sent again in a few minutes")
+
+
+def is_busy(status: int) -> bool:
+    """Whether an HTTP status says a server that works but cannot take the request now."""
+    return status in BUSY_STATUSES
+
+
+def retry_after(headers: Mapping[str, str]) -> Optional[float]:
+    """For how many seconds a server asks to be left alone (``Retry-After``, names in lower case); None when it
+    does not say, or says a date."""
+    text = str(headers.get("retry-after") or "").strip()
+    return float(text) if re.fullmatch(r"\d{1,6}", text) else None
+
+
+def next_wait(rounds_done: int, elapsed_s: float, soonest_s: float = 0.0) -> Optional[float]:
+    """How long to wait before asking again once ``rounds_done`` rounds found every server busy; None when it is time
+    to give up.
+
+    Args:
+        rounds_done: The rounds of requests made so far (1 after the first).
+        elapsed_s: The time since the first request.
+        soonest_s: In how long the first server that asked to be left alone can be asked again (0 when one can now).
+    """
+    if rounds_done < 1 or rounds_done > len(WAITS_S):
+        return None
+    wait = max(float(WAITS_S[rounds_done - 1]), float(soonest_s))
+    return wait if elapsed_s + wait <= RETRY_WINDOW_S else None
+
+
+def busy_refusal(tried: Sequence[Tuple[str, str]], rounds: int, waited_s: float) -> str:
+    """What a model reads once no server gave the features: what each one said, and not to ask again.
+
+    Args:
+        tried: Each server asked with what it last said ("the server is busy (502)", "did not answer"), in the order
+            they were asked.
+        rounds: How many rounds of requests were made.
+        waited_s: The time waited between the rounds.
+    """
+    said = "; ".join(f"{name}: {words}" for name, words in tried)
+    times = "once" if rounds <= 1 else f"up to {rounds} times over {waited_s:.0f} s of waiting"
+    other = ("" if len(tried) > 1 else
+             " (one OpenStreetMap server was asked: when another one is enabled in the Sources tab, the chat asks it "
+             "in its place)")
+    return f"{said}. Asked {times}, nothing was added. {NOT_AGAIN}{other}."
+
+
+def busy_note(named: str, answered: str, said: Mapping[str, str], waited_s: float) -> str:
+    """What the answer of the tool says of the servers that could not answer on the way (what each one last said,
+    by name); "" when the server named answered at once."""
+    after = f" after {waited_s:.0f} s of waiting" if waited_s > 0 else ""
+    if answered != named and named in said:
+        return f"{named}: {said[named]}; {answered} answered in its place{after}. "
+    if answered in said and after:
+        return f"{answered} was busy at first: it answered{after}. "
+    return ""
 
 
 def status_problem(status: int) -> str:

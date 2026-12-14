@@ -826,11 +826,13 @@ class QGISFilterMateAccessor:
 
     def add_osm_features(self, platform: str, tags: List[Dict[str, Any]], extent_wkt: str = "", crs: str = "",
                          geometry: str = "as_mapped", name: str = "",
-                         extra_domains: Optional[str] = None, area: Optional[str] = None) -> OsmResult:
+                         extra_domains: Optional[str] = None, area: Optional[str] = None,
+                         fallbacks: Optional[List[str]] = None) -> OsmResult:
         extra = self.configured_domains() if extra_domains is None else extra_domains
         return OsmResult(**self._control(
             "add_osm_features", platform, tags, extent_wkt=extent_wkt, crs=crs, geometry=geometry, name=name,
-            extra_domains=extra, **({"area": area} if area else {}), module="adapters.public_api.osm_features"))
+            extra_domains=extra, **({"area": area} if area else {}),
+            **({"fallbacks": list(fallbacks)} if fallbacks else {}), module="adapters.public_api.osm_features"))
 
     def check_osm(self, platform: str, extra_domains: Optional[str] = None) -> None:
         extra = self.configured_domains() if extra_domains is None else extra_domains

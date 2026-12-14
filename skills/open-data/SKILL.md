@@ -81,7 +81,8 @@ layer of ign_wfs, which stays on its service.
 - **The area** is the extent_wkt of find_place with crs EPSG:4326, or the work area: a town or a district.
 - The layers are in longitude and latitude. A filter by distance takes metres whatever the layer; a Processing
   algorithm measures in the units of the layer, degrees here.
-- A server that is busy: ask another one the user enabled, not the same again.
+- A busy server: the tool waits and asks the other servers enabled by itself. If all stay busy, do not call it
+  again in this request: tell the user.
 - OpenStreetMap is mapped by volunteers, complete in some places, sparse in others: a count is what is mapped, not a
   census. When add_osm_features is not offered, follow the source activation method above for an Overpass server.
 

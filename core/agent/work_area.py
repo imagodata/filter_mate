@@ -44,6 +44,51 @@ _WKT = re.compile(r"\s*(?:SRID=\d+;)?\s*(?:MULTI)?(?:POLYGON|POINT|LINESTRING|GE
 _EWKT = re.compile(r"\s*SRID=(\d+);(.*)\Z", re.IGNORECASE | re.DOTALL)
 
 
+# The numbers between two parentheses with no comma at all: the points of a ring written in a row.
+_WRITTEN = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"  # as people write them too: .5, 1.
+_ROW = re.compile(rf"\(\s*({_WRITTEN}(?:\s+{_WRITTEN})*)\s*\)")
+_MEASURED = re.compile(r"\b(?:Z|M|ZM)\s*\(", re.IGNORECASE)  # POLYGON Z (...): its points have more than two numbers
+_NO_COMMA = ("the WKT of the area has no comma between its points ({} numbers in a row): write each point as \"x y\", "
+             "part the points with commas and end on the first one, as POLYGON((x1 y1, x2 y2, x3 y3, x1 y1))")
+
+
+def repaired_wkt(wkt: str) -> Tuple[str, bool, str]:
+    """``(wkt, repaired, problem)``: a WKT whose points are written with no comma between them, put right when
+    there is one way only to read it.
+
+    2026-12-14: a model wrote ``POLYGON((14.45 35.86 14.58 35.86 14.58 35.94 14.45 35.94 14.45 35.86))``; QGIS reads
+    the first numbers as one point, and the area was refused as "a point or a line", which said nothing of what was
+    wrong. A row of an even count of numbers, eight or more, whose last two are its first two is a closed ring of
+    points in two dimensions: the commas are put back. Any other row of more than four numbers (a point has four at
+    most) is refused with what to write; a WKT with its commas is left as it is. So is a row that also closes read
+    three by three (a ring in three dimensions that starts at 0 0 0), and any row of a WKT that says Z or M: two
+    readings, none taken.
+    """
+    problem = []
+    measured = bool(_MEASURED.search(wkt)) if isinstance(wkt, str) else False
+
+    def pairs(match: "re.Match") -> str:
+        numbers = match.group(1).split()
+        if len(numbers) <= 4:
+            return match.group(0)
+        try:
+            values = [float(number) for number in numbers]
+        except (ValueError, OverflowError):
+            values = []
+        closed = values[:2] == values[-2:] and bool(values)
+        in_three = len(values) % 3 == 0 and values[:3] == values[-3:]
+        if len(numbers) < 8 or len(numbers) % 2 or not closed or in_three or measured:
+            problem.append(_NO_COMMA.format(len(numbers)))
+            return match.group(0)
+        return "(" + ", ".join(f"{numbers[index]} {numbers[index + 1]}" for index in range(0, len(numbers), 2)) + ")"
+
+    text = wkt if isinstance(wkt, str) else ""
+    repaired = _ROW.sub(pairs, text)
+    if problem:
+        return text, False, problem[0]
+    return repaired, repaired != text, ""
+
+
 def parse_area(text: Any) -> Tuple[str, Any]:
     """``(kind, value)`` of what the request wrote for an area.
 

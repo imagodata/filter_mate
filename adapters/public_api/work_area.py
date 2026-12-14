@@ -324,6 +324,9 @@ def _resolve(area, extent_wkt, crs, bbox, project) -> ResolvedArea:
             return chosen
     if kind == "wkt":
         wkt, authid = value
+        wkt, repaired, problem = rules.repaired_wkt(wkt)  # points written with no comma between them
+        if problem:
+            raise ValueError(problem)
         geometry = QgsGeometry.fromWkt(wkt)
         if geometry.isNull() or geometry.isEmpty():
             raise ValueError("the WKT of the area could not be read")
@@ -335,6 +338,8 @@ def _resolve(area, extent_wkt, crs, bbox, project) -> ResolvedArea:
             raise ValueError("give the crs of the area: the map has none")
         guessed = bool(read_in) and not (authid or crs_of_wkt or "").strip()  # said, so that a wrong guess can be seen
         words = "the area given, read in degrees (EPSG:4326)" if guessed else "the area given"
+        if repaired:  # said, so that a reading that is not what was meant can be seen
+            words += ", its points read two by two (it had no comma between them)"
         return _checked(ResolvedArea(rules.GIVEN, words, rect, source))
     if kind == "box":
         west, south, east, north = value

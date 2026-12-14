@@ -33,6 +33,44 @@ class TestParseArea:
         kind, (wkt, authid) = w.parse_area("SRID=2154;MULTIPOLYGON(((0 0,1 0,1 1,0 0)))")
         assert (kind, authid) == ("wkt", "EPSG:2154") and wkt.startswith("MULTIPOLYGON")
 
+    def test_a_ring_written_without_commas_is_put_right(self):
+        """2026-12-14: read by QGIS as one point, refused as "a point or a line", and asked again by the model."""
+        wkt, repaired, problem = w.repaired_wkt("POLYGON((14.45 35.86 14.58 35.86 14.58 35.94 14.45 35.94 14.45 35.86))")
+        assert (wkt, repaired, problem) == (
+            "POLYGON((14.45 35.86, 14.58 35.86, 14.58 35.94, 14.45 35.94, 14.45 35.86))", True, "")
+        several, repaired, problem = w.repaired_wkt("MULTIPOLYGON(((0 0 1 0 1 1 0 0)),((5 5, 6 5, 6 6, 5 5)))")
+        assert several == "MULTIPOLYGON(((0 0, 1 0, 1 1, 0 0)),((5 5, 6 5, 6 6, 5 5)))" and repaired and not problem
+        # The first point written another way is the same point.
+        assert w.repaired_wkt("POLYGON((1e2 2 3 4 5 6 100 2.0))")[:2] == ("POLYGON((1e2 2, 3 4, 5 6, 100 2.0))", True)
+        # Numbers as people write them too.
+        assert w.repaired_wkt("POLYGON((.5 -.5 1. 0 1 1 .5 -.5))")[:2] == ("POLYGON((.5 -.5, 1. 0, 1 1, .5 -.5))", True)
+
+    @pytest.mark.parametrize("wkt", [
+        "POLYGON((4.78 45.70, 4.92 45.70, 4.92 45.80, 4.78 45.80, 4.78 45.70))", "POLYGON((0 0,1 0,1 1,0 0))",
+        "POINT(4.84 45.76)", "POINT Z (1 2 3)", "POINT ZM (1 2 3 4)", "MULTIPOINT((1 2),(3 4))", "POLYGON EMPTY",
+        "LINESTRING(0 0, 1 1)", "GEOMETRYCOLLECTION(POINT(1 2),LINESTRING(0 0,1 1))", ""])
+    def test_a_wkt_with_its_commas_is_left_as_it_is(self, wkt):
+        assert w.repaired_wkt(wkt) == (wkt, False, "")
+
+    @pytest.mark.parametrize("wkt,count", [
+        ("POLYGON((1 2 3 4 5 6))", 6),  # three points that close: no area, and two points in three dimensions
+        ("POLYGON((0 0 1 0 1 1 5 5))", 8),  # not closed
+        ("POLYGON((1 2 3 4 5 6 7 8 9 1 2 3))", 12),  # closed in three dimensions: read two by two it does not
+        ("POLYGON((0 0 1 0 1 1 0 0 9))", 9),  # an odd count
+        # A ring in three dimensions that starts at 0 0 0 closes read two by two as well: two readings, none taken.
+        ("POLYGON((0 0 0 1 0 0 1 1 0 0 0 0))", 12),
+        ("POLYGON Z ((0 0 5 1 0 5 1 1 5 0 0))", 11),
+        ("POLYGON Z ((0 0 1 0 1 1 0 0))", 8),  # it says Z: its points are not read two by two
+        ("POLYGON M((0 0 1 0 1 1 0 0))", 8),
+        ("LINESTRING(1 2 3 4 5 6 7 8)", 8)])
+    def test_a_row_with_more_than_one_reading_is_refused_with_what_to_write(self, wkt, count):
+        text, repaired, problem = w.repaired_wkt(wkt)
+        assert text == wkt and not repaired
+        assert f"{count} numbers in a row" in problem and "no comma" in problem and "POLYGON((x1 y1, x2 y2" in problem
+
+    def test_what_is_no_text_is_no_wkt(self):
+        assert w.repaired_wkt(None) == ("", False, "")
+
     def test_a_name_is_a_layer(self):
         assert w.parse_area("Communes") == ("name", "Communes")
         assert w.parse_area("  Albi ") == ("name", "Albi")
