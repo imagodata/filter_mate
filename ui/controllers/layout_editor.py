@@ -929,7 +929,8 @@ class LayoutEditor(QObject):
                 host.keys.addSpacing(0)
                 host.keys.addWidget(row.button, 0, Qt.AlignmentFlag.AlignHCenter)
                 host.values.addWidget(row.holder)
-                row.button.show()
+                # A widget that only shows figures has no key (module_tab.shows_only): its place stays empty.
+                row.button.setVisible(not row.button.property("fm_keyless"))
                 row.holder.show()
                 pairs.append((row.button, row.holder))
             for widget in host.extras:
@@ -1673,8 +1674,9 @@ class LayoutEditor(QObject):
             for handle in row.handles:
                 if handle.objectName() == "toolButton_layout_row_grip":
                     handle.setVisible(editing)
-                    # A grip is for the pointer, unless the button of its row is disabled and cannot hold the keyboard.
-                    handle.setFocusPolicy(Qt.FocusPolicy.StrongFocus if editing and not row.button.isEnabled()
+                    # A grip is for the pointer, unless the button of its row is disabled, or is not shown (a count
+                    # has none), and cannot hold the keyboard.
+                    handle.setFocusPolicy(Qt.FocusPolicy.StrongFocus if editing and not self._has_key(row)
                                           else Qt.FocusPolicy.NoFocus)
             row.button.setCursor(Qt.CursorShape.OpenHandCursor if editing else Qt.CursorShape.PointingHandCursor)
             # One Tab stop per row while it is edited; what the button had before comes back after.
@@ -1703,9 +1705,14 @@ class LayoutEditor(QObject):
         return [row.button] + [handle for handle in row.handles
                                if handle.objectName() == "toolButton_layout_row_grip"]
 
+    @staticmethod
+    def _has_key(row):
+        """Whether the button of a row can hold the keyboard: enabled, and shown (module_tab.shows_only)."""
+        return row.button.isEnabled() and not row.button.property("fm_keyless")
+
     def _key_stop(self, row):
         stops = self._key_stops(row)
-        return stops[0] if row.button.isEnabled() or len(stops) < 2 else stops[1]
+        return stops[0] if self._has_key(row) or len(stops) < 2 else stops[1]
 
     def _order_tab_stops(self):
         """Tab goes down the rows of an edited panel as they are shown.
@@ -2602,9 +2609,10 @@ class LayoutEditor(QObject):
             return
         host = self.hosts[host_key]
         row = self.rows[row_id]
-        top = min(row.holder.mapTo(host.page, QPoint()).y(), row.button.mapTo(host.page, QPoint()).y())
-        bottom = max(row.holder.mapTo(host.page, row.holder.rect().bottomLeft()).y(),
-                     row.button.mapTo(host.page, row.button.rect().bottomLeft()).y())
+        # A button that is not shown (a count has none) is not laid out: it stayed at the top of its column.
+        parts = [row.holder] + ([] if row.button.property("fm_keyless") else [row.button])
+        top = min(part.mapTo(host.page, QPoint()).y() for part in parts)
+        bottom = max(part.mapTo(host.page, part.rect().bottomLeft()).y() for part in parts)
         mime = QMimeData()
         mime.setData(ROW_MIME, row_id.encode("utf-8"))
         drag = QDrag(self.dock)

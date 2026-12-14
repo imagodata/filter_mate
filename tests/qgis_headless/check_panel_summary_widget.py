@@ -36,7 +36,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsStatisticalSummary,
     QgsStringStatisticalSummary, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QDate, QEvent, QSettings, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QDate, QEvent, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -283,6 +283,87 @@ def main():
     page.resize(420, page.sizeHint().height())
     settle(300)
     page.grab().save(str(SHOTS / "summary_whole_layer.png"))
+
+    # --- no key in the column: a group that folds, as those of EXPLORING ---------------------------------------------
+    from filter_mate.ui.layout.mockup_layout import BAND, COLLAPSE_BUTTON_HEIGHT, _collapse_button
+
+    def stored_row():
+        return store.read_modules(project)[0]["rows"][0]
+
+    key, _control, _error, group = page._views[number_id]
+    arrow = _collapse_button(group)
+    check("a summary filters nothing: no key in the column, a titled group that is not ticked",
+          key.isHidden() and group.title() == "Values" and not group.isFlat() and not group.isCheckable()
+          and all(view[0].isHidden() for view in page._views.values()),
+          (key.isHidden(), group.title(), group.isFlat(), group.isCheckable()))
+    check("its arrow is the one of a group of EXPLORING, as high as the title band",
+          arrow is not None and arrow.isVisible() and arrow.height() == COLLAPSE_BUTTON_HEIGHT,
+          arrow.geometry() if arrow is not None else None)
+    group.setCollapsed(True)
+    settle(400)
+    check("folded, the title band alone, and the project remembers it",
+          page.control(number_id).isHidden() and group.height() <= BAND + 2 and stored_row().get("collapsed") is True,
+          (group.height(), stored_row()))
+    page.grab().save(str(SHOTS / "summary_folded.png"))
+    # Its settings saved again (the row is built anew, the panel on screen), then its name alone: the fold stays.
+    modules.save_widget(mid, dict(kind="summary", layer=layer.id(), field="value", statistics=every_number,
+                                  title="Values", scope="layer"), number_id)
+    settle(500)
+    group = page._views[number_id][3]
+    check("its settings changed, it is still folded and the project still remembers",
+          group.isCollapsed() and stored_row().get("collapsed") is True, (group.isCollapsed(), stored_row()))
+    modules.save_widget(mid, dict(kind="summary", layer=layer.id(), field="value", statistics=every_number,
+                                  title="Values"), number_id)
+    settle(500)
+    group = page._views[number_id][3]
+    check("back to its first settings, folded all the same",
+          group.isCollapsed() and stored_row().get("collapsed") is True and stored_row().get("scope") != "layer",
+          (group.isCollapsed(), stored_row()))
+    group.setCollapsed(False)
+    settle(400)
+    check("unfolded, its statistics again and nothing left in the project",
+          not page.control(number_id).isHidden() and "collapsed" not in stored_row()
+          and until(lambda: shown(number_id) == numbers, 10), (stored_row(), shown(number_id)))
+    editor = page._layout_editor
+    check("the panel is edited", editor.begin_panel(page.host_id()))
+    settle(400)
+    check("edited, the place of the key stays empty", page._views[number_id][0].isHidden())
+    from qgis.PyQt.QtWidgets import QApplication
+    qgis.utils.iface.mainWindow().activateWindow()
+    settle(200)
+    stop = editor._key_stop(editor.rows[number_id])
+    stop.setFocus(Qt.FocusReason.TabFocusReason)
+    settle(200)
+    check("the keyboard reaches its row on the grip, for want of a key",
+          stop.objectName() == "toolButton_layout_row_grip" and QApplication.focusWidget() is stop,
+          (stop.objectName(), QApplication.focusWidget().objectName() if QApplication.focusWidget() else None))
+    editor.finish()
+    settle(600)
+    page = modules.tab(mid)
+    key, _control, _error, group = page._views[number_id]
+    # A panel of counts never shown: QGIS says the state of each group at its first show, which is no change.
+    other = modules.create("Counts", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="All"))
+    for title in ("Again", "And again"):
+        modules.save_widget(other, dict(kind="stat", layer=layer.id(), aggregate="count", title=title))
+    settle(300)
+    asked, save = [], modules.save
+    modules.save = lambda *args, **kwargs: (asked.append(1), save(*args, **kwargs))[1]
+    try:
+        sections.open_section(model.section_key(other))
+        settle(700)
+    finally:
+        modules.save = save
+    check("the first show of a panel of counts saves nothing", not asked, len(asked))
+    modules.save([panel for panel in modules.modules() if panel["id"] != other])
+    settle(500)
+    sections.open_section(model.section_key(mid))
+    settle(700)
+    page = modules.tab(mid)
+    key, _control, _error, group = page._views[number_id]
+    check("the edit over, still no key and the group as it was",
+          key.isHidden() and not group.isFlat() and not group.isCheckable() and group.title() == "Values"
+          and _collapse_button(group).isVisible() and until(lambda: shown(number_id) == numbers, 10),
+          (key.isHidden(), group.isFlat(), group.title()))
 
     # --- a filter, then a selection ----------------------------------------------------------------------------------
     layer.setSubsetString('"id" <= 6')

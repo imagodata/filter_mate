@@ -13,6 +13,11 @@ All notable changes to FilterMate will be documented in this file.
 - A Statistics widget shows the statistics of a field or an expression in a panel, as the Statistical Summary panel
   of QGIS: numbers, text and dates each have their own. It follows the filter, the selection or the map extent, and
   a right-click copies the table. The count widget shows its figure larger, and numbers keep the decimals they need.
+- A count and a Statistics widget no longer have a button in the column of a panel: they filter nothing and select
+  nothing, so there was nothing to turn on. Each sits in a titled group that folds with its arrow, as the groups of
+  EXPLORING, and the project remembers which ones are folded. In a panel shown as groups, every group has its arrow
+  again, and a folded group stays folded when its widget is edited. While a panel is edited, the keyboard reaches
+  the row of a count on its grip.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area written without commas between its points is read when its ring closes.

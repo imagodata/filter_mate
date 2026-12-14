@@ -117,7 +117,7 @@ def test_known_rows_use_registry_cleaner_and_row_defaults(monkeypatch):
     assert called == ["m1.w1"]
     assert saved["on"] is True and saved["icon"] == "identify_alt.png" and saved["aggregate"] == "count"
     changed = model.replaced_row(modules, dict(saved, on=False, icon="zoom.png"))
-    assert changed[0]["rows"][0]["on"] is False
+    assert changed[0]["rows"][0]["on"] is True  # a count has no key in a panel: nothing would turn it on again
     assert changed[0]["rows"][0]["icon"] == "zoom.png"
 
 
@@ -190,8 +190,8 @@ def test_modules_and_rows_can_be_reordered_and_replaced_without_mutating_the_inp
     rows = model.with_row(rows, "m1", row("m1.w2"), position=0)
     assert [r["id"] for r in rows[0]["rows"]] == ["m1.w2", "m1.w1"]
     module, found = model.find_row(rows, "m1.w1")
-    changed = model.replaced_row(rows, dict(found, on=False))
-    assert changed[0]["rows"][1]["on"] is False and rows[0]["rows"][1]["on"] is True
+    changed = model.replaced_row(rows, dict(found, title="Renamed"))
+    assert changed[0]["rows"][1]["title"] == "Renamed" and rows[0]["rows"][1]["title"] == ""
     removed = model.without_row(rows, "m1.w1")
     assert len(removed[0]["rows"]) == 1 and len(rows[0]["rows"]) == 2
     assert [m["id"] for m in model.without_module(rows, "m1")] == ["m2"]

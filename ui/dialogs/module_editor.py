@@ -274,6 +274,7 @@ class WidgetEditor(_Editor):
         if fixed_source:
             self._visible(self.layer, False)
             self._visible(self.kind, False)
+        self._named = not fixed_source  # whether the name above the widget is a choice of this form
         if fixed_source:
             self.show_title.hide()
         self.spatial = QWidget(self)
@@ -570,6 +571,8 @@ class WidgetEditor(_Editor):
         self._visible(self.label_expression, kind == "chart")
         self._visible(self.statistics, kind == SUMMARY)
         self._visible(self.summary_scope, kind in ("stat", "chart", SUMMARY))
+        # A count, statistics: always in a titled group, so no name to show or hide above it.
+        self.show_title.setVisible(self._named and not kinds.shows_only(kind))
         self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "spatial")
         if self._spatial_area is not None:

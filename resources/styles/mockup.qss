@@ -257,8 +257,13 @@
     border: none;
     color: {fm_text_muted};
 }
+/* default.qss sizes every QToolButton of the tool box like a section header (50 px): the arrow
+   of a row group was drawn in the middle of 50 px, 9 px under its title. */
 #dockWidgetContents QToolBox QgsCollapsibleGroupBox[fm_row_group="true"] > QToolButton#collapseButton {
     padding: 0px;
+    min-height: {fm_band_arrow};
+    max-height: {fm_band_arrow};
+    height: {fm_band_arrow};
 }
 #dockWidgetContents QgsCollapsibleGroupBox QWidget {
     font-weight: normal;

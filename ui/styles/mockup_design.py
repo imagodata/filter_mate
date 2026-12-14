@@ -332,6 +332,7 @@ def apply_tokens(stylesheet: str, dark: bool) -> str:
         stylesheet = stylesheet.replace('{fm_kind_' + kind + '}', color)
     # A group's title band is its top padding plus its 1 px top border.
     stylesheet = stylesheet.replace('{fm_band_padding}', f"{SPACING['fm_band'] - 1}px")
+    stylesheet = stylesheet.replace('{fm_band_arrow}', f"{SPACING['fm_band'] - 2}px")
     # Header: 24 px badges one block under the dock title (ui/layout/mockup_layout.py HEADER_HEIGHT).
     stylesheet = stylesheet.replace('{fm_header_height}', f"{HEADER_BADGE_HEIGHT + SPACING['fm_block']}px")
     for key, value in SPACING.items():

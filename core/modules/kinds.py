@@ -47,6 +47,16 @@ def get(name: str) -> Optional[Kind]:
     return _KINDS.get(name) if isinstance(name, str) else None
 
 
+def shows_only(name: Any) -> bool:
+    """Whether a widget only shows figures (a count, statistics): nothing to filter with, nothing to pick.
+
+    A panel gives it no key (the button that turns a filter or a chart on and off) and no icon: it sits in a titled
+    group that folds, as those of EXPLORING.
+    """
+    kind = get(name)
+    return kind is not None and kind.role == SHOWS
+
+
 def names(dashboard: Optional[bool] = None) -> Tuple[str, ...]:
     """Names in registration order, optionally restricted to dashboard or tab-only types."""
     return tuple(name for name, kind in _KINDS.items() if dashboard is None or kind.dashboard == dashboard)

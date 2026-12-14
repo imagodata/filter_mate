@@ -132,7 +132,8 @@ def _row(value, module_id):
     cleaned = kind.clean(_copy(value), base)
     if cleaned is None:
         raise ModuleError(f"Invalid {name} row {row_id}.")
-    cleaned["on"] = bool(value.get("on", True))
+    # A count or statistics cannot be turned off: nothing in a panel would turn them on again.
+    cleaned["on"] = kinds.shows_only(name) or bool(value.get("on", True))
     cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
     if value.get("collapsed") is True:
         cleaned["collapsed"] = True

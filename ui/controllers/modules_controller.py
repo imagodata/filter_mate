@@ -596,6 +596,8 @@ class ModulesController(QObject):
         row = create_row(candidates, module_id, project=self._project, **description)
         if old is not None:
             row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
+            if old.get("collapsed") is True:
+                row["collapsed"] = True  # the fold of a group is not a setting of the form: it stays
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)

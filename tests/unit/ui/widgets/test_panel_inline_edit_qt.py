@@ -213,6 +213,30 @@ def test_widget_metadata_is_edited_from_its_header_and_is_undoable(inline_panel)
     assert ctrl.modules()[0]["rows"][0]["title"] == "stat"
 
 
+def _icon_grids(menu):
+    return [widget for widget in menu.findChildren(QtWidgets.QWidget) if type(widget).__name__ == "IconGrid"]
+
+
+def test_a_count_has_neither_a_name_to_hide_nor_an_icon_to_choose(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    count, span = ctrl._inline.form("m1.w1"), ctrl._inline.form("m1.w2")
+    # A count sits in a titled group without a key: its form and its header offer only what still shows.
+    assert count.show_title.isHidden() and not span.show_title.isHidden()
+    menu = ctrl._inline.menu("m1.w1")
+    assert menu.findChild(QtWidgets.QLineEdit, "lineEdit_module_widget_title") is not None
+    assert all(box.isHidden() for box in menu.findChildren(QtWidgets.QCheckBox))
+    assert [grid.isHidden() for grid in _icon_grids(menu)] == [True]
+    menu.close()
+    menu = ctrl._inline.menu("m1.w2")
+    assert not any(box.isHidden() for box in menu.findChildren(QtWidgets.QCheckBox))
+    assert [grid.isHidden() for grid in _icon_grids(menu)] == [False]
+    menu.close()
+    for kind, hidden in (("stat", True), ("values", False), ("summary", True), ("chart", False)):
+        span.kind.setCurrentIndex(span.kind.findData(kind))
+        assert span.show_title.isHidden() is hidden, kind
+
+
 def test_a_missing_field_is_kept_visible_and_never_replaced_by_a_default(inline_panel):
     editor, ctrl, state, project, dock, entries, dialogs = inline_panel
     state.data[0]["rows"][1]["field"] = "removed_field"

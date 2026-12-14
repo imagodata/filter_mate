@@ -581,11 +581,84 @@ def test_buttons_stay_centered_on_rows_after_the_histogram_grows(tab):
     tab.set_bars("m1.w2", {"counts": [1] * 24, "unknown": [], "outside": 0, "empty": 0})
     for _ in range(8):
         _APP.processEvents()
-    for row_id in ("m1.w1", "m1.w2"):
-        button = tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_" + row_id.replace(".", "_"))
-        holder = tab.control(row_id).parentWidget()
-        center = holder.mapTo(tab, holder.rect().center()).y()
-        assert abs(button.mapTo(tab, button.rect().center()).y() - center) <= 1
+    # The count (m1.w1) has no key: the one of the range stays on its own row, under the group of the count.
+    button = tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2")
+    holder = tab.control("m1.w2").parentWidget()
+    center = holder.mapTo(tab, holder.rect().center()).y()
+    assert abs(button.mapTo(tab, button.rect().center()).y() - center) <= 1
+    assert center > tab.control("m1.w1").parentWidget().geometry().bottom()
+
+
+def test_a_widget_that_only_shows_has_no_key_and_sits_in_a_group(tab):
+    tab.resize(420, 400)
+    tab.show()
+    for _ in range(4):
+        _APP.processEvents()
+    count, _, _, group = tab._views["m1.w1"]
+    key, _, _, row = tab._views["m1.w2"]
+    assert tab_module.shows_only(tab._rows["m1.w1"]) and not tab_module.shows_only(tab._rows["m1.w2"])
+    assert not tab_module.shows_only({"kind": "chart"}) and not tab_module.shows_only({"kind": "unknown"})
+    assert tab_module.shows_only({"kind": "summary"})
+    # A count neither filters nor picks: no key to turn it on, a titled group instead, in rows as in groups.
+    assert count.isHidden() and not key.isHidden()
+    assert group.title() == "stat" and not group.isFlat() and not group.isCheckable()
+    assert row.title() == "" and row.isFlat()
+    assert group.property("fm_row_group") is True and row.property("fm_row_group") is False
+    assert not group.layout().itemAt(0).layout().itemAt(0).widget().isVisible()  # one title, in the band
+    tab.set_module(dict(tab._module, layout="groups"))
+    assert count.isHidden() and not key.isHidden()
+    assert not group.isCheckable() and row.isCheckable() and group.title() == "stat"
+    tab.set_module(dict(tab._module, layout="rows"))
+    assert count.isHidden() and not group.isFlat() and row.isFlat()
+
+
+def test_a_count_stored_off_is_shown_all_the_same():
+    state = module()
+    state = dict(state, rows=[dict(row, on=False) for row in state["rows"]])
+    tab = tab_module.ModuleTab(state, types.SimpleNamespace(set_button_icon=Mock()))
+    try:
+        # Nothing turns a count back on once its key is gone: it reads as on, the range stays off.
+        assert tab.control("m1.w1").isEnabled() and not tab.control("m1.w2").isEnabled()
+        tab.set_module(dict(state, layout="groups"))
+        assert tab.control("m1.w1").isEnabled() and not tab.control("m1.w2").isEnabled()
+    finally:
+        tab.close()
+        tab.deleteLater()
+
+
+def test_the_fold_of_a_count_is_kept_in_rows_and_the_one_of_a_filter_only_in_groups(tab):
+    said = []
+    tab.changed.connect(said.append)
+    tab._collapsed("m1.w2", True)
+    assert not said and "collapsed" not in tab._rows["m1.w2"]
+    tab._collapsed("m1.w1", True)
+    assert said[-1]["id"] == "m1.w1" and said[-1]["collapsed"] is True
+    tab._collapsed("m1.w1", False)
+    assert "collapsed" not in said[-1] and len(said) == 2
+
+
+def test_only_a_fold_the_user_gave_is_kept(tab):
+    said = []
+    tab.changed.connect(said.append)
+    # A group of QGIS says its state at its first show: unfolded, as the project has it. Nothing to save.
+    tab._collapsed("m1.w1", False)
+    assert not said
+    tab._placing = True  # rows being built: a new group shown before it is given the fold of its row
+    tab._collapsed("m1.w1", True)
+    tab._placing = False
+    assert not said
+    tab.set_editing(True)  # an edited row is unfolded to show its form: not a choice either
+    tab._collapsed("m1.w1", True)
+    assert not said
+    tab.set_editing(False)
+    tab._collapsed("m1.w1", True)
+    tab._collapsed("m1.w1", True)
+    assert len(said) == 1 and said[0]["collapsed"] is True
+    tab._rows["m1.w1"]["collapsed"] = True
+    tab._placing = True
+    tab._collapsed("m1.w1", False)  # the first show of the group rebuilt, before _style_rows folds it again
+    tab._placing = False
+    assert len(said) == 1 and tab._rows["m1.w1"]["collapsed"] is True
 
 
 def test_twelve_rows_remain_reachable_in_a_short_tab(tab):
@@ -1946,6 +2019,34 @@ def test_widget_edit_retains_bounds_and_order_when_only_its_title_changes(host, 
     saved = state.data[0]["rows"][1]
     assert saved["id"] == "m1.w2" and saved["title"] == "Depth"
     assert saved["low"] == 3 and saved["high"] == 8 and saved["on"] is False
+
+
+def test_widget_edit_keeps_the_fold_of_a_count(host, monkeypatch):
+    ctrl, state, *_ = host
+    adapters = importlib.import_module(PKG + ".adapters.modules.rows")
+    old = state.data[0]["rows"][0]
+    old.update(collapsed=True)
+    ctrl.save(state.data)
+    monkeypatch.setattr(adapters, "create_row", lambda modules, module_id, **args:
+                        {key: value for key, value in dict(old, id="m1.w99", title=args["title"]).items()
+                         if key != "collapsed"})
+    ctrl.save_widget("m1", dict(title="Places"), "m1.w1")
+    saved = state.data[0]["rows"][0]
+    assert saved["id"] == "m1.w1" and saved["title"] == "Places" and saved["collapsed"] is True
+
+
+def test_the_row_of_a_count_is_reached_with_the_keyboard_on_its_grip(layout_editor):
+    editor, ctrl, state, project, dock, entries = layout_editor
+    assert editor.begin_panel("module_m1")
+    count, span = editor.rows["m1.w1"], editor.rows["m1.w2"]
+
+    def grip_of(row):
+        return next(handle for handle in row.handles if handle.objectName() == "toolButton_layout_row_grip")
+
+    # A count has no key: hidden, it cannot hold the keyboard, and Tab skipped its row.
+    assert count.button.isHidden() and editor._key_stop(count) is grip_of(count)
+    assert grip_of(count).focusPolicy() == QtCore.Qt.FocusPolicy.StrongFocus
+    assert editor._key_stop(span) is span.button and grip_of(span).focusPolicy() == QtCore.Qt.FocusPolicy.NoFocus
 
 
 def test_widget_editor_offers_the_predicates_of_the_catalog(monkeypatch):

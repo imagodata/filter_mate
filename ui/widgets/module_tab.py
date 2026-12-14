@@ -37,6 +37,11 @@ def _same_chart(row, shown):
     return row.get("kind") == "chart" and shown is not None and criteria(row) == criteria(shown)
 
 
+def shows_only(row) -> bool:
+    """Whether the widget of a row only shows figures: no key in the column of the panel, a group that folds."""
+    return kinds.shows_only(row.get("kind"))
+
+
 class _GroupBox(_NativeGroupBox):
     def showEvent(self, event):  # noqa: N802 - Qt override
         style = self.styleSheet()
@@ -67,6 +72,7 @@ class ModuleTab(QWidget):
         self.row_acceptor = None
         self._row_layout_mode = None
         self._row_order, self._availability = (), ()
+        self._placing = False  # while the rows are built (_set_widgets)
         self._stages = {}  # row id -> the subset its source had just before its step in the last pass
         self._notes = {}  # row id -> what the last pass says of the row (its filter replaced by a later one)
         self._stage_layers = {}  # row id -> the layer that subset was read on
@@ -297,18 +303,20 @@ class ModuleTab(QWidget):
         self._configure()
 
     def _style_rows(self, editing=False):
-        grouped = self._module.get("layout", "rows") == "groups"
+        panel_grouped = self._module.get("layout", "rows") == "groups"
         for row_id, (button, control, error, holder) in self._views.items():
             editor = getattr(self, "_layout_editor", None)
             row_editing = editor.is_editing(editor.host_of(row_id)) if editor is not None else editing
             row = self._rows[row_id]
             title = str(row.get("title") or row.get("field") or row.get("layer_name") or "")
+            shown = shows_only(row)  # a count, statistics: a group in any layout, without a box to tick
+            grouped = panel_grouped or shown
             holder.blockSignals(True)
             holder.setFlat(not grouped)
-            holder.setCheckable(grouped and not row_editing)
-            holder.setChecked(bool(row.get("on", True)))
+            holder.setCheckable(panel_grouped and not shown and not row_editing)
+            holder.setChecked(shown or bool(row.get("on", True)))
             holder.setTitle(title if grouped else "")
-            collapsed = False
+            collapsed, arrow = False, None
             if hasattr(holder, "setCollapsed"):
                 arrow = _collapse_button(holder)
                 if arrow is not None:
@@ -327,11 +335,16 @@ class ModuleTab(QWidget):
             holder.blockSignals(False)
             available = self.layer_resolver is None or self.layer_resolver(row) is not None
             holder.setEnabled(available or (row_editing and row_id in self._forms))
-            control.setEnabled(not row_editing and available and bool(row.get("on", True)))
+            control.setEnabled(not row_editing and available and (shown or bool(row.get("on", True))))
             control.setVisible(not collapsed and row_id not in self._forms)
             error.setVisible(not collapsed and bool(error.text()))
             holder.style().unpolish(holder)
             holder.style().polish(holder)
+            if arrow is not None:
+                # Its size and padding hang on the property of the group (mockup.qss): a child is not polished
+                # again with its parent, and the arrow of a row turned into a group stayed out of sight.
+                arrow.style().unpolish(arrow)
+                arrow.style().polish(arrow)
 
     def _stretch_body(self):
         """Who takes the height left: the rows of a panel that fills, the end of one that fits.
@@ -452,8 +465,19 @@ class ModuleTab(QWidget):
             updated["collapsed"] = True
         self._emit_row(updated)
 
+    def _row_editing(self, row_id):
+        editor = getattr(self, "_layout_editor", None)
+        return editor.is_editing(editor.host_of(row_id)) if editor is not None else self._local_editing
+
     def _collapsed(self, row_id, collapsed):
-        if row_id in self._rows and self._module.get("layout") == "groups":
+        """Keep the fold the user gave a group. A group of QGIS also says its state at its first show, and a row
+        being built or edited is unfolded without being asked: neither is a choice, and saving them forgot the
+        fold of every count rebuilt in a panel on screen, and wrote the project at the first show of each one."""
+        stored = self._rows.get(row_id)
+        if (stored is None or self._placing or bool(collapsed) == bool(stored.get("collapsed"))
+                or self._row_editing(row_id)):
+            return
+        if self._module.get("layout") == "groups" or shows_only(stored):
             row = dict(self._rows[row_id])
             row.pop("collapsed", None)
             if collapsed:
@@ -597,6 +621,13 @@ class ModuleTab(QWidget):
                 and list(rows) == [self._rows.get(row_id) for row_id in order]):
             return  # Keep layouts intact during metadata refreshes and Qt show/reparent passes.
         self._row_order, self._availability = order, availability
+        self._placing = True  # a group shown here says a state that _style_rows has not given it yet
+        try:
+            self._place_widgets(rows)
+        finally:
+            self._placing = False
+
+    def _place_widgets(self, rows):
         wanted = {row["id"]: row for row in rows}
         for row_id in list(self._views):
             control = self.control(row_id)
@@ -628,7 +659,7 @@ class ModuleTab(QWidget):
                 self._icons.set_button_icon(button, icon)
             available = self.layer_resolver is None or known is None or self.layer_resolver(row) is not None
             button.setEnabled(known is not None and available)
-            control.setEnabled(known is not None and available and bool(row.get("on", True)))
+            control.setEnabled(known is not None and available and (shows_only(row) or bool(row.get("on", True))))
             if not available:
                 from qgis.PyQt.QtCore import QCoreApplication
                 self.set_error(row_id, QCoreApplication.translate("AgentChat", "Its layer is no longer in the project."))
@@ -637,7 +668,9 @@ class ModuleTab(QWidget):
             self._keys.addSpacing(0)
             self._keys.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
             self._values.addWidget(holder)
-            button.show()
+            # No key for a widget that only shows: its place stays empty (the layout editor reads the property).
+            button.setProperty("fm_keyless", shows_only(row))
+            button.setVisible(not shows_only(row))
             holder.show()
         self._aligner._pairs = [(view[0], view[3]) for view in self._views.values()]
         self._aligner._top_spacer()

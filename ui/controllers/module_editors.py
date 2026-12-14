@@ -147,12 +147,16 @@ class ModuleEditors:
         named.setChecked(form.show_title.isChecked())
         named.toggled.connect(lambda value: form.show_title.setChecked(value) if self._active(form) else None)
         column.addWidget(named)
-        column.addWidget(QLabel(_tr("Icon"), body))
+        icon_label = QLabel(_tr("Icon"), body)
+        column.addWidget(icon_label)
         from ..widgets.icon_grid import IconGrid
         grid = IconGrid(getattr(ctrl._dock, "_icon_manager", None), body)
         row = model.find_row(ctrl.modules(), row_id)[1]
         grid.select(row["icon"])
         column.addWidget(grid)
+        # A count, statistics: a titled group without a key, so neither a name to hide nor an icon to choose.
+        for choice in (named, icon_label, grid):
+            choice.setVisible(not kinds.shows_only(form.kind.currentData()))
 
         def icon_chosen(name):
             if not self._active(form):
