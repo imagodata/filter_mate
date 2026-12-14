@@ -8357,6 +8357,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>(tyhjä)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Ei kohteita</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Tuntematon tyyppi tässä versiossa</translation>

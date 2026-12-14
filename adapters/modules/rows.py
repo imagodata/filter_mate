@@ -164,7 +164,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     elif kind == "spatial":
         options.update(_spatial_options(target, project, args))
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
-                field=field, title=title, show_title=bool(args.get("show_title", False)))
+                field=field, title=title, show_title=bool(args.get("show_title", kinds.named_when_new(kind))))
     return model.with_row(modules, module_id, descriptor.make(base, **options))[
         next(n for n, item in enumerate(modules) if item["id"] == module_id)]["rows"][-1]
 

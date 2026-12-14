@@ -8357,6 +8357,11 @@ MCP सर्वर चालू करें?</translation>
         <translation>(खाली)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>कोई फ़ीचर नहीं</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>इस संस्करण में अज्ञात प्रकार</translation>

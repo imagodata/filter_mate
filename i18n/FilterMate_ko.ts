@@ -8357,6 +8357,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>(비어 있음)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>객체 없음</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>이 버전에서 알 수 없는 유형</translation>

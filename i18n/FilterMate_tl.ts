@@ -8357,6 +8357,11 @@ I-on ang MCP server?</translation>
         <translation>(walang laman)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Walang feature</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Hindi kilalang uri sa bersiyong ito</translation>

@@ -598,6 +598,7 @@ class ModuleTab(QWidget):
         heading = QHBoxLayout()
         title = QLabel(str(row.get("title") or row.get("field") or row.get("layer_name") or ""), holder)
         title.setTextFormat(Qt.TextFormat.PlainText)
+        title.setProperty("fm_row_name", True)  # drawn as the title of a group (mockup.qss)
         title.setWordWrap(True)
         title.setMinimumWidth(0)
         title_policy = title.sizePolicy()

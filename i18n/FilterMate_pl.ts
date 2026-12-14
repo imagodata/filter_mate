@@ -8357,6 +8357,11 @@ Włączyć serwer MCP?</translation>
         <translation>(puste)</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/row_controls.py" line="611"/>
+        <source>No feature</source>
+        <translation>Brak obiektów</translation>
+    </message>
+    <message>
         <location filename="../../ui/widgets/row_controls.py" line="392"/>
         <source>Unknown kind in this version</source>
         <translation>Nieznany typ w tej wersji</translation>
