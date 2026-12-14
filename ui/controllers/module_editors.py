@@ -10,7 +10,8 @@ from ...core.modules.errors import WidgetError
 logger = logging.getLogger("FilterMate.Modules")
 EDIT_DELAY_MS = 400
 _PARAMETERS = ("kind", "layer_id", "field", "title", "show_title", "aggregate", "mode", "expression", "key",
-               "targets", "settings", "filter_source", "display", "data_expression", "label_expression", "shape", "scope")
+               "targets", "settings", "filter_source", "display", "data_expression", "label_expression", "shape",
+               "scope", "statistics")
 
 
 def _tr(text):
@@ -59,7 +60,7 @@ class ModuleEditors:
         form._apply_timer = QTimer(form)
         form._apply_timer.setSingleShot(True)
         form._apply_timer.setInterval(EDIT_DELAY_MS)
-        form._apply_timer.timeout.connect(lambda: self.commit(form))
+        form._apply_timer.timeout.connect(lambda: self.commit(form, typed=True))
         form.edited.connect(lambda: self._edited(form))
         form.finished.connect(lambda: self._finished(form))
         # Kept for accessibility/keyboard callers of the common form; there is no per-widget Save button.
@@ -116,12 +117,15 @@ class ModuleEditors:
             form = self._drafts[module_id] = self._make(tab, kind=kind)
             tab.add_editor(form)
         if form is not None:
+            if row_id and tab is not None:
+                tab.open_form(row_id)  # the settings asked for, unfolded; those of the other rows fold
             form.show()
             form.layer.setFocus()
             layout = getattr(self.controller._dock, "_fm_layout_editor", None)
             if layout is not None and row_id:
                 layout._selected = row_id
-                layout._reveal_selected()
+                # Once the form unfolded is laid out: revealed before, the view stopped short of it.
+                QTimer.singleShot(0, layout._reveal_selected)
         return form
 
     def menu(self, row_id):
@@ -146,12 +150,16 @@ class ModuleEditors:
         named.setChecked(form.show_title.isChecked())
         named.toggled.connect(lambda value: form.show_title.setChecked(value) if self._active(form) else None)
         column.addWidget(named)
-        column.addWidget(QLabel(_tr("Icon"), body))
+        icon_label = QLabel(_tr("Icon"), body)
+        column.addWidget(icon_label)
         from ..widgets.icon_grid import IconGrid
         grid = IconGrid(getattr(ctrl._dock, "_icon_manager", None), body)
         row = model.find_row(ctrl.modules(), row_id)[1]
         grid.select(row["icon"])
         column.addWidget(grid)
+        # A count, statistics: a titled group without a key, so neither a name to hide nor an icon to choose.
+        for choice in (named, icon_label, grid):
+            choice.setVisible(not kinds.shows_only(form.kind.currentData()))
 
         def icon_chosen(name):
             if not self._active(form):
@@ -183,7 +191,8 @@ class ModuleEditors:
         menu.popup(anchor.mapToGlobal(QPoint(0, anchor.height())))
         return menu
 
-    def commit(self, form, force=False):
+    def commit(self, form, force=False, typed=False):
+        """Save what ``form`` holds. ``typed``: asked by the pause after a keystroke, not by Done or a save."""
         if not self._active(form) or self._saving:
             return False
         form._apply_timer.stop()
@@ -191,6 +200,10 @@ class ModuleEditors:
             return True
         if not form.is_valid():
             form.show_error(_tr("Complete the widget settings before they can be saved."))
+            if not typed:
+                # Not after a pause in typing: the form is the one being filled, or the user opened another
+                # meanwhile, which this would fold under their hands (review of 2026-12-14).
+                self._unfold(form)
             return False
         description = form.description()
         if form._row_id and description == form._saved_description and not force:
@@ -207,6 +220,8 @@ class ModuleEditors:
                 self._drafts.pop(form._module_id, None)
                 self.forms[row["id"]] = form
             ctrl.tab(form._module_id).set_editor(row["id"], form)
+            if not previous_id:
+                self._unfold(form)  # a widget just added keeps the form it was typed in, open
             self._saving = True
             writing = True
             ctrl.save(model.with_row(modules, form._module_id, row))
@@ -230,10 +245,18 @@ class ModuleEditors:
                 self._drafts[form._module_id] = form
                 ctrl.tab(form._module_id).add_editor(form)
             form.show_error(str(exc))
+            self._unfold(form)
             return False
         finally:
             self._saving = False
             self.refresh()
+
+    def _unfold(self, form):
+        """Show the settings of a row whose form has something to say (an error, a widget just added): a panel
+        being edited folds every form but one, and an error in a folded one would not be seen."""
+        tab = self.controller.tab(form._module_id)
+        if tab is not None and form._row_id:
+            tab.open_form(form._row_id)
 
     def flush(self, say=False):
         """Keep valid edits before Done/project save. Incomplete drafts never replace saved settings."""

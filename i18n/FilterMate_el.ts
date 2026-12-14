@@ -2501,6 +2501,11 @@ Do you agree?</source>
         <translation>Το γραφικό στοιχείο {} αφαιρέθηκε</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/agent_chat_controller.py" line="4711"/>
+        <source>Panel {} split</source>
+        <translation>Ο πίνακας {} διαχωρίστηκε</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/agent_chat_controller.py" line="4641"/>
         <source>Proposing panels for the project</source>
         <translation>Πρόταση πάνελ για το έργο</translation>
@@ -8375,6 +8380,116 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Πλήθος</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="597"/>
+        <source>{} selected of {}</source>
+        <translation>{} επιλεγμένα από {}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="359"/>
+        <source>More than {} features to read: filter the layer first.</source>
+        <translation>Περισσότερα από {} στοιχεία προς ανάγνωση: φιλτράρετε πρώτα το επίπεδο.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="353"/>
+        <source>The statistics of a web service layer are not read: use a local copy of it.</source>
+        <translation>Τα στατιστικά ενός επιπέδου διαδικτυακής υπηρεσίας δεν διαβάζονται: χρησιμοποιήστε ένα τοπικό αντίγραφό του.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/agent/agent_widgets.py" line="350"/>
+        <source>The field {} is no longer in the layer.</source>
+        <translation>Το πεδίο {} δεν υπάρχει πλέον στο επίπεδο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1005"/>
+        <source>Copy statistics</source>
+        <translation>Αντιγραφή στατιστικών</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>{} days</source>
+        <translation>{} ημέρες</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="977"/>
+        <source>1 day</source>
+        <translation>1 ημέρα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="914"/>
+        <source>selected / total</source>
+        <translation>επιλεγμένα / σύνολο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="964"/>
+        <source>Mean length</source>
+        <translation>Μέσο μήκος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Maximum length</source>
+        <translation>Μέγιστο μήκος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="963"/>
+        <source>Minimum length</source>
+        <translation>Ελάχιστο μήκος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Missing (NULL)</source>
+        <translation>Ελλείπουσες (NULL)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Interquartile range</source>
+        <translation>Ενδοτεταρτημοριακό εύρος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="962"/>
+        <source>Third quartile</source>
+        <translation>Τρίτο τεταρτημόριο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>First quartile</source>
+        <translation>Πρώτο τεταρτημόριο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Distinct values</source>
+        <translation>Διακριτές τιμές</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="961"/>
+        <source>Majority</source>
+        <translation>Πλειοψηφία</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Minority</source>
+        <translation>Μειοψηφία</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="960"/>
+        <source>Range</source>
+        <translation>Εύρος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Sample standard deviation</source>
+        <translation>Τυπική απόκλιση δείγματος</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="959"/>
+        <source>Standard deviation</source>
+        <translation>Τυπική απόκλιση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="958"/>
+        <source>Median</source>
+        <translation>Διάμεσος</translation>
     </message>
     <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="34"/>
@@ -14410,6 +14525,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>Πλήθος</translation>
     </message>
     <message>
+        <location filename="../ui/dialogs/module_editor.py" line="265"/>
+        <source>Statistics</source>
+        <translation>Στατιστικά</translation>
+    </message>
+    <message>
         <location filename="../ui/dialogs/module_editor.py" line="116"/>
         <source>Chart</source>
         <translation>Διάγραμμα</translation>
@@ -14718,6 +14838,101 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>
         <source>Edit widget</source>
         <translation>Επεξεργασία στοιχείου</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split into panels…</source>
+        <translation>Διαχωρισμός σε πίνακες…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split “{title}” into {count} panels?</source>
+        <translation>Διαχωρισμός του «{title}» σε {count} πίνακες;</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>Split</source>
+        <translation>Διαχωρισμός</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>• {title} · {count} widget(s)</source>
+        <translation>• {title} · {count} widget</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>A dock shows this panel whole: there is nothing to split.</source>
+        <translation>Ένα dock δείχνει ολόκληρο αυτόν τον πίνακα: δεν υπάρχει τίποτα να διαχωριστεί.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>The panel changed: look at its split again.</source>
+        <translation>Ο πίνακας άλλαξε: δείτε ξανά τον διαχωρισμό του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1"/>
+        <source>{count} widgets · split into {panels} panels…</source>
+        <translation>{count} widget · διαχωρισμός σε {panels} πίνακες…</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>One panel per group of layers.</source>
+        <translation>Ένας πίνακας ανά ομάδα επιπέδων.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The filters in one panel, what they show beside.</source>
+        <translation>Τα φίλτρα σε έναν πίνακα, όσα δείχνουν δίπλα.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The numbers in one panel, the charts beside.</source>
+        <translation>Οι αριθμοί σε έναν πίνακα, τα γραφήματα δίπλα.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>The zones in one panel, the values beside.</source>
+        <translation>Οι ζώνες σε έναν πίνακα, οι τιμές δίπλα.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>Equal parts, in the order shown.</source>
+        <translation>Ίσα μέρη, με τη σειρά που εμφανίζονται.</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · figures</source>
+        <translation>{} · δείκτες</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · numbers</source>
+        <translation>{} · αριθμοί</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · charts</source>
+        <translation>{} · γραφήματα</translation>
+    </message>
+    <message>
+        <location filename="../core/modules/split.py" line="1"/>
+        <source>{} · values</source>
+        <translation>{} · τιμές</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="769"/>
+        <source>More settings</source>
+        <translation>Περισσότερες ρυθμίσεις</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Hide the settings</source>
+        <translation>Απόκρυψη των ρυθμίσεων</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/module_tab.py" line="463"/>
+        <source>Show the settings</source>
+        <translation>Εμφάνιση των ρυθμίσεων</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="73"/>

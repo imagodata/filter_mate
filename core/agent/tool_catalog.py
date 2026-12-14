@@ -173,6 +173,7 @@ CREATE_WIDGET = "create_widget"
 REMOVE_WIDGET = "remove_widget"
 CREATE_MODULE, SET_MODULE, REMOVE_MODULE = "create_module", "set_module", "remove_module"
 PROPOSE_PANELS = "propose_panels"
+SPLIT_MODULE = "split_module"
 SHOW_CHART = "show_chart"
 EXPORT_CHART = "export_chart"
 CHART_TO_LAYOUT = "add_chart_to_layout"
@@ -631,13 +632,13 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Save one vector-layer widget in a custom panel: module, else the open one, else a new one. "
+        description=("Save one widget in a custom panel: module, else the open one, else a new one. "
                      "Range and values filter, cross filters targets on Filter. Returns widget and module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
                                                  if name != widget_kinds.SPATIAL]},
-            "module": {"type": "string", "maxLength": 24, "description": "Custom panel, id (m1) or title"},
+            "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
             "display": {"type": "string", "maxLength": 1000, "description": "cross: label field or expression"},
             "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
@@ -651,14 +652,17 @@ CHAT_ONLY = (
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
                          "description": "In its panel, 0 the top; default last"},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
-            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram and non-count stats"},
+            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
             "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS value for chart or stat"},
             "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS chart label"},
             "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "Chart format"},
             "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "Chart or stat data scope"},
             "aggregate": {"type": "string", "enum": ["count", "sum", "mean", "min", "max"], "default": "count",
                           "description": "stat"},
-            "title": {"type": "string", "maxLength": 60, "description": "In the words of the user"}},
+            # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
+            # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
+            "statistics": {"type": "array", "items": {"type": "string"}},
+            "title": {"type": "string", "maxLength": 60, "description": "The user's words"}},
             "required": ["kind", "layer"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(
@@ -678,17 +682,21 @@ CHAT_ONLY = (
             "place": {"type": "string", "enum": ["top", "bottom"], "default": "bottom"},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
-                       "description": "groups: the widgets of a layer together"}},
+                       "description": "groups: the widgets of a layer together"},
+            "auto": {"type": "boolean", "default": True,
+                     "description": "true: each choice filters at once; false: on its Filter button"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
-        description="Rename or move a custom panel, change its icon or its layout. Filters nothing.",
+        description=("Rename or move a custom panel, change its icon, its layout or whether it applies each "
+                     "choice by itself. Filters nothing."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
+            "auto": {"type": "boolean"},
             "position": {"type": "integer", "minimum": 0, "maximum": 7}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
@@ -696,6 +704,21 @@ CHAT_ONLY = (
         description="Remove a custom panel and take back the filters it still holds. Undone with the turn.",
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20}},
+            "required": ["module_id"], "additionalProperties": False}, chat_only=True),
+    ToolSpec(
+        name=SPLIT_MODULE, title="Split a custom panel",
+        description=("Make several custom panels of one, placed after it: each of parts takes the widgets it names, "
+                     "the others stay; without parts, the split FilterMate proposes. Undone with the turn. Returns "
+                     "created and how."),
+        input_schema={"type": "object", "properties": {
+            "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
+            "parts": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_MODULES - 1, "items": {
+                "type": "object", "properties": {
+                    "title": {"type": "string", "minLength": 1, "maxLength": 24},
+                    "widgets": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_ROWS - 1,
+                                "items": {"type": "string", "minLength": 1, "maxLength": 20},
+                                "description": "m1.w3"}},
+                "required": ["title", "widgets"], "additionalProperties": False}}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=PROPOSE_PANELS, title="Propose custom panels for the project",
@@ -1167,7 +1190,8 @@ for _name in ("preview_filter", "apply_filter", "undo_filter", "redo_filter", "c
               "ask_user"):
     _FAMILY_OF[_name] = FAMILY_FILTER
 for _name in ("set_layer_style", "set_labels", "apply_style_preset", "design_style", "make_cartogram",
-              "create_widget", "remove_widget", "create_module", "set_module", "remove_module", "propose_panels"):
+              "create_widget", "remove_widget", "create_module", "set_module", "remove_module", "propose_panels",
+              "split_module"):
     _FAMILY_OF[_name] = FAMILY_STYLE
 for _name in ("update_features", "delete_features", "add_features", "add_field", "join_layers", "set_form",
               "relations", "group_layers", "rename_layer", "duplicate_layer", "local_copy", "remove_layers",

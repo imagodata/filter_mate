@@ -217,6 +217,14 @@ RULES: Tuple[Rule, ...] = (
     _r("atlas", r"\b(?:atlas|une page par|one page per)", "create_layout set_atlas", skill="layouts", needs="vector"),
     _r("atlas_preview", r"\b(?:page suivante|next page|apercu de l'atlas|preview the atlas)", "preview_atlas", also=r"\batlas"),
     # --- charts and widgets
+    # 2026-12-14: a panel of many widgets made several panels that work together (split_module), and how to lay them out
+    _r("panel_split", r"\b(?:decoup\w*|scind\w*|separ\w*|divis\w*|coupe\w*|split\w*|break\w* up)\b.{0,30}" + _PANEL
+       + r"|\b(?:en|dans|into|in) (?:plusieurs|deux|trois|several|two|three|multiple) (?:panneaux|panels)\b"
+       r"|\b(?:plusieurs|several|multiple) (?:panneaux|panels) (?:qui (?:fonctionnent|travaillent|marchent) ensemble|"
+       r"that work together)|\b(?:fai\w*|make)\b.{0,12}\b(?:plusieurs|several|multiple) (?:panneaux|panels) "
+       r"(?:de|from|of|with) (?:celui-ci|ce panneau|this one|this panel|it)\b|\btrop de widgets\b|\btoo many widgets\b|"
+       + _PANEL + r".{0,30}\b(?:trop (?:long|charge|plein|grand)|too (?:long|crowded|full|busy|big))\b",
+       "split_module", skill="panel-design", needs="vector"),
     _r("custom_tabs", r"\b(?:onglet\w*|custom tabs?|panneaux? personnalis\w*|custom panels?|module\w*)", "create_module set_module remove_module create_widget",
        skill="modules", needs="vector"),
     # 2026-12-08: "panneau" alone offered nothing; since 2026-12-13 every widget is a row of a custom panel

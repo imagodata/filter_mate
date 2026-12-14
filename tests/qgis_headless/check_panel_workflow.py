@@ -13,7 +13,8 @@ session. The creation dialog asks a title, a model and an icon picked in a grid 
 widget asks the layer, its field, then proposes the widget that suits the field; the icon of a panel changes
 from the bar of its session.
 
-A panel set to apply by itself (« Apply automatically », in the bar of its session): a range changed filters the
+A panel made in the dock applies by itself (2026-12-14); « Apply automatically », in the bar of its session, turns
+it off and on. While it does: a range changed filters the
 layer without a click, two changes close together make one pass with the last value, each pass is one step of its
 history, and neither Undo, Unfilter nor a value changed during the session starts one; Undo puts the choice of the
 pass it goes back to on the panel.
@@ -362,6 +363,15 @@ def main():
           and editor.is_editing("module_m1"))
 
     # --- a panel that applies by itself
+    menu = editor.show_panel_menu()
+    settle()
+    automatic = menu_actions(menu)["action_layout_panel_auto"]
+    check("a panel made in the dock applies by itself, and the bar says so (2026-12-14)", automatic.isCheckable()
+          and automatic.isChecked() and modules.modules()[0].get("auto") is True, modules.modules()[0].get("auto"))
+    automatic.trigger()
+    close_menus()
+    check("the option is turned off from the bar, in the session", "auto" not in modules.modules()[0]
+          and editor.is_editing("module_m1"), modules.modules()[0].get("auto"))
     menu = editor.show_panel_menu()
     settle()
     automatic = menu_actions(menu)["action_layout_panel_auto"]

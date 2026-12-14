@@ -2,10 +2,11 @@
 import importlib
 import sys
 import types
+from unittest.mock import Mock
 
 import pytest
 
-from .test_module_tab_qt import PKG, QtCore, QtWidgets, host, layout_editor, real_qt  # noqa: F401 - fixtures
+from .test_module_tab_qt import BINDING, PKG, QtCore, QtWidgets, host, layout_editor, real_qt  # noqa: F401 - fixtures
 from .test_widget_edit_lock_qt import FieldList, widget_dialogs  # noqa: F401 - fixture
 
 pytestmark = pytest.mark.unit
@@ -115,7 +116,7 @@ def test_add_widget_uses_the_current_layer_and_stays_inside_the_panel(inline_pan
 
     assert draft is not None and not draft.isWindow()
     assert draft.layer.currentData() == "Zones"
-    assert draft.kind.count() == 5
+    assert draft.kind.count() == 6  # range, values, spatial, stat, summary, chart
     assert ctrl.tab("m1").isAncestorOf(draft)
 
 
@@ -211,6 +212,91 @@ def test_widget_metadata_is_edited_from_its_header_and_is_undoable(inline_panel)
     assert ctrl.modules()[0]["rows"][0]["title"] == "Count"
     editor.undo()
     assert ctrl.modules()[0]["rows"][0]["title"] == "stat"
+
+
+def test_an_edited_panel_shows_one_form_at_a_time(inline_panel, monkeypatch):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    tab = ctrl.tab("m1")
+    count, span = ctrl._inline.form("m1.w1"), ctrl._inline.form("m1.w2")
+    holder = tab._views["m1.w2"][3]  # the view shown: one built before may wait to be deleted, with the same names
+    line = holder.findChild(QtWidgets.QLabel, "label_module_row_settings_m1_w2")
+    fold = holder.findChild(QtWidgets.QPushButton, "toolButton_module_row_fold_m1_w2")
+    # Two widgets: no form to scroll, a line of its settings under the name of each.
+    assert count.isHidden() and span.isHidden()
+    assert not line.isHidden() and line.text() == span.settings_line() and "Zones" in line.text()
+    assert not fold.isHidden() and fold.toolTip() == "Show the settings"
+    assert not tab._views["m1.w2"][3].layout().itemAt(0).layout().itemAt(0).widget().isHidden()  # its name
+    assert tab.control("m1.w2").isHidden()
+    fold.click()
+    assert not span.isHidden() and count.isHidden() and line.isHidden() and fold.toolTip() == "Hide the settings"
+    tab.open_form("m1.w1")  # one at a time: the form of the range folds
+    assert span.isHidden() and not count.isHidden() and not line.isHidden()
+    tab.toggle_form("m1.w1")
+    assert span.isHidden() and count.isHidden()
+    # The button of the row, and Space on it, unfold its settings as its arrow does.
+    QTest = importlib.import_module(BINDING + ".QtTest").QTest
+    button = editor.rows["m1.w2"].button
+    QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton)
+    assert not span.isHidden() and editor._selected == "m1.w2"
+    QTest.keyClick(button, QtCore.Qt.Key.Key_Space)
+    assert span.isHidden()
+    # The settings asked for by name are shown, and a form with something to say is never left folded.
+    ctrl._inline.open("m1", "m1.w2")
+    assert not span.isHidden()
+    tab.open_form("m1.w1")
+    span._dirty = True
+    monkeypatch.setattr(span, "is_valid", lambda: False)
+    assert not ctrl._inline.commit(span) and not span.isHidden() and count.isHidden()
+    monkeypatch.undo()
+    span._dirty = False
+    editor.finish()
+    assert tab._open_form is None and not tab.control("m1.w2").isHidden()
+
+
+def test_the_only_widget_of_a_panel_shows_its_settings_at_once():
+    tab_module = sys.modules[PKG + ".ui.widgets.module_tab"]
+    model, kinds = sys.modules[PKG + ".core.modules.model"], sys.modules[PKG + ".core.modules.kinds"]
+    state = model.make_module([], "Zones")
+    base = dict(id=model.new_row_id(state), kind="stat", layer_id="L", layer_name="Layer", title="Count", field="")
+    state = model.with_row([state], "m1", kinds.get("stat").make(base))[0]
+    tab = tab_module.ModuleTab(state, types.SimpleNamespace(set_button_icon=Mock()))
+    try:
+        tab.set_editing(True)
+        form = QtWidgets.QWidget()
+        tab.set_editor("m1.w1", form)
+        assert not form.isHidden() and tab._unfolded() == "m1.w1"
+        tab.toggle_form("m1.w1")  # and it can be folded all the same
+        assert form.isHidden() and tab._unfolded() == ""
+        tab.set_editor("m1.w1", None)
+        assert tab._open_form is None
+    finally:
+        tab.close()
+        tab.deleteLater()
+
+
+def _icon_grids(menu):
+    return [widget for widget in menu.findChildren(QtWidgets.QWidget) if type(widget).__name__ == "IconGrid"]
+
+
+def test_a_count_has_neither_a_name_to_hide_nor_an_icon_to_choose(inline_panel):
+    editor, ctrl, state, project, dock, entries, dialogs = inline_panel
+    assert editor.begin_panel("module_m1")
+    count, span = ctrl._inline.form("m1.w1"), ctrl._inline.form("m1.w2")
+    # A count sits in a titled group without a key: its form and its header offer only what still shows.
+    assert count.show_title.isHidden() and not span.show_title.isHidden()
+    menu = ctrl._inline.menu("m1.w1")
+    assert menu.findChild(QtWidgets.QLineEdit, "lineEdit_module_widget_title") is not None
+    assert all(box.isHidden() for box in menu.findChildren(QtWidgets.QCheckBox))
+    assert [grid.isHidden() for grid in _icon_grids(menu)] == [True]
+    menu.close()
+    menu = ctrl._inline.menu("m1.w2")
+    assert not any(box.isHidden() for box in menu.findChildren(QtWidgets.QCheckBox))
+    assert [grid.isHidden() for grid in _icon_grids(menu)] == [False]
+    menu.close()
+    for kind, hidden in (("stat", True), ("values", False), ("summary", True), ("chart", False)):
+        span.kind.setCurrentIndex(span.kind.findData(kind))
+        assert span.show_title.isHidden() is hidden, kind
 
 
 def test_a_missing_field_is_kept_visible_and_never_replaced_by_a_default(inline_panel):
@@ -332,3 +418,76 @@ def test_moving_a_row_keeps_a_pending_setting_in_the_panel_left(inline_panel):
     ctrl._inline.form("m1.w2").title.setText("Keep before leaving")
     assert editor.move_row("m1.w1", "filtering", 0)
     assert ctrl.modules()[0]["rows"][1]["title"] == "Keep before leaving"
+
+
+# --- review of 2026-12-14: what unfolds the settings of a row, and what must not fold them back ---
+
+def _edited(inline_panel):
+    editor, ctrl = inline_panel[0], inline_panel[1]
+    assert editor.begin_panel("module_m1")
+    return editor, ctrl, ctrl.tab("m1")
+
+
+def _mouse(widget, kind, place):
+    gui = importlib.import_module(BINDING + ".QtGui")
+    button, none = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier
+    QtWidgets.QApplication.sendEvent(widget, gui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button, button, none))
+
+
+def test_enter_typed_in_the_settings_of_a_row_does_not_fold_them(inline_panel):
+    _editor, ctrl, tab = _edited(inline_panel)
+    test = importlib.import_module(BINDING + ".QtTest").QTest
+    form = ctrl._inline.form("m1.w2")
+    tab.open_form("m1.w2")
+    for field in (form.title, form.show_title):
+        test.keyClick(field, QtCore.Qt.Key.Key_Return)
+        assert not form.isHidden() and tab._open_form == "m1.w2"
+
+
+def test_a_click_on_the_name_of_a_row_unfolds_its_settings_and_a_double_click_does_not_fold_them_back(inline_panel):
+    editor, ctrl, tab = _edited(inline_panel)
+    kinds = QtCore.QEvent.Type
+    form, row = ctrl._inline.form("m1.w2"), editor.rows["m1.w2"]
+    name = row.holder.layout().itemAt(0).layout().itemAt(0).widget()
+    assert isinstance(name, QtWidgets.QLabel) and form.isHidden()
+    for kind in (kinds.MouseButtonPress, kinds.MouseButtonRelease):
+        _mouse(name, kind, name.rect().center())
+    assert not form.isHidden()
+    tab.open_form("")
+    assert form.isHidden()
+    place = row.button.rect().center()
+    for kind in (kinds.MouseButtonPress, kinds.MouseButtonRelease, kinds.MouseButtonDblClick,
+                 kinds.MouseButtonRelease):
+        _mouse(row.button, kind, place)
+    assert not form.isHidden()  # unfolded by the first click, left so by the second
+    for kind in (kinds.MouseButtonPress, kinds.MouseButtonRelease):
+        _mouse(row.button, kind, place)
+    assert form.isHidden()  # a click of its own folds them back
+
+
+def test_a_widget_whose_kind_changes_takes_the_picture_of_its_new_kind(inline_panel):
+    _editor, ctrl, _tab = _edited(inline_panel)
+    model = sys.modules[PKG + ".core.modules.model"]
+    form = ctrl._inline.form("m1.w2")
+    before = model.find_row(ctrl.modules(), "m1.w2")[1]
+    assert before["kind"] != "chart"
+    form.kind.setCurrentIndex(form.kind.findData("chart"))
+    form._kind_chosen = True
+    ctrl._inline.flush()
+    after = model.find_row(ctrl.modules(), "m1.w2")[1]
+    assert after["kind"] == "chart" and model.row_icon(after).startswith("chart_")
+
+
+def test_a_pause_in_an_unfinished_form_does_not_fold_the_one_opened_meanwhile(inline_panel, monkeypatch):
+    _editor, ctrl, tab = _edited(inline_panel)
+    first, second = ctrl._inline.form("m1.w1"), ctrl._inline.form("m1.w2")
+    tab.open_form("m1.w1")
+    first._dirty = True
+    monkeypatch.setattr(first, "is_valid", lambda: False)
+    tab.open_form("m1.w2")  # the user goes to another row before the pause ends
+    assert ctrl._inline.commit(first, typed=True) is False
+    assert not second.isHidden() and first.isHidden()
+    first._dirty = True
+    ctrl._inline.flush()  # Done: the form that cannot be saved shows why
+    assert not first.isHidden()

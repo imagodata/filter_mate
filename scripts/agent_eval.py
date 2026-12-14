@@ -1360,7 +1360,7 @@ class SimulatedProject:
             "open_model": lambda args: {"opened": True, "saved": False,
                                          "name": (args.get('definition') or {}).get('name', args.get('algorithm_id', 'model'))},
             **{name: (lambda args, name=name: self.custom_panels.run(name, args)) for name in (
-                "create_module", "set_module", "remove_module", "create_widget", "remove_widget")},
+                "create_module", "set_module", "remove_module", "create_widget", "remove_widget", "split_module")},
             "show_chart": lambda args: {"chart_id": "c1", "kind": args["kind"], "title": args.get("title", ""),
                                         "source": "rows" if args.get("rows") else "layer", "points": 8,
                                         "features": 412},

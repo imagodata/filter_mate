@@ -336,3 +336,14 @@ def test_rows_fill_by_default_one_stretch_between_two_rows_and_back(dock):
 def test_rows_of_a_form_without_the_columns_are_left_alone(dock):
     bare = types.SimpleNamespace(CONFIG_DATA={}, setProperty=lambda *args: None)
     assert layout.lay_out_rows(bare) is False
+
+
+def test_every_picture_of_a_row_button_is_drawn():
+    from importlib import import_module
+    design = import_module(f"{_PKG}.ui.styles.mockup_design")
+    model = import_module(f"{_PKG}.core.modules.model")
+    names = list(model.ROW_PICTURES.values()) + list(model.CHART_PICTURES.values())
+    assert len(set(names)) == 6
+    for name in names:
+        assert design.icon_key_for(name) in design.ICON_BODIES, name
+        assert "<svg" in design.svg_document(design.icon_key_for(name), "#000000")

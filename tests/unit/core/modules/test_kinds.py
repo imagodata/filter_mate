@@ -114,6 +114,22 @@ def test_a_range_summary_keeps_its_values_private_when_not_shared():
     assert kinds.get("range").summary(row, True) == {"low": 0.0, "high": 100.0}
 
 
+def test_a_count_cannot_be_stored_off_and_a_filter_can():
+    from core.modules import model
+    tab = model.make_module([], "Zones")
+    for name, args in (("stat", {}), ("range", {"field": "n", "minimum": 0, "maximum": 10})):
+        base = dict(id=model.new_row_id(tab), kind=name, layer_id="L", layer_name="Layer", title=name, field="")
+        base.update({key: value for key, value in args.items() if key == "field"})
+        tab = model.with_row([tab], "m1", dict(kinds.get(name).make(base, **args), on=False))[0]
+    # Nothing in a panel turns a count on again (it has no key): read as on, whatever was stored.
+    assert [row["on"] for row in tab["rows"]] == [True, False]
+
+
+def test_only_a_count_and_statistics_show_without_filtering_or_picking():
+    assert [name for name in kinds.names() if kinds.shows_only(name)] == ["stat", "summary"]
+    assert not kinds.shows_only("unknown") and not kinds.shows_only(None) and not kinds.shows_only({})
+
+
 def test_standalone_agent_imports_the_same_kinds_without_loading_qgis(tmp_path):
     root = Path(__file__).resolve().parents[4]
     script = '''import sys

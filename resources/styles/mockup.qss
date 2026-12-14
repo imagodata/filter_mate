@@ -27,6 +27,7 @@
 #dockWidgetContents #widget_module_row_tools QPushButton,
 #dockWidgetContents QPushButton#pushButton_spatial_selection,
 #dockWidgetContents QPushButton#pushButton_module_add_widget,
+#dockWidgetContents QPushButton#pushButton_module_split,
 #dockWidgetContents #widget_module_starters QPushButton,
 #dockWidgetContents QPushButton#pushButton_module_create {
     background-color: {fm_field};
@@ -40,6 +41,7 @@
 #dockWidgetContents #widget_layout_row_inspector QPushButton:hover,
 #dockWidgetContents #widget_module_row_tools QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_add_widget:hover,
+#dockWidgetContents QPushButton#pushButton_module_split:hover,
 #dockWidgetContents #widget_module_starters QPushButton:hover,
 #dockWidgetContents QPushButton#pushButton_module_create:hover {
     background-color: {fm_hover};
@@ -257,11 +259,20 @@
     border: none;
     color: {fm_text_muted};
 }
+/* default.qss sizes every QToolButton of the tool box like a section header (50 px): the arrow
+   of a row group was drawn in the middle of 50 px, 9 px under its title. */
 #dockWidgetContents QToolBox QgsCollapsibleGroupBox[fm_row_group="true"] > QToolButton#collapseButton {
     padding: 0px;
+    min-height: {fm_band_arrow};
+    max-height: {fm_band_arrow};
+    height: {fm_band_arrow};
 }
 #dockWidgetContents QgsCollapsibleGroupBox QWidget {
     font-weight: normal;
+}
+/* The line that stands for the folded settings of a row of a panel being edited. */
+#dockWidgetContents QLabel[fm_muted="true"] {
+    color: {fm_text_muted};
 }
 
 /* Layer card of the raster / point cloud panels. */

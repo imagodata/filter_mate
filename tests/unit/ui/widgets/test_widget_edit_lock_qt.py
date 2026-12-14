@@ -211,14 +211,40 @@ def check(editor, layer_id, centroid=False):
     raise AssertionError(layer_id)
 
 
+def test_in_a_panel_the_settings_few_widgets_change_fold_under_one_line(spatial_form):
+    def hidden(form):
+        return [control.isHidden() for control in form._more_settings]
+    # The dialog shows all its rows; in a panel eight of them fold, unless one was set.
+    dialog = spatial_form()
+    assert dialog.more.isHidden() and not any(hidden(dialog))
+    form = spatial_form(embedded=True)
+    assert not form.more.isHidden() and not form.more.isChecked() and all(hidden(form))
+    assert form.spatial_form.labelForField(form.buffer).isHidden() and form.more.text().startswith("▸")
+    assert not form.predicates.isHidden() and not form.targets.isHidden() and not form.filter_source.isHidden()
+    form.more.click()
+    assert not any(hidden(form)) and not form.spatial_form.labelForField(form.buffer).isHidden()
+    assert form.more.text().startswith("▾")
+    form.buffer.setValue(150)
+    form.more.click()
+    assert all(hidden(form)) and form.description()["settings"]["buffer_value"] == 150  # folded, not forgotten
+    form.layer.setCurrentIndex(form.layer.findData("Zones"))
+    check(form, "Numbers")
+    row = spatial_form.rows.create_row([model.make_module([], "Zones")], "m1", project=object(), **form.description())
+    set_before = spatial_form(row, embedded=True)
+    assert set_before.more.isChecked() and not any(hidden(set_before))  # a buffer set is never hidden
+    plain = spatial_form(dict(row, settings=dict(row["settings"], buffer_value=0.0)), embedded=True)
+    assert not plain.more.isChecked() and all(hidden(plain))
+
+
 def test_the_editor_of_a_spatial_filter_asks_its_settings_in_order(spatial_form):
     editor = spatial_form()
     form = editor.spatial_form
     asked = [form.itemAt(row, QtWidgets.QFormLayout.ItemRole.SpanningRole if form.itemAt(
         row, QtWidgets.QFormLayout.ItemRole.FieldRole) is None else QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
              for row in range(form.rowCount())]
-    assert asked == [editor.mode, editor.display, editor.targets, editor.predicates, editor.source_operator,
-                     editor.other_operator, editor.buffer, editor.buffer_type, editor.segments,
+    # ``more`` folds the eight settings after it in a panel; the dialog hides it and shows them all.
+    assert asked == [editor.mode, editor.display, editor.targets, editor.predicates, editor.more,
+                     editor.source_operator, editor.other_operator, editor.buffer, editor.buffer_type, editor.segments,
                      editor.buffer_expression, editor.centroids, editor.simplify, editor.filter_source]
     assert items_of(editor.mode) == ["single_selection", "multiple_selection", "custom_selection"]
     assert [editor.mode.itemText(n) for n in range(3)] == ["SINGLE SELECTION", "MULTIPLE SELECTION",

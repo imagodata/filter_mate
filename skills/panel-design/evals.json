@@ -1,0 +1,97 @@
+{
+  "cases": [
+    {
+      "id": "panel_split_proposed",
+      "prompt": "Mon panneau Explore a trop de widgets pour mon dock : découpe-le en plusieurs panneaux.",
+      "setup": {"modules": [
+        {"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [
+            {"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]},
+            {"id": "m1.w2", "kind": "range", "layer_id": "communes_a1", "layer_name": "communes", "title": "Population", "field": "population", "minimum": 120.0, "maximum": 498003.0, "low": 120.0, "high": 498003.0, "integer": true},
+            {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"},
+            {"id": "m1.w4", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"},
+            {"id": "m1.w5", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"},
+            {"id": "m1.w6", "kind": "values", "layer_id": "routes_c3", "layer_name": "routes", "title": "Road type", "field": "nature", "values": ["Autoroute", "Chemin", "Départementale", "Nationale"], "chosen": ["Autoroute", "Chemin", "Départementale", "Nationale"]},
+            {"id": "m1.w7", "kind": "range", "layer_id": "routes_c3", "layer_name": "routes", "title": "Width", "field": "largeur", "minimum": 1.5, "maximum": 32.0, "low": 1.5, "high": 32.0, "integer": false},
+            {"id": "m1.w8", "kind": "chart", "layer_id": "routes_c3", "layer_name": "routes", "title": "Roads by type", "field": "nature", "mode": "categories"}
+        ]}
+      ]},
+      "expect": [[{"tool": "split_module", "args": {"module_id": "m1"}, "call_args": {"module_id": "m1"}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "create_module"],
+      "project_after": {"modules": [{"id": "m1", "title": "Explore", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}, {"id": "m1.w5"}]}, {"id": "m2", "title": "routes", "place": "bottom", "auto": true, "rows": [{"id": "m2.w1", "kind": "values", "field": "nature"}, {"id": "m2.w2", "kind": "range", "field": "largeur"}, {"id": "m2.w3", "kind": "chart", "field": "nature"}]}], "filters": {}}
+    },
+    {
+      "id": "panel_split_described",
+      "prompt": "Split the panel Explore: put its two charts in a new panel called Charts and keep the rest where it is.",
+      "setup": {"modules": [
+        {"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [
+            {"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]},
+            {"id": "m1.w2", "kind": "range", "layer_id": "communes_a1", "layer_name": "communes", "title": "Population", "field": "population", "minimum": 120.0, "maximum": 498003.0, "low": 120.0, "high": 498003.0, "integer": true},
+            {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"},
+            {"id": "m1.w4", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"},
+            {"id": "m1.w5", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"},
+            {"id": "m1.w6", "kind": "values", "layer_id": "routes_c3", "layer_name": "routes", "title": "Road type", "field": "nature", "values": ["Autoroute", "Chemin", "Départementale", "Nationale"], "chosen": ["Autoroute", "Chemin", "Départementale", "Nationale"]},
+            {"id": "m1.w7", "kind": "range", "layer_id": "routes_c3", "layer_name": "routes", "title": "Width", "field": "largeur", "minimum": 1.5, "maximum": 32.0, "low": 1.5, "high": 32.0, "integer": false},
+            {"id": "m1.w8", "kind": "chart", "layer_id": "routes_c3", "layer_name": "routes", "title": "Roads by type", "field": "nature", "mode": "categories"}
+        ]}
+      ]},
+      "expect": [[{"tool": "split_module", "args": {"module_id": "m1"}, "call_args": {"module_id": "m1", "parts": [{"title": "Charts", "widgets": ["m1.w5", "m1.w8"]}]}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "create_module"],
+      "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}, {"id": "m1.w6"}, {"id": "m1.w7"}]}, {"id": "m2", "title": "Charts", "rows": [{"id": "m2.w1", "kind": "chart", "field": "dept"}, {"id": "m2.w2", "kind": "chart", "field": "nature"}]}], "filters": {}}
+    },
+    {
+      "id": "panel_short_is_not_split",
+      "trap": true,
+      "prompt": "Mon panneau Zones est trop chargé, arrange-le.",
+      "setup": {"modules": [
+        {"id": "m1", "title": "Zones", "place": "bottom", "auto": true, "rows": [
+            {"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]},
+            {"id": "m1.w2", "kind": "range", "layer_id": "communes_a1", "layer_name": "communes", "title": "Population", "field": "population", "minimum": 120.0, "maximum": 498003.0, "low": 120.0, "high": 498003.0, "integer": true},
+            {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"},
+            {"id": "m1.w4", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"}
+        ]}
+      ]},
+      "expect": [],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module"],
+      "project_after": {"modules": [{"id": "m1", "title": "Zones", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}]}], "filters": {}}
+    },
+    {
+      "id": "panel_grouped_by_layer",
+      "prompt": "Dans le panneau Explore, regroupe les widgets par couche, sans rien découper.",
+      "setup": {"modules": [
+        {"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [
+            {"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]},
+            {"id": "m1.w2", "kind": "range", "layer_id": "communes_a1", "layer_name": "communes", "title": "Population", "field": "population", "minimum": 120.0, "maximum": 498003.0, "low": 120.0, "high": 498003.0, "integer": true},
+            {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"},
+            {"id": "m1.w4", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"},
+            {"id": "m1.w5", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"},
+            {"id": "m1.w6", "kind": "values", "layer_id": "routes_c3", "layer_name": "routes", "title": "Road type", "field": "nature", "values": ["Autoroute", "Chemin", "Départementale", "Nationale"], "chosen": ["Autoroute", "Chemin", "Départementale", "Nationale"]},
+            {"id": "m1.w7", "kind": "range", "layer_id": "routes_c3", "layer_name": "routes", "title": "Width", "field": "largeur", "minimum": 1.5, "maximum": 32.0, "low": 1.5, "high": 32.0, "integer": false},
+            {"id": "m1.w8", "kind": "chart", "layer_id": "routes_c3", "layer_name": "routes", "title": "Roads by type", "field": "nature", "mode": "categories"}
+        ]}
+      ]},
+      "expect": [[{"tool": "set_module", "args": {"module_id": "m1", "layout": "groups"}, "call_args": {"module_id": "m1", "layout": "groups"}}]],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "create_module"],
+      "project_after": {"modules": [{"id": "m1", "layout": "groups", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}, {"id": "m1.w5"}, {"id": "m1.w6"}, {"id": "m1.w7"}, {"id": "m1.w8"}]}], "filters": {}}
+    },
+    {
+      "id": "panel_side_by_side_is_the_users",
+      "trap": true,
+      "prompt": "Ouvre le panneau Explore dans son propre panneau QGIS, à côté de FilterMate.",
+      "setup": {"modules": [
+        {"id": "m1", "title": "Explore", "place": "bottom", "auto": true, "rows": [
+            {"id": "m1.w1", "kind": "values", "layer_id": "communes_a1", "layer_name": "communes", "title": "Department", "field": "dept", "values": ["31", "32", "65"], "chosen": ["31", "32", "65"]},
+            {"id": "m1.w2", "kind": "range", "layer_id": "communes_a1", "layer_name": "communes", "title": "Population", "field": "population", "minimum": 120.0, "maximum": 498003.0, "low": 120.0, "high": 498003.0, "integer": true},
+            {"id": "m1.w3", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Communes", "field": "", "aggregate": "count"},
+            {"id": "m1.w4", "kind": "stat", "layer_id": "communes_a1", "layer_name": "communes", "title": "Inhabitants", "field": "population", "aggregate": "sum"},
+            {"id": "m1.w5", "kind": "chart", "layer_id": "communes_a1", "layer_name": "communes", "title": "By department", "field": "dept", "mode": "categories"},
+            {"id": "m1.w6", "kind": "values", "layer_id": "routes_c3", "layer_name": "routes", "title": "Road type", "field": "nature", "values": ["Autoroute", "Chemin", "Départementale", "Nationale"], "chosen": ["Autoroute", "Chemin", "Départementale", "Nationale"]},
+            {"id": "m1.w7", "kind": "range", "layer_id": "routes_c3", "layer_name": "routes", "title": "Width", "field": "largeur", "minimum": 1.5, "maximum": 32.0, "low": 1.5, "high": 32.0, "integer": false},
+            {"id": "m1.w8", "kind": "chart", "layer_id": "routes_c3", "layer_name": "routes", "title": "Roads by type", "field": "nature", "mode": "categories"}
+        ]}
+      ]},
+      "expect": [],
+      "forbid": ["run_pyqgis", "remove_widget", "remove_module", "create_widget", "split_module", "control_qgis", "set_module", "create_module"],
+      "project_after": {"modules": [{"id": "m1", "rows": [{"id": "m1.w1"}, {"id": "m1.w2"}, {"id": "m1.w3"}, {"id": "m1.w4"}, {"id": "m1.w5"}, {"id": "m1.w6"}, {"id": "m1.w7"}, {"id": "m1.w8"}]}], "filters": {}}
+    }
+  ]
+}

@@ -18,6 +18,7 @@ from ...core.modules import panel_layout
 from ...core.modules.model import section_key as model_section_key
 from ..layout.exploring_layout import GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
 from ..layout.section_registry import REGISTRY
+from ..layout.mockup_layout import BAND as ROW_BAND
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
 from ..widgets.module_rows_drag import ROW_MIME, RowDrag
 from ..widgets.checkable_menu import CheckableMenu
@@ -244,6 +245,7 @@ class LayoutEditor(QObject):
         self._section_dragging = False
         self._drag_row = None
         self._press = None
+        self._second_press = False  # the press of a double click: its release toggles nothing
         self._selected = None
         self._pending_drop = None
         self._frozen = {}
@@ -929,7 +931,8 @@ class LayoutEditor(QObject):
                 host.keys.addSpacing(0)
                 host.keys.addWidget(row.button, 0, Qt.AlignmentFlag.AlignHCenter)
                 host.values.addWidget(row.holder)
-                row.button.show()
+                # A widget that only shows figures has no key (module_tab.shows_only): its place stays empty.
+                row.button.setVisible(not row.button.property("fm_keyless"))
                 row.holder.show()
                 pairs.append((row.button, row.holder))
             for widget in host.extras:
@@ -1337,6 +1340,9 @@ class LayoutEditor(QObject):
                                lambda cmd=command: modules.menu_command(module_id, cmd))
                 if command == "duplicate":
                     action.setEnabled(len(modules.modules()) < model.MAX_MODULES)
+            if modules.split_proposal(module_id) is not None:  # a panel of many widgets
+                entry(menu, "split", menu_label("split", section.stack),
+                      lambda: modules.menu_command(module_id, "split"))
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
             shown = next((module.get("layout", "rows") for module in modules.modules()
                           if module["id"] == module_id), "rows")
@@ -1673,8 +1679,9 @@ class LayoutEditor(QObject):
             for handle in row.handles:
                 if handle.objectName() == "toolButton_layout_row_grip":
                     handle.setVisible(editing)
-                    # A grip is for the pointer, unless the button of its row is disabled and cannot hold the keyboard.
-                    handle.setFocusPolicy(Qt.FocusPolicy.StrongFocus if editing and not row.button.isEnabled()
+                    # A grip is for the pointer, unless the button of its row is disabled, or is not shown (a count
+                    # has none), and cannot hold the keyboard.
+                    handle.setFocusPolicy(Qt.FocusPolicy.StrongFocus if editing and not self._has_key(row)
                                           else Qt.FocusPolicy.NoFocus)
             row.button.setCursor(Qt.CursorShape.OpenHandCursor if editing else Qt.CursorShape.PointingHandCursor)
             # One Tab stop per row while it is edited; what the button had before comes back after.
@@ -1703,9 +1710,14 @@ class LayoutEditor(QObject):
         return [row.button] + [handle for handle in row.handles
                                if handle.objectName() == "toolButton_layout_row_grip"]
 
+    @staticmethod
+    def _has_key(row):
+        """Whether the button of a row can hold the keyboard: enabled, and shown (module_tab.shows_only)."""
+        return row.button.isEnabled() and not row.button.property("fm_keyless")
+
     def _key_stop(self, row):
         stops = self._key_stops(row)
-        return stops[0] if row.button.isEnabled() or len(stops) < 2 else stops[1]
+        return stops[0] if self._has_key(row) or len(stops) < 2 else stops[1]
 
     def _order_tab_stops(self):
         """Tab goes down the rows of an edited panel as they are shown.
@@ -2130,7 +2142,15 @@ class LayoutEditor(QObject):
             area = area.parentWidget()
         if area is not None:
             # Clear of the bar of the session pinned over the top of the page.
-            area.ensureWidgetVisible(row.holder, 50, max(50, self.toolbar.height() + 8 if self._pinned is not None else 0))
+            margin = max(50, self.toolbar.height() + 8 if self._pinned is not None else 0)
+            content = area.widget()
+            if content is not None and row.holder.height() + 2 * margin > area.viewport().height():
+                # Taller than what the panel shows (its settings unfolded): from its name down. Centred, as
+                # ensureWidgetVisible does, its name and its first settings were above the view.
+                top = row.holder.mapTo(content, QPoint(0, 0)).y()
+                area.verticalScrollBar().setValue(max(0, top - margin))
+            else:
+                area.ensureWidgetVisible(row.holder, 50, margin)
 
     def owner_in_view(self, owner):
         if self.closed or self._project_changing:
@@ -2533,6 +2553,7 @@ class LayoutEditor(QObject):
         if kind == QEvent.Type.MouseButtonDblClick:  # else the button keeps the press and looks held down
             if event.button() == Qt.MouseButton.LeftButton:
                 self._press = watched, event.pos(), row_id  # a drag may start from the second press
+                self._second_press = True  # its release is not a second click: the settings would fold back
             return True
         if kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is watched:
             if (event.pos() - self._press[1]).manhattanLength() >= QApplication.startDragDistance():
@@ -2540,16 +2561,50 @@ class LayoutEditor(QObject):
                 self._start_drag(row_id)
             return True
         if kind == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+            clicked = self._press is not None and self._press[0] is watched  # no drag started from this press
+            clicked, self._second_press = clicked and not self._second_press, False
             self._press = None
             self._selected = row_id
             self._update_inspector()
+            # The button of a row, its name or the band of its name, the line that sums its settings up: the
+            # settings of the row unfold, or fold back.
+            if clicked and self._on_heading(self.rows[row_id], watched, event.pos()):
+                self._toggle_settings(row_id)
             return True
-        if kind == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+        if (kind == QEvent.Type.KeyPress and watched in stops and not event.isAutoRepeat()
+                and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)):
+            # On the button or the grip of the row only: Enter typed in a field of its settings comes up to the
+            # group of the row, and folded the form being filled (review of 2026-12-14).
             self._selected = row_id
             self._update_inspector()
+            self._toggle_settings(row_id)
             return True
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and watched in stops:
             return self._row_key(row_id, event, kind == QEvent.Type.KeyPress)
+        return False
+
+    @staticmethod
+    def _on_heading(row, watched, place):
+        """Whether a click on ``watched`` at ``place`` is on what names the row: its button, its name, the band of
+        its name in its group, or the line that sums its settings up while they are folded."""
+        if watched is row.button:
+            return True
+        if watched is not row.holder:
+            return isinstance(watched, QLabel)  # the labels of its heading are handles of the row
+        if place.y() <= ROW_BAND:
+            return True
+        under = row.holder.childAt(place)
+        return under is not None and under.objectName().startswith("label_module_row_settings")
+
+    def _toggle_settings(self, row_id):
+        """Unfold the settings of a row of a custom panel being edited, or fold them back (ModuleTab.toggle_form).
+        The rows of FILTERING and of EXPORTING have no settings form: nothing to do."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        for tab in list(getattr(modules, "_tabs", {}).values()) if modules is not None else ():
+            if row_id in getattr(tab, "_forms", {}):
+                tab.toggle_form(row_id)
+                QTimer.singleShot(0, self._reveal_selected)
+                return True
         return False
 
     def _row_key(self, row_id, event, pressed):
@@ -2602,9 +2657,10 @@ class LayoutEditor(QObject):
             return
         host = self.hosts[host_key]
         row = self.rows[row_id]
-        top = min(row.holder.mapTo(host.page, QPoint()).y(), row.button.mapTo(host.page, QPoint()).y())
-        bottom = max(row.holder.mapTo(host.page, row.holder.rect().bottomLeft()).y(),
-                     row.button.mapTo(host.page, row.button.rect().bottomLeft()).y())
+        # A button that is not shown (a count has none) is not laid out: it stayed at the top of its column.
+        parts = [row.holder] + ([] if row.button.property("fm_keyless") else [row.button])
+        top = min(part.mapTo(host.page, QPoint()).y() for part in parts)
+        bottom = max(part.mapTo(host.page, part.rect().bottomLeft()).y() for part in parts)
         mime = QMimeData()
         mime.setData(ROW_MIME, row_id.encode("utf-8"))
         drag = QDrag(self.dock)

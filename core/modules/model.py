@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from . import kinds
 from .cross import fingerprint
 from .spatial import CUSTOM
-from .widget_types import MAX_TITLE as MAX_ROW_TITLE, pick_criterion
+from .widget_types import MAX_TITLE as MAX_ROW_TITLE, chart_format, pick_criterion
 
 if __package__ == "modules":  # standalone evaluation imports core/ as its root
     from agent.widgets import conjuncts
@@ -35,6 +35,30 @@ ICONS: Tuple[str, ...] = (
     "select_black.png", "selection_white.png", "styles_black.png", "styles_white.png", "track.png", "undo.png",
     "unfilter.png", "zip.png", "zoom.png", "zoom_alt1.png",
 )
+
+
+# The button of a row when nobody chose its icon: what the widget does. A row always stores an icon, the one of its
+# kind by default, so two filters of a panel, or its three charts, had the same button.
+ROW_PICTURES = {"range": "widget_range.svg", "values": "widget_values.svg"}
+CHART_PICTURES = {"bars": "chart_bars.svg", "columns": "chart_columns.svg", "histogram": "chart_histogram.svg",
+                  "pie": "chart_pie.svg"}
+
+
+def row_icon(row: Dict[str, Any]) -> str:
+    """The picture of the button of a row: the icon chosen for it, else one that says what its widget does.
+
+    Left at the icon of its kind, a range shows a slider, a list of values a list to tick, a chart its shape
+    (bars, columns, histogram, pie). An icon picked in the grid, other than the one of the kind, is kept.
+    """
+    kind = kinds.get(row.get("kind"))
+    chosen = row.get("icon")
+    if kind is None:
+        return chosen if chosen in ICONS else DEFAULT_ICON
+    if chosen in ICONS and chosen != kind.icon:
+        return chosen
+    if kind.name == "chart":
+        return CHART_PICTURES.get(chart_format(row) or "bars", kind.icon)
+    return ROW_PICTURES.get(kind.name, kind.icon)
 
 
 class ModuleError(ValueError):
@@ -132,7 +156,8 @@ def _row(value, module_id):
     cleaned = kind.clean(_copy(value), base)
     if cleaned is None:
         raise ModuleError(f"Invalid {name} row {row_id}.")
-    cleaned["on"] = bool(value.get("on", True))
+    # A count or statistics cannot be turned off: nothing in a panel would turn them on again.
+    cleaned["on"] = kinds.shows_only(name) or bool(value.get("on", True))
     cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
     if value.get("collapsed") is True:
         cleaned["collapsed"] = True

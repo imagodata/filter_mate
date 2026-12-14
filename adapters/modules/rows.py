@@ -128,8 +128,11 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         if not (definition is not None and definition.isNumeric() or kind == "stat" and args.get("data_expression")):
             raise WidgetError("This row needs a numeric field.")
     options = dict(args)
-    if kind in ("chart", "stat"):
+    if kind in ("chart", "stat", "summary"):
         options.update(summary_expressions(target, args.get("data_expression", ""), args.get("label_expression", "")))
+    if kind == "summary" and definition is not None and not args.get("data_expression"):
+        from ..agent.agent_widgets import field_value_type
+        options["value_type"] = field_value_type(target, field)  # a median of a text is refused
     if kind == "range":
         low, high = _plain(target.minimumValue(index)), _plain(target.maximumValue(index))
         options.update(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))

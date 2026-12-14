@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The four dashboard kinds, reusable in a tab: validation, summaries and conditions.
+"""The four dashboard kinds, reusable in a tab, and the statistics of a tab: validation, summaries and conditions.
 
 Each constructor and reader returns a new row. The registry imports this module;
 this module never imports the agent's facade or the registry.
@@ -27,6 +27,22 @@ MAX_BARS = 8  # the most frequent values; the others are summed in one bar
 HISTOGRAM_BINS = 10
 RANGE_BINS = 24  # the bars over the bounds of a range widget, under its handles
 AGGREGATES = ("count", "sum", "mean", "min", "max")
+# A widget of statistics, as the Statistical Summary panel of QGIS: a custom panel only, never a widget of the dashboard
+# of 5.1 (KINDS). The statistics it may show by the type of its values, in the order of that panel.
+SUMMARY = "summary"
+NUMBER, TEXT, DATE = "number", "text", "date"
+SUMMARY_STATISTICS = {
+    NUMBER: ("count", "sum", "mean", "median", "stdev", "stdev_sample", "min", "max", "range", "minority", "majority",
+             "variety", "q1", "q3", "iqr", "missing"),
+    TEXT: ("count", "distinct", "missing", "min", "max", "min_length", "max_length", "mean_length", "minority",
+           "majority"),
+    DATE: ("count", "distinct", "missing", "min", "max", "range"),
+}
+# What it shows when it names none, or none of the type of its values (a field whose type changed); in the order of
+# the panel too, as the editor ticks them.
+SUMMARY_DEFAULTS = {NUMBER: ("count", "sum", "mean", "median", "stdev", "min", "max"),
+                    TEXT: ("count", "distinct", "missing", "majority"), DATE: ("count", "min", "max", "range")}
+STATISTICS = tuple(dict.fromkeys(key for keys in SUMMARY_STATISTICS.values() for key in keys))
 MAX_WIDGETS = 12
 MAX_VALUES = 50
 MAX_TITLE = 60
@@ -214,6 +230,67 @@ def summary_stat(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     if widget.get("data_expression"):
         row["data_expression"] = widget["data_expression"]
     return row
+
+
+def make_summary(entry: Dict[str, Any], statistics: Any = None, scope: str = "", data_expression: str = "",
+                 value_type: str = "", **_args) -> Dict[str, Any]:
+    """Construct the type-specific fields without changing the supplied base row.
+
+    Args:
+        statistics: Keys of ``STATISTICS`` in the order to show them; none: ``SUMMARY_DEFAULTS`` of its values.
+        value_type: ``NUMBER``, ``TEXT`` or ``DATE`` of its field when the caller knows it: a statistic of another
+            type is refused (the model asked a median of a text). An expression is known only once read.
+    """
+    entry = dict(entry)
+    if not (entry["field"] or data_expression):
+        raise WidgetError("A statistics widget needs a field or expression.")
+    if statistics is None:
+        statistics = []
+    if not isinstance(statistics, (list, tuple)) or not all(isinstance(key, str) for key in statistics):
+        raise WidgetError("statistics must be a list of names of statistics.")
+    allowed = SUMMARY_STATISTICS.get(value_type, STATISTICS)
+    refused = [key for key in statistics if key not in allowed]
+    if refused:
+        kind = f"a {value_type} field" if value_type in SUMMARY_STATISTICS else "a widget"
+        named = ", ".join(key[:40] for key in refused[:5])
+        raise WidgetError(f"Not statistics of {kind}: {named}. Choose among {', '.join(allowed)}.")
+    entry.update(statistics=list(dict.fromkeys(statistics)), scope=scope, data_expression=data_expression)
+    return _checked(entry, clean_summary)
+
+
+def clean_summary(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Read the fields of a stored row, or refuse a damaged description; a statistic this version does not know is
+    left out (the widget shows the others, or its defaults)."""
+    out = dict(base)
+    expression = _widget_expression(widget, "data_expression")
+    if not (out["field"] or expression):
+        return None
+    statistics = widget.get("statistics")
+    known = [key for key in statistics if key in STATISTICS] if isinstance(statistics, list) else []
+    out.update(statistics=list(dict.fromkeys(known)))
+    if expression:
+        out.update(field="", data_expression=expression)
+    if widget.get("scope") in (LAYER, EXTENT):
+        out["scope"] = widget["scope"]
+    return out
+
+
+def summary_summary(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
+    """The type-specific fields the model may see: what it shows, never a value it read (none is stored)."""
+    row = {"statistics": list(widget["statistics"]) or "default", "scope": widget.get("scope") or SELECTION}
+    if widget.get("data_expression"):
+        row["data_expression"] = widget["data_expression"]
+    return row
+
+
+def summary_keys(widget: Dict[str, Any], value_type: str) -> Tuple[str, ...]:
+    """The statistics a summary widget shows, in order, for values of ``value_type``: those it names of that type,
+    else the defaults of the type; before its values are read (``value_type`` ""), those it names, else a count."""
+    named = widget.get("statistics") or []
+    allowed = SUMMARY_STATISTICS.get(value_type)
+    if allowed is None:
+        return tuple(named) or ("count",)
+    return tuple(key for key in named if key in allowed) or SUMMARY_DEFAULTS[value_type]
 
 
 def chart_format(widget: Dict[str, Any]) -> str:

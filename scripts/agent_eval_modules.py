@@ -6,7 +6,7 @@ explicitly: sample values alone cannot prove that a field uniquely identifies ev
 """
 
 from agent.tool_executor import ToolFailure
-from modules import kinds, model
+from modules import kinds, model, split
 from modules.errors import WidgetError
 
 
@@ -84,6 +84,7 @@ class SimulatedPanels:
 
     def summary(self):
         return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
+                     auto=panel.get("auto") is True,
                      rows=[dict({key: row.get(key, True if key == "on" else "")
                                  for key in ("id", "kind", "title", "layer_name", "on")},
                                 **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}))
@@ -96,9 +97,9 @@ class SimulatedPanels:
             raise ToolFailure(str(exc)) from None
 
     def _run(self, name, args):
-        made = None
+        made, created = None, None
         if name == "create_module":
-            panel = model.make_module(self.modules, **args)
+            panel = model.make_module(self.modules, **dict({"auto": True}, **args))  # as ModuleTools: auto unless said
             self.modules = model.with_module(self.modules, panel)
             module_id = panel["id"]
         elif name == "set_module":
@@ -129,12 +130,26 @@ class SimulatedPanels:
                 raise ToolFailure("A widget id names its custom panel (m1.w1): see the custom tabs of the project.")
             module_id = row_id.split(".")[0]
             self.modules = model.without_row(self.modules, row_id)
+        elif name == "split_module":
+            # As adapters/agent/modules_tools.py splits a panel, in English (the dock translates the titles).
+            panel = self._panel(args["module_id"])
+            module_id = panel["id"]
+            if args.get("parts") is not None:
+                found = split.chosen(panel, args["parts"])
+            else:
+                found = split.proposal(panel, room=model.MAX_MODULES - len(self.modules))
+                if found is None:
+                    raise ToolFailure(f"The custom panel {panel['title']} ({module_id}) holds {len(panel['rows'])} "
+                                      f"widgets: FilterMate proposes no split. Nothing was changed.")
+            self.modules, created = split.made(self.modules, module_id, found)
         else:
             raise ToolFailure("Unknown custom panel tool.")
         summaries = self.summary()
         answer = {"modules": summaries, "module": next(panel for panel in summaries if panel["id"] == module_id)}
         if made:
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if created is not None:
+            answer.update(created=list(created), how=found.how)
         return answer
 
 

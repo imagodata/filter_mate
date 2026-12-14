@@ -27,7 +27,8 @@ Kept as plain tuples in the operation of the turn, so undo and redo reach them w
   neither done nor left (the rest of its turn is undone as it was);
 * ``("modules", "", before, after)``: the custom panels of the project (``core/modules/model.py``), as JSON, a turn
   that made, changed or removed one or a widget of one (``MODULE_TOOLS``): undone, each panel the turn changed goes back
-  to what it was, unless the user changed it since;
+  to what it was, unless the user changed it since (then a panel the turn made or removed stays as it is too: a split
+  moved widgets between them);
 * ``("favorite", "", data, "", name)``: a favorite the turn made (save_favorite), as the dict of its fields: undone, it
   goes (unless changed since); applied again, it comes back with its id;
 * ``("recipes", "", before, after)``: the recipes kept in the project (``core/agent/recipes.py``), as JSON;
@@ -80,7 +81,7 @@ logger = logging.getLogger("FilterMate.agent")
 MAX_SELECTION = MAX_SELECTION_IDS
 Place = Tuple[Tuple[str, ...], int]
 # The tools that change the custom panels of the project: they are kept before the first of them in a turn.
-MODULE_TOOLS = ("create_module", "set_module", "remove_module", "create_widget", "remove_widget")
+MODULE_TOOLS = ("create_module", "set_module", "remove_module", "create_widget", "remove_widget", "split_module")
 # The tools that change how a layer is drawn: its style is kept before their first call in a turn.
 STYLE_TOOLS = ("set_layer_style", "set_labels", "design_style", "apply_style_preset")
 NOTE_TOOLS = ("add_project_note", "remove_project_note")
@@ -1308,6 +1309,7 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                 desired = model.parse(effect[2] if undo else effect[3])[0]
                 by_expected = {tab["id"]: tab for tab in expected}
                 by_desired = {tab["id"]: tab for tab in desired}
+                changes, theirs = [], False
                 for module_id in dict.fromkeys([tab["id"] for tab in expected + desired]):
                     before, after = by_expected.get(module_id), by_desired.get(module_id)
                     if before == after:
@@ -1315,6 +1317,15 @@ def apply_effects(effects: Sequence[Tuple[Any, ...]], undo: bool, keep: FrozenSe
                     now = next((tab for tab in current if tab["id"] == module_id), None)
                     if now != before and now != after:
                         left.append((now or before or after)["title"])
+                        theirs = True
+                        continue
+                    changes.append((module_id, before, after))
+                for module_id, before, after in changes:
+                    # A split moves widgets from a panel to the panels it adds (2026-12-14): with a panel of the turn
+                    # changed since by the user, a panel that came would leave with widgets of theirs, or come back
+                    # with widgets they still have. It stays as it is, and is named.
+                    if theirs and (before is None or after is None):
+                        left.append((before or after)["title"])
                         continue
                     if after is None:
                         current = [tab for tab in current if tab["id"] != module_id]

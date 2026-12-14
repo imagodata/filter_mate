@@ -7,7 +7,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import model
+from ...core.modules import model, split
 from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
@@ -38,6 +38,8 @@ def menu_label(command, place):
         return _tr("Rename…")
     if command == "delete":
         return _tr("Delete this panel")
+    if command == "split":
+        return _tr("Split into panels…")
     return _tr("Move to the top") if place == "bottom" else _tr("Move to the bottom")
 
 
@@ -70,6 +72,7 @@ class ModulesController(QObject):
         # The panels that apply by themselves (``auto``): a choice that changes what they write asks for their
         # pass, started once the controls are read and the operation under way is over (``_auto_apply``).
         self._auto = {}  # the panels whose pass is asked, in the order they asked it (keys only)
+        self._deferred = {}  # the passes a split asked in an editing session, by panel: the panels the split made
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
         self._slow = {}  # panel id -> (target names, settings) of a choice not applied by itself: Filter applies it
@@ -254,6 +257,27 @@ class ModulesController(QObject):
             except RuntimeError:  # deleted with the dock
                 if editor in self._editors:
                     self._editors.remove(editor)
+        self._resume_auto()
+
+    def _resume_auto(self):
+        """The passes a split asked during an editing session start when their panel is no longer edited.
+
+        Only those: a value changed during a session is saved and never applied by itself, at its end either
+        (``_auto_apply``). A split taken back (Undo, Discard) asks nothing: its panels are gone.
+        """
+        if self._closed or self._loading or not self._deferred:
+            return
+        present = {module["id"]: module for module in self.modules()}
+        for module_id, made in list(self._deferred.items()):
+            module = present.get(module_id)
+            if module is not None and any(self._panel_editing(host) for host in {model.section_key(module_id)} | {
+                    self._widget_host(module_id, row["id"]) for row in module["rows"]}):
+                continue  # still edited: at the end of its session
+            del self._deferred[module_id]
+            if module is not None and any(item in present for item in made):
+                self._auto.setdefault(module_id, None)
+        if self._auto:
+            self._auto_timer.start(0)
 
     def _close_menus(self):
         self._inline.close_all()
@@ -282,6 +306,7 @@ class ModulesController(QObject):
         self._rendered.pop(module_id, None)
         self._stages.pop(module_id, None)
         self._auto.pop(module_id, None)
+        self._deferred.pop(module_id, None)
         self._held.pop(module_id, None)
         self._held_picks.pop(module_id, None)
         self._slow.pop(module_id, None)
@@ -302,6 +327,7 @@ class ModulesController(QObject):
         self._action_timer.stop()
         self._auto_timer.stop()  # nothing asked of the old project is applied to the next one
         self._auto.clear()
+        self._deferred.clear()
         self._held.clear()
         self._held_picks.clear()
         self._slow.clear()
@@ -323,6 +349,7 @@ class ModulesController(QObject):
             self._action_timer.start()
             if editor is not None:
                 editor.project_reloaded()
+        self._say_splits(self.modules())  # nothing was proposed while the project was read
         for module_id in list(self._tabs):
             # No pass of this session explains the sources of the project read: worked out from what it holds
             # (a choice made before saving can be made again after the project is opened, spec §3).
@@ -409,8 +436,22 @@ class ModulesController(QObject):
                 self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         self._order(modules)
+        self._say_splits(modules)
         self.update_actions()
         self.create_button.setEnabled(store.writable() and len(modules) < model.MAX_MODULES and self._feedback is None)
+
+    def _say_splits(self, modules):
+        """Each panel of many widgets says, while it is edited, the split proposed for it (``ModuleTab.set_split``)."""
+        for module in modules:
+            tab = self._tabs.get(module["id"])
+            if tab is None:
+                continue
+            found = self.split_proposal(module["id"], modules)
+            if found is None:
+                tab.set_split("")
+            else:
+                tab.set_split(_tr("{count} widgets · split into {panels} panels…").format(
+                    count=len(module["rows"]), panels=len(found.parts)), _tr(split.REASONS[found.how]))
 
     def _order(self, modules):
         keys = [model.section_key(module["id"]) for module in modules]
@@ -455,8 +496,11 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
+        # A new panel applies each choice by itself (2026-12-14): its lists, counts and charts follow each other
+        # from the first tick, without a click on Filter; « Apply automatically » of its menu turns it off. A copy
+        # keeps what its source does.
         module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
-                  else model.make_module(modules, title, place, icon, layout or "rows"))
+                  else model.make_module(modules, title, place, icon, layout or "rows", auto=True))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
@@ -592,7 +636,13 @@ class ModulesController(QObject):
         candidates = model.without_row(modules, row_id) if old else modules
         row = create_row(candidates, module_id, project=self._project, **description)
         if old is not None:
-            row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
+            # The icon somebody chose stays; the one of its kind goes with the kind (a range made a chart kept
+            # the funnel, taken from then on for a choice: its button no longer showed the shape of the chart).
+            was = model.kinds.get(old.get("kind"))
+            chosen = old.get("icon") if was is None or old.get("icon") != was.icon else None
+            row.update(id=old["id"], on=old.get("on", True), icon=chosen or row.get("icon"))
+            if old.get("collapsed") is True:
+                row["collapsed"] = True  # the fold of a group is not a setting of the form: it stays
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)
@@ -624,6 +674,8 @@ class ModulesController(QObject):
                 return self.edit_widget(tab.module_id(), row_id)
             if command == "add" or command.startswith("add:"):  # "add:values": a kind the empty panel offered
                 return self.edit_widget(tab.module_id(), kind=command[4:])
+            if command == "split":  # the split its panel proposes while it is edited
+                return self.menu_command(tab.module_id(), "split")
             modules = self.modules()
             if command == "remove":
                 self.save(model.without_row(modules, row_id))
@@ -762,6 +814,90 @@ class ModulesController(QObject):
             self.save(model.moved_row(self.modules(), row_id, target.module_id(), index))
         except (model.ModuleError, WidgetError) as exc:
             target.set_status(str(exc), error=True)
+
+    def split_proposal(self, module_id, modules=None):
+        """The split proposed for a panel of many widgets (``core/modules/split.py``), in the order it shows them;
+        None for a panel a dock shows whole, a project that can take no panel more, or one that cannot be written.
+
+        Args:
+            modules: The panels of the project when the caller has just read them (``_say_splits``).
+        """
+        if self._closed or self._loading or not store.writable():
+            return None
+        modules = self.modules() if modules is None else modules
+        module = next((item for item in modules if item["id"] == module_id), None)
+        if module is None or len(module["rows"]) < split.SPLIT_FROM:
+            return None
+        try:
+            return split.proposal(module, self._shown_order(module_id) or None,
+                                  room=model.MAX_MODULES - len(modules))
+        except Exception:  # noqa: BLE001 - a proposal is an offer: a panel it cannot read is not offered a split
+            logger.debug("split proposal of %s", module_id, exc_info=True)
+            return None
+
+    def split_words(self, module_id, found):
+        """What a split would make of the panel, said before it is made: how it cuts, then a line per panel."""
+        module = next(item for item in self.modules() if item["id"] == module_id)
+        lines = [_tr(split.REASONS[found.how])] if split.REASONS.get(found.how) else []
+        for index, part in enumerate(found.parts):
+            title = split.titled(part, _tr) if index else module["title"]
+            lines.append(_tr("• {title} · {count} widget(s)").format(title=title, count=len(part.rows)))
+        return "\n".join(lines)
+
+    def split(self, module_id, parts=None, shown=None):
+        """Make several panels of one: the split proposed for it, or the ``parts`` a caller describes
+        (``split.chosen``). The new panels come right after it, with its place, its icon and its options; their
+        widgets keep their choices.
+
+        ``shown`` is the proposal the user was shown and confirmed: another one is not made in its place (a panel
+        made or a widget moved meanwhile changes what is proposed).
+
+        With the layout editor, the split is a step of a session of every panel: Undo and Discard take it back, and
+        the widgets are moved from a panel to the other before Done.
+
+        Returns:
+            The ids of the panels made; empty when the session could not be had (said there).
+
+        Raises:
+            ModuleError: Nothing to split, parts that cannot be had, a project that is full or cannot be written.
+        """
+        tab = self.tab(module_id)
+        if tab is None:
+            raise model.ModuleError(f"No module {module_id!r} in this project.")
+        if not store.writable():
+            raise model.ModuleError(_tr("This project uses a newer custom panel format."))
+        self._flush_tabs()
+        found = (split.chosen(next(item for item in self.modules() if item["id"] == module_id), parts)
+                 if parts is not None else self.split_proposal(module_id))
+        if found is None:
+            raise model.ModuleError(_tr("A dock shows this panel whole: there is nothing to split."))
+        if shown is not None and found != shown:
+            raise model.ModuleError(_tr("The panel changed: look at its split again."))
+        split.made(self.modules(), module_id, found, _tr)  # what cannot be made is said before a session opens
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if editor is not None and not (editor.editing and editor.editing_host is None):
+            if not editor.begin_panel(tab.host_id()) or not editor.widen():
+                return ()
+        modules, created = split.made(self.modules(), module_id, found, _tr)
+        for index, module in enumerate(modules):
+            if module["id"] in created:  # nothing applied yet, as a panel made in the dock (``create``)
+                modules[index] = dict(module, applied_settings=settings(dict(module, rows=[])))
+        saved = self.save(modules) or ()
+        # The panels that apply by themselves take back what moved away, then write it again where it went: the
+        # layers end with the filter they had (a pass at a time, the source first). In an editing session no pass
+        # starts (``_auto_apply``): these wait for its end (``_resume_auto``). Dropped, they left the condition of a
+        # widget moved away with the panel it came from, a filter nobody could take back (review of 2026-12-14).
+        waits = editor is not None and editor.editing
+        for module in saved:
+            if (module["id"] == module_id or module["id"] in created) and module.get("auto") \
+                    and module.get("applied_settings") != settings(module):
+                if waits:
+                    self._deferred[module["id"]] = tuple(created)
+                else:
+                    self._auto[module["id"]] = None
+        if self._auto:
+            self._auto_timer.start(APPLY_DELAY_MS)
+        return created
 
     def rename(self, module_id, title):
         self.save(model.changed_module(self.modules(), module_id, title=title))
@@ -1435,14 +1571,21 @@ class ModulesController(QObject):
             except model.ModuleError as exc:
                 tab.set_status(str(exc), error=True)
             return
-        if command not in ("rename", "delete"):
+        if command not in ("rename", "delete", "split"):
             return
         generation = self._generation
         module = next(item for item in self.modules() if item["id"] == module_id)
+        proposed = self.split_proposal(module_id) if command == "split" else None
+        if command == "split" and proposed is None:
+            tab.set_status(_tr("A dock shows this panel whole: there is nothing to split."))
+            return
         menu = QMenu(self._dock)
         form = QWidget(menu)
         column = QVBoxLayout(form)
         label = QLabel(_tr("Rename…") if command == "rename" else
+                       _tr("Split “{title}” into {count} panels?").format(title=module["title"],
+                                                                         count=len(proposed.parts))
+                       + "\n" + self.split_words(module_id, proposed) if command == "split" else
                        _tr("Delete “{title}”? Its filter is removed from the layers.").format(title=module["title"]), form)
         label.setTextFormat(Qt.TextFormat.PlainText)
         label.setWordWrap(True)
@@ -1454,7 +1597,8 @@ class ModulesController(QObject):
             column.addWidget(field)
         buttons = QHBoxLayout()
         cancel = QPushButton(_tr("Cancel"), form)
-        confirm = QPushButton(_tr("Rename…") if command == "rename" else _tr("Delete"), form)
+        confirm = QPushButton(_tr("Rename…") if command == "rename" else _tr("Split") if command == "split"
+                              else _tr("Delete"), form)
         confirm.setObjectName("pushButton_module_confirm")
         buttons.addWidget(cancel)
         buttons.addWidget(confirm)
@@ -1468,8 +1612,12 @@ class ModulesController(QObject):
                 return
             if not self._closed and generation == self._generation and self.tab(module_id) is tab:
                 try:
+                    if command == "split":
+                        menu.close()  # before the session of the split places its bar
+                        self.split(module_id, shown=proposed)
+                        return
                     self.rename(module_id, field.text()) if command == "rename" else self.delete(module_id)
-                except model.ModuleError as exc:
+                except (model.ModuleError, WidgetError) as exc:
                     tab.set_status(str(exc), error=True)
                     return
             menu.close()
