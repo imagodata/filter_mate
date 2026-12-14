@@ -631,13 +631,13 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Save one vector-layer widget in a custom panel: module, else the open one, else a new one. "
+        description=("Save one widget in a custom panel: module, else the open one, else a new one. "
                      "Range and values filter, cross filters targets on Filter. Returns widget and module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
                                                  if name != widget_kinds.SPATIAL]},
-            "module": {"type": "string", "maxLength": 24, "description": "Custom panel, id (m1) or title"},
+            "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
             "display": {"type": "string", "maxLength": 1000, "description": "cross: label field or expression"},
             "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
@@ -651,14 +651,17 @@ CHAT_ONLY = (
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
                          "description": "In its panel, 0 the top; default last"},
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
-            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram and non-count stats"},
+            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
             "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS value for chart or stat"},
             "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS chart label"},
             "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "Chart format"},
             "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "Chart or stat data scope"},
             "aggregate": {"type": "string", "enum": ["count", "sum", "mean", "min", "max"], "default": "count",
                           "description": "stat"},
-            "title": {"type": "string", "maxLength": 60, "description": "In the words of the user"}},
+            # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
+            # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
+            "statistics": {"type": "array", "items": {"type": "string"}},
+            "title": {"type": "string", "maxLength": 60, "description": "The user's words"}},
             "required": ["kind", "layer"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(

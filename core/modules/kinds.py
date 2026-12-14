@@ -66,6 +66,12 @@ for _name, _role, _icon in (
 
 from .spatial import clean_spatial, convert_cross, make_converted_cross, make_spatial, summary_spatial  # noqa: E402
 
+# Several statistics of one field, as the Statistical Summary panel of QGIS: a custom panel only (no dashboard of 5.1
+# holds one). A version that does not know it keeps the row as it is (model._row).
+register(Kind(builtin.SUMMARY, SHOWS, "identify_alt.png", builtin.make_summary, builtin.clean_summary,
+              builtin.summary_summary,
+              schema={"statistics": {"type": "array", "items": {"type": "string", "enum": list(builtin.STATISTICS)}}}))
+
 # A spatial list of 5.1.5 is kept as a reader only: it opens, and is made, as a spatial filter.
 register(Kind("cross", CROSS, "layers.png", make_converted_cross, convert_cross, summary_spatial))
 register(Kind("spatial", SPATIAL, "layers.png", make_spatial, clean_spatial, summary_spatial))

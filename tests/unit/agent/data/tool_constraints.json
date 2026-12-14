@@ -1179,6 +1179,7 @@
      "values",
      "stat",
      "chart",
+     "summary",
      "cross"
     ],
     "type": "string"
@@ -1236,6 +1237,12 @@
      "pie"
     ],
     "type": "string"
+   },
+   "statistics": {
+    "items": {
+     "type": "string"
+    },
+    "type": "array"
    },
    "targets": {
     "items": {

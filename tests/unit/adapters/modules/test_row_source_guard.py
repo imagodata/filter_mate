@@ -89,7 +89,7 @@ def env(monkeypatch):
 
 
 @pytest.mark.parametrize("provider, uri", SOURCES)
-@pytest.mark.parametrize("kind", ["range", "values", "stat", "chart", "cross", "spatial"])
+@pytest.mark.parametrize("kind", ["range", "values", "stat", "chart", "summary", "cross", "spatial"])
 def test_remote_sources_are_refused_before_any_field_or_value_read(env, provider, uri, kind):
     source = Layer("remote", "Remote", provider, uri, unreadable=True)
     env.project.layers[source.id()] = source
@@ -108,7 +108,7 @@ def test_remote_sources_are_refused_before_any_field_or_value_read(env, provider
 @pytest.mark.parametrize("provider, uri", [
     ("memory", "Point"), ("ogr", "/data/zones.gpkg"), ("postgres", "dbname='gis' table=zones"),
 ])
-@pytest.mark.parametrize("kind", ["range", "values", "stat", "chart", "spatial"])
+@pytest.mark.parametrize("kind", ["range", "values", "stat", "chart", "summary", "spatial"])
 def test_local_widgets_keep_their_creation_path(env, provider, uri, kind):
     source = Layer("source", "Source", provider, uri)
     env.project.layers[source.id()] = source
