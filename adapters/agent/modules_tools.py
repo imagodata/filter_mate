@@ -42,7 +42,8 @@ def proposals_answer(found):
 
 
 def summary(modules, share_values=True):
-    return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=tab.get("layout", "rows"), rows=[
+    return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=tab.get("layout", "rows"),
+                 auto=tab.get("auto") is True, rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
               ("id", "kind", "title", "layer_name", "on")},
              **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}))
@@ -193,8 +194,12 @@ class ModuleTools:
                 modules = model.with_module(modules, tab)
                 module_id = tab["id"]
             if name == "create_module":
+                # Its widgets follow each other from the first choice (2026-12-14): a panel the agent makes applies
+                # by itself, as the one create_widget makes without a panel, unless the request says otherwise.
                 tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", "bottom"),
-                                        arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", "rows"))
+                                        arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", "rows"),
+                                        auto=arguments.get("auto", True))
+                tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
                 modules = model.with_module(modules, tab)
                 module_id = tab["id"]
             elif name == "set_module":

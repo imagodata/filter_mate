@@ -455,8 +455,11 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
+        # A new panel applies each choice by itself (2026-12-14): its lists, counts and charts follow each other
+        # from the first tick, without a click on Filter; « Apply automatically » of its menu turns it off. A copy
+        # keeps what its source does.
         module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
-                  else model.make_module(modules, title, place, icon, layout or "rows"))
+                  else model.make_module(modules, title, place, icon, layout or "rows", auto=True))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)

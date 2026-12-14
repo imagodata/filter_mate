@@ -1056,6 +1056,10 @@
  "create_module": {
   "additionalProperties": false,
   "properties": {
+   "auto": {
+    "default": true,
+    "type": "boolean"
+   },
    "icon": {
     "enum": [
      "add.png",
@@ -5173,6 +5177,9 @@
  "set_module": {
   "additionalProperties": false,
   "properties": {
+   "auto": {
+    "type": "boolean"
+   },
    "icon": {
     "enum": [
      "add.png",

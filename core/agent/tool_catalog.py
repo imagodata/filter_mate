@@ -678,17 +678,21 @@ CHAT_ONLY = (
             "place": {"type": "string", "enum": ["top", "bottom"], "default": "bottom"},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
-                       "description": "groups: the widgets of a layer together"}},
+                       "description": "groups: the widgets of a layer together"},
+            "auto": {"type": "boolean", "default": True,
+                     "description": "true: each choice filters at once; false: on its Filter button"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
-        description="Rename or move a custom panel, change its icon or its layout. Filters nothing.",
+        description=("Rename or move a custom panel, change its icon, its layout or whether it applies each "
+                     "choice by itself. Filters nothing."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
             "place": {"type": "string", "enum": ["top", "bottom"]},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
+            "auto": {"type": "boolean"},
             "position": {"type": "integer", "minimum": 0, "maximum": 7}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(

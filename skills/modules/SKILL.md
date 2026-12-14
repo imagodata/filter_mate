@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.1.5
   audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, apply_filter, describe_layer, field_values, layer_statistics
@@ -29,10 +29,11 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
 1. Read the actual layers and fields with describe_layer, field_values for the values a field takes,
    layer_statistics for the range of a number. Never guess a field or a target layer.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
-   after its layer that applies each choice by itself: the answer says which (module.id, module.title). For a
-   panel of several layers or a title of the user, create_module first (a short title, at the bottom by default;
-   layout groups puts the widgets of a layer together), then give its id (m1) as module. The answer names the
-   widget (widget.id, m1.w1); position (0 is the top) places it, else it goes last.
+   after its layer: the answer says which (module.id, module.title). For a panel of several layers or a title of
+   the user, create_module first (a short title, at the bottom by default; layout groups puts the widgets of a
+   layer together), then give its id (m1) as module. A panel you make applies each choice by itself (module.auto):
+   its lists, counts and charts follow each other at once; auto false only when the user wants to press Filter
+   themselves. The answer names the widget (widget.id, m1.w1); position (0 is the top) places it, else it goes last.
 3. Start from the question: the key field first; three or four widgets answer most requests, in this order:
    - a stat with count first (the features shown, kept up to date); a sum or a mean of the key number next to it
      when the user follows one;
@@ -49,17 +50,18 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
    Titles in the user's words, short.
 4. Nested zones: one cross per level, widest first. Each lower zone layer is among the targets of the list above
    it, then the network layers. The widgets run from the top down.
-5. Then say how to use it: choose the zones, set the bounds, tick the values or click a bar, and Filter applies them
-   (a panel that applies by itself filters at each choice); creating filters nothing. The widgets of one layer narrow
-   it together, with the filter it has; a stat filters nothing. The panel has its own Filter, Undo, Redo and
-   Unfilter, and is renamed, moved or deleted from its menu. For a chart in the thread, a file or a page, use the
-   skill charts.
+5. Then say how to use it, as module.auto says: choose the zones, set the bounds, tick the values or click a bar,
+   and the panel filters at each choice (auto true), or Filter applies them (auto false); creating filters nothing.
+   The widgets of one layer narrow it together, with the filter it has; a stat filters nothing. Charts and lists
+   take the colours of the layer's symbology by themselves: there is no colour to set, and to change them you
+   restyle the layer. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed, moved or deleted from
+   its menu. For a chart in the thread, a file or a page, use the skill charts.
 
 ## Limits
 
 At most 8 panels and 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three
 panels unless asked for more. Vector layers only; numeric fields for range and for a stat other than count.
-set_module renames a panel, moves it (place), changes its icon or its layout. remove_widget takes the scoped id of a
+set_module renames a panel, moves it (place), changes its icon, its layout or auto. remove_widget takes the scoped id of a
 widget (m1.w1). remove_module also takes back the filters the panel still holds. What you create or change is undone
 with the turn.
 
