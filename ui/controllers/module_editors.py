@@ -60,7 +60,7 @@ class ModuleEditors:
         form._apply_timer = QTimer(form)
         form._apply_timer.setSingleShot(True)
         form._apply_timer.setInterval(EDIT_DELAY_MS)
-        form._apply_timer.timeout.connect(lambda: self.commit(form))
+        form._apply_timer.timeout.connect(lambda: self.commit(form, typed=True))
         form.edited.connect(lambda: self._edited(form))
         form.finished.connect(lambda: self._finished(form))
         # Kept for accessibility/keyboard callers of the common form; there is no per-widget Save button.
@@ -124,7 +124,8 @@ class ModuleEditors:
             layout = getattr(self.controller._dock, "_fm_layout_editor", None)
             if layout is not None and row_id:
                 layout._selected = row_id
-                layout._reveal_selected()
+                # Once the form unfolded is laid out: revealed before, the view stopped short of it.
+                QTimer.singleShot(0, layout._reveal_selected)
         return form
 
     def menu(self, row_id):
@@ -190,7 +191,8 @@ class ModuleEditors:
         menu.popup(anchor.mapToGlobal(QPoint(0, anchor.height())))
         return menu
 
-    def commit(self, form, force=False):
+    def commit(self, form, force=False, typed=False):
+        """Save what ``form`` holds. ``typed``: asked by the pause after a keystroke, not by Done or a save."""
         if not self._active(form) or self._saving:
             return False
         form._apply_timer.stop()
@@ -198,7 +200,10 @@ class ModuleEditors:
             return True
         if not form.is_valid():
             form.show_error(_tr("Complete the widget settings before they can be saved."))
-            self._unfold(form)
+            if not typed:
+                # Not after a pause in typing: the form is the one being filled, or the user opened another
+                # meanwhile, which this would fold under their hands (review of 2026-12-14).
+                self._unfold(form)
             return False
         description = form.description()
         if form._row_id and description == form._saved_description and not force:

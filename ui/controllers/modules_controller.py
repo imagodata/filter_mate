@@ -595,7 +595,11 @@ class ModulesController(QObject):
         candidates = model.without_row(modules, row_id) if old else modules
         row = create_row(candidates, module_id, project=self._project, **description)
         if old is not None:
-            row.update(id=old["id"], on=old.get("on", True), icon=old.get("icon", row.get("icon")))
+            # The icon somebody chose stays; the one of its kind goes with the kind (a range made a chart kept
+            # the funnel, taken from then on for a choice: its button no longer showed the shape of the chart).
+            was = model.kinds.get(old.get("kind"))
+            chosen = old.get("icon") if was is None or old.get("icon") != was.icon else None
+            row.update(id=old["id"], on=old.get("on", True), icon=chosen or row.get("icon"))
             if old.get("collapsed") is True:
                 row["collapsed"] = True  # the fold of a group is not a setting of the form: it stays
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):

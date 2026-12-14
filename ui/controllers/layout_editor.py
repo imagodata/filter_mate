@@ -245,6 +245,7 @@ class LayoutEditor(QObject):
         self._section_dragging = False
         self._drag_row = None
         self._press = None
+        self._second_press = False  # the press of a double click: its release toggles nothing
         self._selected = None
         self._pending_drop = None
         self._frozen = {}
@@ -2138,7 +2139,15 @@ class LayoutEditor(QObject):
             area = area.parentWidget()
         if area is not None:
             # Clear of the bar of the session pinned over the top of the page.
-            area.ensureWidgetVisible(row.holder, 50, max(50, self.toolbar.height() + 8 if self._pinned is not None else 0))
+            margin = max(50, self.toolbar.height() + 8 if self._pinned is not None else 0)
+            content = area.widget()
+            if content is not None and row.holder.height() + 2 * margin > area.viewport().height():
+                # Taller than what the panel shows (its settings unfolded): from its name down. Centred, as
+                # ensureWidgetVisible does, its name and its first settings were above the view.
+                top = row.holder.mapTo(content, QPoint(0, 0)).y()
+                area.verticalScrollBar().setValue(max(0, top - margin))
+            else:
+                area.ensureWidgetVisible(row.holder, 50, margin)
 
     def owner_in_view(self, owner):
         if self.closed or self._project_changing:
@@ -2541,6 +2550,7 @@ class LayoutEditor(QObject):
         if kind == QEvent.Type.MouseButtonDblClick:  # else the button keeps the press and looks held down
             if event.button() == Qt.MouseButton.LeftButton:
                 self._press = watched, event.pos(), row_id  # a drag may start from the second press
+                self._second_press = True  # its release is not a second click: the settings would fold back
             return True
         if kind == QEvent.Type.MouseMove and self._press is not None and self._press[0] is watched:
             if (event.pos() - self._press[1]).manhattanLength() >= QApplication.startDragDistance():
@@ -2549,15 +2559,19 @@ class LayoutEditor(QObject):
             return True
         if kind == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
             clicked = self._press is not None and self._press[0] is watched  # no drag started from this press
+            clicked, self._second_press = clicked and not self._second_press, False
             self._press = None
             self._selected = row_id
             self._update_inspector()
-            row = self.rows[row_id]
-            # The button of a row, or the band of its name: the settings of the row unfold, or fold back.
-            if clicked and (watched is row.button or (watched is row.holder and event.pos().y() <= ROW_BAND)):
+            # The button of a row, its name or the band of its name, the line that sums its settings up: the
+            # settings of the row unfold, or fold back.
+            if clicked and self._on_heading(self.rows[row_id], watched, event.pos()):
                 self._toggle_settings(row_id)
             return True
-        if kind == QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
+        if (kind == QEvent.Type.KeyPress and watched in stops and not event.isAutoRepeat()
+                and event.key() in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)):
+            # On the button or the grip of the row only: Enter typed in a field of its settings comes up to the
+            # group of the row, and folded the form being filled (review of 2026-12-14).
             self._selected = row_id
             self._update_inspector()
             self._toggle_settings(row_id)
@@ -2565,6 +2579,19 @@ class LayoutEditor(QObject):
         if kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and watched in stops:
             return self._row_key(row_id, event, kind == QEvent.Type.KeyPress)
         return False
+
+    @staticmethod
+    def _on_heading(row, watched, place):
+        """Whether a click on ``watched`` at ``place`` is on what names the row: its button, its name, the band of
+        its name in its group, or the line that sums its settings up while they are folded."""
+        if watched is row.button:
+            return True
+        if watched is not row.holder:
+            return isinstance(watched, QLabel)  # the labels of its heading are handles of the row
+        if place.y() <= ROW_BAND:
+            return True
+        under = row.holder.childAt(place)
+        return under is not None and under.objectName().startswith("label_module_row_settings")
 
     def _toggle_settings(self, row_id):
         """Unfold the settings of a row of a custom panel being edited, or fold them back (ModuleTab.toggle_form).

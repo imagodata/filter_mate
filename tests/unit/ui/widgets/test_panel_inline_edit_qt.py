@@ -418,3 +418,76 @@ def test_moving_a_row_keeps_a_pending_setting_in_the_panel_left(inline_panel):
     ctrl._inline.form("m1.w2").title.setText("Keep before leaving")
     assert editor.move_row("m1.w1", "filtering", 0)
     assert ctrl.modules()[0]["rows"][1]["title"] == "Keep before leaving"
+
+
+# --- review of 2026-12-14: what unfolds the settings of a row, and what must not fold them back ---
+
+def _edited(inline_panel):
+    editor, ctrl = inline_panel[0], inline_panel[1]
+    assert editor.begin_panel("module_m1")
+    return editor, ctrl, ctrl.tab("m1")
+
+
+def _mouse(widget, kind, place):
+    gui = importlib.import_module(BINDING + ".QtGui")
+    button, none = QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier
+    QtWidgets.QApplication.sendEvent(widget, gui.QMouseEvent(
+        kind, QtCore.QPointF(place), QtCore.QPointF(widget.mapToGlobal(place)), button, button, none))
+
+
+def test_enter_typed_in_the_settings_of_a_row_does_not_fold_them(inline_panel):
+    _editor, ctrl, tab = _edited(inline_panel)
+    test = importlib.import_module(BINDING + ".QtTest").QTest
+    form = ctrl._inline.form("m1.w2")
+    tab.open_form("m1.w2")
+    for field in (form.title, form.show_title):
+        test.keyClick(field, QtCore.Qt.Key.Key_Return)
+        assert not form.isHidden() and tab._open_form == "m1.w2"
+
+
+def test_a_click_on_the_name_of_a_row_unfolds_its_settings_and_a_double_click_does_not_fold_them_back(inline_panel):
+    editor, ctrl, tab = _edited(inline_panel)
+    kinds = QtCore.QEvent.Type
+    form, row = ctrl._inline.form("m1.w2"), editor.rows["m1.w2"]
+    name = row.holder.layout().itemAt(0).layout().itemAt(0).widget()
+    assert isinstance(name, QtWidgets.QLabel) and form.isHidden()
+    for kind in (kinds.MouseButtonPress, kinds.MouseButtonRelease):
+        _mouse(name, kind, name.rect().center())
+    assert not form.isHidden()
+    tab.open_form("")
+    assert form.isHidden()
+    place = row.button.rect().center()
+    for kind in (kinds.MouseButtonPress, kinds.MouseButtonRelease, kinds.MouseButtonDblClick,
+                 kinds.MouseButtonRelease):
+        _mouse(row.button, kind, place)
+    assert not form.isHidden()  # unfolded by the first click, left so by the second
+    for kind in (kinds.MouseButtonPress, kinds.MouseButtonRelease):
+        _mouse(row.button, kind, place)
+    assert form.isHidden()  # a click of its own folds them back
+
+
+def test_a_widget_whose_kind_changes_takes_the_picture_of_its_new_kind(inline_panel):
+    _editor, ctrl, _tab = _edited(inline_panel)
+    model = sys.modules[PKG + ".core.modules.model"]
+    form = ctrl._inline.form("m1.w2")
+    before = model.find_row(ctrl.modules(), "m1.w2")[1]
+    assert before["kind"] != "chart"
+    form.kind.setCurrentIndex(form.kind.findData("chart"))
+    form._kind_chosen = True
+    ctrl._inline.flush()
+    after = model.find_row(ctrl.modules(), "m1.w2")[1]
+    assert after["kind"] == "chart" and model.row_icon(after).startswith("chart_")
+
+
+def test_a_pause_in_an_unfinished_form_does_not_fold_the_one_opened_meanwhile(inline_panel, monkeypatch):
+    _editor, ctrl, tab = _edited(inline_panel)
+    first, second = ctrl._inline.form("m1.w1"), ctrl._inline.form("m1.w2")
+    tab.open_form("m1.w1")
+    first._dirty = True
+    monkeypatch.setattr(first, "is_valid", lambda: False)
+    tab.open_form("m1.w2")  # the user goes to another row before the pause ends
+    assert ctrl._inline.commit(first, typed=True) is False
+    assert not second.isHidden() and first.isHidden()
+    first._dirty = True
+    ctrl._inline.flush()  # Done: the form that cannot be saved shows why
+    assert not first.isHidden()
