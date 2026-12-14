@@ -84,6 +84,7 @@ class SimulatedPanels:
 
     def summary(self):
         return [dict(id=panel["id"], title=panel["title"], place=panel["place"], layout=panel.get("layout", "rows"),
+                     auto=panel.get("auto") is True,
                      rows=[dict({key: row.get(key, True if key == "on" else "")
                                  for key in ("id", "kind", "title", "layer_name", "on")},
                                 **(kinds.get(row["kind"]).summary(row, True) if kinds.get(row["kind"]) else {}))
@@ -98,7 +99,7 @@ class SimulatedPanels:
     def _run(self, name, args):
         made = None
         if name == "create_module":
-            panel = model.make_module(self.modules, **args)
+            panel = model.make_module(self.modules, **dict({"auto": True}, **args))  # as ModuleTools: auto unless said
             self.modules = model.with_module(self.modules, panel)
             module_id = panel["id"]
         elif name == "set_module":

@@ -802,7 +802,9 @@ class ValuesControl(RowControl):
         of the list divided by six, which would cut the last one shown."""
         line = self.values.sizeHintForRow(0)
         if line > 0:
-            self.values.setMaximumHeight(max(VALUES_MAX_HEIGHT, VALUES_LINES * line + 2 * self.values.frameWidth()))
+            frame = 2 * self.values.frameWidth()
+            lines = max(VALUES_LINES, (VALUES_MAX_HEIGHT - frame) // line)  # short lines: as many as 100 px hold
+            self.values.setMaximumHeight(lines * line + frame)
 
     def showEvent(self, event):  # noqa: N802 - Qt
         super().showEvent(event)

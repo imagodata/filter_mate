@@ -10,17 +10,21 @@ A panel reads the renderer of its layer, never writes it. Three readings, from t
   colour most of its features are drawn with.
 
 A colour is ``"#rrggbb"``; None where the map says nothing clear (a value drawn in several colours without a
-majority, hidden by its category, a heatmap). Data-defined colours are not evaluated: the colour of the symbol is.
+majority, hidden by its category or its rule, a heatmap). Data-defined colours are not evaluated: the colour of the
+symbol is. The scale ranges of rules are not either: a colour does not change with the zoom.
 """
 import logging
+import time
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.core import QgsExpressionContext, QgsExpressionContextUtils, QgsFeatureRequest, QgsRenderContext
+from qgis.PyQt.QtCore import Qt
 
 logger = logging.getLogger("FilterMate.Modules")
 
 SAMPLE = 12  # the features asked per value: enough for a majority, a handful of symbols evaluated
 SCAN = 20_000  # the features one reading goes through at most, on the main thread
+BUDGET = 0.25  # and the seconds it may take there (a slow provider): what is read by then is what is known
 MAJORITY = 0.5  # a value drawn in several colours takes one only when more than this share of its features has it
 _FAINT = 25  # the alpha under which a symbol layer draws nothing a chart can show
 # Renderers that draw another one (clusters, displacement, inverted polygons, merged features).
@@ -41,20 +45,47 @@ def _renderer(layer):
         return None
 
 
+def _style(part, name):
+    """A pen or brush style of a symbol layer; None for a layer without that setting."""
+    read = getattr(part, name, None)
+    try:
+        return read() if callable(read) else None
+    except (RuntimeError, TypeError):
+        return None
+
+
+def _part_color(part) -> Optional[str]:
+    """The colour one symbol layer draws with: its fill unless it has none (an outline only), else its stroke unless
+    it has none; None when it draws nothing a chart can show."""
+    brush, stroke, pen = _style(part, "brushStyle"), _style(part, "strokeStyle"), _style(part, "penStyle")
+    if brush is None and stroke is None and pen is not None:  # a line
+        names = () if pen == Qt.PenStyle.NoPen else ("color",)
+    else:
+        names = (() if brush == Qt.BrushStyle.NoBrush else ("color", "fillColor")) + (
+            () if stroke == Qt.PenStyle.NoPen else ("strokeColor",))
+    for name in names:
+        read = getattr(part, name, None)
+        color = read() if callable(read) else None
+        if color is not None and color.isValid() and color.alpha() > _FAINT:
+            return color.name()
+    return None
+
+
 def symbol_color(symbol) -> Optional[str]:
     """The colour a symbol is seen in: that of its first layer that draws something (its fill, else its stroke)."""
     if symbol is None:
         return None
     try:
-        for index in range(symbol.symbolLayerCount()):
+        count = symbol.symbolLayerCount()
+        for index in range(count):
             part = symbol.symbolLayer(index)
             if not part.enabled():
                 continue
-            for name in ("color", "fillColor", "strokeColor"):
-                read = getattr(part, name, None)
-                color = read() if callable(read) else None
-                if color is not None and color.isValid() and color.alpha() > _FAINT:
-                    return color.name()
+            color = _part_color(part)
+            if color is not None:
+                return color
+        if count:
+            return None  # every layer is off, transparent or without pen and brush
         color = symbol.color()
         return color.name() if color.isValid() and color.alpha() > _FAINT else None
     except (RuntimeError, AttributeError, TypeError):
@@ -62,11 +93,11 @@ def symbol_color(symbol) -> Optional[str]:
 
 
 def _key(value) -> str:
-    """A value as a categorized renderer looks it up (QVariant::toString; NULL is the empty text)."""
+    """A value as a categorized renderer looks it up (QVariant::toString; NULL is the empty text). A date or a time
+    is its ISO text without milliseconds, as a widget holds it (``agent_widgets._plain``), on both sides."""
+    from ..agent.agent_widgets import _plain
+    value = _plain(value)
     if value is None:
-        return ""
-    is_null = getattr(value, "isNull", None)
-    if callable(is_null) and is_null():
         return ""
     if isinstance(value, bool):
         return "true" if value else "false"
@@ -75,8 +106,9 @@ def _key(value) -> str:
     return str(value)
 
 
-def _names(attribute: str, field: str, expression: str = "") -> bool:
-    """Whether the class attribute of a renderer is the field (or the expression) of a widget."""
+def _names(layer, attribute: str, field: str, expression: str = "") -> bool:
+    """Whether the class attribute of a renderer is the field (or the expression) of a widget: the same name, or
+    two spellings the layer reads as one field (``Type`` and ``type`` may be two)."""
     attribute = (attribute or "").strip()
     if not attribute:
         return False
@@ -86,7 +118,12 @@ def _names(attribute: str, field: str, expression: str = "") -> bool:
         return False
     bare = attribute[1:-1].replace('""', '"') if len(attribute) > 1 and attribute[0] == attribute[-1] == '"' \
         else attribute
-    return bare.casefold() == field.casefold()
+    if bare == field:
+        return True
+    if bare.casefold() != field.casefold():
+        return False
+    fields = layer.fields()
+    return fields.lookupField(bare) >= 0 and fields.lookupField(bare) == fields.lookupField(field)
 
 
 def layer_color(layer) -> Optional[str]:
@@ -101,38 +138,59 @@ def layer_color(layer) -> Optional[str]:
 
 
 def _category_colors(renderer) -> Dict[str, Optional[str]]:
-    """``{value as text: colour}`` of a categorized renderer; a category hidden in the legend has no colour."""
+    """``{value as text: colour}`` of a categorized renderer; a category hidden in the legend has no colour. Of two
+    categories of one value, the last is the one QGIS draws with."""
     colors: Dict[str, Optional[str]] = {}
     categories = renderer.categories()  # kept while its symbols are read: they belong to these copies
     for category in categories:
         color = symbol_color(category.symbol()) if category.renderState() else None
         value = category.value()
         for item in (value if isinstance(value, (list, tuple)) else [value]):
-            colors.setdefault(_key(item), color)
+            colors[_key(item)] = color
     del categories
     return colors
 
 
-def _rule_symbols(rule, feature, context) -> list:
-    """The symbols of the first rules of a rule tree that keep ``feature``, the deepest first; the rule ELSE of a
-    level when no other of its rules does. (``symbolsForFeature`` of QGIS adds the symbol of ELSE to every feature.)"""
-    found, otherwise = [], []
+_FILTERED, _INACTIVE, _RENDERED = range(3)
+
+
+def _rule_symbols(root, feature, context) -> list:
+    """The symbols the rules under ``root`` draw ``feature`` with, in the order QGIS draws them (the last above), as
+    its ``Rule::renderFeature`` chooses them: every rule that keeps the feature and its rules under it; the rules
+    ELSE of a level only when no other rule of it keeps the feature. A rule unticked in the legend draws nothing,
+    nor the rules under it, and still keeps its features from ELSE; a rule without a symbol whose rules draw nothing
+    does not. (``symbolsForFeature`` of QGIS adds the symbol of ELSE to every feature.)"""
+    drawn: list = []
+    _rule_result(root, feature, context, drawn, top=True)
+    return drawn
+
+
+def _rule_result(rule, feature, context, drawn, top=False) -> int:
+    if not top:
+        if not rule.isElse() and not rule.isFilterOK(feature, context):
+            return _FILTERED
+        if not rule.active():
+            return _INACTIVE
+    symbol = None if top else rule.symbol()
+    rendered = symbol is not None
+    if rendered:
+        drawn.append(symbol)
+    matched, otherwise = False, []
     for child in rule.children():
-        if not child.active():
-            continue
         if child.isElse():
             otherwise.append(child)
             continue
-        if child.isFilterOK(feature, context):
-            deeper = _rule_symbols(child, feature, context)
-            symbol = child.symbol()
-            found += deeper or ([symbol] if symbol is not None else [])
-    if not found:
+        result = _rule_result(child, feature, context, drawn)
+        matched = matched or result != _FILTERED
+        rendered = rendered or result == _RENDERED
+    if not matched:
         for child in otherwise:
-            deeper = _rule_symbols(child, feature, context)
-            symbol = child.symbol()
-            found += deeper or ([symbol] if symbol is not None else [])
-    return found
+            result = _rule_result(child, feature, context, drawn)
+            matched = matched or result != _FILTERED
+            rendered = rendered or result == _RENDERED
+    if rendered:
+        return _RENDERED
+    return _INACTIVE if matched else _FILTERED
 
 
 def _sampled(layer, renderer, field: str, wanted: Sequence[Any]) -> Dict[Any, Optional[str]]:
@@ -144,8 +202,11 @@ def _sampled(layer, renderer, field: str, wanted: Sequence[Any]) -> Dict[Any, Op
     index = fields.lookupField(field)
     if index < 0 or not wanted:
         return {}
+    rules = renderer.type() == "RuleRenderer"
     context = QgsRenderContext()
-    context.setRendererScale(0)  # every scale: a colour does not change with the zoom
+    if rules:
+        context.setRendererScale(0)  # every rule is prepared, whatever its scales
+    # Any other renderer keeps a scale: at 0 QGIS counts features, and gives a class unticked in the legend its symbol.
     expressions = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
     expressions.setFields(fields)
     context.setExpressionContext(expressions)
@@ -159,10 +220,12 @@ def _sampled(layer, renderer, field: str, wanted: Sequence[Any]) -> Dict[Any, Op
         request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
     tallies: Dict[Any, Dict[Optional[str], int]] = {value: {} for value in wanted}
     left = len(tallies)
-    rules = drawer.type() == "RuleRenderer"
+    deadline = time.monotonic() + BUDGET
     drawer.startRender(context, fields)
     try:
-        for feature in layer.getFeatures(request):
+        for read, feature in enumerate(layer.getFeatures(request)):
+            if read % 256 == 255 and time.monotonic() > deadline:
+                break
             value = _plain(feature.attribute(index))
             if not isinstance(value, (str, int, float, bool)) and value is not None:
                 value = str(value)
@@ -175,7 +238,7 @@ def _sampled(layer, renderer, field: str, wanted: Sequence[Any]) -> Dict[Any, Op
             context.expressionContext().setFeature(feature)
             symbols = (_rule_symbols(drawer.rootRule(), feature, context) if rules
                        else drawer.originalSymbolsForFeature(feature, context))
-            color = symbol_color(symbols[0]) if symbols else None
+            color = symbol_color(symbols[-1]) if symbols else None  # the one drawn above the others
             tally[color] = tally.get(color, 0) + 1
             if seen + 1 == SAMPLE:
                 left -= 1
@@ -196,7 +259,8 @@ def value_colors(layer, field: str, values: Sequence[Any], expression: str = "")
 
     Returns:
         ``({value: colour or None}, whole)``. ``whole`` is False when the features were asked: a value absent from
-        the answer had no feature in the layer as it is filtered now, and may have one under another filter.
+        the answer had no feature read in the layer as it is filtered now, and may have one under another filter
+        (or the reading failed, and may not next time).
     """
     renderer = _renderer(layer)
     if renderer is None:
@@ -206,7 +270,7 @@ def value_colors(layer, field: str, values: Sequence[Any], expression: str = "")
         if kind == "singleSymbol":
             color = symbol_color(renderer.symbol())
             return {value: color for value in values}, True
-        if kind == "categorizedSymbol" and _names(renderer.classAttribute(), field, expression):
+        if kind == "categorizedSymbol" and _names(layer, renderer.classAttribute(), field, expression):
             known = _category_colors(renderer)
             return {value: known.get(_key(value), known.get("")) for value in values}, True
         if kind in ("heatmapRenderer", "nullSymbol", "embeddedSymbol") or not field:
@@ -216,10 +280,11 @@ def value_colors(layer, field: str, values: Sequence[Any], expression: str = "")
             _refuse_web_service(layer)
         except ValueError:
             return {}, True  # a web service is not read for a colour
-        return _sampled(layer, renderer, field, list(values)), False
+        # NaN is no key: it never equals the value it was asked with.
+        return _sampled(layer, renderer, field, [value for value in values if value == value]), False
     except (RuntimeError, AttributeError, TypeError, ValueError):
         logger.debug("The colours of %s could not be read", field or expression, exc_info=True)
-        return {}, True
+        return {}, False
 
 
 def bin_colors(layer, field: str, bins: Sequence[Tuple[float, float]], expression: str = "") -> List[Optional[str]]:
@@ -233,7 +298,7 @@ def bin_colors(layer, field: str, bins: Sequence[Tuple[float, float]], expressio
         kind = renderer.type()
         if kind == "singleSymbol":
             return [symbol_color(renderer.symbol())] * len(bins)
-        if kind != "graduatedSymbol" or not _names(renderer.classAttribute(), field, expression):
+        if kind != "graduatedSymbol" or not _names(layer, renderer.classAttribute(), field, expression):
             return nothing
         ranges = renderer.ranges()  # kept while its symbols are read
         classes = [(item.lowerValue(), item.upperValue(), symbol_color(item.symbol()) if item.renderState() else None)

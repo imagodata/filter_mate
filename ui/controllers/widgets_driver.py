@@ -40,7 +40,7 @@ class WidgetsDriver(QObject):
     # dataChanged also fires on subset changes; keep it separate from the wide-open range readings.
     SUMMARY_CHANGES = ("dataChanged", "updatedFields", "geometryChanged", "crsChanged")
     # The symbols of a layer changed (its renderer, a symbol, a category unticked in the legend): the colours its
-    # charts and lists take from the map are read again; no figure is.
+    # charts and lists take from the map are read again (``refresh_colors``); no figure is.
     STYLE_CHANGES = ("rendererChanged", "styleChanged")
 
     def __init__(self, dock):
@@ -53,6 +53,8 @@ class WidgetsDriver(QObject):
         # (layer id, field or expression) -> (what the colours were read under, {value: (colour, filter read)}):
         # the colour the map gives each value (``_value_colors``), kept until the symbols or the data change.
         self._colors, self._style_changes = {}, {}
+        # (host id, row id) -> the bars a chart shows: what a change of symbols colours again, without a read.
+        self._bars_shown = {}
         # Changes of the data of a layer that leave its filter as it is (a reload, its fields): dataChanged also comes
         # with a new filter, before subsetStringChanged, and is not counted then (``_on_data_changed``).
         self._data_changes, self._data_subsets = {}, {}
@@ -64,6 +66,10 @@ class WidgetsDriver(QObject):
         self._stat_timer.setSingleShot(True)
         self._stat_timer.setInterval(300)
         self._stat_timer.timeout.connect(self.refresh_stats)
+        self._color_timer = QTimer(self)
+        self._color_timer.setSingleShot(True)
+        self._color_timer.setInterval(300)
+        self._color_timer.timeout.connect(self.refresh_colors)
         self._selection_timer = QTimer(self)
         self._selection_timer.setSingleShot(True)
         self._selection_timer.setInterval(150)
@@ -318,11 +324,17 @@ class WidgetsDriver(QObject):
 
             def style(*_args, key=layer_id):
                 self._style_changes[key] = self._style_changes.get(key, 0) + 1
-                self._stat_timer.start()
+                self._color_timer.start()
+
+            def geometry(*_args, key=layer_id):
+                # A rule may draw by the geometry ($area): the colours are read again with the figures.
+                self._style_changes[key] = self._style_changes.get(key, 0) + 1
+                summary()
             for name in ("subsetStringChanged",) + self.CHANGES + self.SUMMARY_CHANGES + self.STYLE_CHANGES:
                 signal = getattr(layer, name, None)
                 if signal is not None:
-                    slot = {"subsetStringChanged": subset, "dataChanged": data, "updatedFields": fields}.get(
+                    slot = {"subsetStringChanged": subset, "dataChanged": data, "updatedFields": fields,
+                            "geometryChanged": geometry}.get(
                         name, style if name in self.STYLE_CHANGES
                         else summary if name in self.SUMMARY_CHANGES else changed)
                     signal.connect(slot)
@@ -334,6 +346,7 @@ class WidgetsDriver(QObject):
         self._opened = {key: value for key, value in self._opened.items() if key in ids}
         if not self._hosts:
             self._stat_timer.stop()
+            self._color_timer.stop()
             self._selection_timer.stop()
 
     def _layers_changed(self, *_args):
@@ -359,6 +372,7 @@ class WidgetsDriver(QObject):
         self._summaries.clear()
         self._summary_changes.clear()
         self._colors.clear()
+        self._bars_shown.clear()
         self._style_changes.clear()
         self._data_changes.clear()
         self._data_subsets.clear()
@@ -432,6 +446,7 @@ class WidgetsDriver(QObject):
                         host.set_value(row["id"], text)
                     else:
                         host.set_bars(row["id"], total)
+                        self._bars_shown[(host_id, row["id"])] = total
                         if callable(set_colors):
                             colors = self._bar_colors(row, total)
                             if self._hosts.get(host_id) is not host:
@@ -451,21 +466,54 @@ class WidgetsDriver(QObject):
                     if self._hosts.get(host_id) is not host:
                         break
                     set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
+        self._bars_shown = {key: value for key, value in self._bars_shown.items() if key[0] in self._hosts}
         self._readings = {key: value for key, value in self._readings.items() if key in used}
         self._summaries = {key: value for key, value in self._summaries.items() if key in summaries}
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key in selections}
         if not self._stat_timer.isActive():
             self._stat_timer.setInterval(min(10_000, max(300, int((time.monotonic() - started) * 3000))))
 
+    def refresh_colors(self):
+        """The colours alone, after a change of the symbols of a layer: those of the bars its charts already show
+        and of the values of its lists, without a figure read again (a chart of an expression is not cached)."""
+        if self._closed:
+            return
+        for host_id, host in list(self._hosts.items()):
+            set_colors = getattr(host, "set_colors", None)
+            if self._hosts.get(host_id) is not host or not callable(set_colors):
+                continue
+            if not host.in_view():
+                self._waiting.add(host_id)  # coloured with its figures once it is seen (refresh_stats)
+                continue
+            for row in self._rows(host):
+                if self._hosts.get(host_id) is not host:
+                    break
+                if row["kind"] == CHART:
+                    bars = self._bars_shown.get((host_id, row["id"]))
+                    if bars is None:
+                        continue  # not read yet: refresh_stats colours it with its first bars
+                    colors = self._bar_colors(row, bars)
+                elif row["kind"] == VALUES:
+                    known = self._value_colors(row, row.get("values") or [])
+                    colors = [known.get(value) for value in row.get("values") or []]
+                else:
+                    continue
+                if self._hosts.get(host_id) is not host:
+                    break  # the read of a colour may have closed the panel
+                set_colors(row["id"], colors)
+
     def _value_colors(self, row, values):
         """``{value: colour}`` the map draws ``values`` of the field of ``row`` with (None: no clear colour).
 
-        Kept for the layer and the field until its symbols or its data change. When the features had to be asked
-        (rules), a value without a feature under the filter of the layer keeps the colour it was last seen with, and
-        is asked again only once the filter changed: a value unticked in a list keeps its dot.
+        Kept for the layer and the field until its symbols, its data or its geometries change. When the features
+        had to be asked (rules), a value without a feature under the filter of the layer keeps the colour it was last
+        seen with, and is asked again only once the filter changed: a value unticked in a list keeps its dot. A
+        colour read under a filter is read once more when the layer shows all its features: the colour of a value
+        is that of most of its features, not of those a filter left.
         """
         from ...adapters.modules import symbology
         layer = agent_widgets.widget_layer(row)
+        values = [value for value in values if value == value]  # NaN is no key
         if layer is None or not values:
             return {}
         try:
@@ -477,20 +525,31 @@ class WidgetsDriver(QObject):
         stamp = (self._style_changes.get(layer_id, 0), self._layer_changes.get(layer_id, 0),
                  self._data_changes.get(layer_id, 0))
         held = self._colors.get(key)
+        # {value: (colour, the filter it was read under; None: read from the symbols, whatever the filter)}
         known = held[1] if held is not None and held[0] == stamp else {}
-        asked = [value for value in values if value not in known or known[value][0] is None
-                 and known[value][1] not in (None, subset)]
+
+        def stale(value):
+            if value not in known:
+                return True
+            color, read_under = known[value]
+            if read_under is None or read_under == subset:
+                return False
+            return color is None or not subset
+
+        asked = [value for value in values if stale(value)]
         if asked:
             found, whole = symbology.value_colors(layer, field, asked, expression)
             if self._layers.get(layer_id) is not layer:
                 return {}  # the read let the project change
             for value in asked:
                 if value in found:
-                    # a colour, or None for good: the map draws this value in no single colour
-                    known[value] = (found[value], None)
+                    known[value] = (found[value], None if whole else subset)
                 elif value not in known or known[value][0] is None:
                     # no feature under this filter: asked again under another one
                     known[value] = (None, None if whole else subset)
+                else:
+                    # seen before, no feature left under this filter: its colour stays, this filter is not asked again
+                    known[value] = (known[value][0], subset)
             self._colors[key] = (stamp, known)
         return {value: known[value][0] for value in values if value in known}
 
@@ -700,7 +759,9 @@ class WidgetsDriver(QObject):
         self._disconnect(self._canvas_slots)
         self._canvas_slots.clear()
         self._stat_timer.stop()
+        self._color_timer.stop()
         self._selection_timer.stop()
+        self._bars_shown.clear()
         self._readings.clear()
         self._opened.clear()
         self._summaries.clear()

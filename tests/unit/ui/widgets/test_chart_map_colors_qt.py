@@ -153,8 +153,16 @@ def test_a_list_without_any_colour_has_no_dot(real_qt):
 
 def test_a_list_shows_whole_lines(real_qt):
     control = values_control()
-    line = control.values.sizeHintForRow(0)
-    assert control.values.maximumHeight() >= controls.VALUES_LINES * line
+    for size in (0, 7, 30):  # the font of the binding, then lines shorter and taller than 100 px / 6
+        if size:
+            font = control.values.font()
+            font.setPixelSize(size)
+            control.values.setFont(font)
+            control._fit_values()
+        line, frame = control.values.sizeHintForRow(0), 2 * control.values.frameWidth()
+        room = control.values.maximumHeight() - frame
+        assert room % line == 0, (size, line, room)
+        assert room // line >= controls.VALUES_LINES, (size, line, room)
     control.close()
 
 
