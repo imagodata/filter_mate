@@ -8,18 +8,24 @@ from __future__ import annotations
 
 from copy import deepcopy
 from html import escape
-from math import atan2, degrees
+from math import atan2, degrees, floor, isfinite, log10
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
+from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QIcon, QPainter, QPalette, QPen, QPixmap
+try:
+    from qgis.PyQt.QtGui import QAction
+except ImportError:  # QGIS < 3.34.2 (Qt5): QAction is in QtWidgets
+    from qgis.PyQt.QtWidgets import QAction
 from qgis.PyQt.QtWidgets import (
-    QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
-    QToolTip, QVBoxLayout, QWidget,
+    QApplication, QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton,
+    QSizePolicy, QToolTip, QVBoxLayout, QWidget,
 )
 
 from ...core.modules.chart_picks import picked_bars
-from ...core.modules.widget_types import BARS, CATEGORIES, COLUMNS, EXTENT, HISTOGRAM, LAYER, PIE, SELECTION, decimals
+from ...core.modules.widget_types import (
+    BARS, CATEGORIES, COLUMNS, DATE, EXTENT, HISTOGRAM, LAYER, PIE, SELECTION, SUMMARY, decimals, summary_keys,
+)
 from .coverage_panels.histogram_widget import RangeHistogramWidget
 from .checkable_menu import CheckableMenu
 
@@ -59,11 +65,17 @@ def value_text(value: Any) -> str:
 
 
 def number_text(value: Optional[float]) -> str:
-    if value is None:
+    """A figure as a panel shows it: thousands apart, and the decimals it needs (12, 12.5, 3.33, 0.004), never 12.00
+    nor 0.00 for 0.004: two decimals from 1 on, three significant digits below."""
+    if value is None or not isfinite(value):
         return "—"
     if float(value).is_integer() and abs(value) < 1e15:
         return f"{int(value):,}".replace(",", " ")
-    return f"{value:,.2f}".replace(",", " ")
+    size = abs(value)
+    if size >= 1e15 or size < 1e-6:
+        return f"{value:.3g}"
+    places = 2 if size >= 1 else min(8, 2 - floor(log10(size)))
+    return f"{value:,.{places}f}".rstrip("0").rstrip(".").replace(",", " ")
 
 
 def lightness(color: QColor) -> float:
@@ -834,6 +846,61 @@ class ValuesControl(RowControl):
         self._timer.start()
 
 
+class FigureLabel(QLabel):
+    """The figure of a stat widget, large and bold; with a selection (« 12 / 224 », the text its host gives) the part
+    selected large, the total after it smaller and muted. Its text stays the plain text given: hosts and checks read
+    it as before."""
+
+    SCALE = 1.6
+    PART = " / "
+
+    def _fonts(self):
+        large = QFont(self.font())
+        if large.pointSizeF() > 0:
+            large.setPointSizeF(large.pointSizeF() * self.SCALE)
+        else:
+            large.setPixelSize(round(large.pixelSize() * self.SCALE))
+        large.setBold(True)
+        return large, QFont(self.font())
+
+    def _parts(self):
+        text = self.text()
+        head, _sep, tail = text.partition(self.PART)
+        return head, (self.PART.strip() + " " + tail) if tail else ""
+
+    def sizeHint(self):  # noqa: N802 - Qt
+        large, small = self._fonts()
+        head, tail = self._parts()
+        width = QFontMetrics(large).horizontalAdvance(head) + (
+            QFontMetrics(small).horizontalAdvance(" " + tail) if tail else 0)
+        return QSize(width + 2, QFontMetrics(large).height() + 2)
+
+    def minimumSizeHint(self):  # noqa: N802 - Qt
+        return QSize(0, self.sizeHint().height())
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 - Qt
+        large, small = self._fonts()
+        head, tail = self._parts()
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        text = self.palette().color(QPalette.ColorRole.WindowText)
+        muted = QColor(text)
+        muted.setAlpha(170)
+        baseline = (self.height() + QFontMetrics(large).ascent() - QFontMetrics(large).descent()) // 2
+        painter.setFont(large)
+        painter.setPen(muted if head == "—" else text)
+        room = self.width()
+        head_text = QFontMetrics(large).elidedText(head, Qt.TextElideMode.ElideRight, room)
+        painter.drawText(0, baseline, head_text)
+        if tail:
+            painter.setFont(small)
+            painter.setPen(muted)
+            left = QFontMetrics(large).horizontalAdvance(head_text) + QFontMetrics(small).horizontalAdvance(" ")
+            painter.drawText(left, baseline, QFontMetrics(small).elidedText(tail, Qt.TextElideMode.ElideRight,
+                                                                             max(0, room - left)))
+        painter.end()
+
+
 class StatControl(RowControl):
     """A number that its host reads, shown inline in the dashboard header."""
 
@@ -841,11 +908,25 @@ class StatControl(RowControl):
 
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(widget, parent)
-        self.value = QLabel("—", self)
+        self.value = FigureLabel("—", self)
         self.value.setObjectName("label_agent_widget_value")
+        # Said once a selection is shown: the figure is then « selected / total ».
+        self.caption = QLabel(_tr("selected / total"), self)
+        self.caption.setObjectName("label_agent_widget_caption")
+        self.caption.setTextFormat(Qt.TextFormat.PlainText)
+        self.caption.setEnabled(False)  # the muted text of the palette, in both themes
+        self.caption.hide()
         column = self._column()
+        column.setSpacing(0)
         column.addWidget(self.value)
+        column.addWidget(self.caption)
         self._selection_note(column)
+
+    def set_value(self, text: str) -> None:
+        super().set_value(text)
+        self.caption.setVisible(FigureLabel.PART in text)
+        self.value.updateGeometry()
+        self.value.update()
 
 
 class ChartControl(RowControl):
@@ -868,6 +949,157 @@ class ChartControl(RowControl):
 
     def clear_pick(self):
         self.chart.clear_pick()
+
+
+def statistic_names() -> Dict[str, str]:
+    """The words of the statistics of a summary widget (``widget_types.STATISTICS``), as its table and its editor
+    say them."""
+    return {
+        "count": _tr("Count"), "sum": _tr("Sum"), "mean": _tr("Mean"), "median": _tr("Median"),
+        "stdev": _tr("Standard deviation"), "stdev_sample": _tr("Sample standard deviation"),
+        "min": _tr("Minimum"), "max": _tr("Maximum"), "range": _tr("Range"), "minority": _tr("Minority"),
+        "majority": _tr("Majority"), "variety": _tr("Distinct values"), "q1": _tr("First quartile"),
+        "q3": _tr("Third quartile"), "iqr": _tr("Interquartile range"), "missing": _tr("Missing (NULL)"),
+        "distinct": _tr("Distinct values"), "min_length": _tr("Minimum length"), "max_length": _tr("Maximum length"),
+        "mean_length": _tr("Mean length"),
+    }
+
+
+def duration_text(seconds: Optional[float]) -> str:
+    """The span of dates of a summary: whole days, else days and hours, minutes, seconds."""
+    if seconds is None or not isfinite(seconds):
+        return "\u2014"
+    whole = int(round(abs(seconds)))
+    days, rest = divmod(whole, 86400)
+    clock = "{:02d}:{:02d}:{:02d}".format(rest // 3600, rest % 3600 // 60, rest % 60)
+    if not days:
+        return clock
+    said = _tr("{} days").format(number_text(days)) if days != 1 else _tr("1 day")
+    return said if not rest else said + " " + clock
+
+
+def statistic_text(value: Any, key: str, value_type: str) -> str:
+    """A statistic of a summary as its table shows it: a figure as ``number_text``, a text as it is, a date as QGIS
+    read it, the span of dates as ``duration_text``."""
+    if value is None:
+        return "\u2014"
+    if value_type == DATE and key == "range":
+        return duration_text(value)
+    if isinstance(value, str):
+        return value if value else _tr("(empty)")
+    return number_text(value)
+
+
+class SummaryTable(QWidget):
+    """Statistics in two columns, as the Statistical Summary panel of QGIS: the name on the left, muted, the value on
+    the right; rows told apart by a faint band, no frame. Its colors are read from the palette as it paints (the
+    light and dark themes); a value too long is elided, its whole text in the tooltip. Copy puts the table on the
+    clipboard, a tab between name and value."""
+
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.rows = []
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setMouseTracking(True)
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.ActionsContextMenu)
+        copy = QAction(_tr("Copy statistics"), self)
+        copy.triggered.connect(self.copy)
+        self.addAction(copy)
+
+    def line(self) -> int:
+        return self.fontMetrics().height() + 6
+
+    def set_rows(self, rows) -> None:
+        """``rows``: ``(name, value text)`` in the order to show them."""
+        rows = [(str(name), str(value)) for name, value in rows]
+        if rows != self.rows:
+            self.rows = rows
+            self.setFixedHeight(max(1, len(rows)) * self.line())
+            self.updateGeometry()
+            self.update()
+
+    def sizeHint(self):  # noqa: N802 - Qt
+        return QSize(180, max(1, len(self.rows)) * self.line())
+
+    def minimumSizeHint(self):  # noqa: N802 - Qt
+        return QSize(60, max(1, len(self.rows)) * self.line())
+
+    def copy(self) -> None:
+        QApplication.clipboard().setText("\n".join(f"{name}\t{value}" for name, value in self.rows))
+
+    def _columns(self, metrics, value):
+        """The width of the name and of the value of a row: the value whole when it fits in three fifths (a pixel or
+        two more than its integer advance, else Qt elides a text of fractional width), else elided there."""
+        room = max(0, self.width() - 12)
+        value_width = min(metrics.horizontalAdvance(value) + 3, int(room * 0.6))
+        return max(0, room - value_width - 8), value_width
+
+    def event(self, event):
+        if event.type() == QEvent.Type.ToolTip and self.rows:
+            index = int(event.pos().y() // self.line())
+            if 0 <= index < len(self.rows):
+                name, value = self.rows[index]
+                QToolTip.showText(event.globalPos(), f"<qt>{escape(name)} \u00b7 {escape(value)}</qt>", self)
+                return True
+        return super().event(event)
+
+    def paintEvent(self, _event) -> None:  # noqa: N802 - Qt name
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        text = self.palette().color(QPalette.ColorRole.WindowText)
+        muted, band = QColor(text), QColor(text)
+        muted.setAlpha(190)  # the names stay readable on the dark theme too
+        band.setAlpha(14)
+        plain, strong = QFont(self.font()), QFont(self.font())
+        strong.setWeight(QFont.Weight.DemiBold)
+        line, width = self.line(), self.width()
+        for index, (name, value) in enumerate(self.rows):
+            top = index * line
+            if index % 2 == 0:
+                painter.fillRect(QRectF(0, top, width, line), band)
+            painter.setFont(strong)
+            name_width, value_width = self._columns(painter.fontMetrics(), value)
+            shown = painter.fontMetrics().elidedText(value, Qt.TextElideMode.ElideMiddle, value_width)
+            painter.setPen(text)
+            painter.drawText(QRectF(width - 6 - value_width, top, value_width, line),
+                             int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight), shown)
+            painter.setFont(plain)
+            painter.setPen(muted)
+            painter.drawText(QRectF(6, top, name_width, line), int(Qt.AlignmentFlag.AlignVCenter),
+                             painter.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, name_width))
+        painter.end()
+
+
+class SummaryControl(RowControl):
+    """Several statistics of one field, as the Statistical Summary panel of QGIS, read by its host
+    (``set_statistics``); with a selection, those of the selection and a note of how many features it holds."""
+
+    def __init__(self, widget: Dict[str, Any], parent=None) -> None:
+        super().__init__(widget, parent)
+        self.table = SummaryTable(self)
+        self.table.setObjectName("widget_agent_summary")
+        self.reading = None
+        column = self._column()
+        column.addWidget(self.table)
+        self._selection_note(column)
+        self.set_statistics(None)
+
+    def set_statistics(self, shown) -> None:
+        """``shown``: ``{"reading", "note"}``, the reading of ``agent_widgets.summary_statistics`` to show (None:
+        not read) and what to say under it; None before the first reading."""
+        reading = (shown or {}).get("reading") or {}
+        self.reading = reading or None
+        value_type, values = reading.get("type", ""), reading.get("statistics") or {}
+        names = statistic_names()
+        self.table.set_rows((names.get(key, key), statistic_text(values.get(key), key, value_type))
+                            for key in summary_keys(self.widget, value_type))
+        note = (shown or {}).get("note") or reading.get("reason") or ""
+        self.note.setText(note)
+        self.note.setVisible(bool(note))
+
+    def shown(self) -> Dict[str, str]:
+        """``{statistic name: value text}`` as the table shows them (checks, copy)."""
+        return dict(self.table.rows)
 
 
 _BUILDERS: Dict[str, Callable[[Dict[str, Any], Any], QWidget]] = {}
@@ -903,6 +1135,7 @@ register("range", RangeControl)
 register("values", ValuesControl)
 register("stat", StatControl)
 register("chart", ChartControl)
+register(SUMMARY, SummaryControl)
 
 
 def _spatial_control(widget, parent):

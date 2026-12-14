@@ -159,6 +159,26 @@ def test_shared_readings_and_host_local_open_ranges(env):
     assert env.adapter.range_reading.call_count == 2
 
 
+def test_a_summary_is_read_once_for_its_hosts_and_again_after_a_change_of_its_layer(env):
+    from core.modules import kinds
+    row = kinds.get("summary").make(dict(id="m1.w2", kind="summary", layer_id="L", layer_name="layer", title="",
+                                         field="n"), statistics=["mean"], scope="layer")
+    reading = dict(type="number", statistics=dict(mean=2.5), features=4, reason="")
+    env.adapter.summary_statistics = Mock(return_value=reading)
+    first, second, older = Host("first", [row]), Host("second", [row]), Host("older", [row])
+    first.set_statistics, second.set_statistics = Mock(), Mock()
+    for host in (first, second, older):  # older: a host of before, without a table of statistics
+        env.driver.add_host(host)
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    env.adapter.summary_statistics.assert_called_once()
+    first.set_statistics.assert_called_with("m1.w2", dict(reading=reading, note=""))
+    assert second.set_statistics.call_args == first.set_statistics.call_args
+    env.layer.dataChanged.emit()
+    env.driver.refresh_stats()
+    assert env.adapter.summary_statistics.call_count == 2
+
+
 def test_replacing_a_layer_with_the_same_id_disconnects_and_discards_its_readings(env):
     env.driver.add_host(Host("module", [env.row]))
     env.driver.refresh_stats()

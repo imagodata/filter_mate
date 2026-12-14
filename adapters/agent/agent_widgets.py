@@ -6,16 +6,17 @@ The dashboard of the agent kept its widgets here too until 2026-12-13: a project
 from __future__ import annotations
 
 import logging
+import math
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from qgis.core import QgsExpression, QgsProject, QgsVectorLayer
-from qgis.PyQt.QtCore import QCoreApplication, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QDate, QDateTime, QTime, Qt
 
 from ...core.agent.widgets import (
     CATEGORIES, WidgetError, category_bars, conjuncts, histogram_bars, RangeReading, label_bars, read_range,
     rest_of_filter, widget_conditions,
 )
-from ...core.modules.widget_types import MAX_WIDGET_EXPRESSION, _number
+from ...core.modules.widget_types import DATE, MAX_WIDGET_EXPRESSION, NUMBER, TEXT, _number
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -94,6 +95,15 @@ def summary_expressions(layer, data_expression="", label_expression=""):
     return options
 
 
+def summary_expressions_problem(layer, text: str) -> bool:
+    """Whether ``text`` no longer reads on ``layer`` (a field it names renamed, removed)."""
+    try:
+        summary_expressions(layer, data_expression=text)
+    except WidgetError:
+        return True
+    return False
+
+
 # The last filter a widget wrote on a layer: {layer id: (what it asked, what the layer then held)}. A backend may hand
 # back the text of a filter written another way (server dialect: brackets, numbers, N'..'): as long as the layer holds
 # what it held then, the filter is read as it was asked, so that the conditions of the widgets are found in it.
@@ -145,8 +155,18 @@ def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=No
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
-def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False) -> Optional[List[Any]]:
-    """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable."""
+def _typed(value: Any) -> Any:
+    """As ``_plain``, but a date, a time or a date and time stays a Qt object: a summary computes on them."""
+    if isinstance(value, (QDate, QTime, QDateTime)):
+        return value if value.isValid() else None
+    return _plain(value)
+
+
+def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent=None, labels=False,
+                  typed=False) -> Optional[List[Any]]:
+    """Values in the filtered layer, optionally paired with their labels. Return None if the read is unavailable.
+
+    ``typed``: dates and times as Qt objects (``_typed``), not their ISO text."""
     from qgis.core import QgsFeatureRequest
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
@@ -194,10 +214,11 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     if extent is not None:
         request.setFilterRect(extent).setFlags(request.flags() | QgsFeatureRequest.Flag.ExactIntersect)
     values = []
+    convert = _typed if typed else _plain
     for feature in layer.getFeatures(request):
         if context is not None:
             context.setFeature(feature)
-        value = _plain(data.evaluate(context) if data is not None else feature.attribute(index))
+        value = convert(data.evaluate(context) if data is not None else feature.attribute(index))
         if labels:
             values.append((value, _plain(label.evaluate(context)) if label is not None else None))
         else:
@@ -224,6 +245,129 @@ def chart_bars(widget: Dict[str, Any], *, extent=None) -> Optional[List[Dict[str
     else:
         bars = histogram_bars(values)
     return label_bars(bars, reading, widget["mode"]) if labeled else bars
+
+
+# QVariant (Qt 5) and QMetaType (Qt 6) numbers of a date, a time and a date and time: the same in both.
+_DATE_TYPES = (14, 15, 16)
+
+
+def _value_type(definition) -> str:
+    """The type of statistics of a field (``widget_types.NUMBER``, ``TEXT`` or ``DATE``): a boolean, a list or a
+    blob is summed up as text, as the Statistical Summary panel of QGIS does with what is neither number nor date."""
+    if definition.isNumeric():
+        return NUMBER
+    kind = definition.type()
+    return DATE if int(getattr(kind, "value", kind)) in _DATE_TYPES else TEXT
+
+
+def field_value_type(layer, field: str) -> str:
+    """``_value_type`` of the field ``field`` of ``layer``; "" for a field it does not have (or an expression)."""
+    index = layer.fields().lookupField(field) if field else -1
+    return _value_type(layer.fields().at(index)) if index >= 0 else ""
+
+
+def _finite(value: Any) -> Any:
+    """A statistic of QGIS as JSON: NaN (no value to compute it on) is None."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def _number_statistics(values: List[Any]) -> Dict[str, Any]:
+    from qgis.core import QgsStatisticalSummary
+    numbers = [number for number in (_number(value) for value in values) if number is not None]
+    summary = QgsStatisticalSummary()  # every statistic: the default of the constructor from QGIS 3.28 to 4.x
+    summary.calculate(numbers)
+    found = dict(count=summary.count(), missing=len(values) - len(numbers))
+    if numbers:  # without a number, QGIS gives NaN or 0 for the others: none is shown
+        found.update(sum=summary.sum(), mean=summary.mean(), median=summary.median(), stdev=summary.stDev(),
+                     stdev_sample=summary.sampleStDev() if len(numbers) > 1 else None, min=summary.min(),
+                     max=summary.max(), range=summary.range(), minority=_plain(summary.minority()),
+                     majority=_plain(summary.majority()), variety=summary.variety(), q1=summary.firstQuartile(),
+                     q3=summary.thirdQuartile(), iqr=summary.interQuartileRange())
+    return {key: _finite(value) for key, value in found.items()}
+
+
+def _text_statistics(values: List[Any]) -> Dict[str, Any]:
+    from qgis.core import QgsStringStatisticalSummary
+    texts = [value if isinstance(value, str) else str(_plain(value)) for value in values if value is not None]
+    summary = QgsStringStatisticalSummary()
+    summary.calculate(texts)
+    # Missing: the NULL values, as for numbers and dates (QGIS counts an empty text as missing too, not here); the
+    # least and the greatest text are those of QGIS, which leaves an empty text out of them.
+    found = dict(count=len(texts), distinct=summary.countDistinct(), missing=len(values) - len(texts))
+    if texts:
+        found.update(min=summary.min(), max=summary.max(), min_length=summary.minLength(),
+                     max_length=summary.maxLength(), mean_length=summary.meanLength(), minority=summary.minority(),
+                     majority=summary.majority())
+    return {key: _finite(value) for key, value in found.items()}
+
+
+def _date_statistics(values: List[Any]) -> Dict[str, Any]:
+    from qgis.core import QgsDateTimeStatisticalSummary
+    dates = [value for value in values if isinstance(value, (QDate, QTime, QDateTime))]
+    summary = QgsDateTimeStatisticalSummary()
+    summary.calculate(dates)
+    found = dict(count=len(dates), distinct=summary.countDistinct(), missing=len(values) - len(dates))
+    if dates:
+        # QGIS keeps a date as a date and time at midnight, a time as one on its day 0: each is said as it was.
+        sample = dates[0]
+        if isinstance(sample, QDate):
+            def said(moment):
+                return moment.date().toString(Qt.DateFormat.ISODate)
+        elif isinstance(sample, QTime):
+            def said(moment):
+                return moment.time().toString("HH:mm:ss")
+        else:
+            def said(moment):
+                return moment.toString("yyyy-MM-dd HH:mm:ss")
+        found.update(min=said(summary.min()), max=said(summary.max()), range=summary.range().seconds())
+    return {key: _finite(value) for key, value in found.items()}
+
+
+def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[Dict[str, Any]]:
+    """Every statistic of the field or expression of a summary widget on its layer as filtered now, over its
+    selection or inside ``extent``, computed by QGIS as its Statistical Summary panel does (the classes of QGIS on the
+    values ``_field_values`` reads: the same limits, the same refusals).
+
+    Returns:
+        None when its layer is gone; else ``{"type", "statistics", "features", "reason"}``: the type of its values
+        (``NUMBER``, ``TEXT``, ``DATE``; "" while unknown), every statistic of that type by key, the features read,
+        and why none could be read ("" when they were), in the words of the user (context AgentWidgets).
+    """
+    from ..public_api.introspection import MAX_STAT_FEATURES
+    from ..qgis.source_capability_probe import capability_for_layer
+    layer = widget_layer(widget)
+    if layer is None:
+        return None
+    expression = widget.get("data_expression", "")
+    value_type = "" if expression else field_value_type(layer, widget.get("field", ""))
+
+    def unread(reason):
+        return dict(type=value_type, statistics={}, features=None, reason=reason)
+
+    if not expression and not value_type:
+        return unread(_tr("The field {} is no longer in the layer.").format(widget.get("field", "")))
+    capability = capability_for_layer(layer)
+    if capability is not None and capability.is_remote_service:
+        return unread(_tr("The statistics of a web service layer are not read: use a local copy of it."))
+    options = {"extent": extent} if extent is not None else {}
+    values = _field_values(widget, selected_only, typed=True, **options)
+    if values is None:
+        if expression and summary_expressions_problem(layer, expression):
+            return unread(_tr("The widget expression is invalid."))
+        return unread(_tr("More than {} features to read: filter the layer first.").format(
+            f"{MAX_STAT_FEATURES:,}".replace(",", " ")))
+    if expression:  # its type is that of the values it gives: numbers, dates, else text
+        given = [value for value in values if value is not None]
+        if given and all(_number(value) is not None for value in given):
+            value_type = NUMBER
+        elif given and all(isinstance(value, (QDate, QTime, QDateTime)) for value in given):
+            value_type = DATE
+        else:
+            value_type = TEXT
+    read = {NUMBER: _number_statistics, TEXT: _text_statistics, DATE: _date_statistics}[value_type]
+    return dict(type=value_type, statistics=read(values), features=len(values), reason="")
 
 
 def canvas_extent(layer, canvas):

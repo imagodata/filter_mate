@@ -16,7 +16,7 @@ from ...adapters.agent import agent_widgets
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_reading_holds, unknown_bins, wide_open,
 )
-from ...core.modules.widget_types import EXTENT, SELECTION
+from ...core.modules.widget_types import EXTENT, SELECTION, SUMMARY
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -466,6 +466,13 @@ class WidgetsDriver(QObject):
                     if self._hosts.get(host_id) is not host:
                         break
                     set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
+                elif row["kind"] == SUMMARY:
+                    shown = self._statistics_shown(row, summaries, selections)
+                    if self._hosts.get(host_id) is not host:
+                        break  # a provider callback may have closed/replaced the panel during the read
+                    set_statistics = getattr(host, "set_statistics", None)
+                    if callable(set_statistics):
+                        set_statistics(row["id"], shown)
         self._bars_shown = {key: value for key, value in self._bars_shown.items() if key[0] in self._hosts}
         self._readings = {key: value for key, value in self._readings.items() if key in used}
         self._summaries = {key: value for key, value in self._summaries.items() if key in summaries}
@@ -568,6 +575,28 @@ class WidgetsDriver(QObject):
         known = self._value_colors(row, [bar.get("value") for bar in bars if not bar.get("others")])
         return [None if bar.get("others") else known.get(bar.get("value")) for bar in bars]
 
+    def _statistics_shown(self, row, summaries, selections):
+        """What a summary widget shows (``SummaryControl.set_statistics``): the statistics of the selection of its
+        layer, and how many features it holds of those shown, when it follows the selection and there is one; else
+        those of its layer as filtered now, or of the map extent. Read and kept as a stat is (``_summary``)."""
+        scope = row.get("scope", SELECTION)
+        extent = (agent_widgets.canvas_extent(agent_widgets.widget_layer(row), self._canvas)
+                  if scope == EXTENT else None)
+        if scope == EXTENT and extent is None:
+            return dict(reading=None,
+                        note=QCoreApplication.translate("AgentWidgets", "Map extent data is unavailable."))
+        total = self._summary(row, summaries, extent)
+        selected = self._selected_summary(row, None, selections) if scope == SELECTION else None
+        if selected is not None and selected["limited"]:
+            return dict(reading=total, note=QCoreApplication.translate(
+                "AgentWidgets", "Selection is too large to display."))
+        reading = selected["value"] if selected is not None else None
+        if reading is None or reading.get("reason"):
+            return dict(reading=total, note="")
+        whole = total.get("features") if total is not None else None
+        return dict(reading=reading, note=QCoreApplication.translate("AgentWidgets", "{} selected of {}").format(
+            number_text(reading["features"]), number_text(whole)))
+
     def _forget_summaries(self, layer_id):
         self._summaries = {key: value for key, value in self._summaries.items() if key[0] != layer_id}
         self._summary_changes[layer_id] = self._summary_changes.get(layer_id, 0) + 1
@@ -640,7 +669,8 @@ class WidgetsDriver(QObject):
             layer_id, subset = layer.id(), layer.subsetString() or ""
         except RuntimeError:
             return None  # a queued refresh may meet a layer whose C++ object has already gone
-        read = agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.chart_bars
+        read = (agent_widgets.stat_value if row["kind"] == STAT else agent_widgets.summary_statistics
+                if row["kind"] == SUMMARY else agent_widgets.chart_bars)
         options = {} if extent is None else {"extent": extent}
         # Joined/virtual values may change through another layer or expression context without a signal here.
         if not self._cacheable_summary(layer, row):

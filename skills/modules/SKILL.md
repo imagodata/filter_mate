@@ -57,6 +57,15 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
    restyle the layer. The panel has its own Filter, Undo, Redo and Unfilter, and is renamed, moved or deleted from
    its menu. For a chart in the thread, a file or a page, use the skill charts.
 
+## Statistics of one field
+
+A summary is a table of statistics of one field or data_expression, as the Statistical Summary panel of QGIS, kept
+up to date with the filter, the selection (scope as a chart) or the extent; any field type. Choose it over several
+stats when the user wants to describe a field (spread, median, quartiles, missing values); a stat stays the one
+number kept in view. statistics lists the rows in order: numbers count sum mean median stdev stdev_sample min max
+range minority majority variety q1 q3 iqr missing; text count distinct missing min max min_length max_length
+mean_length minority majority; dates count distinct missing min max range. Without it, a short set for the type.
+
 ## Limits
 
 At most 8 panels and 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three

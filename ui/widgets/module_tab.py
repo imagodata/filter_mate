@@ -697,6 +697,12 @@ class ModuleTab(QWidget):
         if row_id in self._views and hasattr(self.control(row_id), "set_colors"):
             self.control(row_id).set_colors(colors)
 
+    def set_statistics(self, row_id, shown):
+        """What the summary widget ``row_id`` shows (``SummaryControl.set_statistics``)."""
+        if row_id in self._views and hasattr(self.control(row_id), "set_statistics"):
+            self.control(row_id).set_statistics(shown)
+            self._aligner.reset()
+
     def set_selection(self, row_id, counts=None, note=""):
         if row_id in self._views:
             self.control(row_id).set_selection(counts, note)

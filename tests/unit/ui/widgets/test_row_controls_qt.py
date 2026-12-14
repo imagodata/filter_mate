@@ -94,3 +94,68 @@ def test_a_standalone_range_emits_a_new_state_without_changing_the_input():
     assert said[-1]["low"] == 40 and control.applied == said[-1]
     assert control.flush() is False
     control.deleteLater()
+
+
+@pytest.mark.parametrize("value, text", [
+    (12.0, "12"), (12.5, "12.5"), (3.33333, "3.33"), (0.004, "0.004"), (0.1234, "0.123"), (-0.004, "-0.004"),
+    (1234567.891, "1 234 567.89"), (None, "—"), (float("nan"), "—"), (2e-8, "2e-08"),
+])
+def test_a_figure_has_the_decimals_it_needs(value, text):
+    assert controls.number_text(value) == text
+
+
+def test_a_stat_figure_keeps_its_plain_text_and_says_a_selection():
+    row = model.make([], "stat", "L", "Layer")
+    control = controls.build(row, None)
+    control.resize(240, 60)
+    control.set_value("1 / 5")
+    assert control.value.text() == "1 / 5" and not control.caption.isHidden()
+    assert control.value.sizeHint().height() > control.caption.sizeHint().height()  # the figure stands out
+    control.set_value("5")
+    assert control.value.text() == "5" and control.caption.isHidden()
+    control.value.grab()  # paints without error, selection or not
+    control.deleteLater()
+
+
+def summary_row(**args):
+    descriptor = kinds.get("summary")
+    return descriptor.make(dict(id="m1.w1", kind="summary", layer_id="L", layer_name="Layer", title="", field="n"),
+                           **args)
+
+
+def test_a_summary_shows_its_statistics_in_order_and_its_note():
+    control = controls.build(summary_row(statistics=["median", "count", "min_length"]), None)
+    assert isinstance(control, controls.SummaryControl)
+    assert control.shown() == {"Median": "—", "Count": "—", "Minimum length": "—"}  # before any reading
+    reading = dict(type="number", features=224, reason="", statistics=dict(count=220, median=12.5, missing=4))
+    control.set_statistics(dict(reading=reading, note="12 selected of 224"))
+    assert list(control.shown().items()) == [("Median", "12.5"), ("Count", "220")]  # a length is not of a number
+    assert control.note.text() == "12 selected of 224" and not control.note.isHidden()
+    assert control.table.height() == 2 * control.table.line()
+    control.table.resize(200, control.table.height())
+    control.table.grab()
+    control.set_statistics(dict(reading=dict(type="", statistics={}, features=None, reason="The field n is gone."),
+                                note=""))
+    assert control.shown() == {"Median": "—", "Count": "—", "Minimum length": "—"}
+    assert control.note.text() == "The field n is gone."
+    control.deleteLater()
+
+
+def test_a_summary_without_statistics_named_shows_the_defaults_of_its_type():
+    control = controls.build(summary_row(), None)
+    dates = dict(type="date", features=3, reason="", statistics=dict(
+        count=3, min="2020-01-01", max="2021-01-01", range=366 * 86400.0, distinct=3, missing=0))
+    control.set_statistics(dict(reading=dates, note=""))
+    assert control.shown() == {"Count": "3", "Minimum": "2020-01-01", "Maximum": "2021-01-01", "Range": "366 days"}
+    texts = dict(type="text", features=4, reason="", statistics=dict(count=3, distinct=2, missing=1, majority=""))
+    control.set_statistics(dict(reading=texts, note=""))
+    assert control.shown() == {"Count": "3", "Distinct values": "2", "Missing (NULL)": "1", "Majority": "(empty)"}
+    assert control.note.isHidden()
+    control.deleteLater()
+
+
+@pytest.mark.parametrize("seconds, text", [
+    (86400.0, "1 day"), (2 * 86400 + 3 * 3600 + 15 * 60, "2 days 03:15:00"), (59.4, "00:00:59"), (None, "—"),
+])
+def test_a_span_of_dates_is_said_in_days_and_hours(seconds, text):
+    assert controls.duration_text(seconds) == text
