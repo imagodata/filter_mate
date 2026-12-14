@@ -659,3 +659,47 @@ def test_the_menu_of_a_custom_panel_moves_it_and_leaves_its_properties_to_the_se
         assert "move" not in [command for command, _name in panels.menu_entries("filtering", ())]
     finally:
         panels.REGISTRY.remove("module_m1")
+
+
+# --- the panels window: custom panels side by side in a window of their own ------------------------------------------
+
+@pytest.fixture
+def two_custom_panels():
+    for key, title in (("module_m1", "Zones"), ("module_m2", "Roads")):
+        panels.REGISTRY.add(panels.Section(key, title, "filter_multi.png", "bottom", custom=True))
+    yield
+    for key in ("module_m1", "module_m2"):
+        panels.REGISTRY.remove(key)
+
+
+def test_a_custom_panel_of_the_dock_or_of_a_panel_can_open_in_the_panels_window(two_custom_panels):
+    assert panels.menu_entries("module_m1", ()) == [
+        ("detach", "module_m1"), ("window", "module_m1"), ("detach_all", ""), ("window_all", ""), ("move", "module_m1")]
+    assert panels.menu_entries("module_m1", (("module_m1",),)) == [
+        ("window", "module_m1"), ("attach", "module_m1"), ("detach_all", ""), ("window_all", ""), ("attach_all", ""),
+        ("move", "module_m1")]
+    for key in ("filtering", "agent", "exploring"):  # a section of FilterMate stays out of it
+        commands = [command for command, _name in panels.menu_entries(key, (), windowed=("module_m1",))]
+        assert "window" not in commands and "window_all" not in commands
+
+
+def test_a_panel_in_the_panels_window_gets_a_panel_of_its_own_or_comes_back_to_the_dock(two_custom_panels):
+    assert panels.menu_entries("module_m1", (("agent",),), windowed=("module_m1",)) == [
+        ("detach", "module_m1"), ("group", "agent"), ("attach", "module_m1"), ("detach_all", ""), ("window_all", ""),
+        ("attach_all", "")]
+    # Every custom panel in it: nothing more to open there, and no stack to change.
+    entries = panels.menu_entries("module_m2", (), windowed=("module_m1", "module_m2"))
+    assert entries == [("detach", "module_m2"), ("attach", "module_m2"), ("detach_all", ""), ("attach_all", "")]
+
+
+def test_a_panel_turned_off_is_not_counted_in_the_panels_window(two_custom_panels):
+    present = [key for key in panels.DETACHABLE if key != "module_m2"]
+    entries = panels.menu_entries("module_m1", (), present, windowed=("module_m2",))
+    assert ("attach_all", "") not in entries and ("window_all", "") not in entries
+
+
+def test_every_panel_in_the_panels_window_leaves_a_section_in_the_dock():
+    assert panels.window_candidates(["m1", "m2"], ["filtering", "m1", "m2"], []) == ["m1", "m2"]
+    assert panels.window_candidates(["m1", "m2"], ["m1", "m2"], []) == ["m1"]  # the dock is never left empty
+    assert panels.window_candidates(["m1", "m2"], ["filtering"], ["m1"]) == ["m2"]  # m2 in a panel of its own
+    assert panels.window_candidates(["m1"], ["filtering"], ["m1"]) == []

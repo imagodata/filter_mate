@@ -19104,6 +19104,36 @@ onnxruntime pride iz PyPI s pip, model iz huggingface.co/{1}, vsaka datoteka je 
         <source>Merge every section back into FilterMate</source>
         <translation>Združi vse razdelke nazaj v FilterMate</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>Odpri v oknu plošč</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>Odpri vse plošče v oknu plošč</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>Vrni v sidrišče</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>Plošče FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>Celozaslonski način (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>Zapusti celozaslonski način (Esc)</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

@@ -19104,6 +19104,36 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <source>Merge every section back into FilterMate</source>
         <translation>ሁሉንም ክፍሎች ወደ FilterMate መልሰህ አዋህድ</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>በፓነሎች መስኮት ውስጥ ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>ሁሉንም ፓነሎች በፓነሎች መስኮት ውስጥ ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>ወደ ዶክ መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>የFilterMate ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>ሙሉ ማያ ገጽ (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>ከሙሉ ማያ ገጽ ውጣ (Esc)</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

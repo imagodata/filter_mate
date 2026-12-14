@@ -19104,6 +19104,36 @@ onnxruntime は pip で PyPI から、モデルは huggingface.co/{1} から取�
         <source>Merge every section back into FilterMate</source>
         <translation>すべてのセクションを FilterMate に戻して統合</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>パネルウィンドウで開く</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>すべてのパネルをパネルウィンドウで開く</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>ドックに戻す</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>FilterMate パネル</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>全画面表示 (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>全画面表示を終了 (Esc)</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

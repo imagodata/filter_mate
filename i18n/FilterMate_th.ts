@@ -19104,6 +19104,36 @@ onnxruntime มาจาก PyPI ด้วย pip ส่วนโมเดลม
         <source>Merge every section back into FilterMate</source>
         <translation>รวมทุกส่วนกลับเข้า FilterMate</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>เปิดในหน้าต่างแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>เปิดแผงทั้งหมดในหน้าต่างแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>นำกลับไปที่ด็อก</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>แผง FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>เต็มหน้าจอ (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>ออกจากเต็มหน้าจอ (Esc)</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

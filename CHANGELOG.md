@@ -34,6 +34,12 @@ All notable changes to FilterMate will be documented in this file.
   other follow, at once when both are in view (one in a panel of QGIS of its own), else when it is shown. A split
   never parts the filters of layers a spatial filter links: one pass chains them. In a panel that applies by
   itself, the passes a split asks start when the editing session ends, so each panel holds its own conditions.
+- Custom panels can open side by side in a window of their own, for a second screen: "Open in the panels window"
+  and "Open all panels in the panels window" in the menu of their chip. Each column has its title and a button
+  that brings it back to the dock; F11 or the button of the window puts it full screen on its screen, Escape
+  leaves. The panels are the same as in the dock and filter the same way. Closing the window brings them back to
+  the dock. The project remembers which panels were in it, their order, their widths and where the window stood;
+  if that screen is gone, the window opens on the screen of QGIS.
 - The Agent splits a panel too (split_module): the split proposed, or the panels the request describes. The skill
   "panel-design" tells it how to lay panels out in the QGIS window: one question per panel, about six widgets, what
   chooses above what shows. The split is undone with the turn. Undoing a turn now leaves in place the panels it

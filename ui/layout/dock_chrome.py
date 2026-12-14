@@ -797,6 +797,9 @@ class DockSections(QObject):
                 panel.rail.set_sections(panel.members)
                 panel.rail.refresh_icons()
                 panel.retitle()
+            retitle_window = getattr(panels, "retitle_window", None)
+            if callable(retitle_window):  # in the panels window, the title of its column
+                retitle_window(key)
         if was_open:
             self.open_section(key)
         self.refresh_rails()

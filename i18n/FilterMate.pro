@@ -105,6 +105,7 @@ SOURCES = \
     ../ui/controllers/property_controller.py \
     ../ui/layout/dock_chrome.py \
     ../ui/layout/section_panels.py \
+    ../ui/layout/panels_window.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \

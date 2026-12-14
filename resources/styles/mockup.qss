@@ -885,3 +885,37 @@
     min-height: 32px;
     max-height: 32px;
 }
+
+/* --- The panels window (ui/layout/panels_window.py) ---------------------- */
+
+/* Its panels side by side: each column on the background of the dock, under a title band as
+   the title of a panel of QGIS; a gap of the background between two columns. */
+#dockWidgetContents QWidget#widget_panels_window_column {
+    background-color: {fm_bg};
+    border: 1px solid {fm_section_border};
+    border-radius: 4px;
+}
+#dockWidgetContents QWidget#widget_panels_window_header {
+    background-color: {fm_header};
+    border: none;
+    border-bottom: 1px solid {fm_section_border};
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+}
+#dockWidgetContents QLabel#label_panels_window_title {
+    background: transparent;
+    color: {fm_text};
+    font-weight: 600;
+}
+#dockWidgetContents QWidget#widget_panels_window_bar {
+    background: transparent;
+}
+/* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
+#dockWidgetContents QSplitter#splitter_panels_window::handle {
+    background-color: transparent;
+    width: 6px;
+    margin: 0px;
+}
+#dockWidgetContents QSplitter#splitter_panels_window::handle:hover {
+    background-color: {fm_active};
+}

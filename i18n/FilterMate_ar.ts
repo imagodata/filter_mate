@@ -19104,6 +19104,36 @@ onnxruntime comes from PyPI with pip, the model from huggingface.co/{1}, each fi
         <source>Merge every section back into FilterMate</source>
         <translation>دمج كل الأقسام في FilterMate من جديد</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>فتح في نافذة اللوحات</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>فتح كل اللوحات في نافذة اللوحات</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>إعادة إلى اللوحة المثبتة</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>لوحات FilterMate</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>ملء الشاشة (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>الخروج من ملء الشاشة (Esc)</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

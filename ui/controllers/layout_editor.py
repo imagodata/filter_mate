@@ -594,7 +594,16 @@ class LayoutEditor(QObject):
         panels = getattr(self.dock, "_fm_panels", None)
         if panels is not None:
             state["panels"] = [list(group) for group in panels.groups()]
+            self._capture_window(state, panels)
         return state
+
+    @staticmethod
+    def _capture_window(state, panels):
+        """The panels window as it is, kept beside the panels of QGIS (ui/layout/section_panels.window_state)."""
+        window_state = getattr(panels, "window_state", None)
+        kept = window_state() if callable(window_state) else None
+        if kept is not None:
+            state["window"] = kept
 
     def _snapshot(self):
         return {"layout": copy.deepcopy(self._state), "modules": copy.deepcopy(self._last_modules)}
@@ -632,8 +641,9 @@ class LayoutEditor(QObject):
                 snapshots = [self._baseline] + self.history.undo_stack + self.history.redo_stack
                 for snapshot in snapshots:
                     if snapshot is not None:
-                        for key in ("rails", "panels"):
-                            snapshot["layout"][key] = copy.deepcopy(captured[key])
+                        for key in ("rails", "panels", "window"):
+                            if key in captured:
+                                snapshot["layout"][key] = copy.deepcopy(captured[key])
                 self._write()
             else:
                 self._record(captured)
@@ -679,6 +689,7 @@ class LayoutEditor(QObject):
             # Changing a tab's stack attaches its page before moving it. Save
             # that resulting membership along with the updated module/rails.
             state["panels"] = [list(group) for group in panels.groups()]
+            self._capture_window(state, panels)  # a panel deleted there left it
         removed = {"module_" + module["id"] for module in self._last_modules} - {
             "module_" + module["id"] for module in self._modules_data()}
         if removed:
@@ -878,6 +889,9 @@ class LayoutEditor(QObject):
         self._save_error = ""
         self._drop_save_message()  # Retry would write this project's layout into the one that came
         self._selected = None
+        forget_window = getattr(getattr(self.dock, "_fm_panels", None), "forget_window", None)
+        if callable(forget_window):
+            forget_window()  # where the panels window of the project that left stood is not this one's
         self._apply(panels=True)
         self._end_session("project")
 
@@ -996,19 +1010,23 @@ class LayoutEditor(QObject):
             return
         wanted = self._state["panels"]
         present = [tuple(group) for group in wanted if group]
-        if panels.groups() == tuple(present):
-            return
-        panels.attach_all(remember=False)
-        for group in wanted:
-            first = None
-            for key in group:
-                if key not in self.dock._fm_sections._pages:
-                    continue
-                if first is None:
-                    if panels.detach(key, remember=False):
-                        first = panels.panel(key)
-                elif panels.can_take(key, first):
-                    panels.move(key, first, remember=False)
+        if panels.groups() != tuple(present):
+            # The panels window stays as it is meanwhile: emptied and filled again, it would close and open.
+            docked = getattr(panels, "attach_docked", None)
+            (docked if callable(docked) else panels.attach_all)(remember=False)
+            for group in wanted:
+                first = None
+                for key in group:
+                    if key not in self.dock._fm_sections._pages:
+                        continue
+                    if first is None:
+                        if panels.detach(key, remember=False):
+                            first = panels.panel(key)
+                    elif panels.can_take(key, first):
+                        panels.move(key, first, remember=False)
+        restore_window = getattr(panels, "restore_window", None)
+        if callable(restore_window):
+            restore_window(self._state.get("window"))
 
     def restore_panels(self):
         if self.closed:
@@ -1860,6 +1878,7 @@ class LayoutEditor(QObject):
             logger.debug("The warning of the layout save was already gone")
 
     def _before_project_write(self, *_args):
+        self._keep_window_place()
         if self.editing:
             modules = getattr(self.dock, "_fm_modules", None)
             if modules is not None:
@@ -1867,6 +1886,21 @@ class LayoutEditor(QObject):
             self._clean_at_start = False  # the file holds what the session did by now: Discard differs from it
         if self._save_error and not self.closed:
             self.retry_save()
+
+    def _keep_window_place(self):
+        """Where the panels window stands and the widths of its columns leave with the project file.
+
+        They change with no step of the layout (a window moved, a column made wider): written with the next one,
+        and here, as the project is written, without marking it modified for that alone.
+        """
+        panels = getattr(self.dock, "_fm_panels", None)
+        if panels is None or self.closed or self.restoring or self._project_changing or self._save_error:
+            return
+        state = copy.deepcopy(self._state)
+        self._capture_window(state, panels)
+        if "window" in state and panel_layout.clean(state) != panel_layout.clean(self._state):
+            self._state["window"] = state["window"]
+            self._quietly(self._write)
 
     def _restore_snapshot(self, snapshot):
         self.restoring = True
@@ -1927,6 +1961,11 @@ class LayoutEditor(QObject):
             exploring[kind] = settings
             groups[kind] = list(panel_layout.ordered(groups.get(kind, ()), GROUPS[kind]))
         effect["exploring"], effect["groups"] = exploring, groups
+        # Of the panels window, the panels it holds: where it stands and the widths of its columns are no change of
+        # a session (no step puts them back).
+        window = effect.pop("window", None)
+        if isinstance(window, dict) and window.get("members"):
+            effect["window"] = list(window["members"])
         return effect
 
     def _session_modules(self, snapshot):

@@ -19104,6 +19104,36 @@ onnxruntime, pip के साथ PyPI से आता है, मॉडल hug
         <source>Merge every section back into FilterMate</source>
         <translation>सभी अनुभागों को वापस FilterMate में मिलाएँ</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open in the panels window</source>
+        <translation>पैनल विंडो में खोलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Open all panels in the panels window</source>
+        <translation>सभी पैनल पैनल विंडो में खोलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="1"/>
+        <source>Bring back to the dock</source>
+        <translation>डॉक में वापस लाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>FilterMate panels</source>
+        <translation>FilterMate पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Full screen (F11)</source>
+        <translation>पूर्ण स्क्रीन (F11)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Leave full screen (Esc)</source>
+        <translation>पूर्ण स्क्रीन से बाहर निकलें (Esc)</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>
