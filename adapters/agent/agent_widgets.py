@@ -355,7 +355,7 @@ def summary_statistics(widget: Dict[str, Any], selected_only: bool = False, *, e
     values = _field_values(widget, selected_only, typed=True, **options)
     if values is None:
         if expression and summary_expressions_problem(layer, expression):
-            return unread(_tr("The expression of this widget is invalid."))
+            return unread(_tr("The widget expression is invalid."))
         return unread(_tr("More than {} features to read: filter the layer first.").format(
             f"{MAX_STAT_FEATURES:,}".replace(",", " ")))
     if expression:  # its type is that of the values it gives: numbers, dates, else text
