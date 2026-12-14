@@ -692,6 +692,11 @@ class ModuleTab(QWidget):
             self.control(row_id).set_bars(bars)
             self._aligner.reset()
 
+    def set_colors(self, row_id, colors):
+        """The colours the map draws the bars of a chart or the values of a list with, in their order."""
+        if row_id in self._views and hasattr(self.control(row_id), "set_colors"):
+            self.control(row_id).set_colors(colors)
+
     def set_selection(self, row_id, counts=None, note=""):
         if row_id in self._views:
             self.control(row_id).set_selection(counts, note)

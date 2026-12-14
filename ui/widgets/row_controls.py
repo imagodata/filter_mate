@@ -11,8 +11,8 @@ from html import escape
 from math import atan2, degrees
 from typing import Any, Callable, Dict, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor, QPainter
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 from qgis.PyQt.QtWidgets import (
     QDoubleSpinBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSizePolicy,
     QToolTip, QVBoxLayout, QWidget,
@@ -25,8 +25,16 @@ from .checkable_menu import CheckableMenu
 
 APPLY_DELAY_MS = 400
 VALUES_MAX_HEIGHT = 100
+VALUES_LINES = 6  # the values a list shows before it scrolls
 _VALUE_ROLE = Qt.ItemDataRole.UserRole
 CHART_ROW = 16
+# The colours of a chart the map gives none: on a light panel, and on a dark one (grey figures on #5f5f5f could not
+# be read there).
+CHART_ACCENT, CHART_MUTED = "#2f6db5", "#5f5f5f"
+CHART_ACCENT_DARK, CHART_MUTED_DARK = "#5b9bdf", "#a3a3a3"
+VALUE_DOT = 10  # the dot of a value drawn in the colour the map gives it
+# A colour whose lightness is this close to the background's is outlined: a pale category stays a bar one can see.
+FAINT_CONTRAST = 0.16
 HISTOGRAM_HEIGHT = 64
 RANGE_HISTOGRAM_HEIGHT = HISTOGRAM_HEIGHT + 11
 RANGE_HISTOGRAM_MIN_WIDTH = 60
@@ -58,6 +66,42 @@ def number_text(value: Optional[float]) -> str:
     return f"{value:,.2f}".replace(",", " ")
 
 
+def lightness(color: QColor) -> float:
+    """The perceived lightness of a colour, 0 (black) to 1 (white)."""
+    return (0.299 * color.red() + 0.587 * color.green() + 0.114 * color.blue()) / 255.0
+
+
+def shades(color: QColor, count: int):
+    """``count`` shades of one colour, from itself towards pale (towards dark for a pale colour): the slices of a
+    pie whose layer has a single colour stay told apart, and stay its colour."""
+    hue, saturation, light, _alpha = color.getHslF()
+    end = 0.88 if light < 0.62 else 0.25
+    result = []
+    for index in range(count):
+        step = index / count if count > 1 else 0.0
+        shade = QColor()
+        shade.setHslF(max(0.0, hue), saturation, light + (end - light) * step)
+        result.append(shade)
+    return result
+
+
+def value_dot(color: Optional[str], ratio: float = 1.0) -> QIcon:
+    """A round dot of ``color``; an empty icon of the same size without one, so that the texts stay aligned."""
+    size = max(1, int(round(VALUE_DOT * ratio)))
+    pixmap = QPixmap(size, size)
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    if color:
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        fill = QColor(color)
+        painter.setBrush(fill)
+        painter.setPen(QPen(fill.darker(130), 1))
+        painter.drawEllipse(QRectF(0.5, 0.5, VALUE_DOT - 1, VALUE_DOT - 1))
+        painter.end()
+    return QIcon(pixmap)
+
+
 def short_number(value: float) -> str:
     """A bound of a histogram, short: 1 200, 0.35, 1.2e+07."""
     if abs(value) >= 1e7:
@@ -77,12 +121,13 @@ class ChartView(QWidget):
         self.mode = mode
         self.shape = shape
         self.bars = []
+        self.colors = None  # the colour the map draws each bar with (None: none); None: the colours of the chart
         self.picked = None
         self.selected = None
         self._brush = self._brush_before = None
         self._brush_moved = False
-        self.accent = QColor("#2f6db5")
-        self.muted = QColor("#5f5f5f")
+        self.accent = QColor(CHART_ACCENT)
+        self.muted = QColor(CHART_MUTED)
         font = self.font()
         if font.pointSizeF() > 0:
             font.setPointSizeF(font.pointSizeF() * 0.85)  # a chart is small print, as the layer name beside it
@@ -101,10 +146,86 @@ class ChartView(QWidget):
         bars = list(bars or [])
         if bars != self.bars:
             self._brush = self._brush_before = None  # changed bins may no longer match the held mouse indices
+            self.colors = None  # they were those of the bars of before, in their order
         self.bars = bars
         self.selected = None  # selected counts belong to the preceding total layout until supplied again
         self._fit()
         self.update()
+
+    def set_colors(self, colors) -> None:
+        """The colour the map draws each bar with, in the order of the bars (``"#rrggbb"``, None for a bar the map
+        gives no clear colour); None, or a list of another length: the colours of the chart itself."""
+        colors = list(colors) if colors is not None and len(colors) == len(self.bars) else None
+        if colors is not None and not any(colors):
+            colors = None
+        if colors != self.colors:
+            self.colors = colors
+            self.update()
+
+    def bar_colors(self):
+        """The colour each bar is drawn in, opaque: the map's where it gives one, else the chart's own.
+
+        Without a colour of the map, as before: the accent (a wheel of hues for a pie), grey for the other values.
+        With some: a bar the map gives none is grey. A pie whose slices would all be one colour (a layer drawn with
+        a single symbol) is drawn in shades of it.
+        """
+        self._theme()
+        pie = self.mode == CATEGORIES and self.shape == PIE
+        given = self.colors or [None] * len(self.bars)
+        known = [color for color, bar in zip(given, self.bars) if color and not bar.get("others")]
+        result = []
+        if not known:
+            for index, bar in enumerate(self.bars):
+                if bar.get("others"):
+                    result.append(QColor(self.muted))
+                elif pie:
+                    result.append(QColor.fromHsv((max(0, self.accent.hue()) + index * 137) % 360, 165,
+                                                 max(165, self.accent.value())))
+                else:
+                    result.append(QColor(self.accent))
+            return result
+        named = [index for index, bar in enumerate(self.bars) if not bar.get("others")]
+        if pie and len(set(known)) == 1 and len(known) == len(named) > 1:
+            tints = dict(zip(named, shades(QColor(known[0]), len(named))))
+            return [tints.get(index, QColor(self.muted)) for index in range(len(self.bars))]
+        greys = 0
+        for color, bar in zip(given, self.bars):
+            if color and not bar.get("others"):
+                result.append(QColor(color))
+            elif pie:
+                result.append(QColor.fromHsv(0, 0, ((175, 120, 150, 95) if self._dark()
+                                                    else (95, 150, 120, 175))[greys % 4]))  # greys told apart
+                greys += 1
+            else:
+                result.append(QColor(self.muted))
+        return result
+
+    def _dark(self) -> bool:
+        """Whether the chart stands on a dark panel: told by its text, which a style sheet always sets, while the
+        background may be that of a parent."""
+        return lightness(self.palette().text().color()) > 0.6
+
+    def _background(self) -> QColor:
+        window = self.palette().window().color()
+        if (lightness(window) < 0.5) != self._dark():  # the palette does not hold the background a parent paints
+            return QColor("#2b2b2b" if self._dark() else "#ffffff")
+        return window
+
+    def _theme(self) -> None:
+        """The accent and the grey of the chart for the panel it stands on, light or dark."""
+        dark = self._dark()
+        self.accent = QColor(CHART_ACCENT_DARK if dark else CHART_ACCENT)
+        self.muted = QColor(CHART_MUTED_DARK if dark else CHART_MUTED)
+
+    def _faint(self, color: QColor) -> bool:
+        return abs(lightness(color) - lightness(self._background())) < FAINT_CONTRAST
+
+    def _fill(self, painter, rect, color: QColor, outline: bool) -> None:
+        painter.fillRect(rect, color)
+        if outline and rect.width() > 2 and rect.height() > 2:
+            painter.setPen(QPen(self.muted, 1))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.drawRect(rect.adjusted(0.5, 0.5, -0.5, -0.5))
 
     def set_picked(self, picked) -> None:
         """Draw a transient choice without emitting or changing the row description."""
@@ -306,20 +427,24 @@ class ChartView(QWidget):
     def _paint_pie(self, painter, highlighted):
         circle, angles, legend = self._pie_layout()
         metrics = self.fontMetrics()
+        colors = self.bar_colors()
+        # Slices told apart by a thin line of the background: two neighbours may have the colour of one symbol.
+        several = sum(1 for bar in self.bars if bar["count"]) > 1
+        edge = QPen(self._background(), 1) if several else QPen(Qt.PenStyle.NoPen)
         for index, ((start, end), rect, bar) in enumerate(zip(angles, legend, self.bars)):
-            color = QColor(self.muted) if bar.get("others") else QColor.fromHsv(
-                (max(0, self.accent.hue()) + index * 137) % 360, 165, max(165, self.accent.value()))
+            color = colors[index]
             base = QColor(color)
             if self.selected is not None or self.picked is not None and index not in highlighted:
                 base.setAlpha(90)
-            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setPen(edge)
             painter.setBrush(base)
             painter.drawPie(circle, 1440 - start, start - end)
             if self.selected is not None and bar["count"]:
+                painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(color)
                 span = round((end - start) * min(self.selected[index], bar["count"]) / bar["count"])
                 painter.drawPie(circle, 1440 - start, -span)
-            painter.fillRect(QRectF(rect.x(), rect.center().y() - 4, 8, 8), color)
+            self._fill(painter, QRectF(rect.x(), rect.center().y() - 4, 8, 8), color, self._faint(color))
             painter.setPen(self.palette().text().color())
             count = number_text(bar["count"])
             count_width = metrics.horizontalAdvance(count)
@@ -336,6 +461,7 @@ class ChartView(QWidget):
             painter.drawRect(legend[index].adjusted(0.5, 0.5, -0.5, -0.5))
 
     def paintEvent(self, _event) -> None:  # noqa: N802 - Qt name
+        self._theme()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if not self.bars:
@@ -354,12 +480,20 @@ class ChartView(QWidget):
         rectangles = self.bar_rects()
         fills, selection = self._fill_rects(), self.selection_rects()
 
+        colors = self.bar_colors()
+        mapped = self.colors is not None  # the bars take the colours of the map: each keeps its own when chosen
+
         def color(index, bar):
-            result = QColor(self.accent if self.picked is not None else
-                            self.muted if bar.get("others") else self.accent)
+            result = QColor(colors[index] if mapped or self.picked is None else self.accent)
             if self.selected is not None or self.picked is not None and index not in highlighted:
                 result.setAlpha(90)
             return result
+
+        def outlined(index):
+            return mapped and self._faint(colors[index])
+
+        def selected_color(index):
+            return colors[index] if mapped else self.accent
 
         if self.mode == CATEGORIES and self.shape == BARS:
             label_width = int(width * 0.38)
@@ -372,9 +506,9 @@ class ChartView(QWidget):
                 text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width - 4)
                 painter.drawText(QRectF(0, y, label_width - 4, line), int(Qt.AlignmentFlag.AlignVCenter), text)
                 length = room * bar["count"] / top
-                painter.fillRect(fills[row], color(row, bar))
+                self._fill(painter, fills[row], color(row, bar), outlined(row))
                 if selection:
-                    painter.fillRect(selection[row], self.accent)
+                    painter.fillRect(selection[row], selected_color(row))
                 if row in highlighted:
                     painter.setPen(self.accent)
                     painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -384,9 +518,9 @@ class ChartView(QWidget):
                                  int(Qt.AlignmentFlag.AlignVCenter), number_text(bar["count"]))
         else:
             for index, bar in enumerate(self.bars):
-                painter.fillRect(fills[index], color(index, bar))
+                self._fill(painter, fills[index], color(index, bar), outlined(index))
                 if selection:
-                    painter.fillRect(selection[index], self.accent)
+                    painter.fillRect(selection[index], selected_color(index))
                 if index in highlighted:
                     painter.setPen(self.accent)
                     painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -455,6 +589,11 @@ class RowControl(QWidget):
         if self.note is not None:
             self.note.setText(note)
             self.note.setVisible(bool(note))
+
+    def set_colors(self, colors) -> None:
+        """The colours the map draws the bars of a chart with, in their order; a row without a chart has none."""
+        if self.chart is not None:
+            self.chart.set_colors(colors)
 
     def _selection_note(self, column):
         self.note = QLabel("", self)
@@ -612,12 +751,14 @@ class ValuesControl(RowControl):
         self.values = QListWidget(box)
         self.values.setObjectName("listWidget_agent_widget_values")
         self.values.setMaximumHeight(VALUES_MAX_HEIGHT)
+        self.values.setIconSize(QSize(VALUE_DOT, VALUE_DOT))
         chosen = self.widget["chosen"]
         for value in self.widget["values"]:
             item = QListWidgetItem(value_text(value), self.values)
             item.setData(_VALUE_ROLE, value)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if value in chosen else Qt.CheckState.Unchecked)
+        self._fit_values()
         self.values.itemChanged.connect(self._on_values)
         self._values_menu = CheckableMenu(self.values, self._on_values)
         buttons = QHBoxLayout()
@@ -640,6 +781,37 @@ class ValuesControl(RowControl):
         column.addWidget(self.values)
         column.addLayout(buttons)
         return box
+
+    def set_colors(self, colors) -> None:
+        """A dot before each value, in the colour the map draws it with (in the order of the values; None: no dot).
+        No colour at all: no dot, and the texts where they were."""
+        colors = list(colors) if colors is not None and len(colors) == self.values.count() else []
+        if colors == getattr(self, "_dots", []):
+            return
+        self._dots = colors
+        ratio = self.devicePixelRatioF()
+        shown = any(colors)
+        self.values.blockSignals(True)  # an icon is no tick: itemChanged must not start a filter
+        for index in range(self.values.count()):
+            self.values.item(index).setIcon(value_dot(colors[index], ratio) if shown else QIcon())
+        self.values.blockSignals(False)
+        self._fit_values()  # a line with a dot is taller
+
+    def _fit_values(self) -> None:
+        """Whole lines: with the dot of a value, or under a style with more room, a line is taller than the 100 px
+        of the list divided by six, which would cut the last one shown."""
+        line = self.values.sizeHintForRow(0)
+        if line > 0:
+            self.values.setMaximumHeight(max(VALUES_MAX_HEIGHT, VALUES_LINES * line + 2 * self.values.frameWidth()))
+
+    def showEvent(self, event):  # noqa: N802 - Qt
+        super().showEvent(event)
+        self._fit_values()  # the style of the dock is applied by now
+
+    def changeEvent(self, event):  # noqa: N802 - Qt
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and getattr(self, "values", None):
+            self._fit_values()
 
     def _search(self, text):
         needle = text.strip().casefold()
