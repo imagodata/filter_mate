@@ -315,6 +315,52 @@ def test_filter_leaves_a_panel_that_applies_by_itself_and_a_choice_not_valid(zon
     assert modules.runs == [("m3", "filter")]
 
 
+def _notes(zoned):
+    return zoned.window.notes.findChildren(QtWidgets.QLabel, "label_panels_window_note")
+
+
+def test_the_banner_says_the_line_of_a_panel_the_zones_do_not_show(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(auto=True, applied=True), "m2": dict(), "m3": dict(pending=True)}
+    zoned.tabs["m1"].set_status("Filter applied · 2 layer(s) · Applies automatically")
+    zoned.tabs["m2"].set_status("The layers no longer carry this filter")
+    zoned.tabs["m3"].set_status("Changes to apply · click Filter")
+    zoned.zones.refresh_banner()
+    said = [(note.property("fm_note"), note.text()) for note in _notes(zoned)]
+    assert said == [("pending", "Mixed: changes to apply"), ("status", "Choose: Filter applied · 2 layer(s)"),
+                    ("status", "Figures: The layers no longer carry this filter"),
+                    ("auto", "Applies automatically: Choose")]
+    for line, slow, waits in (("Changes to apply · click Filter · 3 bars left out", False,
+                               "Mixed: changes to apply · 3 bars left out"),
+                              ("Filter applied · 1 layer(s)", False, "Mixed: changes to apply"),  # not said again yet
+                              ("Slow on Roads · click Filter", True, "Mixed: Slow on Roads · click Filter")):
+        modules.states["m3"] = dict(pending=True, slow=slow)
+        zoned.tabs["m3"].set_status(line)
+        zoned.zones.refresh_banner()
+        assert [note.text() for note in _notes(zoned) if note.property("fm_note") == "pending"] == [waits]
+    zoned.window.set_layout("columns")  # each panel shows its own line there
+    _flush()
+    zoned.zones.refresh_banner()
+    assert not [note for note in _notes(zoned) if note.property("fm_note") == "status"]
+
+
+def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_least(zoned):
+    modules = zoned.modules
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    zoned.window.resize(1600, 700)
+    zoned.zones.refresh_banner()
+    _flush()
+    assert all(note.shown_text() == note.text() for note in _notes(zoned))
+    zoned.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
+    zoned.window.resize(1180, 700)  # its buttons have words here, not icons: little is left
+    zoned.zones.refresh_banner()
+    _flush()
+    urgent, *others = _notes(zoned)
+    assert any(note.shown_text().endswith("…") for note in others)
+    assert all(note.toolTip() == note.text() for note in _notes(zoned))
+    assert urgent.property("fm_note") == "pending" and urgent.width() >= urgent.minimumSizeHint().width()
+
+
 def test_unfilter_undo_and_redo_name_their_panels(zoned):
     modules = zoned.modules
     modules.states = {"m1": dict(applied=True, undo=True), "m2": dict(), "m3": dict(applied=True, undo=True,
@@ -726,12 +772,33 @@ def test_the_keyboard_in_a_lent_control_names_its_panel(zoned):
     assert not tabs["m3"].isAncestorOf(control)
     assert zones.owner_of(control) is tabs["m3"] and zones.owner_of(zones._lent["m1.w1"].frame) is tabs["m1"]
     assert zones.owner_of(zoned.window.heading) is None
-    holds, shown = controller_module.ModulesController._holds, controller_module.ModulesController._shown
+    holds = controller_module.ModulesController._holds
     assert holds(tabs["m3"], control) and not holds(tabs["m1"], control)
-    assert shown(tabs["m3"]) and not tabs["m3"].isVisible()  # in view in the zones, its page hidden
     zoned.window.set_layout("columns")
     _flush()
     assert zones.owner_of(control) is None and holds(tabs["m3"], control)
+
+
+def test_a_lent_control_is_free_as_soon_as_its_panel_is(zoned):
+    """The focus it lost with the operation is given back right then: a control still disabled would not take it."""
+    tab, lent = zoned.tabs["m3"], zoned.zones._lent["m3.w2"]
+    tab.set_busy(True)
+    zoned.zones.refresh_banner()
+    assert not lent.control.isEnabled()
+    tab.set_busy(False)
+    assert lent.control.isEnabled()
+
+
+def test_the_focus_gone_to_the_banner_with_the_operation_is_given_back(zoned, monkeypatch):
+    """The frame of a filter disabled, Qt hands its focus to the next widget: there Space would undo once more."""
+    lost = controller_module.ModulesController._focus_lost
+    owner = types.SimpleNamespace(_tabs=zoned.tabs, _holds=controller_module.ModulesController._holds)
+    frame, other = zoned.zones._lent["m3.w2"].frame, zoned.zones._lent["m1.w1"].frame
+    elsewhere = QtWidgets.QPushButton()
+    for now, expected in ((None, True), (zoned.window.action_buttons["undo"], True), (other, False),
+                          (elsewhere, False)):  # the user went to another panel, or window: left there
+        monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda now=now: now))
+        assert lost(owner, frame) is expected, now
 
 
 def test_a_folded_tile_is_not_kept_high_and_is_again_unfolded(zoned, monkeypatch):
@@ -752,22 +819,65 @@ def test_a_folded_tile_is_not_kept_high_and_is_again_unfolded(zoned, monkeypatch
 
 
 def test_the_keys_of_a_field_stay_its_own(zoned, monkeypatch):
-    zones = zoned.zones
+    """Real focus, real keys: Alt+Down is the field's, once, and moves the widget when the focus is on its frame."""
+    test = importlib.import_module(BINDING + ".QtTest").QTest
+    zones, window = zoned.zones, zoned.window
     frame = zones._lent["m3.w2"].frame  # the range of the rail: its boxes of numbers
     box = frame.findChild(QtWidgets.QAbstractSpinBox)
-    assert box is not None
-    seen = []
+    window.activateWindow()
+    box.setFocus()
+    _flush()
+    assert QtWidgets.QApplication.focusWidget() is not None and frame.typed_in()
+    asked, seen = [], []
+    key = zones.key
+    monkeypatch.setattr(zones, "key", lambda *args: (asked.append(args[1]), key(*args)))
 
     class Watch(QtCore.QObject):
         def eventFilter(self, _watched, event):  # noqa: N802 - Qt name
-            if event.type() == QtCore.QEvent.Type.KeyPress:
+            if event.type() == QtCore.QEvent.Type.KeyPress and event.key() != QtCore.Qt.Key.Key_Alt:
                 seen.append((event.key(), event.modifiers()))
             return False
-    watch = Watch()
-    box.installEventFilter(watch)
-    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: box))
-    zones.key(frame, "Alt+Down")
+    watch, focus = Watch(), QtWidgets.QApplication.focusWidget()
+    focus.installEventFilter(watch)
     alt = QtCore.Qt.KeyboardModifier.AltModifier
-    assert seen and seen[0][0] == QtCore.Qt.Key.Key_Down and seen[0][1] & alt
-    assert zoned.window.adjustments == {}
-    box.removeEventFilter(watch)
+    test.keyClick(focus, QtCore.Qt.Key.Key_Down, alt)
+    focus.removeEventFilter(watch)
+    assert asked == [] and len(seen) == 1 and seen[0][0] == QtCore.Qt.Key.Key_Down and seen[0][1] & alt
+    assert window.adjustments == {}
+    frame.setFocus()
+    _flush()
+    assert not frame.typed_in()
+    test.keyClick(frame, QtCore.Qt.Key.Key_Down, alt)
+    assert asked == ["Alt+Down"]
+
+
+def test_the_banner_is_offered_again_once_a_question_is_refused(zoned):
+    """Nothing tells the panels that a question on large targets was closed, or the plugin free again."""
+    modules = zoned.modules
+    modules.states = {"m1": dict(), "m2": dict(), "m3": dict(pending=True)}
+    modules._confirming = "m3"
+    zoned.zones.refresh_banner()
+    button = zoned.window.action_buttons["filter"]
+    assert not button.isEnabled()
+    modules._confirming = None
+    for _round in range(60):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert button.isEnabled() and not zoned.zones._again.isActive()
+
+
+def test_a_panel_that_leaves_is_no_longer_waiting_for_filter(zoned):
+    """Its id may be that of a panel of the next project."""
+    zones, modules, window = zoned.zones, zoned.modules, zoned.window
+    modules.states = {"m1": dict(pending=True), "m2": dict(), "m3": dict(pending=True)}
+    modules.on_run = lambda *_args: setattr(modules, "_feedback", object())
+    zones.act("filter")
+    assert modules.runs == [("m1", "filter")] and zones._queue == ["module_m3"]
+    page = window.take("module_m3")
+    assert zones._queue == []
+    window.add("module_m3", page)
+    modules._feedback = None
+    for _round in range(20):
+        _app().processEvents()
+        QtCore.QThread.msleep(10)
+    assert modules.runs == [("m1", "filter")]

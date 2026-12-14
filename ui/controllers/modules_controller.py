@@ -132,7 +132,7 @@ class ModulesController(QObject):
         shown = getattr(sections, "is_open", None)
         key = model.section_key(self._active)
         if key in getattr(sections, "detached", ()):
-            return self._active if self._shown(self._tabs[self._active]) else None
+            return self._active if self._tabs[self._active].isVisible() else None
         if callable(shown) and not shown(key):
             return None
         return self._active
@@ -183,12 +183,6 @@ class ModulesController(QObject):
                 self._action_timer.start()
 
     @staticmethod
-    def _shown(tab):
-        """Its page on screen, or its controls in the zones of the panels window, its page hidden then."""
-        placer = getattr(tab, "placer", None)
-        return tab.isVisible() or (placer is not None and placer.in_view(tab) is True)
-
-    @staticmethod
     def _holds(tab, widget):
         """``widget`` is in the panel ``tab``: in its page, or in a control of it lent to the zones of the panels
         window (ui/layout/panels_zones.py), which is no longer in its page."""
@@ -201,7 +195,9 @@ class ModulesController(QObject):
         if self._closed or self._loading or widget is None:
             return
         for module_id, tab in list(self._tabs.items()):
-            if self._holds(tab, widget):
+            # A control lent to the zones of the panels window does not count: the section of the dock, whose bar
+            # carries Filter, Undo, Redo and Unfilter, stays what it is (the banner of the window has its own).
+            if widget is tab or tab.isAncestorOf(widget):
                 self.section_opened(model.section_key(module_id))
                 return
         for key in ("filtering", "agent", "exporting", "configuration"):
@@ -256,7 +252,7 @@ class ModulesController(QObject):
                 or getattr(self._dock, "_plugin_busy", False) is True
                 or self._panel_editing(model.section_key(module_id)))
         return dict(title=module["title"], auto=auto, pending=(changed and not auto) or held, valid=tab.is_valid(),
-                    applied=bool(module.get("applied")), undo=runner.can_undo(module_id),
+                    applied=bool(module.get("applied")), slow=held, undo=runner.can_undo(module_id),
                     redo=runner.can_redo(module_id), busy=busy)
 
     def update_actions(self):
@@ -1185,13 +1181,25 @@ class ModulesController(QObject):
 
     def _set_busy(self, auto=False):
         focus = QApplication.focusWidget()
-        # The field typed in loses the focus with its disabled panel: given back when the pass it started is over.
-        self._focus = focus if auto and focus is not None and any(
-            self._holds(page, focus) for page in self._tabs.values()) else None
+        # The field typed in loses the focus with its disabled panel: given back when the pass it started is over. In
+        # the zones of the panels window, after any operation: the next Ctrl+Z or Ctrl+Y is for the same panel.
+        self._focus = focus if focus is not None and any(
+            self._holds(page, focus) and (auto or not page.isAncestorOf(focus)) for page in self._tabs.values()
+        ) else None
         self.update_actions()
         self.create_button.setEnabled(False)
         for page in self._tabs.values():
             page.set_busy(True)
+
+    def _focus_lost(self, focus):
+        """The focus that was in ``focus`` is nowhere since; or, lent to the zones of the panels window, on what Qt gave
+        it to there when its frame was disabled (a button of the banner: Space would press it)."""
+        now = QApplication.focusWidget()
+        if now is None:
+            return True
+        tabs = self._tabs.values()
+        lent = any(self._holds(tab, focus) and not tab.isAncestorOf(focus) for tab in tabs)
+        return lent and now.window() is focus.window() and not any(self._holds(tab, now) for tab in tabs)
 
     def _release(self, canceled=False):
         """The operation of the panel is over: the panel is free again.
@@ -1206,9 +1214,9 @@ class ModulesController(QObject):
         self.create_button.setEnabled(store.writable() and len(self.modules()) < model.MAX_MODULES)
         for page in self._tabs.values():
             page.set_busy(False)
-        if focus is not None and QApplication.focusWidget() is None:
+        if focus is not None:
             try:
-                if focus.isVisible() and focus.isEnabled():
+                if self._focus_lost(focus) and focus.isVisible() and focus.isEnabled():
                     focus.setFocus()
             except RuntimeError:  # drawn again meanwhile
                 pass

@@ -2604,8 +2604,11 @@ class SectionPanels:
         from qgis.PyQt.QtWidgets import QApplication
         window, focus = self._panels_window, QApplication.focusWidget()
         try:
-            if window is None or focus is None or not window.zones.active or not (
-                    focus is window or window.isAncestorOf(focus)):
+            if window is None or not window.zones.active:
+                return False
+            if focus is None:  # the control lost it with the operation under way: for no other panel meanwhile
+                return None if QApplication.activeWindow() is window else False
+            if not (focus is window or window.isAncestorOf(focus)):
                 return False
             tab = window.zones.owner_of(focus)
             return tab.host_id() if tab is not None and hasattr(tab, "host_id") else None

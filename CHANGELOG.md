@@ -44,7 +44,8 @@ All notable changes to FilterMate will be documented in this file.
   ranges and spatial filters in a rail at the left grouped by panel, the charts and statistics in tiles that take
   one to four columns as the window widens. The widgets are those of the panels, not copies. Its banner says which
   panels have changes to apply; its Filter applies exactly those, one after the other, and Unfilter, Undo and Redo
-  name the panel they act on. "Columns" in the banner shows the panels side by side again, and the project keeps
+  name the panel they act on. It also says the line of each panel (its filter applied, or no longer on the layers),
+  and cuts it with an ellipsis when the window is narrow. "Columns" in the banner shows the panels side by side again, and the project keeps
   the choice. The window shows columns while its panels are edited and when it is narrower than 700 px. It no
   longer takes the focus when it opens by itself, scrolls sideways when its columns are wider than the screen, and
   a QGIS closing that is canceled leaves its panels in it.

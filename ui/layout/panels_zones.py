@@ -24,9 +24,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QTimer
-from qgis.PyQt.QtGui import QFont, QKeySequence
-from qgis.PyQt.QtGui import QKeyEvent
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QRect, QSize, Qt, QTimer
+from qgis.PyQt.QtGui import QFont, QKeySequence, QPainter
 from qgis.PyQt.QtWidgets import (QAbstractSpinBox, QApplication, QComboBox, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                  QLineEdit, QMenu, QPlainTextEdit, QPushButton, QRubberBand, QScrollArea, QSizePolicy,
                                  QSplitter, QTextEdit, QToolButton, QVBoxLayout, QWidget)
@@ -47,13 +46,14 @@ RAIL_MIN, RAIL_MAX = 260, 300  # the width of the rail, unless what it holds nee
 RAIL_SHARE = 0.2  # of the width of the zones: the rail of a wide window is wider, within those bounds
 FIGURE_SCALE = 1.5  # a figure in its tile, larger than in the dock
 WAIT_MS = 50  # banner Filter: how often it looks whether the pass of the panel before is over
+AGAIN_MS = 250  # the banner, its buttons off while something is under way: how often it looks whether that is over
 EDGE = 6  # the band along the right and the bottom edge of a tile that sizes it: inside its margin, off its control
 RIGHT, BOTTOM = 1, 2  # the edges a gesture sizes
 # The keys of a widget of the zones (with the focus in it): move it in its zone, size a tile.
 KEYS = {"Alt+Left": ("move", -1), "Alt+Up": ("move", -1), "Alt+Right": ("move", 1), "Alt+Down": ("move", 1),
         "Alt+Shift+Left": ("span", -1), "Alt+Shift+Right": ("span", 1),
         "Alt+Shift+Up": ("height", -1), "Alt+Shift+Down": ("height", 1)}
-ARROWS = {"Left": Qt.Key.Key_Left, "Up": Qt.Key.Key_Up, "Right": Qt.Key.Key_Right, "Down": Qt.Key.Key_Down}
+ARROWS = (Qt.Key.Key_Left, Qt.Key.Key_Up, Qt.Key.Key_Right, Qt.Key.Key_Down)
 # A field that has these keys of its own (Alt+Down opens a list, Alt+arrows step a date): they stay its own.
 TYPED_IN = (QComboBox, QAbstractSpinBox, QLineEdit, QTextEdit, QPlainTextEdit)
 
@@ -75,6 +75,53 @@ def _alive(widget: Any) -> bool:
 
 def _module_id(key: str) -> str:
     return key[len("module_"):] if key.startswith("module_") else key
+
+
+class _Note(QLabel):
+    """A note of the banner: cut with « … » when the banner lacks room (its tooltip says it whole), never sharply. What
+    waits for the user, or went wrong, keeps a width to be read in, the line of a panel a smaller one: the others
+    give way first, down to nothing."""
+
+    LEAST = {"pending": 150, "error": 150, "status": 90}
+
+    def __init__(self, text: str, kind: str, parent: QWidget) -> None:
+        super().__init__(text, parent)
+        self.setObjectName("label_panels_window_note")
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setProperty("fm_note", kind)
+        self.setToolTip(text)
+        self._least = self.LEAST.get(kind, 0)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        hint = super().minimumSizeHint()
+        return QSize(min(hint.width(), self._least), hint.height())
+
+    def shown_text(self) -> str:
+        """What the width leaves of its text."""
+        # One pixel of slack: a width rounded down by the layout does not cut a text that fits.
+        return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width() + 1)
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        painter = QPainter(self)
+        try:
+            painter.setPen(self.palette().color(self.foregroundRole()))
+            painter.drawText(self.contentsRect(), int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeading),
+                             self.shown_text())
+        finally:
+            painter.end()
+
+
+def _waits() -> str:
+    return QCoreApplication.translate("Modules", "Changes to apply · click Filter")
+
+
+def _said_apart(text: str) -> str:
+    """What a panel says under its rows, without what the banner says already of all of them: that it applies by
+    itself, that it has changes to apply."""
+    if text.startswith(_waits()):
+        text = text[len(_waits()):]
+    by_itself = QCoreApplication.translate("Modules", "Applies automatically")
+    return " · ".join(part for part in (part.strip() for part in text.split(" · ")) if part and part != by_itself)
 
 
 def _title(row: Dict[str, Any]) -> str:
@@ -137,6 +184,23 @@ class _Box(QFrame):
                 shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
                 shortcut.activated.connect(lambda name=keys: zones.key(self, name))
         self.edges = [_Edge(self, edges) for edges in (RIGHT, BOTTOM, RIGHT | BOTTOM)] if zone == TILES else []
+
+    def typed_in(self) -> bool:
+        """The focus is in a field of the control lent to it: the arrows are the field's own."""
+        field = QApplication.focusWidget()
+        while field is not None and field is not self and not isinstance(field, TYPED_IN):
+            field = field.parentWidget()
+        return field is not None and field is not self
+
+    def event(self, event: Any) -> bool:
+        # Asked before any shortcut, from the widget of the focus up: accepted, the key is no shortcut and Qt hands it
+        # to the field itself (Alt+Down opens a list). Sent again by hand, it would meet the same shortcut.
+        if (event.type() == QEvent.Type.ShortcutOverride and event.key() in ARROWS
+                and event.modifiers() & Qt.KeyboardModifier.AltModifier
+                and not event.modifiers() & Qt.KeyboardModifier.ControlModifier and self.typed_in()):
+            event.accept()
+            return True
+        return super().event(event)
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
@@ -350,6 +414,10 @@ class Zones(QWidget):
         self._said.setSingleShot(True)
         self._said.setInterval(0)
         self._said.timeout.connect(self.refresh_banner)
+        self._again = QTimer(self)  # said while something is under way: said again until it is over (refresh_banner)
+        self._again.setSingleShot(True)
+        self._again.setInterval(AGAIN_MS)
+        self._again.timeout.connect(self.refresh_banner)
         self._wait = QTimer(self)
         self._wait.setSingleShot(True)
         self._wait.setInterval(WAIT_MS)
@@ -483,6 +551,7 @@ class Zones(QWidget):
         """The panel ``key`` leaves the window: what it shows goes back to its rows first."""
         if self.gesture is not None and self.gesture.lent.member == key:
             self.end_gesture(False)
+        self._queue = [waiting for waiting in self._queue if waiting != key]  # the next project may have its id again
         self._give_back([lent for lent in self._lent.values() if lent.member == key])
         group = self._groups.pop(key, None)
         if group is not None:
@@ -494,8 +563,13 @@ class Zones(QWidget):
         """The rows of a panel were built again (ModuleTab.set_widgets)."""
         self.decide()
 
-    def said(self, _tab: Any) -> None:
-        """What a panel says changed, or it is busy, or free again."""
+    def said(self, tab: Any) -> None:
+        """What a panel says changed, or it is busy, or free again: free, its controls are at once, the focus they
+        lost with the operation is given back right after (ModulesController._release)."""
+        if tab.values.isEnabled():
+            for lent in self._lent.values():
+                if lent.owner is tab:
+                    lent.frame.setEnabled(True)
         self._said.start()
 
     def in_view(self, _tab: Any) -> Optional[bool]:
@@ -952,20 +1026,7 @@ class Zones(QWidget):
         """``keys`` (``KEYS``) with the focus in ``frame``: move it before or after its neighbour, a tile a column
         wider or narrower, a step higher or lower."""
         lent = self._lent.get(frame.row_id)
-        if lent is None or self.gesture is not None or keys not in KEYS:
-            return
-        focus = QApplication.focusWidget()
-        field = focus
-        while field is not None and field is not frame and not isinstance(field, TYPED_IN):
-            field = field.parentWidget()
-        if field is not None and field is not frame:
-            # The keys of the field it is typed in: handed to it as if no shortcut had them.
-            modifiers = Qt.KeyboardModifier.AltModifier
-            if "Shift" in keys:
-                modifiers |= Qt.KeyboardModifier.ShiftModifier
-            key = ARROWS[keys.rsplit("+", 1)[1]]
-            for kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
-                QApplication.sendEvent(focus, QKeyEvent(kind, key, modifiers))
+        if lent is None or self.gesture is not None or keys not in KEYS or frame.typed_in():
             return
         what, step = KEYS[keys]
         if what == "move":
@@ -1207,7 +1268,10 @@ class Zones(QWidget):
             window = self.window
             states = self._states() if window.members else []
             busy = self._running() or bool(self._queue)
+            if busy and window.members:  # not all that ends tells the panels: a question refused, the plugin free again
+                self._again.start()
             notes: List[Tuple[str, str, str]] = []
+            told: List[Tuple[str, str, str]] = []
             if window.members and window.chosen_layout == ZONES and not self.active:
                 if self._edited():
                     notes.append(("info", "", _tr("Columns while the layout of its panels is edited")))
@@ -1216,11 +1280,20 @@ class Zones(QWidget):
                 elif self._plan() is None:
                     notes.append(("info", "", _tr("Columns: a panel shows a widget of FilterMate itself")))
             for key, state in states:
-                if state["pending"]:
-                    notes.append(("pending", key, _tr("{}: changes to apply").format(state["title"])))
                 text, error = getattr(window.page(key), "status", lambda: ("", False))()
+                said = "" if error else _said_apart(text)
+                if state["pending"]:
+                    waits = _tr("{}: changes to apply").format(state["title"])
+                    if said and state.get("slow"):
+                        waits = "{}: {}".format(state["title"], said)  # why it waits: its slow targets
+                    elif said and text.startswith(_waits()):
+                        waits = "{} · {}".format(waits, said)
+                    notes.append(("pending", key, waits))  # its line may still be that of before the change
+                elif said and self.active:  # the line of the panel is not in view in zones: the banner says it
+                    told.append(("status", key, "{}: {}".format(state["title"], said)))
                 if error and text:
                     notes.append(("error", key, "{}: {}".format(state["title"], text)))
+            notes += told  # after what waits for the user
             automatic = [state["title"] for _key, state in states if state["auto"]]
             if automatic and len(automatic) == len(states):
                 notes.append(("auto", "", _tr("Applies automatically")))
@@ -1247,10 +1320,10 @@ class Zones(QWidget):
                 button.setToolTip(tips[command])
                 button.setAccessibleName(tips[command])
             for lent in self._lent.values():
-                enabled = lent.owner.values.isEnabled()
-                if not enabled and self.gesture is not None and self.gesture.frame is lent.frame:
+                usable = lent.owner.values.isEnabled()
+                if not usable and self.gesture is not None and self.gesture.frame is lent.frame:
                     self.end_gesture(False)  # a pass begins under it: cancelled before its frame is disabled
-                lent.frame.setEnabled(enabled)
+                lent.frame.setEnabled(usable)
         except RuntimeError:  # the window or a panel went away
             pass
 
@@ -1266,12 +1339,7 @@ class Zones(QWidget):
             if item.widget() is not None:
                 self._drop(item.widget())
         for kind, key, text in notes:
-            note = QLabel(text, self.window.notes)
-            note.setObjectName("label_panels_window_note")
-            note.setTextFormat(Qt.TextFormat.PlainText)
-            note.setProperty("fm_note", kind)
-            note.setToolTip(text)
-            layout.addWidget(note)
+            layout.addWidget(_Note(text, kind, self.window.notes))
             if kind == "pending":
                 apply = QPushButton(_tr("Apply"), self.window.notes)
                 apply.setObjectName("pushButton_panels_window_apply_" + key)

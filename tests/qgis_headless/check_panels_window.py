@@ -574,6 +574,21 @@ def zones_checks(scope):
     filter_button = holder.action_buttons["filter"]
     check("the banner says the panel that waits", until(lambda: filter_button.isEnabled(), 10)
           and filter_button.toolTip().endswith(": Mixed"), filter_button.toolTip())
+    size = holder.size()
+    holder.resize(900, 700)
+    settle(800)
+    zones.refresh_banner()
+    settle(300)
+    notes = {note.property("fm_note"): note for note in holder.notes.findChildren(
+        type(holder.heading), "label_panels_window_note")}
+    waits = notes.get("pending")
+    check("at 900 px what waits is read, what lacks room ends with an ellipsis", zones.active and waits is not None
+          and len(waits.shown_text()) >= 10 and len(notes["status"].shown_text()) >= 8 and all(note.shown_text() in ("", note.text())
+                                                    or note.shown_text().endswith("…") for note in notes.values()),
+          [(note.width(), note.shown_text(), note.text()) for note in notes.values()])
+    shot("13_zones_900_waiting.png")
+    holder.resize(size)
+    settle(800)
     filter_button.click()
     check("its Filter applies that panel", until(lambda: done() and bool((stored(mixed) or {}).get("applied")), 30),
           stored(mixed))
@@ -583,6 +598,10 @@ def zones_checks(scope):
           (count(counter), layer.subsetString()))
     zones.refresh_banner()
     check("nothing waits any more", not filter_button.isEnabled(), filter_button.toolTip())
+    check("the banner says the line of a panel the zones do not show", until(lambda: zones.refresh_banner() or any(
+        note.property("fm_note") == "status" and note.text().startswith("Mixed: Filter applied")
+        for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")), 10),
+        [note.text() for note in holder.notes.findChildren(type(holder.heading))])
     undo = holder.action_buttons["undo"]
     check("Undo names the panels that can", undo.isEnabled() and "Mixed" in undo.toolTip(), undo.toolTip())
     review_checks(dict(scope, layer=layer, holder=holder, zones=zones, mixed=mixed, m_key=m_key))
@@ -700,6 +719,11 @@ def review_checks(scope):
                                          "count", "counter", "filters", "pie", "done", "row_id"))
     others = {module_id: (stored(module_id) or {}).get("applied") for module_id in (filters, counter, pie)}
     lent = zones._lent[row_id(mixed, "Old ones")].control
+    sections.open_section("filtering")
+    settle(600)
+    was = all(getattr(dock, f"pushButton_action_{name}").isVisible() for name in ("filter", "undo_filter",
+                                                                                  "redo_filter", "unfilter"))
+    check("the buttons of the dock are on screen before", was)
     holder.activateWindow()
     lent.setFocus()
     settle(400)
@@ -710,6 +734,14 @@ def review_checks(scope):
     try:
         check("the keyboard in a lent control names its panel" + ("" if real else " (focus said)"),
               panels.zones_focus() == m_key, panels.zones_focus())
+        modules = dock._fm_modules
+        modules._focus_changed(None, lent)
+        settle(600)
+        buttons = [getattr(dock, f"pushButton_action_{name}") for name in ("filter", "undo_filter", "redo_filter",
+                                                                           "unfilter")]
+        check("its focus leaves the buttons of the dock where they are: in the dock, on screen",
+              all(button.window() is not holder and button.isVisible() for button in buttons) or not was,
+              [(button.objectName(), button.window() is holder, button.isVisible()) for button in buttons])
         dock._on_undo_shortcut()
         check("Ctrl+Z there undoes the filter of that panel", until(
             lambda: done() and not (stored(mixed) or {}).get("applied") and count(counter) == "24", 30),
@@ -720,6 +752,16 @@ def review_checks(scope):
         check("Ctrl+Y there redoes it", until(
             lambda: done() and bool((stored(mixed) or {}).get("applied")) and count(counter) == "12", 30),
             (stored(mixed), count(counter)))
+        if real:  # the same from the frame of the filter: Qt hands its focus on when it is disabled
+            frame = zones._lent[row_id(mixed, "Old ones")].frame
+            frame.setFocus()
+            settle(300)
+            for shortcut, kept, total in ((dock._on_undo_shortcut, False, "24"), (dock._on_redo_shortcut, True, "12")):
+                shortcut()
+                check("from the frame of a filter too, " + ("Ctrl+Y" if kept else "Ctrl+Z"), until(
+                    lambda: done() and bool((stored(mixed) or {}).get("applied")) is kept and count(counter) == total,
+                    30) and panels.zones_focus() == m_key, (QApplication.focusWidget(), count(counter)))
+                settle(300)
         QApplication.focusWidget = staticmethod(lambda: holder.more_button)  # the banner: in no control
         check("in the banner, no panel is named", panels.zones_focus() is None, panels.zones_focus())
         dock._on_undo_shortcut()
