@@ -67,6 +67,18 @@ All notable changes to FilterMate will be documented in this file.
   the system; the boxes of a range show the ends of the field as they are and read "1 234,5" as well as "1234.5".
   A list of values is as tall as its values, eight lines at most; All and None are buttons. A new chart, range or
   list shows its name above it; widgets saved before are unchanged.
+- The wheel no longer changes a filter while a panel is scrolled. A notch of the wheel over a number, or over a list to
+  choose from, changed it without a click, and a panel that applies by itself filtered the layer at once. The guard
+  of the dock against this let every real wheel through, since Qt gives the field the focus just before the notch. A
+  field now takes the wheel once it was clicked or reached with Tab, and until it is scrolled away; a list of values
+  of a panel too. Until then the wheel scrolls the panel. This holds for the dock, the panels of QGIS and the panels window.
+- What a long panel says stays in view. Its errors, "Changes to apply" and "Reset all" were under its last widget,
+  seen only by scrolling to the end. They are now at the bottom of what the panel shows, on three lines at most, and
+  a click on an error about a widget goes to it. "Applies automatically" alone stays under the last widget.
+- A long panel keeps its place. At the top it stays at the top, at the bottom it stays at the bottom, and in between
+  the widget looked at does not move when one above it grows or shrinks. The same holds when a layout session begins
+  and ends, when the settings of a widget unfold, and when the panel is detached or brought back to the dock, which
+  used to show it from its top.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area or an extent written without commas between its points is read when its ring closes.

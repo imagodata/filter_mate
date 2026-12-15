@@ -1,6 +1,8 @@
 """A project's custom tab: shared row controls and the dock's original actions."""
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QApplication, QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import (
+    QApplication, QGroupBox, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+)
 
 try:
     from qgis.gui import QgsCollapsibleGroupBox
@@ -12,6 +14,9 @@ from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
 from .module_rows_drag import RowDrag
+from .panel_footer import PanelFooter
+from .scroll_anchor import ScrollAnchor
+from .wheel_guard import guard_input_wheel
 
 _NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
@@ -164,15 +169,12 @@ class ModuleTab(QWidget):
         layout.addWidget(self.split_button)
         layout.addWidget(body, 1)
         # What the panel says, and « Reset all » beside it while there is something to take back (``set_resettable``):
-        # a panel at rest shows neither.
-        footer = QHBoxLayout()
-        footer.setSpacing(ROW_GAP)
-        self._status = QLabel(self)
-        self._status.setTextFormat(Qt.TextFormat.PlainText)
-        self._status.setWordWrap(True)
-        self._status.hide()
-        footer.addWidget(self._status, 1)
-        self.reset_button = QPushButton(self)
+        # a panel at rest shows neither. In view wherever the panel is scrolled (``PanelFooter``).
+        self.footer = PanelFooter(self, ROW_GAP)
+        self._status = self.footer.status
+        self._status.asked.connect(self._show_cause)
+        self._cause = ""  # the row what the panel says is about, when it is told
+        self.reset_button = QPushButton(self.footer)
         self.reset_button.setObjectName(RESET_NAME)
         self.reset_button.setFlat(True)
         self.reset_button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -182,13 +184,16 @@ class ModuleTab(QWidget):
         self.reset_button.setText("⟲")
         self.reset_button.clicked.connect(self.reset_asked.emit)
         self.reset_button.hide()
-        footer.addWidget(self.reset_button, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        layout.addLayout(footer)
+        self.footer.add_button(self.reset_button)
+        layout.addWidget(self.footer.room)
         self._resettable = False
         self.buttons = {}
         self._aligner = _ColumnAligner(self, self._keys, [], self._values)
         self._scroll_margin = _ScrollBarMargin(self, layout, (0, 0, 0))
         self._row_drag = RowDrag(self)
+        self._anchor = ScrollAnchor(self, self._held_rows, self._covered, self._rows_elsewhere)
+        self._anchor.watch(body)
+        self._anchor.watch(self.values)
         self.set_module(module)
         self._configure()
 
@@ -288,6 +293,11 @@ class ModuleTab(QWidget):
                    for key, view in self._views.items())
 
     def _configure(self, *_args):
+        with self._anchor.steady():
+            self._show_as_is()
+
+    def _show_as_is(self):
+        """What shows, as the panel is now: edited or not, with rows or none."""
         editor = getattr(self, "_layout_editor", None)
         editing = self._editing()
         for view in self._views.values():
@@ -307,6 +317,7 @@ class ModuleTab(QWidget):
         new = not has_rows and not self._rows
         self.starters.setVisible(new)
         self.reset_button.setVisible(self._resettable and not editing and bool(self._rows))
+        self.footer.refresh()
         if self.body_margin != new:
             self.body_margin = new
             self._body_layout.setContentsMargins(*((12, 24, 12, 12) if new else (0, 0, 0, 0)))
@@ -414,11 +425,80 @@ class ModuleTab(QWidget):
     def bind_actions(self, buttons):
         self.buttons = dict(buttons)
 
-    def set_status(self, text, error=False):
+    # --- scrolled ----------------------------------------------------------------------
+
+    def _held_rows(self):
+        """``[(name, widget)]`` of the rows shown here, those of other panels included, in their order."""
+        rows = (self._values.itemAt(index).widget() for index in range(self._values.count()))
+        return [(row.objectName(), row) for row in rows if row is not None]
+
+    def _covered(self):
+        """The height of the bar of the layout session pinned over the top of this panel; 0 without one."""
+        editor = getattr(self, "_layout_editor", None)
+        viewport = self.parentWidget()
+        if editor is None or viewport is None or getattr(editor, "_pinned", None) is not viewport:
+            return 0
+        return editor.toolbar.height()
+
+    def _rows_elsewhere(self):
+        """The zones of the panels window show the rows of this panel: it has none to keep in place."""
+        placer = self.placer
+        return bool(placer is not None and placer.active and self.host_id() in placer.window.members)
+
+    def steady(self):
+        """Keeps the panel in place while its widgets change (``ScrollAnchor.steady``)."""
+        return self._anchor.steady()
+
+    def _hold_row(self, row_id):
+        """Hold the row, in the panel that shows it: a session may have put it in another one."""
+        if row_id not in self._views:
+            return
+        holder = self._views[row_id][3]
+        page = holder.parentWidget()
+        while page is not None and not isinstance(page, ModuleTab):
+            page = page.parentWidget()
+        if page is not None:
+            page._anchor.hold(holder.objectName())
+
+    def _show_cause(self):
+        """Bring into view the row what the panel says is about."""
+        row_id = self._cause
+        if row_id not in self._views:
+            return
+        # The area of the row, not of this panel: a session may have put the row in another one.
+        holder = area = self._views[row_id][3]
+        while area is not None and not isinstance(area, QScrollArea):
+            area = area.parentWidget()
+        if area is None or not holder.isVisible():
+            return
+        # From its name down: centred, a row taller than the view would show its middle.
+        top = holder.mapTo(area.widget(), holder.rect().topLeft()).y()
+        area.verticalScrollBar().setValue(max(0, top - ROW_GAP - self._covered()))
+        target = self.control(row_id)
+        inside = next((child for child in target.findChildren(QWidget)
+                       if child.isVisible() and child.isEnabled() and child.focusPolicy() != Qt.FocusPolicy.NoFocus),
+                      None)
+        (inside or target).setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def set_status(self, text, error=False, cause="", quiet=False):
+        """Say ``text`` at the bottom of the panel. An error about a row leads to it, by a click.
+
+        Args:
+            cause: The id of the row it is about, when it is about one.
+            quiet: It is true of the panel at rest: said under the last row, not over those in view.
+        """
         said = (text, bool(error)) != (self._status.text(), bool(self._status.property("error")))
+        repolish = bool(error) != bool(self._status.property("error"))
         self._status.setText(text)
         self._status.setProperty("error", bool(error))
+        if repolish:
+            self._status.style().unpolish(self._status)
+            self._status.style().polish(self._status)
+        self._cause = cause if error and cause in self._views else ""
+        self._status.set_leads(bool(text) and bool(self._cause))
         self._status.setVisible(bool(text))
+        self.footer.set_quiet(quiet)
+        self.footer.refresh()
         if said:
             self._tell_placer()
 
@@ -443,6 +523,7 @@ class ModuleTab(QWidget):
         if bool(resettable) != self._resettable:
             self._resettable = bool(resettable)
             self.reset_button.setVisible(self._resettable and not self._editing() and bool(self._rows))
+            self.footer.refresh()
             self._tell_placer()
 
     def resettable(self):
@@ -473,6 +554,7 @@ class ModuleTab(QWidget):
                 self.control(row_id).show()
         else:
             self._forms[row_id] = form
+            guard_input_wheel(form, lists=True)
             self._attach_editor(row_id)
         self._aligner.reset()
 
@@ -488,6 +570,7 @@ class ModuleTab(QWidget):
         row_id = row_id if row_id in self._forms else ""
         if row_id == self._unfolded() and self._open_form is not None:
             return
+        self._hold_row(row_id or self._unfolded())  # its name stays under the pointer, the form above it folds
         self._open_form = row_id
         self._configure()
         self._aligner.reset()
@@ -546,6 +629,7 @@ class ModuleTab(QWidget):
     def add_editor(self, form):
         """A new widget's incomplete form stays below the existing rows, in the panel's scroll host."""
         self._body_layout.insertWidget(self._body_layout.indexOf(self.add_widget), form)
+        guard_input_wheel(form, lists=True)
         form.show()
 
     def row_error(self, row_id):
@@ -576,6 +660,7 @@ class ModuleTab(QWidget):
         if (stored is None or self._placing or bool(collapsed) == bool(stored.get("collapsed"))
                 or self._row_editing(row_id)):
             return
+        self._hold_row(row_id)  # its arrow stays under the pointer
         if self._module.get("layout") == "groups" or shows_only(stored):
             row = dict(self._rows[row_id])
             row.pop("collapsed", None)
@@ -693,6 +778,7 @@ class ModuleTab(QWidget):
         holder.toggled.connect(button.setChecked)
         for handle in (button, holder, title):
             self._row_drag.watch(handle, row_id)
+        guard_input_wheel(holder, lists=True)
         return button, control, error, holder
 
     def _drop_view(self, row_id):
@@ -723,7 +809,8 @@ class ModuleTab(QWidget):
         if managed:
             editor.before_modules_change()
         try:
-            self._set_widgets(rows)
+            with self._anchor.steady():
+                self._set_widgets(rows)
         finally:
             if managed:
                 editor.modules_changed()

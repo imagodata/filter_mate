@@ -2277,3 +2277,59 @@ def test_a_dashboard_that_fails_to_convert_never_keeps_the_panels_from_being_rea
     monkeypatch.setitem(sys.modules, PKG + ".adapters.modules.dashboard", types.SimpleNamespace(convert=convert))
     project.readProject.emit()
     assert ctrl.tab("m1") is not None
+
+
+def _shown(widget):
+    area = QtWidgets.QScrollArea()
+    area.setWidgetResizable(True)
+    area.resize(300, 120)
+    area.setWidget(widget)
+    area.show()
+    _APP.processEvents()
+    return area
+
+
+def test_an_error_leads_to_the_row_it_is_about_and_to_no_other(tab):
+    area = _shown(tab)
+    tab.set_error("m1.w1", "A note of its own")
+    tab.set_status("Wait for filtering to finish.", True)
+    assert not tab._status.leads()  # it is about no row
+    tab.set_status("The filter was refused by Layer.", True, cause="m1.w2")
+    assert tab._status.leads()
+    _APP.processEvents()  # its words are laid out: the panel is longer
+    tab._status.asked.emit()
+    _APP.processEvents()
+    holder = tab._views["m1.w2"][3]
+    assert not holder.visibleRegion().isEmpty() and area.verticalScrollBar().value() > 0
+    tab.set_status("", False)
+    assert not tab._status.leads()
+    area.takeWidget()
+
+
+def test_an_error_about_a_row_shown_in_another_panel_goes_there(tab):
+    """A session can show a row of a panel in another one: asked of its own scroll area, its place crashed Qt 5."""
+    other = tab_module.ModuleTab(module(), types.SimpleNamespace(set_button_icon=Mock()))
+    area, elsewhere = _shown(tab), _shown(other)
+    holder = tab._views["m1.w2"][3]
+    other._values.addWidget(holder)  # with the keys aligned on the rows shown, as LayoutEditor._apply leaves them
+    tab._aligner._pairs = [pair for pair in tab._aligner._pairs if pair[1] is not holder]
+    holder.show()
+    _APP.processEvents()
+    tab.set_status("The filter was refused by Layer.", True, cause="m1.w2")
+    _APP.processEvents()
+    tab._status.asked.emit()
+    _APP.processEvents()
+    assert area.verticalScrollBar().value() == 0 and elsewhere.verticalScrollBar().value() > 0
+    tab._values.addWidget(holder)
+    area.takeWidget()
+    elsewhere.takeWidget()
+    other.close()
+    other.deleteLater()
+
+
+def test_the_row_of_a_refusal_is_found_by_its_layer(host):
+    ctrl = host[0]
+    tab = ctrl.tab("m1")
+    name = tab.widgets()[0]["layer_name"]
+    assert ctrl._row_about(tab, [name]) == ctrl._row_about(tab, ["Other, " + name]) != ""
+    assert ctrl._row_about(tab, []) == ctrl._row_about(tab, ["Other"]) == ""

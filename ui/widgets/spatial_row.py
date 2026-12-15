@@ -33,6 +33,7 @@ from ..layout.mockup_layout import GAP
 from .custom_widgets import (
     QgsCheckableComboBoxFeaturesListPickerWidget, apply_feature_picker_fetch_limit, clear_feature_picker_feature,
 )
+from .wheel_guard import guard_input_wheel
 
 try:
     from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
@@ -515,6 +516,7 @@ class SpatialRow(QWidget):
         if mode != SINGLE:
             layout.addWidget(self.control)
         self._column.insertWidget(0, slot)
+        guard_input_wheel(slot, lists=True)
 
     def _step_button(self, parent, name, step):
         """The button of the feature before (``step`` -1) or after (1) the one chosen; off at the end of the list."""
@@ -598,6 +600,7 @@ class SpatialRow(QWidget):
                      exploring=dict(multiple_selection_expression=self.widget.get("expression", "")))
         self.control.reset()  # a list is kept per layer: the clone of a stage, or the source again, starts afresh
         self.control.setLayer(layer, props)
+        guard_input_wheel(self.control, lists=True)  # the list is a new one
 
     def _restore(self):
         was, self._loading = self._loading, True

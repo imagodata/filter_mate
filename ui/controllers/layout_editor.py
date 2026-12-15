@@ -1,6 +1,7 @@
 """One edit session for the dock, its tabs, detached panels and complete widget rows."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import logging
 
@@ -965,6 +966,10 @@ class LayoutEditor(QObject):
     def _apply(self, panels=False):
         if self.closed:
             return
+        with self._steady_panels():
+            self._apply_state(panels)
+
+    def _apply_state(self, panels):
         self.restoring = True
         try:
             self._place(self.positions())
@@ -1617,6 +1622,22 @@ class LayoutEditor(QObject):
         the session deleted with its panel, or any step that fails, is logged and skipped: a session that could
         not end left Filter, Export and Undo greyed for good.
         """
+        with self._steady_panels():
+            self._run_end(reason)
+
+    @contextlib.contextmanager
+    def _steady_panels(self):
+        """The custom panels keep in view what they show while rows, tools and bars come and go."""
+        modules = getattr(self.dock, "_fm_modules", None)
+        with contextlib.ExitStack() as held:
+            for tab in list(getattr(modules, "_tabs", {}).values()):
+                try:
+                    held.enter_context(tab.steady())
+                except (AttributeError, RuntimeError):  # deleted with its panel
+                    pass
+            yield
+
+    def _run_end(self, reason):
         logger.debug("Layout session ends: %s", reason)
         self.editing = False
         self.editing_host = None

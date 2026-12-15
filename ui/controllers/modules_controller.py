@@ -1065,7 +1065,7 @@ class ModulesController(QObject):
             picked = self._picked(module, tab)
             if not tab._status.property("error"):
                 # A choice a chart shows and does not apply yet is a change to apply, as a list ticked
-                shown = settings(picked)
+                shown, quiet = settings(picked), False
                 pending = "applied_settings" in module and module["applied_settings"] != shown
                 slow = self._slow.get(module["id"])
                 if slow is not None and slow[1] == shown:
@@ -1076,12 +1076,13 @@ class ModulesController(QObject):
                     text = (_tr("Filter applied · {count} layer(s)").format(count=len(module["applied"]))
                             if state == "applied" else _tr("The layers no longer carry this filter")
                             if state == "changed" else "")
+                    quiet = not text
                     if module.get("auto"):
                         text = " · ".join(part for part in (text, _tr("Applies automatically")) if part)
                 left = self._left_out_pick(module, tab)
                 if left:  # its click selects, as before Filtrer took choices: said, not as an error
                     text = " · ".join(part for part in (text, QCoreApplication.translate("AgentWidgets", left)) if part)
-                tab.set_status(text)
+                tab.set_status(text, quiet=quiet and not left)
             # « Reset all » while there is something to take back: a filter on the layers, or a choice of a row that
             # is on (a row turned off chooses nothing)
             rest = model.neutral(picked)["rows"]
@@ -1303,7 +1304,22 @@ class ModulesController(QObject):
         if left:
             text = (text + " " if text else "") + _tr("Left as they are: {names}").format(names=", ".join(left))
         # A cancel (the user's: Cancel, the dialog of the layers in edit mode) is said, not as an error.
-        tab.set_status(text, bool(text) and (bool(left) or reason[0] != CANCELED))
+        blamed = left + ([str(value) for value in reason[1:]] if report.error else [])
+        tab.set_status(text, bool(text) and (bool(left) or reason[0] != CANCELED), cause=self._row_about(tab, blamed))
+
+    def _row_about(self, tab, names):
+        """The first row of a panel, among those that are on, that reads or filters a layer of ``names``; ""."""
+        if not names:
+            return ""
+        for row in tab.widgets():
+            layer = self._project.mapLayer(row.get("layer_id") or "")
+            known = {row.get("layer_name"), layer.name() if layer is not None else None}
+            known |= {target.get("layer_name") for target in row.get("targets") or () if isinstance(target, dict)}
+            # Several layers being edited come as one value, « a, b » (panel_pass)
+            if row.get("on", True) and any(name in names or any(name in said.split(", ") for said in names)
+                                           for name in known if name):
+                return row["id"]
+        return ""
 
     @staticmethod
     def _words(error, reason=()):

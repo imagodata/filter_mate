@@ -79,6 +79,22 @@
 #dockWidgetContents QWidget#widget_module_starters {
     background-color: {fm_bg};
 }
+/* What a custom panel says and « Reset all », over the bottom of the rows until the last one is in view. */
+#dockWidgetContents QWidget#widget_module_footer {
+    background-color: {fm_bg};
+    border: none;
+    border-top: 1px solid transparent;
+}
+#dockWidgetContents QWidget#widget_module_footer[fm_over="true"] {
+    border-top: 1px solid {fm_group_border};
+}
+#dockWidgetContents QLabel#label_module_status {
+    background: transparent;
+    color: {fm_text};
+}
+#dockWidgetContents QLabel#label_module_status[error="true"] {
+    color: {fm_danger};
+}
 /* The spatial filter at use time: its locked summary under the choice, and why it cannot filter. */
 #dockWidgetContents QLabel#label_spatial_summary {
     color: {fm_text_muted};
