@@ -811,15 +811,27 @@
 #dockWidgetContents QSplitter::handle:hover {
     background-color: {fm_active};
 }
-#dockWidgetContents QScrollBar:vertical,
+/* 8 px: at 4, the handle of a long panel was hard to take with the mouse, and hardly said where the panel was. */
+#dockWidgetContents QScrollBar:vertical {
+    background: transparent;
+    border: none;
+    width: 8px;
+}
 #dockWidgetContents QScrollBar:horizontal {
     background: transparent;
     border: none;
+    height: 8px;
 }
-#dockWidgetContents QScrollBar::handle:vertical,
+#dockWidgetContents QScrollBar::handle:vertical {
+    background-color: {fm_scroll};
+    border-radius: 4px;
+    width: 8px;
+    min-height: 24px;
+}
 #dockWidgetContents QScrollBar::handle:horizontal {
     background-color: {fm_scroll};
-    border-radius: 3px;
+    border-radius: 4px;
+    min-width: 24px;
 }
 
 #dockWidgetContents QToolTip {
@@ -1019,12 +1031,13 @@
 /* Zones (ui/layout/panels_zones.py): the figures, the groups of the rail and the tiles on the surface of a group,
    each under a rule, without a shadow; the background of the dock between them. */
 #dockWidgetContents QWidget#widget_panels_window_zones,
-#dockWidgetContents QWidget#widget_panels_window_body,
 #dockWidgetContents QWidget#widget_panels_window_figures,
 #dockWidgetContents QWidget#widget_panels_window_rail,
 #dockWidgetContents QWidget#widget_panels_window_tiles,
-#dockWidgetContents QScrollArea#scrollArea_panels_window_zones,
-#dockWidgetContents QScrollArea#scrollArea_panels_window_zones > QWidget > QWidget#widget_panels_window_body {
+#dockWidgetContents QScrollArea#scrollArea_panels_window_rail,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_tiles,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_rail > QWidget#qt_scrollarea_viewport,
+#dockWidgetContents QScrollArea#scrollArea_panels_window_tiles > QWidget#qt_scrollarea_viewport {
     background-color: {fm_bg};
 }
 #dockWidgetContents QFrame#frame_panels_window_figure,

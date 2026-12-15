@@ -615,19 +615,20 @@ def test_the_rail_keeps_the_width_its_handle_gave_it(zoned):
     zones, window = zoned.zones, zoned.window
     said = []
     window.adjusted.connect(lambda: said.append(True))
-    automatic = zones.rail.width()
+    automatic = zones.rail_area.width()
+    assert 260 <= automatic <= 300  # on its first show too, before any resize: a bar counted once laid out
     zones.body.moveSplitter(400, 1)
     _flush()
-    assert zones.rail.width() == 400 and window.adjustments == {"rail": 400} and said
+    assert zones.rail_area.width() == 400 and window.adjustments == {"rail": 400} and said
     window.resize(1500, 700)
     _flush()
-    assert zones.rail.width() == 400
+    assert zones.rail_area.width() == 400
     zones.body.moveSplitter(900, 1)  # never wider than RAIL_LIMITS
     _flush()
-    assert zones.rail.width() == 480 and window.adjustments["rail"] == 480
+    assert zones.rail_area.width() == 480 and window.adjustments["rail"] == 480
     window.set_adjustments({}, by_user=True)
     _flush()
-    assert zones.rail.width() == automatic or 260 <= zones.rail.width() <= 300
+    assert 260 <= zones.rail_area.width() <= 300  # automatic again, for the width the window has now
 
 
 def test_what_the_user_set_comes_back_after_the_columns_and_the_dock_sees_nothing_of_it(zoned):

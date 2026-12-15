@@ -19060,6 +19060,24 @@ onnxruntime kommer från PyPI med pip, modellen från huggingface.co/{1}, och va
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>Överst</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>Widget {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>Längst ned</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -19118,6 +19136,11 @@ onnxruntime kommer från PyPI med pip, modellen från huggingface.co/{1}, och va
         <location filename="../ui/layout/section_panels.py" line="1"/>
         <source>Open all panels in the panels window</source>
         <translation>Öppna alla paneler i panelfönstret</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>Gå till</translation>
     </message>
     <message>
         <location filename="../ui/layout/section_panels.py" line="1"/>

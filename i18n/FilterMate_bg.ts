@@ -19060,6 +19060,24 @@ onnxruntime идва от PyPI чрез pip, моделът от huggingface.co/
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>Горе</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>Уиджет {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>Долу</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -19118,6 +19136,11 @@ onnxruntime идва от PyPI чрез pip, моделът от huggingface.co/
         <location filename="../ui/layout/section_panels.py" line="1"/>
         <source>Open all panels in the panels window</source>
         <translation>Отваряне на всички панели в прозореца с панели</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>Към</translation>
     </message>
     <message>
         <location filename="../ui/layout/section_panels.py" line="1"/>

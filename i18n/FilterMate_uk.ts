@@ -19060,6 +19060,24 @@ onnxruntime завантажується з PyPI за допомогою pip, м
     </message>
 </context>
 <context>
+    <name>ScrollCues</name>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="159"/>
+        <source>Top</source>
+        <translation>Згори</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="166"/>
+        <source>Widget {}</source>
+        <translation>Віджет {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/scroll_cues.py" line="171"/>
+        <source>Bottom</source>
+        <translation>Знизу</translation>
+    </message>
+</context>
+<context>
     <name>SearchableJsonView</name>
     <message>
         <location filename="../ui/widgets/json_view/searchable_view.py" line="81"/>
@@ -19118,6 +19136,11 @@ onnxruntime завантажується з PyPI за допомогою pip, м
         <location filename="../ui/layout/section_panels.py" line="1"/>
         <source>Open all panels in the panels window</source>
         <translation>Відкрити всі панелі у вікні панелей</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/section_panels.py" line="2999"/>
+        <source>Go to</source>
+        <translation>Перейти до</translation>
     </message>
     <message>
         <location filename="../ui/layout/section_panels.py" line="1"/>

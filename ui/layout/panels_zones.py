@@ -36,6 +36,8 @@ except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
     from qgis.PyQt.QtWidgets import QAction, QShortcut
 
 from ...core.modules import kinds
+from ..widgets.scroll_cues import ScrollCues
+from .mockup_layout import _ScrollBarMargin, scroll_bar_margin
 from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MOST_TILES, RAIL,
                                            RAIL_LIMITS, TILES, ZONES, ZONES_FROM, arrange, clean_adjustments,
                                            figure_columns, flow, moved, reordered, span_of, stepped, tile_columns,
@@ -71,6 +73,16 @@ def _alive(widget: Any) -> bool:
         return True
     except RuntimeError:
         return False
+
+
+def _zone_area(name: str, parent: QWidget) -> QScrollArea:
+    """A scroll area of the zones: down only, its content as wide as it is, no frame."""
+    area = QScrollArea(parent)
+    area.setObjectName(name)
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.Shape.NoFrame)
+    area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+    return area
 
 
 def _module_id(key: str) -> str:
@@ -377,37 +389,41 @@ class Zones(QWidget):
         self._figures.setContentsMargins(0, 0, 0, 0)
         self._figures.setSpacing(GAP)
         self._figures.setAlignment(Qt.AlignmentFlag.AlignLeft)  # all at their widest: from the left
-        self.area = QScrollArea(self)
-        self.area.setObjectName("scrollArea_panels_window_zones")
-        self.area.setWidgetResizable(True)
-        self.area.setFrameShape(QFrame.Shape.NoFrame)
-        self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        # The rail and the tiles side by side; the handle between them sets the width of the rail (``RAIL_LIMITS``).
-        self.body = QSplitter(Qt.Orientation.Horizontal)
+        # The rail and the tiles side by side, each scrolling by itself: going down to the last filter leaves the
+        # charts where they are. The handle between them sets the width of the rail (``RAIL_LIMITS``).
+        self.body = QSplitter(Qt.Orientation.Horizontal, self)
         self.body.setObjectName("splitter_panels_window_zones")
         self.body.setChildrenCollapsible(False)
         self.body.setHandleWidth(GAP)
-        self.body.setContentsMargins(0, 0, GAP // 2, 0)  # the tiles clear of the scroll bar
-        self.rail = QWidget(self.body)
+        self.rail_area = _zone_area("scrollArea_panels_window_rail", self.body)
+        self.rail_area.setMinimumWidth(RAIL_LIMITS[0])
+        self.rail_area.setMaximumWidth(RAIL_LIMITS[1])
+        self.rail = QWidget()
         self.rail.setObjectName("widget_panels_window_rail")
-        self.rail.setMinimumWidth(RAIL_LIMITS[0])
-        self.rail.setMaximumWidth(RAIL_LIMITS[1])
         self._rail = QVBoxLayout(self.rail)
         self._rail.setContentsMargins(0, 0, 0, 0)
         self._rail.setSpacing(GAP)
-        self.tiles = QWidget(self.body)
+        self.rail_area.setWidget(self.rail)
+        self.tiles_area = _zone_area("scrollArea_panels_window_tiles", self.body)
+        self.tiles = QWidget()
         self.tiles.setObjectName("widget_panels_window_tiles")
         self._tiles = QGridLayout(self.tiles)
         self._tiles.setContentsMargins(0, 0, 0, 0)
         self._tiles.setSpacing(GAP)
-        self.body.addWidget(self.rail)
-        self.body.addWidget(self.tiles)
+        self.tiles_area.setWidget(self.tiles)
+        # Each clear of its own scroll bar while that bar shows, flush with the figures otherwise.
+        self._margins = [_ScrollBarMargin(content, grid, (0, 0, 0))
+                         for content, grid in ((self.rail, self._rail), (self.tiles, self._tiles))]
+        self.cues = [ScrollCues.attach(area) for area in (self.rail_area, self.tiles_area)]
+        # The bar of the rail comes and goes with the height of the window: the rail makes room for it then.
+        self.rail_area.verticalScrollBar().installEventFilter(self)
+        self.body.addWidget(self.rail_area)
+        self.body.addWidget(self.tiles_area)
         self.body.setStretchFactor(0, 0)
         self.body.setStretchFactor(1, 1)
         self.body.splitterMoved.connect(self._rail_moved)
-        self.area.setWidget(self.body)
         column.addWidget(self.figures)
-        column.addWidget(self.area, 1)
+        column.addWidget(self.body, 1)
         for grid in (self.figures, self.tiles, self.body):
             grid.installEventFilter(self)  # their width says their columns; that of the body, the rail
         self._said = QTimer(self)
@@ -592,7 +608,19 @@ class Zones(QWidget):
 
     def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
+        self._restyle()
         self._hosts_shown()
+
+    def _restyle(self) -> None:
+        """The scroll areas of the rail and of the tiles drawn by the style sheet of the window. Under Qt 5, the sheet
+        set on the window while the zones were the page not shown left them as the platform draws them: scroll bars
+        of 14 px, a light handle on a dark groove read the wrong way round, the tiles on a darker grey."""
+        for area in (self.rail_area, self.tiles_area):
+            for widget in (area, area.viewport(), area.widget(), area.verticalScrollBar(),
+                           area.horizontalScrollBar()):
+                widget.style().unpolish(widget)
+                widget.style().polish(widget)
+                widget.updateGeometry()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         gesture = self.gesture
@@ -601,6 +629,10 @@ class Zones(QWidget):
             if kind in (QEvent.Type.WindowDeactivate, QEvent.Type.Hide, QEvent.Type.FocusOut) or (
                     kind == QEvent.Type.EnabledChange and not watched.isEnabled()):
                 self.end_gesture(False)  # its button let go where it cannot be told: nothing kept
+            return False
+        if self.active and event.type() in (QEvent.Type.Show, QEvent.Type.Hide) \
+                and watched is self.rail_area.verticalScrollBar():
+            self._fit_rail()
             return False
         if event.type() == QEvent.Type.Resize and self.active:
             if watched is self.body:
@@ -777,7 +809,7 @@ class Zones(QWidget):
             self._rail.addWidget(group)
             group.show()
         self._rail.addStretch(1)
-        self.rail.setVisible(bool(self._groups))
+        self.rail_area.setVisible(bool(self._groups))
         self._fit_rail()
         self._lay_out_grids()
 
@@ -791,21 +823,25 @@ class Zones(QWidget):
 
     def _fit_rail(self) -> None:
         """The rail as wide as the user set it from its handle; else a fifth of the width, between ``RAIL_MIN`` and
-        ``RAIL_MAX``. Wider only when a filter needs it."""
+        ``RAIL_MAX``. Wider only when a filter needs it (and its scroll bar, when it shows)."""
         need = max([group.minimumSizeHint().width() for group in self._groups.values()] or [0])
+        bar = self.rail_area.verticalScrollBar()
+        if need and bar.isVisibleTo(self.rail_area):
+            # Its bar and the gap to it, from the bar itself: the viewport is not laid out yet on a first show.
+            need += bar.sizeHint().width() + scroll_bar_margin(True)
         width = self.window.adjustments.get("rail") or min(RAIL_MAX, max(RAIL_MIN, round(self.width() * RAIL_SHARE)))
         width = max(need, width)
-        self.rail.setMaximumWidth(max(RAIL_LIMITS[1], need))
+        self.rail_area.setMaximumWidth(max(RAIL_LIMITS[1], need))
         room = self.body.contentsRect().width() - self.body.handleWidth()
         sizes = self.body.sizes()
-        if room > width and self.rail.isVisibleTo(self.body) and sizes and sizes[0] != width:
+        if room > width and self.rail_area.isVisibleTo(self.body) and sizes and sizes[0] != width:
             self.body.setSizes([width, room - width])  # each its pixels: setSizes shares them by these weights
 
     def _rail_moved(self, _pos: int, _index: int) -> None:
         """The user moved the handle of the rail: its width is kept (not a step of the layout, as the widths of the
         columns)."""
         window = self.window
-        window.adjustments = clean_adjustments(dict(window.adjustments, rail=self.rail.width()))
+        window.adjustments = clean_adjustments(dict(window.adjustments, rail=self.rail_area.width()))
         window.adjusted.emit()
 
     def _columns_now(self) -> Tuple[int, int]:
@@ -834,7 +870,7 @@ class Zones(QWidget):
             for row in range(max(grid.rowCount(), rows + 1)):
                 grid.setRowStretch(row, 1 if row == rows else 0)
         self.figures.setVisible(bool(self._arranged[FIGURES]))
-        self.tiles.setVisible(bool(self._arranged[TILES]))
+        self.tiles_area.setVisible(bool(self._arranged[TILES]))
 
     def retitle(self) -> None:
         if self.active:

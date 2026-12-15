@@ -16,6 +16,7 @@ from . import row_controls
 from .module_rows_drag import RowDrag
 from .panel_footer import PanelFooter
 from .scroll_anchor import ScrollAnchor
+from .scroll_cues import cue_area
 from .wheel_guard import guard_input_wheel
 
 _NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
@@ -439,6 +440,19 @@ class ModuleTab(QWidget):
         if editor is None or viewport is None or getattr(editor, "_pinned", None) is not viewport:
             return 0
         return editor.toolbar.height()
+
+    def jump_rows(self):
+        """``[(title, holder)]`` of the rows shown here, in their order: what the menu of the scroll bar and that of
+        the panel go to (ui/widgets/scroll_cues.py)."""
+        return [(holder.accessibleName(), holder) for _name, holder in self._held_rows() if holder.isVisibleTo(self)]
+
+    def cue_insets(self):
+        """``(top, bottom)``: what covers the edges of the view of this panel, the bar of the layout session at its
+        top, the footer floating over its last rows at its bottom. The shades of the scroll area go inside them."""
+        viewport, footer, bottom = self.parentWidget(), self.footer, 0
+        if viewport is not None and footer.isVisible() and footer.y() < footer.room.y():
+            bottom = max(0, viewport.height() - (self.y() + footer.y()))
+        return self._covered(), bottom
 
     def _rows_elsewhere(self):
         """The zones of the panels window show the rows of this panel: it has none to keep in place."""
@@ -946,6 +960,7 @@ class ModuleTab(QWidget):
 
     def showEvent(self, event):  # noqa: N802
         super().showEvent(event)
+        cue_area(self)  # shades at the edges beyond which there is more, wherever the panel is shown
         self.refresh_look()
         self.shown.emit()
 

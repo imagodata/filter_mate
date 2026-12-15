@@ -828,7 +828,7 @@ def adjust_checks(scope):
     check("the tile spans two columns, as high as set, its pie larger",
           grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336 and chart.offered > 0,
           (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered))
-    rail = zones.rail.width()  # the handle at 360 in the splitter: the rail about as wide (its frame, its style)
+    rail = zones.rail_area.width()  # the handle at 360 in the splitter: the rail about as wide (its frame, its style)
     check("the rail as wide as its handle left it", 340 <= rail <= 370, rail)
     kept = dict(holder.adjustments)
     check("all three kept with the window", kept.get("rail") == rail and kept.get("tiles", {}).get(pie_row) == {
@@ -841,8 +841,8 @@ def adjust_checks(scope):
     holder.resize(1280, 720)
     settle(1000)
     check("wide again: what the user set is back", zones.active and holder.adjustments == kept
-          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail.width() == rail
-          and chart.offered > 0, (holder.adjustments, zones.rail.width()))
+          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail_area.width() == rail
+          and chart.offered > 0, (holder.adjustments, zones.rail_area.width()))
     require("the project is saved with what was set in zones", project.write(project_path))
     project.clear()
     settle(1500)
@@ -855,9 +855,9 @@ def adjust_checks(scope):
     settle(1200)
     frame = zones._lent.get(pie_row).frame if pie_row in zones._lent else None
     check("read again: the order, the span, the height, the rail", holder.adjustments == kept and zones.active
-          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail.width() == rail
+          and [row for _panel, row in zones._arranged["tiles"]] == order and zones.rail_area.width() == rail
           and frame is not None and zones._tiles.getItemPosition(zones._tiles.indexOf(frame))[3] == 2
-          and frame.height() >= 336, (holder.adjustments, zones.rail.width(), sorted(zones._lent)))
+          and frame.height() >= 336, (holder.adjustments, zones.rail_area.width(), sorted(zones._lent)))
     holder.more_button.click()
     menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
     reset = next((action for action in (menu.actions() if menu else []) if action.objectName()
@@ -866,9 +866,9 @@ def adjust_checks(scope):
     reset.trigger()
     menu.close()
     settle(1000)
-    check("reset: the automatic arrangement again", holder.adjustments == {} and 260 <= zones.rail.width() <= 300
+    check("reset: the automatic arrangement again", holder.adjustments == {} and 260 <= zones.rail_area.width() <= 300
           and [row for _panel, row in zones._arranged["tiles"]] == tiles
-          and zones._lent[pie_row].control.chart.offered == 0, (holder.adjustments, zones.rail.width()))
+          and zones._lent[pie_row].control.chart.offered == 0, (holder.adjustments, zones.rail_area.width()))
     modules.tab(mixed)  # still there
     return zones, holder
 

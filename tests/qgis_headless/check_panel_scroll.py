@@ -22,7 +22,9 @@ What it holds:
   looked at; at the top and at the bottom, the panel stays there;
 - a layout session keeps the row looked at below its bar, on the way in and out; a form unfolded keeps its name in view;
 - a panel detached, then brought back, shows the same row;
-- at rest, its footer in view, nothing is laid out again.
+- at rest, its footer in view, nothing is laid out again;
+- a shade at each edge beyond which there is more; a scroll bar of 8 px at least; the menu of the panel goes straight
+  to a widget; in zones, the filters scroll apart from the charts, under the scroll bar of the dock.
 """
 import ctypes
 import faulthandler
@@ -354,6 +356,51 @@ def main():
     sections.open_section(key)
     settle(900)
 
+    # --- where it is: shades at the edges, the menu that goes to a widget -----------------------------------
+    from filter_mate.ui.widgets.scroll_cues import CUES_NAME, ScrollCues
+
+    def cues():
+        return area_of(tab()).findChild(ScrollCues, CUES_NAME)
+
+    def shades():
+        made = cues()
+        return None if made is None else (made.top.isVisible(), made.bottom.isVisible())
+
+    for where, shown in (("top", (False, True)), ("middle", (True, True)), ("bottom", (True, False))):
+        go(where)
+        check(f"at the {where}, a shade at each edge beyond which there is more", shades() == shown, shades())
+        dock.grab().save(str(SHOTS / f"cues_{where}.png"))
+    width = bar().width()
+    check("the scroll bar is wide enough to be taken with the mouse", width >= 8, width)
+    tab().set_status("Changes to apply · click Filter", True)
+    go("middle")
+    viewport = area_of(tab()).viewport()
+    over = tab().footer.mapTo(viewport, QPoint(0, 0)).y()
+    check("over the footer, the bottom shade stays above it", cues().bottom.isVisible()
+          and cues().bottom.geometry().bottom() < over and over < viewport.height(),
+          f"shade {cues().bottom.geometry()}, footer at {over} of {viewport.height()}")
+    dock.grab().save(str(SHOTS / "cues_footer.png"))
+    tab().set_status("", False)
+    rest()
+    check("the right click on the scroll bar is its menu",
+          bar().contextMenuPolicy() == Qt.ContextMenuPolicy.CustomContextMenu, bar().contextMenuPolicy())
+    go("top")
+    dock.window().activateWindow()
+    menu = panels.build_menu(key, dock)
+    go_to = next((action for action in menu.actions() if action.objectName() == "action_section_go_to"), None)
+    entries = [action for action in go_to.menu().actions() if action.objectName() == "action_scroll_to_row"] \
+        if go_to is not None else []
+    check("the menu of the panel goes to each of its widgets, by its name",
+          [action.text() for action in entries] == list(ids()), [action.text() for action in entries])
+    for title in ("Bars old", "Old"):
+        next(action for action in entries if action.text() == title).trigger()
+        settle(500)
+        check(f"chosen, « {title} » shows from its name and has the keyboard, no field of it the wheel",
+              seen(holder(title)) and (0 <= top(title) <= 12 or bar().value() == bar().maximum())
+              and QApplication.focusWidget() is holder(title),
+              f"top {top(title)}, focus {QApplication.focusWidget()}")
+    no_focus()
+
     # --- what the panel says ----------------------------------------------------------------
     types = control("Types")
     types.values.item(0).setCheckState(Qt.CheckState.Unchecked)
@@ -512,12 +559,36 @@ def main():
     lent = next(item for item in zones._lent.values() if getattr(item.control, "low", None) is not None)
     box, value = lent.control.low, lent.control.low.value()
     window.activateWindow()
-    zones.area.ensureWidgetVisible(box)
+    zones.rail_area.ensureWidgetVisible(box)
     no_focus()
     wheel(box, down=False)
     check("in zones too, a notch over a number never clicked leaves it", zones.active and box.value() == value,
           f"{value} -> {box.value()}")
     window.grab().save(str(SHOTS / "zones.png"))
+    rail, tiles = zones.rail_area.verticalScrollBar(), zones.tiles_area.verticalScrollBar()
+    tiles.setValue(0)
+    shown = [name for name, item in zones._lent.items() if item.zone == "tiles" and seen(item.frame)]
+    rail.setValue(rail.maximum())
+    settle(400)
+    check("in zones, the filters scroll by themselves: the charts stay where they are",
+          rail.maximum() > 0 and rail.value() == rail.maximum() and tiles.value() == 0
+          and [name for name, item in zones._lent.items() if item.zone == "tiles" and seen(item.frame)] == shown,
+          f"rail {rail.value()} of {rail.maximum()}, tiles {tiles.value()}, {len(shown)} tiles seen")
+    window.grab().save(str(SHOTS / "zones_rail_bottom.png"))
+    away()
+    wheel(zones.rail_area.viewport(), down=False, place=QPoint(zones.rail_area.viewport().width() - 4, 4))
+    check("a notch over the filters scrolls them, not the charts", rail.value() < rail.maximum() and tiles.value() == 0,
+          f"rail {rail.value()} of {rail.maximum()}, tiles {tiles.value()}")
+    check("its scroll bar is drawn as in the dock", rail.width() == width and rail.isVisible(),
+          f"{rail.width()} for {width} in the dock")
+    image = window.grab().toImage()
+    tiles_view = zones.tiles_area.viewport()
+    under = image.pixelColor(tiles_view.mapTo(window, QPoint(tiles_view.width() // 2, tiles_view.height() - 3)))
+    page = image.pixelColor(zones.mapTo(window, QPoint(zones.width() - 5, zones.body.y() - 3)))
+    check("the charts on the background of the window", under.name() == page.name(), f"{under.name()} on {page.name()}")
+    made = zones.cues[0]
+    check("a shade says the filters go on below and above", made.top.isVisible() and made.bottom.isVisible(),
+          (made.top.isVisible(), made.bottom.isVisible()))
     choose("action_section_attach")
     check("back from the zones, the row looked at in the dock before", abs(top(title) - before) <= 1,
           f"{title} {before} -> {top(title)}, {bar().value()} of {bar().maximum()}")

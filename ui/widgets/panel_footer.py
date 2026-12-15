@@ -10,6 +10,8 @@ from qgis.PyQt.QtCore import QEvent, QPointF, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QPainter, QTextLayout, QTextOption
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
+from .scroll_cues import refresh_cues
+
 FOOTER_NAME = "widget_module_footer"
 STATUS_NAME = "label_module_status"
 MOST_LINES = 3  # of what it says: it covers the panel
@@ -164,6 +166,11 @@ class PanelFooter(QWidget):
             self.setProperty("fm_over", over)
             self.style().unpolish(self)
             self.style().polish(self)
+        if viewport is not None:
+            try:
+                refresh_cues(viewport)  # the shade of the bottom edge stays over it
+            except RuntimeError:  # its area is going away
+                pass
 
     def _follow(self):
         """The viewport the page scrolls in, followed for its height; None out of a scroll area."""

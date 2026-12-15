@@ -79,6 +79,12 @@ All notable changes to FilterMate will be documented in this file.
   the widget looked at does not move when one above it grows or shrinks. The same holds when a layout session begins
   and ends, when the settings of a widget unfold, and when the panel is detached or brought back to the dock, which
   used to show it from its top.
+- A long panel shows where it is. A light shade along the top or the bottom edge says there is more beyond it, and
+  goes when there is not. The scroll bars are 8 px wide instead of 4. "Go to" in the menu of a panel, and a right
+  click on its scroll bar, list its widgets and go straight to the one chosen.
+- In the panels window, in zones, the filters at the left and the charts scroll apart: going down to the last filter
+  no longer takes charts out of view and leaves half the window empty. Under QGIS 3, the scroll bar of the zones has
+  the look of the dock again (it had the light, wide bar of the system), and the charts the background of the window.
 - A busy OpenStreetMap server no longer ends a request of the Agent. The tool waits and asks again, and goes to the
   other OpenStreetMap servers enabled in the Sources tab; Stop ends the wait. When every server stays busy, the Agent
   says so once. An area or an extent written without commas between its points is read when its ring closes.

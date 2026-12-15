@@ -2944,6 +2944,7 @@ class SectionPanels:
                 action.setEnabled(modules is not None and self._panel_command_possible(command, name, modules, editor))
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
+        _add_jumps(self, menu, key)
         return menu
 
     def _popup(self, key: str, parent: Any, place: Any) -> None:
@@ -2980,3 +2981,21 @@ def install_section_panels(dock: Any) -> Optional[SectionPanels]:
     except Exception:
         logger.exception("The sections cannot be shown in their own panels")
         return None
+
+
+def _add_jumps(panels: Any, menu: Any, key: str) -> None:
+    """A panel taller than its view: « Go to », each of its widgets (ui/widgets/scroll_cues.py), as the right click
+    on its scroll bar."""
+    finder = getattr(panels, "_page", None)
+    page = finder(key) if callable(finder) else None
+    if page is None or not callable(getattr(page, "jump_rows", None)) or not page.isVisible():
+        return
+    from ..widgets.scroll_cues import ScrollCues, cue_area
+    area = cue_area(page)
+    if area is None or area.verticalScrollBar().maximum() <= area.verticalScrollBar().minimum():
+        return
+    if not menu.isEmpty():
+        menu.addSeparator()
+    jumps = menu.addMenu(_tr("Go to"))
+    jumps.menuAction().setObjectName("action_section_go_to")
+    ScrollCues.attach(area).fill(jumps)
