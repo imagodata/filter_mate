@@ -12,6 +12,7 @@ from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
 from .module_rows_drag import RowDrag
+from .wheel_guard import guard_input_wheel
 
 _NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
@@ -337,6 +338,7 @@ class ModuleTab(QWidget):
                 self.control(row_id).show()
         else:
             self._forms[row_id] = form
+            guard_input_wheel(form)
             self._attach_editor(row_id)
         self._aligner.reset()
 
@@ -367,6 +369,7 @@ class ModuleTab(QWidget):
     def add_editor(self, form):
         """A new widget's incomplete form stays below the existing rows, in the panel's scroll host."""
         self._body_layout.insertWidget(self._body_layout.indexOf(self.add_widget), form)
+        guard_input_wheel(form)
         form.show()
 
     def row_error(self, row_id):
@@ -486,6 +489,7 @@ class ModuleTab(QWidget):
         holder.toggled.connect(button.setChecked)
         for handle in (button, holder, title):
             self._row_drag.watch(handle, row_id)
+        guard_input_wheel(holder)
         return button, control, error, holder
 
     def _drop_view(self, row_id):

@@ -20,6 +20,7 @@ from ...core.modules.spatial import CUSTOM, SINGLE, is_display_expression
 from .custom_widgets import (
     QgsCheckableComboBoxFeaturesListPickerWidget, apply_feature_picker_fetch_limit, clear_feature_picker_feature,
 )
+from .wheel_guard import guard_input_wheel
 
 try:
     from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
@@ -323,6 +324,7 @@ class SpatialRow(QWidget):
             self.control.filter_le.textChanged.connect(lambda *_args: QTimer.singleShot(0, self._fit))
         layout.addWidget(self.control)
         self._column.insertWidget(0, slot)
+        guard_input_wheel(slot)
 
     def refill(self):
         """Read the source again: the list, the picker or the expression are filled from the layer."""
