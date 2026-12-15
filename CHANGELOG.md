@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The wheel no longer changes a filter while the dock or a custom panel is scrolled. A notch of the wheel over a number,
+  or over a list to choose from, changed it without a click, and could change the source or the target of the next
+  filter. The guard of the dock against this let every real wheel through, since Qt gives the field the focus just
+  before the notch, and the fields of the custom panels had none. A field now takes the wheel once it was clicked or
+  reached with Tab, and until it is scrolled away.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
 - The Agent library opens bundled and imported collections locally. A territorial study binds the buildings and zoning
