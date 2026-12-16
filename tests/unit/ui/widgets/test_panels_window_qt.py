@@ -44,6 +44,11 @@ class _Sections:
     def open_top(self, key):
         self.opened.append(key)
 
+    def release_top(self, key):
+        page = self._pages.get(key)
+        self._top_layout.removeWidget(page)
+        return page
+
     def place_top(self, key):
         page = self._pages[key]
         index = [name for name in self._pages if name not in self.detached].index(key)

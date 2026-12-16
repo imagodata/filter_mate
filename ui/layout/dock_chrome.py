@@ -556,7 +556,7 @@ class DockSections(QObject):
         area.setProperty("fm_section", key)
         area.setWidgetResizable(True)
         area.setFrameShape(QFrame.Shape.NoFrame)
-        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # No horizontal bar forbidden: a page wider than a narrow dock no longer widens the stack, it scrolls.
         area.setWidget(page)
         area.hide()
         self._areas[key] = area
@@ -564,8 +564,11 @@ class DockSections(QObject):
     def _seat_top(self, key: str) -> None:
         """The page of ``key`` in its scroll area again (it was away in its own panel)."""
         area, page = self._areas.get(key), self._pages.get(key)
-        if area is not None and page is not None and area.widget() is not page:
-            area.setWidget(page)
+        if area is None or page is None or page.parentWidget() is area.viewport():
+            return
+        if area.widget() is page:
+            area.takeWidget()  # moved away without release_top: the area still names it, and setWidget would not take it
+        area.setWidget(page)
 
     def release_top(self, key: str) -> Optional[QWidget]:
         """The page of ``key`` out of the upper stack, for its own panel: still a child of the stack until it goes,
@@ -576,7 +579,7 @@ class DockSections(QObject):
             self._top_layout.removeWidget(holder)
         area = self._areas.get(key)
         if area is not None:
-            if area.widget() is page:
+            if area.widget() is page and page.parentWidget() is area.viewport():
                 area.takeWidget()
                 page.setParent(self.top)
             area.hide()
