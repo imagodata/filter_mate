@@ -9996,6 +9996,96 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Tozalash</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/action_margin.py" line="32"/>
+        <source>Actions on the map</source>
+        <translation>Xaritadagi amallar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is chosen</source>
+        <translation>Tanlanganga masshtablash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is shown</source>
+        <translation>Ko‘rsatilganga masshtablash</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="131"/>
+        <source>No widget of these panels reads a layer drawn on the map</source>
+        <translation>Bu panellardagi hech bir vidjet xaritada chizilgan qatlamni o‘qimaydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="134"/>
+        <source>Follow the choice: the map goes to it each time it changes</source>
+        <translation>Tanlovni kuzatish: har o‘zgarganda xarita unga o‘tadi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="136"/>
+        <source>Choose on the map: {layer}</source>
+        <translation>Xaritada tanlash: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="138"/>
+        <source>Draw a zone: {layer}</source>
+        <translation>Hudud chizish: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="141"/>
+        <source>Write the choice to a new layer: {layer}</source>
+        <translation>Tanlovni yangi qatlamga yozish: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="142"/>
+        <source>Nothing is chosen to write to a layer</source>
+        <translation>Qatlamga yozish uchun hech narsa tanlanmagan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="278"/>
+        <source>{count} features selected: a choice holds {most} at most.</source>
+        <translation>{count} ta obyekt tanlandi: bitta tanlovda ko‘pi bilan {most} ta bo‘ladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="310"/>
+        <source>{layer} has no field that tells its features apart: what is selected there cannot filter.</source>
+        <translation>{layer} qatlamida obyektlarini farqlaydigan maydon yo‘q: u yerda tanlangani filtrlay olmaydi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="314"/>
+        <source>On the map</source>
+        <translation>Xaritada</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="369"/>
+        <source>{layer}: {count} features are too many for a layer in memory, {most} at most. EXPORTING writes them to a file.</source>
+        <translation>{layer}: {count} ta obyekt xotiradagi qatlam uchun juda ko‘p, ko‘pi bilan {most} ta. EXPORTING ularni faylga yozadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="378"/>
+        <source>{layer}: the layer could not be written.</source>
+        <translation>{layer}: qatlamni yozib bo‘lmadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="380"/>
+        <source>{layer}, choice</source>
+        <translation>{layer}, tanlov</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="385"/>
+        <source>New layer “{name}”: {count} features.</source>
+        <translation>Yangi qatlam “{name}”: {count} ta obyekt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1396"/>
+        <source>Follow the choice</source>
+        <translation>Tanlovni kuzatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>No criterion</source>
+        <translation>Mezon yo‘q</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>“{title}” bilan birga ochiladi</translation>

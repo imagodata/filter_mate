@@ -114,15 +114,16 @@ def test_a_range_summary_keeps_its_values_private_when_not_shared():
     assert kinds.get("range").summary(row, True) == {"low": 0.0, "high": 100.0}
 
 
-def test_a_count_cannot_be_stored_off_and_a_filter_can():
+def test_only_a_setting_is_stored_off():
     from core.modules import model
     tab = model.make_module([], "Zones")
     for name, args in (("stat", {}), ("range", {"field": "n", "minimum": 0, "maximum": 10})):
         base = dict(id=model.new_row_id(tab), kind=name, layer_id="L", layer_name="Layer", title=name, field="")
         base.update({key: value for key, value in args.items() if key == "field"})
         tab = model.with_row([tab], "m1", dict(kinds.get(name).make(base, **args), on=False))[0]
-    # Nothing in a panel turns a count on again (it has no key): read as on, whatever was stored.
-    assert [row["on"] for row in tab["rows"]] == [True, False]
+    # Nothing in a panel turns a count or a range on again: read as on, the range over its whole field.
+    assert [row["on"] for row in tab["rows"]] == [True, True]
+    assert (tab["rows"][1]["low"], tab["rows"][1]["high"]) == (0, 10)
 
 
 def test_only_a_count_and_statistics_show_without_filtering_or_picking():

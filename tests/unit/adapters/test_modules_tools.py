@@ -80,10 +80,10 @@ def test_the_layout_of_a_panel_is_an_argument_its_tools_list(name, given):
 
 
 def test_a_panel_is_made_with_the_layout_asked_and_says_it(dock):  # noqa: F811
-    made = run(dock, "create_module", title="Groups", layout="groups")
-    assert dock.saved["modules"][-1]["layout"] == "groups"
-    assert made["module"]["layout"] == "groups"
-    assert made["modules"][0]["layout"] == "rows"  # the panel that was there, in rows as every panel is at first
+    made = run(dock, "create_module", title="Rows", layout="rows")
+    assert dock.saved["modules"][-1]["layout"] == "rows"
+    assert made["module"]["layout"] == "rows"
+    assert made["modules"][0]["layout"] == "groups"  # the panel that was there, in cards as every panel is at first
 
 
 def test_the_layout_of_a_panel_is_changed(dock):  # noqa: F811

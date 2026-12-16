@@ -9996,6 +9996,96 @@ Vols activar el servidor MCP?</translation>
         <translation>Esborra</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/action_margin.py" line="32"/>
+        <source>Actions on the map</source>
+        <translation>Accions al mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is chosen</source>
+        <translation>Fes zoom al que s’ha triat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="132"/>
+        <source>Zoom to what is shown</source>
+        <translation>Fes zoom al que es mostra</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="131"/>
+        <source>No widget of these panels reads a layer drawn on the map</source>
+        <translation>Cap giny d’aquests plafons no llegeix una capa dibuixada al mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="134"/>
+        <source>Follow the choice: the map goes to it each time it changes</source>
+        <translation>Segueix la tria: el mapa hi va cada vegada que canvia</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="136"/>
+        <source>Choose on the map: {layer}</source>
+        <translation>Tria al mapa: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="138"/>
+        <source>Draw a zone: {layer}</source>
+        <translation>Dibuixa una zona: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="141"/>
+        <source>Write the choice to a new layer: {layer}</source>
+        <translation>Escriu la tria en una capa nova: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="142"/>
+        <source>Nothing is chosen to write to a layer</source>
+        <translation>No hi ha res triat per escriure en una capa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="278"/>
+        <source>{count} features selected: a choice holds {most} at most.</source>
+        <translation>{count} entitats seleccionades: una tria en conté {most} com a màxim.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="310"/>
+        <source>{layer} has no field that tells its features apart: what is selected there cannot filter.</source>
+        <translation>{layer} no té cap camp que distingeixi les seves entitats: el que s’hi selecciona no pot filtrar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="314"/>
+        <source>On the map</source>
+        <translation>Al mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="369"/>
+        <source>{layer}: {count} features are too many for a layer in memory, {most} at most. EXPORTING writes them to a file.</source>
+        <translation>{layer}: {count} entitats són massa per a una capa en memòria, {most} com a màxim. EXPORTING les escriu en un fitxer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="378"/>
+        <source>{layer}: the layer could not be written.</source>
+        <translation>{layer}: no s’ha pogut escriure la capa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="380"/>
+        <source>{layer}, choice</source>
+        <translation>{layer}, tria</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="385"/>
+        <source>New layer “{name}”: {count} features.</source>
+        <translation>Capa nova «{name}»: {count} entitats.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/layout_editor.py" line="1396"/>
+        <source>Follow the choice</source>
+        <translation>Segueix la tria</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>No criterion</source>
+        <translation>Cap criteri</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>S’obre amb «{title}»</translation>

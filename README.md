@@ -46,11 +46,13 @@ exports from a typed or dictated request, with the model you choose.
 ## ✨ New in 5.1.5
 
 - **Custom panels.** Create project panels from the **+** of the row of tabs, without an AI provider: give a title, start
-  with FILTERING-style rows, EXPLORING-style groups or a copy of a panel, and pick an icon. Add range, values,
-  spatial-list, statistic and chart widgets. A choice selects on the map, **Filter** filters by it (or at once, with
-  *Apply automatically*). Panels open in pairs, a tab for each pair, one panel on each side of the splitter, which
-  finds its place from what they hold; a band says what the pair chooses; they share the dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and can
-  be detached; the agent can create and fill them too.
+  with groups, rows or a copy of a panel, and pick an icon. Add range, values, spatial-list, statistic and chart
+  widgets: each is a card with its name and its layer. A choice selects on the map, **Filter** filters by it (or at
+  once, with *Apply automatically*). Panels open in pairs, a tab for each pair, one panel on each side of the splitter,
+  which finds its place from what they hold; a band says what the pair chooses. The margin of the upper panel zooms to
+  the choice, follows it, chooses or draws a zone on the map, and writes the choice to a new layer. Panels share the
+  dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and can be detached; the agent can
+  create and fill them too.
 - **Panel editing by drag.** The layout button of the title bar, or **Ctrl+Shift+E**, edits the panel in use and
   leaves the others live. Rows, rail buttons and EXPLORING tools move by their drag handles, their context menus or
   **Alt+Up / Alt+Down**; the order of the EXPLORING tools is kept per layer kind and per project, and commands of

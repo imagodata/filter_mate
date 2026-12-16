@@ -96,7 +96,7 @@ def _spatial_options(source, project, args):
 def create_row(modules, module_id, kind, layer="", title="", project=None, **args):
     project = project if project is not None else QgsProject.instance()
     descriptor = kinds.get(kind)
-    if descriptor is None:
+    if descriptor is None or kinds.hidden(kind):
         raise WidgetError("Unknown row kind.")
     tab = next((item for item in modules if item["id"] == module_id), None)
     if tab is None:
@@ -165,8 +165,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         options.update(_spatial_options(target, project, args))
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
                 field=field, title=title, show_title=bool(args.get("show_title", kinds.named_when_new(kind))))
-    return model.with_row(modules, module_id, descriptor.make(base, **options))[
-        next(n for n, item in enumerate(modules) if item["id"] == module_id)]["rows"][-1]
+    return model.find_row(model.with_row(modules, module_id, descriptor.make(base, **options)), base["id"])[1]
 
 
 def chosen_features(row, project=None):

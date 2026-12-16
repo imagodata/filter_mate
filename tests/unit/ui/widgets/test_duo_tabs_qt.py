@@ -252,7 +252,10 @@ def test_the_same_words_are_not_drawn_again(band):
     assert not band.say(list(said), "Selected: 12 places")
     assert not band.say(said, "Selected: 14 places"), "only the figures changed: the same height"
     assert crosses(band)[0] is chip and band.figures.text() == "Selected: 14 places"
-    assert band.say(said, ""), "the line of the figures goes"
+    height = band.height()
+    assert not band.say(said, "") and not band.say([], ""), "the first choice moves nothing under the pointer"
+    assert band.height() == height and band._none.isVisibleTo(band)
+    assert band.figures.text() == "Nothing chosen: everything is shown"
 
 
 def test_a_running_filter_holds_the_crosses(band):

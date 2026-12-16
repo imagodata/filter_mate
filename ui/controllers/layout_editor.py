@@ -1005,7 +1005,7 @@ class LayoutEditor(QObject):
             if callable(apply_tools):
                 apply_tools()
             self.apply_exploring_groups()
-            spreader = getattr(self.dock, "_fm_rail_spreader", None)
+            spreader = getattr(self.dock, "_fm_rail_packer", None)
             if spreader is not None:
                 spreader.reset()
         finally:
@@ -1191,6 +1191,9 @@ class LayoutEditor(QObject):
         from ...adapters.modules.runner import forget
         for module_id in sorted(deleted - present):
             forget(module_id)
+        room = getattr(getattr(self.dock, "_fm_sections", None), "room", None)
+        if room is not None and reason != "project" and deleted - present:
+            room.forget(model_section_key(module_id) for module_id in deleted - present)
 
     def may_edit(self):
         """Whether the layout can change now; says why not where it can be read (for what opens no session)."""
@@ -1376,9 +1379,9 @@ class LayoutEditor(QObject):
             mates.setObjectName("menu_layout_panel_mates")
             modules.fill_mates(mates, module_id)
             presentation = menu.addMenu(QCoreApplication.translate("SetupWizard", "Layout"))
-            shown = next((module.get("layout", "rows") for module in modules.modules()
-                          if module["id"] == module_id), "rows")
-            for value, word, reference in (("rows", "Rows", "FILTERING"), ("groups", "Groups", "EXPLORING")):
+            shown = next((model.layout_of(module) for module in modules.modules()
+                          if module["id"] == module_id), model.DEFAULT_LAYOUT)
+            for value, word, reference in (("groups", "Groups", "EXPLORING"), ("rows", "Rows", "FILTERING")):
                 action = entry(presentation, "layout_" + value,
                                QCoreApplication.translate("SetupWizard", word) + " · " + reference,
                                lambda mode=value: modules.menu_command(module_id, "layout_" + mode))
@@ -1389,8 +1392,8 @@ class LayoutEditor(QObject):
                               lambda: modules.menu_command(module_id, "auto_on" if automatic.isChecked() else "auto_off"))
             automatic.setCheckable(True)
             automatic.setChecked(any(module["id"] == module_id and module.get("auto") for module in modules.modules()))
-            # After a pass that changed the layers, the map goes to the choice of the last spatial filter of the panel.
-            zoom = entry(menu, "zoom", QCoreApplication.translate("Modules", "Zoom to the result"),
+            # The map goes to the choice each time it changes, and to what a pass kept (the button of the margin too).
+            zoom = entry(menu, "zoom", QCoreApplication.translate("DockChrome", "Follow the choice"),
                          lambda: modules.menu_command(module_id, "zoom_on" if zoom.isChecked() else "zoom_off"))
             zoom.setCheckable(True)
             zoom.setChecked(any(module["id"] == module_id and module.get("zoom") for module in modules.modules()))
@@ -1734,7 +1737,7 @@ class LayoutEditor(QObject):
                     widget.style().polish(widget)
                     widget.update()
             if row.heading is not None:
-                row.heading.setVisible(editing)
+                row.heading.setVisible(editing or self._named(row))
             for handle in row.handles:
                 if handle.objectName() == "toolButton_layout_row_grip":
                     handle.setVisible(editing)
@@ -1754,6 +1757,18 @@ class LayoutEditor(QObject):
         # Once every stop has its focus policy: a grip chained while it could not take the keyboard was not
         # where Tab looked, and Tab left the panel from the row above a disabled button.
         self._order_tab_stops()
+
+    def _named(self, row):
+        """Whether a row of EXPORTING says its name above its fields: it has the whole dock with the row of tabs."""
+        return row.key.startswith("exporting.") and getattr(
+            getattr(self.dock, "_fm_sections", None), "headers", None) == "rail"
+
+    def name_rows(self):
+        """The sections are listed another way: the rows of EXPORTING are named, or not any more."""
+        if not self.closed:
+            for row in self.rows.values():
+                if row.heading is not None:
+                    row.heading.setVisible(self.is_editing(self.host_of(row.key)) or self._named(row))
 
     def _refresh_stops(self):
         self._stops_due = False
@@ -2285,7 +2300,7 @@ class LayoutEditor(QObject):
         state = copy.deepcopy(self._state)
         state.setdefault("exploring", {}).setdefault(kind, {})["order"] = order
         self._record(state)
-        spreader = getattr(self.dock, "_fm_rail_spreader", None)
+        spreader = getattr(self.dock, "_fm_rail_packer", None)
         if spreader is not None:
             spreader.reset()
         return True
@@ -2344,7 +2359,7 @@ class LayoutEditor(QObject):
         apply_tools = getattr(self.dock, "apply_exploring_tools", None)
         if callable(apply_tools):
             apply_tools()
-        spreader = getattr(self.dock, "_fm_rail_spreader", None)
+        spreader = getattr(self.dock, "_fm_rail_packer", None)
         if spreader is not None:
             spreader.reset()
 

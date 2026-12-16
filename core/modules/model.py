@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from . import kinds
 from .cross import fingerprint
+from .map_choice import MAP_CHOICE
 from .spatial import CUSTOM
 from .widget_types import MAX_TITLE as MAX_ROW_TITLE, chart_format, pick_criterion
 
@@ -27,7 +28,9 @@ FIRST_VERSION, FIRST_MAX = 1, 8
 # fit. MAX_MODULES only keeps a damaged project from filling the dock without end.
 MAX_MODULES, MAX_ROWS, MAX_TITLE = 100, 12, 24
 PLACES = ("top", "bottom")
+# « groups »: each widget in a card of its own, titled, that folds; « rows »: the widgets alone, one under the other.
 LAYOUTS = ("rows", "groups")
+DEFAULT_LAYOUT = "groups"
 DEFAULT_ICON = "filter_multi.png"
 # Explicit filenames, never a path supplied by a project or a model.
 ICONS: Tuple[str, ...] = (
@@ -70,6 +73,11 @@ class ModuleError(ValueError):
     """An invalid tab edit; its explanation can be returned to the calling tool."""
 
 
+def widget_rows(rows: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The rows a panel shows as widgets: all but the choices made on the map (``kinds.Kind.hidden``)."""
+    return [row for row in rows if not kinds.hidden(row.get("kind"))]
+
+
 def _copy(value):
     # JSON's encoder/decoder can copy deeper JSON trees than Python's recursive deepcopy. Unknown row data must
     # survive as long as it is readable JSON, even when it contains more nested dictionaries than today's kinds.
@@ -103,11 +111,17 @@ def _layout(value):
     return value
 
 
+def layout_of(module) -> str:
+    """How a panel shows its widgets (``LAYOUTS``): in cards unless it was told otherwise."""
+    value = module.get("layout", DEFAULT_LAYOUT)
+    return value if value in LAYOUTS else DEFAULT_LAYOUT
+
+
 def _presentation(module, strict=False):
-    value = module.get("layout", "rows")
+    """``layout``, always written: the versions before 16/12/2026 read a panel without it as plain rows."""
     if strict:
-        _layout(value)
-    return {"layout": value} if value == "groups" else {}
+        _layout(module.get("layout", DEFAULT_LAYOUT))
+    return {"layout": layout_of(module)}
 
 
 def _auto(module, strict=False):
@@ -174,8 +188,11 @@ def _row(value, module_id):
     cleaned = kind.clean(_copy(value), base)
     if cleaned is None:
         raise ModuleError(f"Invalid {name} row {row_id}.")
-    # A count or statistics cannot be turned off: nothing in a panel would turn them on again.
-    cleaned["on"] = kinds.shows_only(name) or bool(value.get("on", True))
+    # Nothing in a panel turns a list, a range, a chart or a count on again (``kinds.switched``): one stored off, by a
+    # version that had a button for it, chooses nothing instead, and filters no more than before.
+    cleaned["on"] = not kinds.switched(name) or bool(value.get("on", True))
+    if cleaned["on"] and not value.get("on", True):
+        _choose_nothing(cleaned)
     cleaned["icon"] = value.get("icon") if value.get("icon") in ICONS else kind.icon
     if value.get("collapsed") is True:
         cleaned["collapsed"] = True
@@ -216,21 +233,20 @@ def _read_module(value):
         raise ModuleError("A module must be an object.")
     module_id = _module_id(value.get("id"))
     title = _title(value.get("title"))
-    rows, seen = [], set()
+    rows, hidden, seen = [], [], set()
     for candidate in value.get("rows", []) if isinstance(value.get("rows", []), list) else []:
         try:
             row = _row(candidate, module_id)
         except ModuleError:
             continue
-        if row["id"] not in seen:
-            rows.append(row)
+        kept = hidden if kinds.hidden(row["kind"]) else rows
+        if row["id"] not in seen and len(kept) < MAX_ROWS:
+            kept.append(row)
             seen.add(row["id"])
-        if len(rows) == MAX_ROWS:
-            break
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
-            "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value),
-            **_auto(value), **_zoom(value), **_duo(value), **_dashboard(value)}
+            "rows": rows + hidden, "applied": _applied(value.get("applied")), **_applied_settings(value),
+            **_presentation(value), **_auto(value), **_zoom(value), **_duo(value), **_dashboard(value)}
 
 
 def _applied_settings(module):
@@ -288,7 +304,7 @@ def dumps(modules: Sequence[Dict[str, Any]]) -> str:
         raise ModuleError("Panels must contain finite JSON data.") from exc
 
 
-def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = "rows",
+def make_module(modules, title: str, place: str = "bottom", icon: str = DEFAULT_ICON, layout: str = DEFAULT_LAYOUT,
                 auto: bool = False, zoom: bool = False) -> Dict[str, Any]:
     if len(modules) >= MAX_MODULES:
         raise ModuleError(f"There are already {MAX_MODULES} panels.")
@@ -309,10 +325,10 @@ def copy_module(modules, module_id: str, title: str, place=None, icon=None, orde
     """
     source = modules[_index(modules, module_id)]
     copied = make_module(modules, title, source["place"] if place is None else place,
-                         source["icon"] if icon is None else icon, source.get("layout", "rows"),
+                         source["icon"] if icon is None else icon, layout_of(source),
                          source.get("auto", False), source.get("zoom", False))
     rank = {row_id: index for index, row_id in enumerate(order)}
-    for row in sorted(source["rows"], key=lambda row: rank.get(row["id"], len(rank))):
+    for row in sorted(widget_rows(source["rows"]), key=lambda row: rank.get(row["id"], len(rank))):
         candidate = _copy(row)
         candidate["id"] = new_row_id(copied)
         candidate.pop("applied_pick", None)  # the choice a chart applied filters the layers of its panel only
@@ -336,7 +352,8 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
     if not existing and len(modules) >= MAX_MODULES:
         raise ModuleError(f"There are already {MAX_MODULES} panels.")
     rows = module.get("rows", [])
-    if not isinstance(rows, list) or len(rows) > MAX_ROWS:
+    if not isinstance(rows, list) or len([row for row in rows if not isinstance(row, dict)
+                                          or not kinds.hidden(row.get("kind"))]) > MAX_ROWS:
         raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
     cleaned = {"id": module_id, "title": _title(module.get("title")),
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
@@ -448,12 +465,13 @@ def with_row(modules, module_id: str, row: Dict[str, Any], position: Optional[in
     rows = module["rows"]
     row_id = row.get("id") if isinstance(row, dict) else None
     index = next((index for index, saved in enumerate(rows) if saved["id"] == row_id), len(rows))
-    if index == len(rows) and len(rows) >= MAX_ROWS:
-        raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
     cleaned = _row(row, module_id)
+    if index == len(rows) and not kinds.hidden(cleaned["kind"]) and len(widget_rows(rows)) >= MAX_ROWS:
+        raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
     if index < len(rows):
         rows.pop(index)
     rows.insert(min(_position(position) if position is not None else index, len(rows)), cleaned)
+    rows.sort(key=lambda row: kinds.hidden(row["kind"]))  # what no widget shows comes last: positions are of widgets
     return result
 
 
@@ -500,16 +518,34 @@ def neutral(module: Dict[str, Any]) -> Dict[str, Any]:
     """
     result = _copy(module)
     for row in result["rows"]:
-        name = row.get("kind")
-        if name == "range" and "minimum" in row and "maximum" in row:
-            row.update(low=row["minimum"], high=row["maximum"])
-        elif name == "values" and isinstance(row.get("values"), list):
-            row["chosen"] = list(row["values"])
-        elif name == "spatial" and row.get("mode") != CUSTOM:
-            row["chosen"] = []
-        elif name == "chart":
-            row.pop("applied_pick", None)
+        _choose_nothing(row)
     return result
+
+
+def _choose_nothing(row: Dict[str, Any]) -> None:
+    name = row.get("kind")
+    if name == "range" and "minimum" in row and "maximum" in row:
+        row.update(low=row["minimum"], high=row["maximum"])
+    elif name == "values" and isinstance(row.get("values"), list):
+        row["chosen"] = list(row["values"])
+    elif name == MAP_CHOICE or name == "spatial" and row.get("mode") != CUSTOM:
+        row["chosen"] = []
+    elif name == "chart":
+        row.pop("applied_pick", None)
+
+
+def keyed(rows: Sequence[Dict[str, Any]]) -> FrozenSet[str]:
+    """The ids of the rows that have a button in the margin of their panel, to turn them on and off.
+
+    Asked on 16/12/2026: the buttons are for settings that depend on one another, as those of FILTERING. Here, the
+    spatial filters of a panel that holds nothing else, each starting from what the one above it left. A panel with a
+    chart, a list, a range or a count has none, and takes the whole width. A spatial filter turned off keeps its
+    button wherever it is: nothing else would turn it on.
+    """
+    known = [row for row in rows if kinds.get(row.get("kind")) is not None]
+    able = [row for row in known if kinds.switched(row["kind"])]
+    series = len(able) > 1 and len(able) == len(known)
+    return frozenset(row["id"] for row in able if series or not row.get("on", True))
 
 
 def with_applied_picks(module: Dict[str, Any], charts: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -550,7 +586,7 @@ def moved_row(modules, row_id: str, target_id: str, position: int) -> List[Dict[
     source, row = find_row(modules, row_id)
     target = modules[_index(modules, target_id)]
     if source["id"] != target_id:
-        if len(target["rows"]) >= MAX_ROWS:
+        if len(widget_rows(target["rows"])) >= MAX_ROWS:
             raise ModuleError(f"A panel can hold at most {MAX_ROWS} rows.")
         kind = kinds.get(row.get("kind"))
         if kind is not None and kind.role == kinds.FIELD and any(

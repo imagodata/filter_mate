@@ -108,6 +108,9 @@ class MainAction:
             button.setProperty(MAIN, role)
             button.style().unpolish(button)
             button.style().polish(button)
+        if role == "on":
+            from ..styles.mockup_design import content_font
+            button.setFont(content_font(self._dock))  # as the tabs: the form writes Filter in 12 points
         button.setText({FILTER: _tr("Filter"), EXPORT: _tr("Export")}[name] if role == "on" else "")
         button.setIconSize(QSize(size, size) if role != "on" else QSize(16, 16))
         button.setLayoutDirection(self._dock.layoutDirection())  # the form has Export the other way round
@@ -115,6 +118,7 @@ class MainAction:
         colors = tokens(dark)
         icon = render_icon(ICONS[name], dark, colors["fm_accent_text"] if role == "on" else None)
         if icon is not None:
+            icon = QIcon(icon)  # the one given is kept for the next who asks: not changed here
             if role == "on":
                 off = render_icon(ICONS[name], dark, colors["fm_text_disabled"])
                 icon.addPixmap(off.pixmap(QSize(32, 32)), QIcon.Mode.Disabled)

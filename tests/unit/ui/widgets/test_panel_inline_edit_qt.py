@@ -316,13 +316,16 @@ def test_collapsed_groups_open_their_settings_during_editing_and_fold_back_after
     tab_module = importlib.import_module(PKG + ".ui.widgets.module_tab")
 
     class Group(QtWidgets.QGroupBox):
+        def say_layer(self, name, icon):
+            pass
+
         def setCollapsed(self, value):
             self.collapsed = value
 
         def isCollapsed(self):
             return self.collapsed
 
-    monkeypatch.setattr(tab_module, "_GroupBox", Group)
+    monkeypatch.setattr(tab_module, "RowCard", Group)
     state.data[0]["layout"] = "groups"
     state.data[0]["rows"][0]["collapsed"] = True
     ctrl.reload()

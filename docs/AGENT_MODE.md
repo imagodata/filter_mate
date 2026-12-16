@@ -593,13 +593,21 @@ first widget before saving, or start with a copy of an existing tab, its icon an
 The widget and the tab are saved together: cancelling or invalid settings create no empty panel.
 The project can hold as many tabs as it needs, each with up to twelve widgets. They are saved with the QGIS project.
 
-Each tab uses the same left-hand button rail as FILTERING, aligned with its controls, and shares the dock's
+Each widget is a card: its name, the layer it reads, an arrow that folds it. A list, a range, a chart or a figure has
+no button to turn it on: it chooses something or nothing. A panel made only of several spatial filters, whose settings
+depend on one another, keeps the column of buttons of FILTERING, and so does a spatial filter saved turned off
+(`keyed` in `core/modules/model.py`). The upper panel of a pair has a margin of actions (`ui/widgets/action_margin.py`,
+`ui/controllers/panel_actions.py`): zoom to the choice, follow it, choose on the map, draw a zone, write the choice to
+a new layer. What is selected on the map with them is kept as a row without a widget (`core/modules/map_choice.py`,
+2,000 features at most) that Filter applies and the band says; `create_widget` never offers it.
+
+A tab shares the dock's
 original **Filter / Undo / Redo / Unfilter / Compare** buttons. Their placement and dimensions follow the
 normal dock settings, including a bar on a side or below a detached panel. Switching tabs changes which
 tab those buttons serve; no copies are created. Ctrl+Z, Ctrl+Y, the history and Compare follow that same tab.
-Rows use the existing fit/fill setting, and the section header names the tab once.
-Their button sizes and icons follow the current panel display profile, including detached panels.
-Drag a row by its rail button or title to move its controls and button together. Drop it between rows to reorder
+Cards use the existing fit/fill setting. Their sizes and icons follow the current panel display profile, including
+detached panels.
+Drag a card by its title. Drop it between cards to reorder
 them, into another panel to transfer it, or onto another tab. Holding over a tab opens it.
 These moves save the layout and prepared values without filtering; applied conditions remain owned by their
 original tab until Filter or Unfilter is used. A destination that is full or already filters the same field refuses the move.

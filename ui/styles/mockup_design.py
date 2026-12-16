@@ -133,6 +133,20 @@ ICON_BODIES: Dict[str, str] = {
     'unfold': '<path d="M9 5l7 7-7 7"/>',
     'close': '<path d="M6 6l12 12M18 6L6 18"/>',
     'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
+    # What a layer holds, beside its name in the card of a widget
+    'layer_polygon': '<path d="M5 6l12-2 3 12-11 4z"/>',
+    'layer_line': '<path d="M3 18l6-9 6 5 6-9"/>',
+    'layer_point': '<circle cx="7" cy="8" r="2"/><circle cx="17" cy="6" r="2"/><circle cx="12" cy="17" r="2"/>',
+    'layer_table': '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M4 10h16M10 5v14"/>',
+    'layer_raster': '<path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
+    'layer_cloud': '<path d="M5 8h.01M10 5h.01M15 8h.01M19 6h.01M7 13h.01M12 11h.01M17 13h.01M5 18h.01M10 17h.01'
+                   'M14 19h.01M19 18h.01" stroke-width="2.4"/>',
+    # The margin of the upper panel of a duo (ui/widgets/action_margin.py)
+    'zoom_choice': '<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/>',
+    'follow': '<path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M12 9v6M9 12h6"/>',
+    'pick': '<path d="M4 4h12v12H4zM13 13l8 3-3.5 1.5L16 21z"/>',
+    'draw_zone': '<path d="M4 7l7-3 9 5-2 10-11 1z"/>',
+    'layer_add': '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M19 17v5M16.5 19.5h5"/>',
     'half_above': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M8 8h8"/>',
     'half_whole': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     'down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
@@ -410,6 +424,16 @@ def plugin_is_dark(widget: Any) -> bool:
     if owner is not None:
         return bool(getattr(owner._icon_manager, 'is_dark_mode', False))
     return widget.palette().window().color().lightness() < 128
+
+
+def content_font(dock: Any) -> Any:
+    """The font the sections of the dock are written in: the one of what the dock holds, not its own.
+
+    The form gives the dock 12 points, which its stylesheet keeps from its children. A page that took them for itself
+    handed them down to its widgets once it had left the dock and come back.
+    """
+    inside = dock.widget() if callable(getattr(dock, 'widget', None)) else None
+    return (inside if inside is not None else dock).font()
 
 
 # The reasoning effort (5.1.4): a gauge of three quarters of a circle, filled up to the level chosen, with its needle.

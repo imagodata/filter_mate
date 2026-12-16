@@ -22,8 +22,8 @@ widgets by id (m1.w3): read them first, never guess an id.
 - A panel answers one question: which zones, how many features, how a value spreads. A dock shows about six widgets
   without scrolling: past that, split the panel rather than stack more.
 - Reading order, from the top: what chooses (lists of zones, values, ranges), then the numbers, then the charts.
-- layout rows keeps the order of the widgets; layout groups puts the widgets of each layer together, for a panel of
-  several layers. place top or bottom says on which side of the splitter it opens. Titles short (24 characters at most), in the words
+- Each widget is a card with its name, its layer and an arrow that folds it, in the order of the panel (layout groups,
+  the default); layout rows shows them one under the other, without cards. No widget has a button to turn it on. place top or bottom says on which side of the splitter it opens. Titles short (24 characters at most), in the words
   of the user. set_module changes the layout, the place and the title.
 
 ## Panels that work together
@@ -47,7 +47,7 @@ and charts of the others follow. A split loses nothing, as long as:
 3. With parts, when the user says what goes where: each part is a new panel, a title and the ids of its widgets;
    the widgets not named stay in the panel, which keeps at least one. The new panels come right after it, with its
    place, its icon, its layout and the way it applies.
-4. A panel of six widgets or fewer fits a dock: say so, and offer the order or layout groups instead. Split it only
+4. A panel of six widgets or fewer fits a dock: say so, and offer another order instead. Split it only
    with the parts the user gives.
 5. Then one sentence: which panel holds what now. The filters already set stay on the layers until each panel
    filters again; the split is undone with the turn.

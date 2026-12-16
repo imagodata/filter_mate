@@ -278,7 +278,7 @@ def main():
 
     # --- another height ---------------------------------------------------------------------------------------------
     before = splitter.sizes()
-    window.resize(1580, 700)
+    window.resize(1580, 730)  # the list and the figure ask for 410 px, the lower stack never has less than 150
     settle(900)
     small = splitter.sizes()
     check("a shorter dock: the figure is still whole", sum(small) < sum(before) - 100 and not scrolls(d)

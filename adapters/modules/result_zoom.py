@@ -1,4 +1,4 @@
-"""« Zoom to the result » of a panel: the map goes to the features its last spatial filter chose.
+"""« Follow the choice » of a panel: the map goes to the features its last spatial filter chose.
 
 The choice rather than every feature the pass kept: the zone picked is where the operator works, and a target can
 keep long features (a cable across ten zones) that would take the map far from it. FILTERING goes to its source
@@ -102,6 +102,46 @@ def _placed(extent, crs, canvas_crs, project):
         return None
 
 
+def zoom_to_layers(layers, selected, project=None, iface_obj=None):
+    """Move the map to the features of ``layers`` together: those selected, or all those their filter leaves.
+
+    Returns:
+        True when the map moved.
+    """
+    from ..auto_zoom import _layer_extent
+    iface_obj = iface_obj or default_iface
+    canvas = iface_obj.mapCanvas() if iface_obj is not None and hasattr(iface_obj, "mapCanvas") else None
+    if canvas is None:
+        return False
+    project = project if project is not None else QgsProject.instance()
+    whole = None
+    for layer in layers:
+        box = layer.boundingBoxOfSelected() if selected else _layer_extent(layer)
+        if box is None or box.isNull():
+            continue
+        placed = _placed(QgsRectangle(box), layer.crs(), canvas.mapSettings().destinationCrs(), project)
+        if placed is None or placed.isNull():
+            continue
+        if whole is None:
+            whole = QgsRectangle(placed)
+        else:
+            whole.combineExtentWith(placed)
+    if whole is not None and whole.isEmpty():
+        whole.grow(max(whole.width(), whole.height()) / 20)  # points on a line: a width, no height, to zoom to
+    return _go_to(canvas, whole)
+
+
+def _go_to(canvas, placed):
+    if placed is None or placed.isNull():
+        return False
+    if placed.isEmpty():
+        canvas.setCenter(placed.center())
+        canvas.refresh()
+        return True
+    navigate_extent(canvas, placed, feature_margin=True)
+    return True
+
+
 def zoom_to_choice(row, project=None, iface_obj=None):
     """Move the map to the choice of ``row``, in the CRS of the map, with QGIS' margin around features.
 
@@ -120,12 +160,4 @@ def zoom_to_choice(row, project=None, iface_obj=None):
     found = choice_extent(row, layer, project)
     if found is None:
         return False
-    placed = _placed(*found, canvas.mapSettings().destinationCrs(), project)
-    if placed is None or placed.isNull():
-        return False
-    if placed.isEmpty():
-        canvas.setCenter(placed.center())
-        canvas.refresh()
-        return True
-    navigate_extent(canvas, placed, feature_margin=True)
-    return True
+    return _go_to(canvas, _placed(*found, canvas.mapSettings().destinationCrs(), project))

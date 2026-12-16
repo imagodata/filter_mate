@@ -196,7 +196,7 @@ def layers_of(proposal: Proposal) -> Set[str]:
 def already_there(proposal: Proposal, modules: Sequence[Dict[str, Any]]) -> bool:
     """Whether a panel of ``modules`` is the panel of ``proposal`` (as ``propose`` leaves it out)."""
     rows = _signature(proposal.rows)
-    return any(_similar(rows, _signature(module.get("rows", ()))) for module in modules)
+    return any(_similar(rows, _signature(model.widget_rows(module.get("rows", ())))) for module in modules)
 
 
 def _base(spec, row_id):
@@ -497,7 +497,7 @@ def propose(project: ProjectProfile, modules: Sequence[Dict[str, Any]] = (), lim
     if not candidates:
         return Proposals((), "No layer has nested zones, a field of few values shared with other layers, or fields "
                              "to chart: there is no panel to propose.")
-    taken = [_signature(module.get("rows", ())) for module in modules]
+    taken = [_signature(model.widget_rows(module.get("rows", ()))) for module in modules]
     chosen = []
     for proposal in candidates:
         rows = _signature(proposal.rows)

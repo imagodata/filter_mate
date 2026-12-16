@@ -1,26 +1,21 @@
 """A project's custom tab: shared row controls and the dock's original actions."""
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import (
-    QApplication, QGroupBox, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QApplication, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
-
-try:
-    from qgis.gui import QgsCollapsibleGroupBox
-except ImportError:
-    QgsCollapsibleGroupBox = None
 
 from ...core.modules import kinds, model
 from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
+from .action_margin import ActionMargin
 from .module_rows_drag import RowDrag
 from .panel_footer import PanelFooter
 from .panel_room import PanelRoom
+from .row_card import RowCard, layer_icon, layer_name
 from .scroll_anchor import ScrollAnchor
 from .scroll_cues import cue_area
 from .wheel_guard import guard_input_wheel
-
-_NativeGroupBox = QgsCollapsibleGroupBox if isinstance(QgsCollapsibleGroupBox, type) else QGroupBox
 
 KEYS_NAME = "widget_module_keys"
 # The widgets an empty panel offers at once: those that filter, named as the editor of a widget names them.
@@ -47,19 +42,8 @@ def _same_chart(row, shown):
 
 
 def shows_only(row) -> bool:
-    """Whether the widget of a row only shows figures: no key in the column of the panel, a group that folds."""
+    """Whether the widget of a row only shows figures: a card that folds, in either layout."""
     return kinds.shows_only(row.get("kind"))
-
-
-class _GroupBox(_NativeGroupBox):
-    def showEvent(self, event):  # noqa: N802 - Qt override
-        style = self.styleSheet()
-        super().showEvent(event)
-        if hasattr(self, "isCollapsed") and self.styleSheet() != style:
-            # QGIS adds a local title rule on its first show. The dock stylesheet owns the title band.
-            self.setStyleSheet(style)
-            if self.isCollapsed():
-                self.setCollapsed(True)
 
 
 class ModuleTab(QWidget):
@@ -117,7 +101,7 @@ class ModuleTab(QWidget):
         self._body_layout = body_layout
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(ROW_GAP)
-        columns = QHBoxLayout()
+        columns = self._columns = QHBoxLayout()
         columns.setSpacing(RAIL_GAP)
         self.keys = QWidget(body)
         self.keys.setObjectName(KEYS_NAME)
@@ -131,6 +115,9 @@ class ModuleTab(QWidget):
         self._values = QVBoxLayout(self.values)
         self._values.setContentsMargins(0, 0, 0, 0)
         self._values.setSpacing(6)
+        # What can be done on the map with its choice, in the upper panel of a duo (``PanelActions``)
+        self.actions = ActionMargin(self)
+        columns.addWidget(self.actions.room)
         columns.addWidget(self.keys)
         columns.addWidget(self.values, 1)
         body_layout.addLayout(columns)
@@ -229,6 +216,10 @@ class ModuleTab(QWidget):
         return self.isVisible() and not self.visibleRegion().isEmpty()
 
     def widgets(self):
+        return model.widget_rows(self.choices())
+
+    def choices(self):
+        """Its widgets and what was chosen on the map for it, that no widget shows (``core/modules/map_choice.py``)."""
         rows = _copy(self._module["rows"])
         if self.layer_resolver is not None:
             for row in rows:
@@ -247,7 +238,7 @@ class ModuleTab(QWidget):
         """What the lists, the ranges and the spatial filters of the panel ask of ``layer`` while they wait for Filter
         (``choice_selection.waiting``): what the map selects with the choices of its charts."""
         from ...adapters.modules.choice_selection import waiting
-        return waiting(dict(self._module, rows=self.widgets()), layer, pointed)
+        return waiting(dict(self._module, rows=self.choices()), layer, pointed)
 
     def clear_picks(self, layer_id, *, scope=None):
         """A selection made elsewhere takes back the choices of the charts of ``layer_id`` that wait for Filtrer; a
@@ -318,7 +309,14 @@ class ModuleTab(QWidget):
                     button.setVisible(editor is None or any("_" + name + "_" in button.objectName()
                                                            for name in ("fold", "edit", "remove")))
         self._style_rows(editing)
+        # No button, no margin: a panel of charts and lists takes the whole width (``model.keyed``). A session may
+        # have put a row of FILTERING here, with its button.
+        self.keys.setVisible(any(not button.isHidden() for button in self.keys.findChildren(
+            QPushButton, options=Qt.FindChildOption.FindDirectChildrenOnly)))
         has_rows = bool(editor.positions().get(self.host_id())) if editor is not None else bool(self._rows)
+        self.actions.set_shown(self._module.get("place") == "top" and bool(self._rows) and not editing
+                               and self.keys.isHidden() and not self._rows_elsewhere())
+        self._stretch_body()
         self.empty.setVisible(not has_rows)
         self.add_widget.setVisible(editing or not has_rows)
         self.split_button.setVisible(editing and bool(self._split_text))
@@ -346,19 +344,16 @@ class ModuleTab(QWidget):
         self._configure()
 
     def _style_rows(self, editing=False):
-        panel_grouped = self._module.get("layout", "rows") == "groups"
+        cards = model.layout_of(self._module) == "groups"
         for row_id, (button, control, error, holder) in self._views.items():
             editor = getattr(self, "_layout_editor", None)
             row_editing = editor.is_editing(editor.host_of(row_id)) if editor is not None else editing
             row = self._rows[row_id]
             title = str(row.get("title") or row.get("field") or row.get("layer_name") or "")
-            shown = shows_only(row)  # a count, statistics: a group in any layout, without a box to tick
-            # Edited, it is a row as the others: its name and its tools on one line, its settings under them.
-            grouped = panel_grouped or (shown and not row_editing)
+            # Edited, each is a plain row: its name and its tools on one line, its settings under them.
+            grouped = not row_editing and (cards or shows_only(row))
             holder.blockSignals(True)
             holder.setFlat(not grouped)
-            holder.setCheckable(panel_grouped and not shown and not row_editing)
-            holder.setChecked(shown or bool(row.get("on", True)))
             holder.setTitle(title if grouped else "")
             collapsed, arrow = False, None
             if hasattr(holder, "setCollapsed"):
@@ -369,6 +364,9 @@ class ModuleTab(QWidget):
                 holder.setCollapsed(collapsed)
             holder.setProperty("fm_row_group", grouped)
             holder.setAccessibleName(title)
+            layer = self.layer_resolver(row) if self.layer_resolver is not None else None
+            name = layer_name(layer, row)
+            holder.say_layer(name if name != title else "", layer_icon(layer))
             # Native group styling supplies the title band and insets; adding layout margins doubles them.
             holder.layout().setContentsMargins(0, 0, 0, 0)
             heading = holder.layout().itemAt(0).layout()
@@ -383,9 +381,9 @@ class ModuleTab(QWidget):
             self._style_fold(row_id, holder, form, unfolded)
             holder.layout().setSpacing(ROW_GAP if row_editing or named else 0)
             holder.blockSignals(False)
-            available = self.layer_resolver is None or self.layer_resolver(row) is not None
+            available = self.layer_resolver is None or layer is not None
             holder.setEnabled(available or (row_editing and row_id in self._forms))
-            control.setEnabled(not row_editing and available and (shown or bool(row.get("on", True))))
+            control.setEnabled(not row_editing and available and bool(row.get("on", True)))
             control.setVisible(not collapsed and row_id not in self._forms)
             error.setVisible(not collapsed and bool(error.text()))
             holder.style().unpolish(holder)
@@ -404,15 +402,17 @@ class ModuleTab(QWidget):
         """
         from ..layout.mockup_layout import SECTION_FILL
         fill = self._row_layout_mode == SECTION_FILL
+        # Shorter than the margin of actions, the cards keep their height, at the top
+        self._columns.setAlignment(self.values, Qt.AlignmentFlag(0) if fill or self.actions.isHidden()
+                                   else Qt.AlignmentFlag.AlignTop)
         self._body_layout.setStretch(0, 1 if fill else 0)
         self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self._nothing_shown else 0)
 
     def apply_row_layout(self, mode=None, force=False):
-        from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, SECTION_FIT, row_items, section_height
+        from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, SECTION_FIT, row_items, rows_mode
         dock = getattr(self._icons, "dockwidget", None)
-        mode = mode or section_height(getattr(dock, "CONFIG_DATA", None))
-        if getattr(getattr(dock, "_fm_sections", None), "headers", None) == "rail":
-            mode = SECTION_FIT  # with the row of tabs, the widgets stand at the top and what is left is under them
+        wanted = rows_mode(dock)
+        mode = SECTION_FIT if wanted == SECTION_FIT else mode or wanted
         if not force and mode == self._row_layout_mode:
             return
         self._row_layout_mode = mode
@@ -538,6 +538,8 @@ class ModuleTab(QWidget):
         self._status.set_leads(bool(text) and bool(self._cause))
         self._status.setVisible(bool(text))
         self.footer.set_quiet(quiet)
+        if error:
+            self.footer.set_elsewhere(False)  # the band over the splitter does not say it
         self.footer.refresh()
         if said:
             self._tell_placer()
@@ -575,6 +577,7 @@ class ModuleTab(QWidget):
         self.split_button.setEnabled(not busy)
         self.starters.setEnabled(not busy)
         self.keys.setEnabled(not busy)
+        self.actions.setEnabled(not busy)
         self.values.setEnabled(not busy)
         self._tell_placer()  # the controls shown elsewhere are not children of ``values``: they follow it there
 
@@ -701,13 +704,17 @@ class ModuleTab(QWidget):
                 or self._row_editing(row_id)):
             return
         self._hold_row(row_id)  # its arrow stays under the pointer
-        if self._module.get("layout") == "groups" or shows_only(stored):
+        if self.folds(row_id):
             row = dict(self._rows[row_id])
             row.pop("collapsed", None)
             if collapsed:
                 row["collapsed"] = True
             self._emit_row(row)
             self.need_changed.emit(True)
+
+    def folds(self, row_id):
+        """Whether the row is in a card, that folds."""
+        return model.layout_of(self._module) == "groups" or shows_only(self._rows.get(row_id, {}))
 
     def _toggled(self, row_id, on):
         control = self.control(row_id)
@@ -718,10 +725,6 @@ class ModuleTab(QWidget):
             control.widget["on"] = on
             control.applied["on"] = on
         control.setEnabled(on)
-        holder = self._views[row_id][3]
-        holder.blockSignals(True)
-        holder.setChecked(on)
-        holder.blockSignals(False)
         self._emit_row(row)
 
     def _make_view(self, row):
@@ -734,7 +737,7 @@ class ModuleTab(QWidget):
         button.setFixedSize(32, 32)
         button.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
-        holder = _GroupBox(self.values)
+        holder = RowCard(self.values)
         holder.setObjectName("groupBox_module_row_" + suffix)
         if hasattr(holder, "setSaveCollapsedState"):
             holder.setSaveCollapsedState(False)  # Collapse belongs to the project, not global QGIS settings.
@@ -816,7 +819,6 @@ class ModuleTab(QWidget):
             if hasattr(control, "validity_changed"):
                 control.validity_changed.connect(lambda _valid: self.validity_changed.emit())
         button.toggled.connect(lambda on, key=row_id: self._toggled(key, on))
-        holder.toggled.connect(button.setChecked)
         for handle in (button, holder, title):
             self._row_drag.watch(handle, row_id)
         guard_input_wheel(holder, lists=True)
@@ -889,6 +891,7 @@ class ModuleTab(QWidget):
             self._keys.takeAt(0)
         while self._values.count():
             self._values.takeAt(0)
+        keyed = model.keyed(rows)
         for row in rows:
             row_id = row["id"]
             if row_id not in self._views:
@@ -906,7 +909,7 @@ class ModuleTab(QWidget):
                 self._icons.set_button_icon(button, model.row_icon(row))
             available = self.layer_resolver is None or known is None or self.layer_resolver(row) is not None
             button.setEnabled(known is not None and available)
-            control.setEnabled(known is not None and available and (shows_only(row) or bool(row.get("on", True))))
+            control.setEnabled(known is not None and available and bool(row.get("on", True)))
             if not available:
                 from qgis.PyQt.QtCore import QCoreApplication
                 self.set_error(row_id, QCoreApplication.translate("AgentChat", "Its layer is no longer in the project."))
@@ -915,9 +918,9 @@ class ModuleTab(QWidget):
             self._keys.addSpacing(0)
             self._keys.addWidget(button, 0, Qt.AlignmentFlag.AlignHCenter)
             self._values.addWidget(holder)
-            # No key for a widget that only shows: its place stays empty (the layout editor reads the property).
-            button.setProperty("fm_keyless", shows_only(row))
-            button.setVisible(not shows_only(row))
+            # Most widgets have no button (the layout editor and the panels window read the property).
+            button.setProperty("fm_keyless", row_id not in keyed)
+            button.setVisible(row_id in keyed)
             holder.show()
         self._aligner._pairs = [(view[0], view[3]) for view in self._views.values()]
         self._aligner._top_spacer()
@@ -1013,6 +1016,7 @@ class ModuleTab(QWidget):
                 row = self._rows[row_id]
                 self._icons.set_button_icon(view[0], model.row_icon(row))
                 self._step_icons(view[1])
+            self.actions.refresh_icons()
             self._icons.set_button_icon(self.reset_button, "reset_properties.png")
             if not self.reset_button.icon().isNull():
                 self.reset_button.setText("")
@@ -1032,7 +1036,8 @@ class ModuleTab(QWidget):
                         tool.setFixedSize(button.height(), button.height())
             self.reset_button.setFixedSize(button.height(), button.height())
         if dock is not None:
-            self.setFont(dock.font())
+            from ..styles.mockup_design import content_font
+            self.setFont(content_font(dock))
         values = getattr(getattr(self._icons, "dockwidget", None), "verticalLayout_filtering_values", None)
         if values is not None:
             self._values.setSpacing(values.spacing())

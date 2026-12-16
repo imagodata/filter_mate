@@ -50,12 +50,12 @@ def proposals_answer(found):
 
 def summary(modules, share_values=True):
     mates = duos.both_ways(model.duos(modules))
-    return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=tab.get("layout", "rows"),
+    return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
                  auto=tab.get("auto") is True, **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
               ("id", "kind", "title", "layer_name", "on")},
              **(kinds.get(row.get("kind")).summary(row, share_values) if kinds.get(row.get("kind")) else {}))
-        for row in tab["rows"]]) for tab in modules]
+        for row in model.widget_rows(tab["rows"])]) for tab in modules]
 
 
 class ModuleTools:
@@ -180,12 +180,13 @@ class ModuleTools:
         if parts is not None:
             return split.chosen(tab, parts)
         found = split.proposal(tab, room=model.MAX_MODULES - len(modules))
-        if found is None and len(tab["rows"]) >= split.SPLIT_FROM and len(modules) >= model.MAX_MODULES:
+        held = len(model.widget_rows(tab["rows"]))
+        if found is None and held >= split.SPLIT_FROM and len(modules) >= model.MAX_MODULES:
             raise ToolFailure(SPLIT_FULL)
         if found is None:
-            if len(tab["rows"]) >= split.SPLIT_FROM:
-                raise ToolFailure(SPLIT_CHAINED.format(title=tab["title"], id=module_id, count=len(tab["rows"])))
-            raise ToolFailure(SPLIT_SMALL.format(title=tab["title"], id=module_id, count=len(tab["rows"]),
+            if held >= split.SPLIT_FROM:
+                raise ToolFailure(SPLIT_CHAINED.format(title=tab["title"], id=module_id, count=held))
+            raise ToolFailure(SPLIT_SMALL.format(title=tab["title"], id=module_id, count=held,
                                                  size=split.PANEL_SIZE))
         return found
 
@@ -207,7 +208,7 @@ class ModuleTools:
                 raise ToolFailure(WIDGET_PANELS_FULL.format(count=model.MAX_MODULES, panels=", ".join(
                     f"{tab['id']} ({tab['title']})" for tab in modules)))
             tab = next((tab for tab in modules if tab["id"] == module_id), None)
-            if tab is not None and len(tab["rows"]) >= model.MAX_ROWS:
+            if tab is not None and len(model.widget_rows(tab["rows"])) >= model.MAX_ROWS:
                 raise ToolFailure(WIDGET_PANEL_FULL.format(title=tab["title"], id=tab["id"], count=model.MAX_ROWS))
         elif name in ("set_module", "remove_module", "create_widget", "split_module"):
             module_id = self._panel(modules, module_id)
@@ -229,7 +230,7 @@ class ModuleTools:
                 place_of = {panel["id"]: panel["place"] for panel in modules}.get(beside)
                 usual = "bottom" if place_of in (None, "top") else "top"
                 tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
-                                        arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", "rows"),
+                                        arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", model.DEFAULT_LAYOUT),
                                         auto=arguments.get("auto", False))
                 tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
                 modules = model.with_module(modules, tab)

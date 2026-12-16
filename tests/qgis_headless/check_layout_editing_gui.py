@@ -215,14 +215,16 @@ def linked_panel_checks(dock, source):
     editor.finish()
     check("the end of the session closes the editor of a widget", not dialog.isVisible())
     button, _, _, group = first._views[first.widgets()[0]["id"]]
-    group.setChecked(False)
-    check("group checkbox updates the rail and source state", not button.isChecked() and not a.isEnabled()
-          and not first.widgets()[0]["on"], (button.isChecked(), a.isEnabled(), first.widgets()[0]["on"],
-                                             group.isCheckable(), a is first.control(first.widgets()[0]["id"]),
-                                             editor.editing))
+    check("alone in its card, a spatial filter has no box to tick and no button", not group.isCheckable()
+          and first.keys.isHidden())
+    controller.save(model.replaced_row(controller.modules(), dict(first.widgets()[0], on=False)))
+    button, a = first._views[first.widgets()[0]["id"]][:2]  # its control was made again
+    check("one stored off shows its button, to be turned on again", not button.isChecked() and not a.isEnabled()
+          and not first.widgets()[0]["on"] and not first.keys.isHidden() and not button.isHidden(),
+          (button.isChecked(), a.isEnabled(), first.widgets()[0]["on"], first.keys.isHidden(), button.isHidden()))
     button.click()
-    check("rail checkbox updates the group and source state", group.isChecked() and a.isEnabled()
-          and first.widgets()[0]["on"])
+    check("and its button turns it on", a.isEnabled() and first.widgets()[0]["on"],
+          (a.isEnabled(), first.widgets()[0]["on"]))
     stamp = settings(controller.modules()[-2])
     first._views[first.widgets()[0]["id"]][3].setCollapsed(True)
     check("group collapse is stored without changing filter criteria", controller.modules()[-2]["rows"][0].get("collapsed")

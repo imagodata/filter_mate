@@ -9677,22 +9677,17 @@ def s_modules():
     for theme in ('light', 'dark'):
         edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], theme)
         pump(350)
-        reference = d.widget_filtering_keys
-        check(f'modules: its rows share the FILTERING band in {theme}', tab.keys.width() == reference.width()
-              and tab.keys.mapTo(tab, QPoint()).x() == reference.mapTo(d.FILTERING, QPoint()).x()
-              and tab.keys.palette().color(QPalette.ColorRole.Window) == reference.palette().color(QPalette.ColorRole.Window),
-              f'widths={tab.keys.width(), reference.width()} colors='
-              f'{tab.keys.palette().color(QPalette.ColorRole.Window).name(), reference.palette().color(QPalette.ColorRole.Window).name()}')
+        card = tab.control('m1.w2').parentWidget()
+        check(f'modules: its widgets are cards on the whole width, without a column of buttons, in {theme}',
+              tab.keys.isHidden() and card.is_card() and tab.values.width() >= tab.width() - 16,
+              f'keys hidden={tab.keys.isHidden()} values={tab.values.width()} tab={tab.width()}')
     edit_config_choice(['APP', 'DOCKWIDGET', 'COLORS', 'ACTIVE_THEME'], original_theme)
     pump(200)
-    button = tab.findChild(QPushButton, 'pushButton_checkable_module_m1_w2')
-    check('modules: its row switch has a fixed size', button.width() == 32 and button.height() == 32,
-          str((button.width(), button.height())))
     tab.control('m1.w2').low.setValue(3)
-    button.click()
+    tab.flush()
     pump(100)
-    check('modules: a row unticked is kept in the project', not store.read_modules()[0]['rows'][1]['on']
-          and store.read_modules()[0]['rows'][1]['low'] == 3 and not tab.control('m1.w2').isEnabled())
+    check('modules: a choice is kept in the project', store.read_modules()[0]['rows'][1]['low'] == 3
+          and tab.control('m1.w2').isEnabled())
     check('modules: editing a row filters nothing', source.subsetString() == '')
 
     def command(section_key, name):
@@ -9750,7 +9745,7 @@ def s_modules():
     check('modules: deleted after the confirmation', controller.tab('m2') is None
           and [item['id'] for item in store.read_modules()] == ['m1'])
     check('modules: moved page keeps its control state', controller.tab('m1') is tab
-          and not tab.control('m1.w2').isEnabled() and tab.control('m1.w2').low.value() == 3)
+          and tab.control('m1.w2').isEnabled() and tab.control('m1.w2').low.value() == 3)
     detached = panels.detach(key)
     pump(100)
     check('modules: a tab has its own panel', detached and panels.panel(key) is not None)
@@ -9772,7 +9767,7 @@ def s_modules():
     check('modules: project reopened', project.read(path))
     pump(300)
     check('modules: its tab and row settings returned', controller.tab('m1') is not None
-          and store.read_modules()[0]['title'] == 'Detached sites' and not store.read_modules()[0]['rows'][1]['on'])
+          and store.read_modules()[0]['title'] == 'Detached sites' and store.read_modules()[0]['rows'][1]['low'] == 3)
     sections.open_section(key)
     pump(150)
     check('modules: reopened as a tab, without an old panel', panels.panel(key) is None and sections.is_open(key))
@@ -9868,11 +9863,7 @@ def s_modules_manual():
     pump(150)
     for row in copied.widgets():
         button = copied.findChild(QPushButton, 'pushButton_checkable_module_' + row['id'].replace('.', '_'))
-        holder = copied.control(row['id']).parentWidget()
-        aligned = settles(lambda: abs(button.mapTo(copied, button.rect().center()).y()
-                                     - holder.mapTo(copied, holder.rect().center()).y()) <= 1)
-        check('manual tabs: the editing tools preserve button alignment', aligned,
-              (button.mapTo(copied, button.rect().center()).y(), holder.mapTo(copied, holder.rect().center()).y()))
+        check('manual tabs: an edited widget has no button to turn it on either', button.isHidden())
     grab('custom_tabs_manual')
     controller.menu_command('m2', 'configure')
     copied.findChild(QPushButton, 'toolButton_module_row_remove_m2_w1').click()
@@ -9960,12 +9951,12 @@ def s_modules_drag():
     settles(lambda: range_control.histogram.isVisible(), seconds=8)
     pump(350)
     subset = source.subsetString()
-    last = tab._views[first + '.w3'][0]
+    last = tab.control(first + '.w3').parentWidget()
     first_row = tab.control(first + '.w1').parentWidget()
-    move_pointer(at(last), at(first_row, x=10, y=0))
-    check('drag rows: the real pointer moves the row and its button together',
+    move_pointer(at(last, x=60, y=14), at(first_row, x=10, y=0))
+    check('drag rows: the real pointer moves a card by its band',
           [r['id'] for r in controller.modules()[0]['rows']] == [first + '.w3', first + '.w1', first + '.w2']
-          and tab._keys.itemAt(1).widget() is last)
+          and not controller.modules()[0]['rows'][0].get('collapsed'))
     check('drag rows: reordering keeps unsaved bounds, controls and layer filters',
           tab.control(first + '.w2') is range_control and range_control.low.value() == 3
           and source.subsetString() == subset)
@@ -9975,7 +9966,7 @@ def s_modules_drag():
     panel.move(180, 160)
     panel.resize(420, 400)
     pump(300)
-    move_pointer(at(tab._views[first + '.w2'][0]), at(target, x=target.width() // 2, y=target.height() - 10))
+    move_pointer(at(tab.control(first + '.w2').parentWidget(), x=60, y=14), at(target, x=target.width() // 2, y=target.height() - 10))
     check('drag rows: a row transfers to a detached panel with a destination ID',
           len(tab.widgets()) == 2 and len(target.widgets()) == 2
           and target.widgets()[-1]['id'] == second + '.w2' and target.widgets()[-1]['low'] == 3)
@@ -10016,7 +10007,7 @@ def s_modules_drag():
         panel.raise_()
         own_panel.raise_()
         pump(200)
-        move_pointer(at(tab._views[first + '.w3'][0]), at(panel.rail.chip(target.host_id())))
+        move_pointer(at(tab.control(first + '.w3').parentWidget(), x=60, y=14), at(panel.rail.chip(target.host_id())))
         check('drag rows: a tab chip accepts a complete row from another panel',
               len(tab.widgets()) == 1 and len(target.widgets()) == 3)
     saved = store.read_modules()

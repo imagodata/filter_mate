@@ -199,7 +199,7 @@ class StackRoom(QObject):
         least = stack.minimumHeight() or stack.minimumSizeHint().height()
         if key == "agent":
             least = max(least, round(AGENT_PART * room))
-        elif not callable(natural) and key not in ELASTIC:
+        elif not callable(natural) and key not in ELASTIC and sections._has_tabs():
             height += SCROLL_BAR
         return Need(wanted=height + chrome, least=least, more=more() if callable(more) else 0,
                     elastic=self._elastic(key))

@@ -10,6 +10,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.criteria import Criterion, criteria, without_choice
+from ...core.modules.spatial import CUSTOM, SPATIAL
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -65,12 +66,15 @@ class PanelCriteria:
 
     @staticmethod
     def _counted(layers: Any, how: str, least: int = 0) -> List[str]:
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
         from ..widgets.row_controls import number_text
         said: Dict[str, str] = {}
         for layer in layers:
             try:
-                count = getattr(layer, how)() if layer is not None and layer.isValid() else -1
-                if layer is not None and count >= least:  # a service that does not know says -1
+                count = -1
+                if layer is not None and layer.isValid() and (how != "featureCount" or counts_cheaply(layer)):
+                    count = getattr(layer, how)()  # twice a second: never by a request to a service
+                if count >= least:  # a provider that does not know says -1
                     said[layer.id()] = f"{number_text(count)} {layer.name()}"
             except (AttributeError, RuntimeError, TypeError):
                 logger.debug("A layer of a panel was not counted", exc_info=True)
@@ -93,6 +97,8 @@ class PanelCriteria:
         row = without_choice(module, row_id) if module is not None else None
         if row is None:
             return
+        if row.get("kind") == SPATIAL and row.get("mode") == CUSTOM:
+            row["on"] = False  # its expression is kept, as what defines it: its button turns it on again
         if row.get("kind") == "chart":
             control = tab.control(row_id)
             if getattr(control, "picked", None) is not None:
@@ -106,5 +112,5 @@ class PanelCriteria:
         """« Clear »: « Reset all » of the panel and of its mate, one step of Undo."""
         panels = self._panels
         name = next((module["id"] for module in panels.modules() if model.section_key(module["id"]) == key), None)
-        if name is not None and not self.is_busy():
+        if name is not None and not panels._closed and not self.is_busy():
             panels.act(name, "reset")

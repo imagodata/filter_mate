@@ -114,7 +114,7 @@ def settings(module):
 
 
 def last_spatial(module, order: Optional[Sequence[str]] = None) -> Optional[dict]:
-    """The spatial filter whose step runs last in the pass of ``module`` (« Zoom to the result » goes to its choice).
+    """The spatial filter whose step runs last in the pass of ``module`` (« Follow the choice » goes to its choice).
 
     Args:
         module: The panel, as its pass ran.

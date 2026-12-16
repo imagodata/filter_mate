@@ -201,7 +201,7 @@ def proposal(module: Mapping[str, Any], order: Optional[Sequence[str]] = None, *
         start: The widgets from which a split is proposed.
         size: The widgets a panel should hold at most; a group of layers a spatial filter links is never cut for it.
     """
-    rows = _ordered(module.get("rows", ()), order)
+    rows = _ordered(model.widget_rows(module.get("rows", ())), order)
     if len(rows) < max(start, 2 * MIN_PART) or room < 1:
         return None
     for how, cut in _CUTS:
@@ -222,7 +222,7 @@ def chosen(module: Mapping[str, Any], parts: Any) -> Split:
     """
     if not isinstance(parts, (list, tuple)) or not parts:
         raise model.ModuleError("parts must list the new panels, each with a title and its widgets.")
-    held = [row["id"] for row in module.get("rows", ())]
+    held = [row["id"] for row in model.widget_rows(module.get("rows", ()))]
     taken, found = set(), []
     for part in parts:
         if not isinstance(part, dict):
@@ -263,7 +263,7 @@ def made(modules: Sequence[Dict[str, Any]], module_id: str, split: Split, words:
     for offset, part in enumerate(split.parts[1:], 1):
         source = result[model._index(result, module_id)]
         panel = model.make_module(result, titled(part, words) or source["title"], source["place"], source["icon"],
-                                  source.get("layout", "rows"), bool(source.get("auto", False)),
+                                  model.layout_of(source), bool(source.get("auto", False)),
                                   bool(source.get("zoom", False)))
         result = model.with_module(result, panel)
         for position, row_id in enumerate(part.rows):

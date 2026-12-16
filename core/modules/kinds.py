@@ -28,6 +28,7 @@ class Kind:
     condition: Optional[Callable[[Dict[str, Any], builtin.Quote, builtin.Quote], str]] = None
     schema: Mapping[str, Any] = field(default_factory=dict)
     dashboard: bool = False
+    hidden: bool = False  # a choice the panel keeps without a widget of its own: no card, no place among its rows
 
 
 _KINDS: Dict[str, Kind] = {}
@@ -55,18 +56,28 @@ def named_when_new(name: Any) -> bool:
 
 
 def shows_only(name: Any) -> bool:
-    """Whether a widget only shows figures (a count, statistics): nothing to filter with, nothing to pick.
-
-    A panel gives it no key (the button that turns a filter or a chart on and off) and no icon: it sits in a titled
-    group that folds, as those of EXPLORING.
-    """
+    """Whether a widget only shows figures (a count, statistics): nothing to filter with, nothing to pick."""
     kind = get(name)
     return kind is not None and kind.role == SHOWS
 
 
+def switched(name: Any) -> bool:
+    """Whether a widget can be turned off and keep its settings: a spatial filter, whose source, relation and targets
+    are worth keeping for another day. A list, a range or a chart chooses something or nothing: a button to turn it on
+    is of no use (asked on 16/12/2026)."""
+    kind = get(name)
+    return kind is None or kind.role in (CROSS, SPATIAL, ACTION)
+
+
+def hidden(name: Any) -> bool:
+    kind = get(name)
+    return kind is not None and kind.hidden
+
+
 def names(dashboard: Optional[bool] = None) -> Tuple[str, ...]:
-    """Names in registration order, optionally restricted to dashboard or tab-only types."""
-    return tuple(name for name, kind in _KINDS.items() if dashboard is None or kind.dashboard == dashboard)
+    """Names in registration order, optionally restricted to dashboard or tab-only types; not the hidden ones."""
+    return tuple(name for name, kind in _KINDS.items()
+                 if not kind.hidden and (dashboard is None or kind.dashboard == dashboard))
 
 
 for _name, _role, _icon in (
@@ -81,6 +92,9 @@ for _name, _role, _icon in (
         dashboard=True,
     ))
 
+from .map_choice import (  # noqa: E402
+    MAP_CHOICE, clean_map_choice, condition_map_choice, make_map_choice, summary_map_choice,
+)
 from .spatial import clean_spatial, convert_cross, make_converted_cross, make_spatial, summary_spatial  # noqa: E402
 
 # Several statistics of one field, as the Statistical Summary panel of QGIS: a custom panel only (no dashboard of 5.1
@@ -92,3 +106,6 @@ register(Kind(builtin.SUMMARY, SHOWS, "identify_alt.png", builtin.make_summary, 
 # A spatial list of 5.1.5 is kept as a reader only: it opens, and is made, as a spatial filter.
 register(Kind("cross", CROSS, "layers.png", make_converted_cross, convert_cross, summary_spatial))
 register(Kind("spatial", SPATIAL, "layers.png", make_spatial, clean_spatial, summary_spatial))
+# What was chosen on the map with the margin of a panel: it adds its condition to those of the widgets, as a chart.
+register(Kind(MAP_CHOICE, SHOWS_PICKS, "select_black.png", make_map_choice, clean_map_choice, summary_map_choice,
+              condition=condition_map_choice, hidden=True))

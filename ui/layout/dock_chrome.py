@@ -344,6 +344,8 @@ class DockSections(QObject):
         self.bring_back = None  # called with the key of a section apart that is being turned off
         self.on_menu = None  # called with (key, place on the screen) on a right click on the chip of a section
         self.on_dropped = None  # called with (key, index) when the chip of a section apart is dropped on a rail
+        self.on_tab_menu = None  # called with (the two panels of a tab, what folds them, place) on a right click on it
+        self.on_tab_out = None  # called with (its upper panel, gone, its lower one) when a tab is dropped out
         self.on_dropped_out = None  # called with (key, place on the screen) when a chip is dropped out of every rail
         self.on_opened = None  # called when what the stacks show open may have changed (whoever changed it)
         self.on_reordered = None  # the project owns the order of its custom tabs
@@ -608,10 +610,15 @@ class DockSections(QObject):
             self._place_trailer()
             self.bottom_rail.setVisible(mode == RAILS)
             self.refresh_rails()
-            for page in self._pages.values():  # the rows of a custom panel stand at its top with the row of tabs
+            from .mockup_layout import lay_out_rows
+            lay_out_rows(self._dock)
+            for page in self._pages.values():  # the rows stand at the top of their panel with the row of tabs
                 lay_out = getattr(page, "apply_row_layout", None)
                 if callable(lay_out):
                     lay_out()
+            editor = getattr(self._dock, "_fm_layout_editor", None)
+            if editor is not None:
+                editor.name_rows()
             if had_tabs:
                 self._leave_tabs()
         except RuntimeError:  # the dock went away
@@ -637,7 +644,9 @@ class DockSections(QObject):
         if self._has_tabs():
             row = self.view.upper_line.row
             row.insertWidget(1, label)
-            self.view.agent_label = label
+            label.setVisible(self.view.above == "agent")
+            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+            return
         elif self._stacked:
             row = header.layout()
             if row is None:
@@ -1574,8 +1583,8 @@ def _apply_section_height(dock: Any, config_data: Any, changed: list) -> list:
     """The rows of FILTERING and EXPORTING one gap apart, or spread (``APP.DOCKWIDGET.SECTION_HEIGHT``): ``changed``
     with ``height`` added when they were laid out another way. A failure here loses no other change."""
     try:
-        from .mockup_layout import lay_out_rows, section_height
-        mode = section_height(config_data)
+        from .mockup_layout import lay_out_rows, rows_mode
+        mode = rows_mode(dock, config_data)
         if dock.property("fm_section_height") != mode and lay_out_rows(dock, mode):
             changed.append("height")
     except Exception as exc:  # the dock went away (RuntimeError), or a form without the rows

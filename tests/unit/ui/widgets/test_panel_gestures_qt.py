@@ -623,12 +623,12 @@ def test_no_zoom_without_the_option_without_a_change_or_without_a_spatial_filter
     assert zooms == []
 
 
-def test_zoom_to_the_result_is_an_option_of_the_menu_of_the_session(layout_editor):
+def test_to_follow_the_choice_is_an_option_of_the_menu_of_the_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")
     action = next(action for action in editor.panel_menu().actions()
                   if action.objectName() == "action_layout_panel_zoom")
-    assert action.isCheckable() and not action.isChecked() and action.text() == "Zoom to the result"
+    assert action.isCheckable() and not action.isChecked() and action.text() == "Follow the choice"
     action.trigger()
     assert state.data[0]["zoom"] is True and "auto" not in state.data[0] and editor.is_editing("module_m1")
     action = next(action for action in editor.panel_menu().actions()

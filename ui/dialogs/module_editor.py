@@ -120,7 +120,7 @@ class ModuleEditor(_Editor):
         self.title.setObjectName("lineEdit_module_title")
         self.source = QComboBox(self)
         self.source.setObjectName("comboBox_module_source")
-        for value, word, reference in ((ROWS, "Rows", "FILTERING"), (GROUPS, "Groups", "EXPLORING")):
+        for value, word, reference in ((GROUPS, "Groups", "EXPLORING"), (ROWS, "Rows", "FILTERING")):
             self.source.addItem(QCoreApplication.translate("SetupWizard", word) + " · " + reference, value)
         for module in modules:
             self.source.addItem(_tr("Copy of {title}").format(title=module["title"]), module["id"])
@@ -150,7 +150,7 @@ class ModuleEditor(_Editor):
         self._named = ""  # the title this dialog wrote itself, from the panel to copy
         self._pictured = ""  # and the icon
         self.source.currentIndexChanged.connect(self._source_changed)
-        _select(self.source, source_id or ROWS)
+        _select(self.source, source_id or GROUPS)
         self.title.textChanged.connect(self._validate)
         self._source_changed()
         self.resize(460, 300 if allow_empty else 520)

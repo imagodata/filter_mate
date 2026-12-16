@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Mapping, NamedTuple, Optional
 
 from . import model
+from .map_choice import MAP_CHOICE
 from .spatial import chooses
 
 NAMED = 2  # the values written one by one; beyond, how many of them
@@ -71,6 +72,8 @@ def _text(row: Mapping[str, Any]) -> str:
         return f"{_title(row)} ≤ {number(high)}" if high is not None else ""
     if kind == "values":
         return _values(row, list(row.get("chosen") or []), len(row.get("values") or []))
+    if kind == MAP_CHOICE:
+        return f"{_title(row)}: {number(len(row['chosen']))}" if row["chosen"] else ""
     if kind == "spatial":
         if _custom(row):
             return _title(row)

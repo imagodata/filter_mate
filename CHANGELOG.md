@@ -12,8 +12,10 @@ All notable changes to FilterMate will be documented in this file.
   its own filters, they fold: the panel takes the room. EXPORTING and CONFIGURATION stay open.
 - One row of tabs at the top of the dock replaces the two rows of chips. AGENT is its first button and never leaves
   it; then a tab for each pair of panels, with the number of criteria chosen in it; EXPORTING; the list of all the
-  panels; and "+" to create one. A tab opens its two panels, one on each side of the splitter. The line above each
-  one has its name, its menu and an arrow that folds it.
+  panels; and "+" to create one. A tab opens its two panels, one on each side of the splitter. EXPLORING and
+  FILTERING each have a line with their name, their menu and an arrow that folds them; a custom panel shows its line
+  while it is folded only. A right-click on a tab gives the menus of both its panels, and a tab dragged out of the
+  dock takes both.
 - AGENT opens above the lower panel of the pair, or on the whole dock (two buttons in its line), and its cross gives
   the panels back. Filter still applies the criteria of the pair, and Undo takes the newest change, of the Agent or
   of the panels.
@@ -40,14 +42,24 @@ All notable changes to FilterMate will be documented in this file.
 - A Statistics widget shows the statistics of a field or an expression in a panel, as the Statistical Summary panel
   of QGIS: numbers, text and dates each have their own. It follows the filter, the selection or the map extent, and
   a right-click copies the table. The count widget shows its figure larger, and numbers keep the decimals they need.
-- A count and a Statistics widget no longer have a button in the column of a panel: they filter nothing and select
-  nothing, so there was nothing to turn on. Each sits in a titled group that folds with its arrow, as the groups of
-  EXPLORING, and the project remembers which ones are folded. In a panel shown as groups, every group has its arrow
-  again, and a folded group stays folded when its widget is edited. While a panel is edited, the keyboard reaches
-  the row of a count on its grip.
-- The button of a row of a panel says what its widget does: a slider for a range, a list to tick for values, and
-  for a chart its shape (bars, columns, histogram, pie). Two filters or three charts of a panel no longer have the
-  same button. An icon chosen for a widget is kept.
+- The widgets of a panel are cards, without a column of buttons beside them. Each card has its name, the layer it
+  reads and an arrow that folds it, and the project remembers which ones are folded. A list, a range, a chart or a
+  count has no button to turn it on: it chooses something or nothing. A widget saved turned off now chooses nothing.
+  The column of buttons stays in FILTERING, in EXPORTING, and in a panel made of several spatial filters, whose
+  settings depend on one another. "Rows", in the menu of a panel, still shows its widgets one under the other.
+- The grey band behind the buttons beside the widgets is gone in EXPLORING, FILTERING, EXPORTING and the panels: the
+  buttons stand alone, 32 px wide, blue with an outline while they are on. The tools of EXPLORING stay together at
+  the top instead of spreading over its height, and the fields have the width the band took. The bar of actions has
+  no band either when it stands on a side of the dock, and a button that cannot be used has no grey box.
+- The upper panel of a pair has a margin of five actions, as EXPLORING: zoom to what is chosen, follow the choice,
+  choose on the map, draw a zone (a right-click offers the polygon, freehand and radius tools of QGIS), and write
+  the choice to a new layer in memory. They work on the layers the two panels read. What is selected with them is a
+  choice of the pair: the band counts it, Filter applies it, its cross takes it back. A selection made any other way
+  stays a selection. A choice holds 2,000 features at most, 200 when a spatial filter starts from it.
+- "Zoom to the result", in the menu of a panel, is now "Follow the choice": the map goes to the choice each time it
+  changes, before Filter too.
+- The icon of a widget says what it does: a slider for a range, a list to tick for values, and for a chart its shape
+  (bars, columns, histogram, pie). An icon chosen for a widget is kept.
 - A panel being edited shows one form at a time. Each widget is a line (its name, then its kind, layer and field);
   its arrow, its name, the button of its row, or Space on it, unfolds its settings and folds those of the others. A panel of
   twelve widgets is one screen instead of five. In the form of a spatial filter, the eight settings few widgets

@@ -682,8 +682,8 @@ CHAT_ONLY = (
             # No default here: the executor would fill it in, and a panel made with ``duo`` goes facing its mate
             "place": {"type": "string", "enum": ["top", "bottom"], "description": "bottom, or facing duo"},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
-            "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
-                       "description": "groups: the widgets of a layer together"},
+            "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": module_model.DEFAULT_LAYOUT,
+                       "description": "groups: each widget in a titled card"},
             "auto": {"type": "boolean", "default": False,
                      "description": "false: a choice selects on the map, Filter filters; true: it filters at once"},
             "duo": {"type": "string", "maxLength": 24,

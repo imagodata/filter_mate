@@ -118,6 +118,56 @@ def tab():
     widget.deleteLater()
 
 
+@pytest.fixture
+def series(monkeypatch):
+    """A panel whose rows are settings that depend on one another: ranges stand for the spatial filters, whose control
+    reads a layer of QGIS."""
+    monkeypatch.setattr(kinds, "switched", lambda name: name == "range")
+    state = module()
+    second = dict(state["rows"][1], id="m1.w1", title="first")
+    state = dict(state, rows=[second, state["rows"][1]])
+    widget = tab_module.ModuleTab(state, types.SimpleNamespace(set_button_icon=Mock()))
+    yield widget
+    widget.close()
+    widget.deleteLater()
+
+
+def test_a_panel_of_widgets_has_no_column_of_buttons(tab):
+    assert tab.keys.isHidden() and all(view[0].isHidden() for view in tab._views.values())
+    tab.resize(420, 400)
+    tab.show()
+    for _ in range(4):
+        _APP.processEvents()
+    assert tab.values.width() == tab.width() and tab.values.mapTo(tab, QtCore.QPoint()).x() == 0
+
+
+def test_linked_settings_keep_their_buttons(series):
+    assert not series.keys.isHidden() and not any(view[0].isHidden() for view in series._views.values())
+    stat = dict(module()["rows"][0], id="m1.w3")
+    series.set_module(dict(series._module, rows=series._module["rows"] + [stat]))  # a count joins them
+    assert series.keys.isHidden() and all(view[0].isHidden() for view in series._views.values())
+    off = [dict(row, on=False) if row["id"] == "m1.w1" else row for row in series._module["rows"]]
+    series.set_module(dict(series._module, rows=off))  # off, its button is the only way to turn it on
+    assert not series.keys.isHidden()
+    assert [view[0].isHidden() for view in series._views.values()].count(False) == 1
+
+
+def test_a_card_names_its_widget_and_its_layer_and_folds_from_its_band(tab):
+    tab.resize(420, 400)
+    tab.show()
+    for _ in range(4):
+        _APP.processEvents()
+    card = tab._views["m1.w2"][3]
+    assert card.title() == "range" and card.is_card() and not card.isCheckable()
+    assert card.layer_tag.name() == "Layer" and card.layer_tag.isVisible()
+    assert card.layer_tag.geometry().right() <= card.width() and card.layer_tag.geometry().bottom() <= 34
+    card.setTitle("A widget with a name as long as the panel is wide, and then some more of it")
+    card._place_tag()
+    assert not card.layer_tag.isVisible()  # no room beside the name: the name stays
+    tab.set_editing(True)
+    assert not card.is_card() and card.title() == "" and not card.layer_tag.isVisible()
+
+
 def test_rows_have_checkable_icon_buttons_and_the_shared_controls(tab):
     keys = tab.findChild(QtWidgets.QWidget, "widget_module_keys")
     buttons = keys.findChildren(QtWidgets.QPushButton)
@@ -520,23 +570,24 @@ def test_metadata_updates_keep_the_controls_and_uncommitted_input(tab):
     assert control.flush() and tab.widgets()[1]["low"] == 4
 
 
-def test_rows_and_groups_share_controls_values_and_the_same_rail_toggle(tab):
+def test_rows_and_cards_share_controls_values_and_the_button_of_a_setting(series):
+    tab = series
     control = tab.control("m1.w2")
     control.low.setValue(4)
     button, _, _, holder = tab._views["m1.w2"]
     tab.set_module(dict(tab._module, layout="groups"))
     assert tab.control("m1.w2") is control and control.low.value() == 4
-    assert holder.title() == "range" and holder.isCheckable()
+    assert holder.title() == "range" and not holder.isCheckable()
     assert control.flush()
     changed = []
     tab.changed.connect(changed.append)
-    holder.setChecked(False)
+    button.click()
     assert not button.isChecked() and not control.isEnabled() and len(changed) == 1
     assert changed[-1]["low"] == 4 and changed[-1]["on"] is False
     button.click()
-    assert holder.isChecked() and control.isEnabled() and len(changed) == 2
+    assert control.isEnabled() and len(changed) == 2
     tab.set_module(dict(tab._module, layout="rows"))
-    assert tab.control("m1.w2") is control and not holder.isCheckable() and holder.title() == ""
+    assert tab.control("m1.w2") is control and holder.title() == ""
     assert control.low.value() == 4
 
 
@@ -544,16 +595,16 @@ def test_changing_panel_presentation_is_undoable_without_losing_controls(layout_
     editor, ctrl, state, project, dock, entries = layout_editor
     control = ctrl.tab("m1").control("m1.w2")
     control.low.setValue(6)
-    ctrl.menu_command("m1", "layout_groups")
-    assert state.data[0]["layout"] == "groups"
+    ctrl.menu_command("m1", "layout_rows")
+    assert state.data[0]["layout"] == "rows"
     assert ctrl.tab("m1").control("m1.w2") is control and control.low.value() == 6
-    assert not control.isEnabled()  # Editing keeps business inputs suspended, including group checkboxes.
+    assert not control.isEnabled()  # Editing keeps business inputs suspended.
     editor.undo()
-    assert state.data[0].get("layout", "rows") == "rows"
+    assert state.data[0]["layout"] == "groups"
     assert ctrl.tab("m1").control("m1.w2") is control
     editor.redo()
     editor.finish()
-    assert ctrl.tab("m1")._views["m1.w2"][3].isCheckable() and control.isEnabled()
+    assert not ctrl.tab("m1")._views["m1.w2"][3].is_card() and control.isEnabled()
 
 
 def test_a_style_change_refreshes_dynamic_row_icons_even_outside_the_main_dock(tab):
@@ -575,13 +626,13 @@ def test_missing_layer_disables_the_row_then_a_restored_layer_reenables_it(tab):
     assert tab.widgets()[1]["layer_id"] == "new"
 
 
-def test_buttons_stay_centered_on_rows_after_the_histogram_grows(tab):
+def test_buttons_stay_centered_on_rows_after_the_histogram_grows(series):
+    tab = series
     tab.resize(420, 400)
     tab.show()
     tab.set_bars("m1.w2", {"counts": [1] * 24, "unknown": [], "outside": 0, "empty": 0})
     for _ in range(8):
         _APP.processEvents()
-    # The count (m1.w1) has no key: the one of the range stays on its own row, under the group of the count.
     button = tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2")
     holder = tab.control("m1.w2").parentWidget()
     center = holder.mapTo(tab, holder.rect().center()).y()
@@ -589,44 +640,41 @@ def test_buttons_stay_centered_on_rows_after_the_histogram_grows(tab):
     assert center > tab.control("m1.w1").parentWidget().geometry().bottom()
 
 
-def test_a_widget_that_only_shows_has_no_key_and_sits_in_a_group(tab):
+def test_a_widget_that_only_shows_sits_in_a_card_in_either_layout(tab):
     tab.resize(420, 400)
     tab.show()
     for _ in range(4):
         _APP.processEvents()
-    count, _, _, group = tab._views["m1.w1"]
-    key, _, _, row = tab._views["m1.w2"]
+    tab.set_module(dict(tab._module, layout="rows"))
+    group, row = tab._views["m1.w1"][3], tab._views["m1.w2"][3]
     assert tab_module.shows_only(tab._rows["m1.w1"]) and not tab_module.shows_only(tab._rows["m1.w2"])
     assert not tab_module.shows_only({"kind": "chart"}) and not tab_module.shows_only({"kind": "unknown"})
     assert tab_module.shows_only({"kind": "summary"})
-    # A count neither filters nor picks: no key to turn it on, a titled group instead, in rows as in groups.
-    assert count.isHidden() and not key.isHidden()
     assert group.title() == "stat" and not group.isFlat() and not group.isCheckable()
     assert row.title() == "" and row.isFlat()
     assert group.property("fm_row_group") is True and row.property("fm_row_group") is False
     assert not group.layout().itemAt(0).layout().itemAt(0).widget().isVisible()  # one title, in the band
     tab.set_module(dict(tab._module, layout="groups"))
-    assert count.isHidden() and not key.isHidden()
-    assert not group.isCheckable() and row.isCheckable() and group.title() == "stat"
+    assert not group.isCheckable() and not row.isCheckable() and group.title() == "stat" and row.title() == "range"
     tab.set_module(dict(tab._module, layout="rows"))
-    assert count.isHidden() and not group.isFlat() and row.isFlat()
+    assert not group.isFlat() and row.isFlat()
 
 
-def test_a_count_stored_off_is_shown_all_the_same():
+def test_a_widget_stored_off_is_shown_all_the_same():
     state = module()
     state = dict(state, rows=[dict(row, on=False) for row in state["rows"]])
+    state = model.parse(model.dumps([state]))[0][0]
     tab = tab_module.ModuleTab(state, types.SimpleNamespace(set_button_icon=Mock()))
     try:
-        # Nothing turns a count back on once its key is gone: it reads as on, the range stays off.
-        assert tab.control("m1.w1").isEnabled() and not tab.control("m1.w2").isEnabled()
-        tab.set_module(dict(state, layout="groups"))
-        assert tab.control("m1.w1").isEnabled() and not tab.control("m1.w2").isEnabled()
+        # Nothing turns a count nor a range back on: they read as on, the range over its whole field.
+        assert tab.control("m1.w1").isEnabled() and tab.control("m1.w2").isEnabled()
     finally:
         tab.close()
         tab.deleteLater()
 
 
-def test_the_fold_of_a_count_is_kept_in_rows_and_the_one_of_a_filter_only_in_groups(tab):
+def test_the_fold_of_a_count_is_kept_in_rows_and_the_one_of_a_filter_only_in_cards(tab):
+    tab.set_module(dict(tab._module, layout="rows"))
     said = []
     tab.changed.connect(said.append)
     tab._collapsed("m1.w2", True)
@@ -635,6 +683,9 @@ def test_the_fold_of_a_count_is_kept_in_rows_and_the_one_of_a_filter_only_in_gro
     assert said[-1]["id"] == "m1.w1" and said[-1]["collapsed"] is True
     tab._collapsed("m1.w1", False)
     assert "collapsed" not in said[-1] and len(said) == 2
+    tab.set_module(dict(tab._module, layout="groups"))
+    tab._collapsed("m1.w2", True)
+    assert said[-1]["id"] == "m1.w2" and said[-1]["collapsed"] is True
 
 
 def test_only_a_fold_the_user_gave_is_kept(tab):
@@ -844,8 +895,9 @@ def test_controller_loads_and_updates_only_changed_tabs(host):
     ctrl.move("m1", "top")
     assert ctrl.tab("m1") is old and state.data[0]["title"] == "Other" and state.data[0]["place"] == "top"
     assert registry.REGISTRY.get("module_m1").title == "Other"
-    old.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2").click()
-    assert not state.data[0]["rows"][1]["on"]
+    old.control("m1.w2").low.setValue(4)
+    old.flush()
+    assert state.data[0]["rows"][1]["low"] == 4
     assert driver.refresh.call_args.args == ("module_m1",)
 
 
@@ -909,9 +961,10 @@ def test_failed_row_save_restores_the_stored_state_and_reports_the_error(host, m
     ctrl, state, *_ = host
     tab = ctrl.tab("m1")
     monkeypatch.setattr(controller_module.store, "write_modules", lambda modules: False)
-    tab.findChild(QtWidgets.QPushButton, "pushButton_checkable_module_m1_w2").click()
-    assert state.data[0]["rows"][1]["on"] is True
-    assert tab.control("m1.w2").isEnabled()
+    tab.control("m1.w2").low.setValue(4)
+    tab.flush()
+    assert state.data[0]["rows"][1]["low"] == 0
+    assert tab.control("m1.w2").low.value() == 0
     assert tab._status.text() and tab._status.property("error") is True
 
 
@@ -1634,7 +1687,7 @@ def exploring_editor(layout_editor):
     policy.hidden_tools = types.MethodType(extras.CoverageDockExtras.hidden_tools, policy)
     policy.layout_hidden_tools = types.MethodType(extras.CoverageDockExtras.layout_hidden_tools, policy)
     dock.apply_exploring_tools = types.MethodType(extras.CoverageDockExtras.apply_tool_choice, policy)
-    dock._fm_rail_spreader = layout_module._RailSpreader(rail, column, dock)
+    dock._fm_rail_packer = layout_module._RailPacker(rail, column, dock)
     yield editor, ctrl, state, project, dock, entries, choices, policy
 
 
@@ -2012,14 +2065,14 @@ def test_widget_edit_retains_bounds_and_order_when_only_its_title_changes(host, 
     ctrl, state, *_ = host
     adapters = importlib.import_module(PKG + ".adapters.modules.rows")
     old = state.data[0]["rows"][1]
-    old.update(low=3, high=8, on=False)
+    old.update(low=3, high=8)
     ctrl.save(state.data)
     monkeypatch.setattr(adapters, "create_row", lambda modules, module_id, **args:
                         dict(old, id="m1.w99", title=args["title"], low=0, high=10))
     ctrl.save_widget("m1", dict(title="Depth"), "m1.w2")
     saved = state.data[0]["rows"][1]
     assert saved["id"] == "m1.w2" and saved["title"] == "Depth"
-    assert saved["low"] == 3 and saved["high"] == 8 and saved["on"] is False
+    assert saved["low"] == 3 and saved["high"] == 8
 
 
 def test_widget_edit_keeps_the_fold_of_a_count(host, monkeypatch):
@@ -2044,10 +2097,10 @@ def test_the_row_of_a_count_is_reached_with_the_keyboard_on_its_grip(layout_edit
     def grip_of(row):
         return next(handle for handle in row.handles if handle.objectName() == "toolButton_layout_row_grip")
 
-    # A count has no key: hidden, it cannot hold the keyboard, and Tab skipped its row.
+    # A widget has no button: hidden, it cannot hold the keyboard, and Tab skipped its row.
     assert count.button.isHidden() and editor._key_stop(count) is grip_of(count)
     assert grip_of(count).focusPolicy() == QtCore.Qt.FocusPolicy.StrongFocus
-    assert editor._key_stop(span) is span.button and grip_of(span).focusPolicy() == QtCore.Qt.FocusPolicy.NoFocus
+    assert span.button.isHidden() and editor._key_stop(span) is grip_of(span)
 
 
 def test_widget_editor_offers_the_predicates_of_the_catalog(monkeypatch):

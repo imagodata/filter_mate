@@ -124,6 +124,13 @@ def _in_its_row(tab, row_id):
     return control.parentWidget() is holder and layout.indexOf(control) == 1 and layout.indexOf(error) == 2
 
 
+@pytest.fixture
+def settings(monkeypatch):
+    """The lists and the ranges have a button in the margin, as the spatial filters of a panel of nothing else."""
+    monkeypatch.setattr(tab_module.model, "keyed", lambda rows: frozenset(
+        row["id"] for row in rows if not tab_module.shows_only(row)))
+
+
 # --- the zones -----------------------------------------------------------------------------------------------------
 
 def test_each_control_is_lent_to_its_zone_the_same_instance(zoned):
@@ -246,7 +253,7 @@ def test_the_tiles_sit_at_the_top_of_their_row_as_high_as_they_need(zoned):
     assert first.height() == first.sizeHint().height()
 
 
-def test_the_menu_of_a_tile_does_what_its_margin_button_did(zoned):
+def test_the_menu_of_a_tile_does_what_its_margin_button_did(settings, zoned):
     tab = zoned.tabs["m3"]
     button = _view(tab, "m3.w1")[0]
     rows = []
@@ -712,7 +719,7 @@ def test_a_panel_that_leaves_during_a_gesture_takes_it_along(zoned):
     assert zones.active
 
 
-def test_a_choice_of_the_menu_made_after_its_row_was_built_again_acts_on_the_new_one(zoned):
+def test_a_choice_of_the_menu_made_after_its_row_was_built_again_acts_on_the_new_one(settings, zoned):
     tab = zoned.tabs["m3"]
     menu = zoned.zones.menu("module_m3", zoned.zones._lent["m3.w1"])
     use = next(action for action in menu.actions() if action.objectName() == "action_panels_window_use")

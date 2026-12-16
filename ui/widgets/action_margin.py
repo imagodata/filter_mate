@@ -1,0 +1,127 @@
+# -*- coding: utf-8 -*-
+"""The margin of the upper panel of a duo: what can be done on the map with its choice, as the margin of EXPLORING.
+
+Buttons of actions only (zoom, follow, choose, draw, write to a layer): none turns a widget on, a widget that chooses
+nothing filters nothing. Drawn like the mockup, without a background, and in view however far the panel is scrolled:
+the margin is a child of the page, put beside what the page shows; ``room`` keeps its place in the layout.
+"""
+from __future__ import annotations
+
+from typing import Any, Dict
+
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
+from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
+
+ZOOM, FOLLOW, PICK, ZONE, LAYER = "zoom", "follow", "pick", "zone", "layer"
+ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", ZONE: "draw_zone", LAYER: "layer_add"}
+HELD = (FOLLOW, PICK, ZONE)  # those that stay pressed
+BUTTON, GAP, ICON = 32, 2, 18
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("DockChrome", text)
+
+
+class ActionMargin(QWidget):
+    asked = pyqtSignal(str, bool)  # the action, and whether its button is pressed now
+    menu_asked = pyqtSignal(str, QPoint)
+
+    def __init__(self, page: Any) -> None:
+        super().__init__(page)
+        self.setObjectName("widget_module_actions")
+        self.setAccessibleName(_tr("Actions on the map"))
+        self._page, self._viewport, self._dark = page, None, None
+        self.room = QWidget(page)
+        self.room.setFixedWidth(BUTTON)
+        self.room.hide()
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(GAP)
+        self.buttons: Dict[str, QPushButton] = {}
+        for name in ICONS:
+            button = self.buttons[name] = QPushButton(self)
+            button.setObjectName("pushButton_module_action_" + name)
+            button.setProperty("fm_margin", "true")
+            button.setFixedSize(BUTTON, BUTTON)
+            button.setIconSize(QSize(ICON, ICON))
+            button.setCheckable(name in HELD)
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda checked=False, action=name: self.asked.emit(action, bool(checked)))
+            button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+            button.customContextMenuRequested.connect(
+                lambda place, action=name, at=button: self.menu_asked.emit(action, at.mapToGlobal(place)))
+            column.addWidget(button)
+        height = len(ICONS) * BUTTON + (len(ICONS) - 1) * GAP
+        self.setFixedSize(BUTTON, height)
+        self.room.setMinimumHeight(height)
+        self.hide()
+        page.installEventFilter(self)
+        self.room.installEventFilter(self)
+        self.refresh_icons()
+
+    def set_shown(self, shown: bool) -> None:
+        if shown == self.isHidden():
+            self.setVisible(shown)
+            self.room.setVisible(shown)
+        self.place()
+
+    def say(self, name: str, text: str, enabled: bool = True, held: bool = False) -> None:
+        """What a button does now, and whether it is pressed."""
+        button = self.buttons[name]
+        if button.toolTip() != text:
+            button.setToolTip(text)
+            button.setAccessibleName(text)
+        if button.isEnabled() != enabled:
+            button.setEnabled(enabled)
+        if button.isChecked() != (held and button.isCheckable()):
+            button.setChecked(held)
+
+    def refresh_icons(self) -> None:
+        from ..styles.mockup_design import plugin_is_dark, render_icon
+        dark = plugin_is_dark(self)
+        if dark == self._dark:
+            return
+        self._dark = dark
+        for name, button in self.buttons.items():
+            icon = render_icon(ICONS[name], dark)
+            if icon is not None:
+                button.setIcon(icon)
+
+    # --- beside what the page shows -----------------------------------------------------
+
+    def place(self) -> None:
+        if self.isHidden():
+            return
+        viewport, page = self._follow(), self._page
+        place = self.room.mapTo(page, QPoint(0, 0))
+        top, least = place.y(), place.y()
+        if viewport is not None and viewport.height() >= self.height():  # else it scrolls with the page
+            top = max(top, -page.y())
+        self.move(place.x(), max(least, min(top, least + self.room.height() - self.height())))
+        self.raise_()
+
+    def _follow(self) -> Any:
+        """The viewport the page scrolls in, followed for its height; None out of a scroll area."""
+        viewport = self._page.parentWidget()
+        area = viewport.parentWidget() if viewport is not None else None
+        if not isinstance(area, QAbstractScrollArea) or area.viewport() is not viewport:
+            viewport = None
+        if viewport is not self._viewport:
+            if self._viewport is not None:
+                try:
+                    self._viewport.removeEventFilter(self)
+                except RuntimeError:  # gone with its area
+                    pass
+            if viewport is not None:
+                viewport.installEventFilter(self)
+            self._viewport = viewport
+        return viewport
+
+    def eventFilter(self, _watched: Any, event: Any) -> bool:  # noqa: N802 - Qt override
+        if event.type() in (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show, QEvent.Type.ParentChange):
+            try:
+                self.place()
+            except RuntimeError:  # the page or its area goes away
+                pass
+        return False

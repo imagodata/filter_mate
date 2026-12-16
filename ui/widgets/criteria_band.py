@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """The band over the splitter: the criteria of the duo, each with its cross, and what they keep.
 
-One line of criteria and one of figures; with nothing chosen, one line that says so. The criteria without room are
-counted at the end, named in the tooltip.
+One line of criteria and one of figures, always both: the first choice does not move what is under the pointer. The
+criteria without room are counted at the end, named in the tooltip.
 """
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import Any, List, Sequence, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
 
+HEIGHT = 62  # px, as the mockup; more with a larger font
 CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
 
@@ -27,14 +28,19 @@ class CriteriaBand(QFrame):
         super().__init__(parent)
         self.setObjectName("frame_criteria_band")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(HEIGHT)
         self._said: Any = None
         self._chips: List[QPushButton] = []
         column = QVBoxLayout(self)
-        column.setContentsMargins(8, 5, 6, 5)
-        column.setSpacing(3)
+        column.setContentsMargins(8, 6, 6, 6)
+        column.setSpacing(6)
         self._line = QHBoxLayout()
         self._line.setContentsMargins(0, 0, 0, 0)
         self._line.setSpacing(GAP)
+        self._none = QLabel(_tr("No criterion"), self)
+        self._none.setObjectName("label_criteria_none")
+        self._none.setProperty("fm_muted", True)
+        self._line.addWidget(self._none)
         self._more = QLabel(self)
         self._more.setObjectName("label_criteria_more")
         self._clear = QPushButton(_tr("Clear"), self)
@@ -62,7 +68,7 @@ class CriteriaBand(QFrame):
 
     def say(self, criteria: Sequence[Tuple[str, str, str]], figures: str, busy: bool = False) -> bool:
         """``criteria``: ``(panel, widget, text)``. ``figures``: what they keep, "" when no layer tells. True when
-        the band took another height."""
+        the band is shown for the first time, or takes another height."""
         said = (tuple(tuple(item) for item in criteria), figures, busy)
         if said == self._said:
             return False
@@ -72,13 +78,21 @@ class CriteriaBand(QFrame):
         for chip in self._chips:
             chip.setEnabled(not busy)
         self._clear.setEnabled(not busy)
-        self.figures.setText(figures if said[0] else _tr("Nothing chosen: everything is shown"))
+        self.figures.setText(figures or ("" if said[0] else _tr("Nothing chosen: everything is shown")))
         self.figures.setToolTip(self.figures.text())
-        self.figures.setVisible(bool(self.figures.text()))
-        self.figures.setProperty("fm_quiet", "false" if said[0] else "true")
-        self.figures.style().unpolish(self.figures)
-        self.figures.style().polish(self.figures)
-        return before is None or bool(before[0]) != bool(said[0]) or bool(before[1]) != bool(figures)
+        return self._take_height() or before is None
+
+    def _take_height(self) -> bool:
+        """From the fonts alone, whatever is said: the first choice moves nothing under the pointer."""
+        self._clear.ensurePolished()
+        self.figures.ensurePolished()
+        margins, spacing = self.layout().contentsMargins(), self.layout().spacing()
+        height = max(HEIGHT, margins.top() + self._clear.sizeHint().height() + spacing
+                     + self.figures.fontMetrics().height() + margins.bottom())
+        if height == self.maximumHeight():
+            return False
+        self.setFixedHeight(height)
+        return True
 
     def _draw(self, criteria: Sequence[Tuple[str, str, str]]) -> None:
         for chip in self._chips:
@@ -98,6 +112,7 @@ class CriteriaBand(QFrame):
             self._line.insertWidget(index, chip)
             self._chips.append(chip)
         self._clear.setVisible(bool(criteria))
+        self._none.setVisible(not criteria)
         self._fit()
 
     def _fit(self) -> None:

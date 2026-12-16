@@ -25,23 +25,6 @@ def _load():
 layout = _load()
 
 
-GAP = layout.GAP_ITEM
-
-
-def test_rail_plan_gaps_above_between_and_below():
-    assert layout.rail_plan([True, True, True]) == [GAP, 0, GAP, 1, GAP, 2, GAP]
-
-
-def test_rail_plan_hidden_buttons_get_no_gap():
-    # Tracking and linking hidden for a raster: the three shown buttons stay evenly spread.
-    assert layout.rail_plan([True, False, True, False, True]) == [GAP, 0, 1, GAP, 2, 3, GAP, 4, GAP]
-
-
-def test_rail_plan_all_hidden():
-    assert layout.rail_plan([False, False]) == [0, 1]
-    assert layout.rail_plan([]) == []
-
-
 def _rail(*names):
     return [names[index] for index in layout.rail_rank(list(names))]
 
@@ -91,22 +74,22 @@ def test_rail_width_keeps_the_buttons_of_a_narrower_profile():
     assert layout.rail_width(_Rail(32, 36)) == 36
 
 
-def test_rail_floor_is_the_buttons_plus_one_gap_around_each():
-    # Eight 36 px tools (vector rail, 2026-10-18): 288 + 9 gaps of 6 = 342, the height under which they overlap.
-    assert layout.rail_floor([36] * 8, 6) == 342
-    assert layout.rail_floor([34, 34], 8) == 92
+def test_rail_floor_is_the_buttons_and_the_gaps_between_them():
+    # Eight 32 px tools: 256 + 7 gaps of 2 = 270, the height under which they overlap.
+    assert layout.rail_floor([32] * 8, 2) == 270
+    assert layout.rail_floor([34, 34], 8) == 76
     assert layout.rail_floor([], 6) == 0
 
 
 def test_compact_height_keeps_the_natural_size_when_the_band_has_room():
     assert layout.compact_height(350, 8, 6, 36) == 36
-    assert layout.compact_height(260, 6, 6, 36) == 36  # the six vector buttons of before: 258 px
+    assert layout.compact_height(270, 8, 2, 32) == 32
 
 
 def test_compact_height_shares_a_short_band_between_the_buttons():
-    # Eight tools in a 260 px band: (260 - 54) // 8 = 25 px, one gap around each, no overlap.
-    assert layout.compact_height(260, 8, 6, 36) == 25
-    assert layout.rail_floor([25] * 8, 6) <= 260
+    # Eight tools in a 210 px band: (210 - 14) // 8 = 24 px, one gap between two, no overlap.
+    assert layout.compact_height(210, 8, 2, 32) == 24
+    assert layout.rail_floor([24] * 8, 2) <= 210
     assert layout.compact_height(100, 8, 6, 36) == layout.COMPACT_BUTTON_MIN
     assert layout.compact_height(260, 0, 6, 36) == 36
 

@@ -69,13 +69,14 @@ def _prepared(module, project, report):
     for row in module["rows"]:
         kind = kinds.get(row.get("kind"))
         filters = kind is not None and (kind.role in (kinds.FIELD, kinds.SPATIAL)
-                                        or kind.role == kinds.SHOWS_PICKS and bool(row.get("applied_pick")))
+                                        or kind.role == kinds.SHOWS_PICKS and bool(row.get("applied_pick"))
+                                        or kind.hidden and bool(row.get("chosen")))
         if not filters or not row.get("on", True):
             rows.append(row)
             continue
         layer = layer_of(row, project)
         if layer is None:
-            if kind.role != kinds.SHOWS_PICKS:
+            if kind.role != kinds.SHOWS_PICKS or kind.hidden:
                 report.skipped[row.get("layer_name") or row.get("layer_id", "")] = GONE
             continue
         row = dict(row, layer_id=layer.id())

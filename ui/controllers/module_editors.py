@@ -84,7 +84,7 @@ class ModuleEditors:
             wanted = {}
             for module in ctrl.modules():
                 for row in module["rows"]:
-                    if kinds.get(row.get("kind")) is None:
+                    if kinds.get(row.get("kind")) is None or kinds.hidden(row["kind"]):
                         continue
                     host = ctrl._widget_host(module["id"], row["id"])
                     layout = getattr(ctrl._dock, "_fm_layout_editor", None)

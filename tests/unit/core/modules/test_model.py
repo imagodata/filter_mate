@@ -22,7 +22,8 @@ def row(row_id="m1.w1", **changes):
 
 
 def test_new_modules_get_first_free_ids_and_defaults():
-    assert tab() == dict(id="m1", title="Zones", place="bottom", icon="filter_multi.png", rows=[], applied={})
+    assert tab() == dict(id="m1", title="Zones", place="bottom", icon="filter_multi.png", rows=[], applied={},
+                         layout="groups")
     assert model.make_module([{"id": "m1"}, {"id": "m3"}], "B")["id"] == "m2"
     assert model.make_module([], " x " * 40)["title"] == (" x " * 40).strip()[:24]
 

@@ -57,7 +57,8 @@ def test_what_the_panel_would_not_write_differently_runs_nothing(passes):
     assert passes.state.data[0]["rows"][1]["collapsed"] is True and passes.state.data[0]["rows"][1]["title"] == "Depth"
 
 
-def test_a_row_ticked_off_filters_by_itself(passes):
+def test_a_setting_turned_off_filters_by_itself(passes, monkeypatch):
+    monkeypatch.setattr(support.kinds, "switched", lambda name: True)  # as a spatial filter
     ctrl, tab = automatic(passes)
     choose(tab, 5)
     _APP.processEvents()

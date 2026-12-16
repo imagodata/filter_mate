@@ -20,10 +20,6 @@
     color: {control_text};
 }
 
-#dockWidgetContents QWidget#widget_exploring_keys,
-#dockWidgetContents QWidget#widget_filtering_keys,
-#dockWidgetContents QWidget#widget_module_keys,
-#dockWidgetContents QWidget#widget_exporting_keys,
 #dockWidgetContents QFrame#frame_actions {
     background-color: {control_surface};
 }

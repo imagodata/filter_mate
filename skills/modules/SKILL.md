@@ -30,8 +30,8 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
    layer_statistics for the range of a number. Never guess a field or a target layer.
 2. One widget per create_widget call. Without module it goes to the custom panel open, else to a new panel named
    after its layer: the answer says which (module.id, module.title). For a panel of several layers or a title of
-   the user, create_module first (a short title, at the bottom by default; layout groups puts the widgets of a
-   layer together), then give its id (m1) as module. In a panel you make, a choice selects the features on the map
+   the user, create_module first (a short title, at the bottom by default; each widget is a card with its name
+   and its layer), then give its id (m1) as module. In a panel you make, a choice selects the features on the map
    and Filter filters by them (module.auto false); auto true only when the user wants each choice to filter at once,
    its lists, counts and charts following each other. The answer names the widget (widget.id, m1.w1); position (0
    is the top) places it, else it goes last.

@@ -5,7 +5,10 @@ Same harness as check_panels_window.py (a disposable --profiles-path, FM_LAYOUT_
 What it holds:
 
 - the two rails give place to one row: AGENT first and always there, a tab for each duo, EXPORTING, the list, « + »;
-- a tab opens both its panels; a line names each half and folds it;
+- a tab opens both its panels; a line names each half of FilterMate's own duo and folds it; the widgets of a custom
+  panel name themselves in their cards, and its line is there while it is folded only;
+- no band is drawn behind the buttons beside the widgets; no panel of widgets has a button to turn one on; the upper
+  one has the margin of actions of the mockup;
 - AGENT stands above the panel of the duo or takes the dock, and the panels come back; EXPORTING takes the dock;
 - the band over the splitter says the criteria of the duo and what they keep; a cross takes one back, « Clear » all;
 - the bar has one written button, Filter, or Export while EXPORTING is open;
@@ -13,6 +16,7 @@ What it holds:
 - the two rails come back with APP.DOCKWIDGET.SECTION_HEADERS at « rails ».
 """
 import faulthandler
+import importlib
 import json
 import os
 from pathlib import Path
@@ -23,8 +27,10 @@ import traceback
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QMouseEvent
 from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QApplication, QPushButton
 import qgis.utils
 
 faulthandler.enable()
@@ -168,6 +174,24 @@ def main():
         return tuple((line.key(), line.is_open()) if line.isVisible() else None
                      for line in (view.upper_line, view.lower_line))
 
+    def band_free(name):
+        """Nothing is drawn behind a column of buttons: the colour around them is the one of the panel."""
+        keys = getattr(dock, name)
+        picture, ratio = dock.grab().toImage(), dock.devicePixelRatioF()
+        place = keys.mapTo(dock, QPoint(0, 0))
+        shown = [button.geometry() for button in keys.findChildren(QPushButton) if button.isVisible()]
+        free = [QPoint(x, y) for y in range(0, keys.height(), 3) for x in (1, keys.width() // 2, keys.width() - 2)
+                if not any(box.adjusted(-1, -1, 1, 1).contains(QPoint(x, y)) for box in shown)]
+        around = {picture.pixelColor(QPoint(round((place.x() + at.x()) * ratio), round((place.y() + at.y()) * ratio))
+                                     ).name() for at in free}
+        beside = picture.pixelColor(QPoint(round((place.x() - 3) * ratio), round((place.y() + 20) * ratio))).name()
+        check(f"no band behind the buttons: {name}", keys.width() == 32 and bool(free) and around == {beside},
+              (keys.width(), len(free), sorted(around), beside))
+        off = {button.objectName(): picture.pixelColor(QPoint(
+            round((place.x() + button.x() + 3) * ratio), round((place.y() + button.geometry().center().y()) * ratio))
+        ).name() for button in keys.findChildren(QPushButton) if button.isVisible() and not button.isChecked()}
+        check(f"nor a box behind those that are off: {name}", set(off.values()) <= {beside}, (off, beside))
+
     def shot(name):
         settle(300)
         dock.grab().save(str(SHOTS / name))
@@ -210,6 +234,13 @@ def main():
     area = sections._pages["filtering"].parentWidget().parentWidget()
     check("FILTERING is whole, without a scroll bar", not area.verticalScrollBar().isVisible()
           and not area.horizontalScrollBar().isVisible(), (sections._splitter.sizes(), area.size()))
+    band_free("widget_exploring_keys")
+    tops = sorted((button.geometry() for button in dock.widget_exploring_keys.findChildren(QPushButton)
+                   if button.isVisible()), key=lambda box: box.y())
+    check("the tools of EXPLORING are one under the other from the top, 2 px apart",
+          len(tops) > 3 and tops[0].y() <= 1 and {low.y() - high.bottom() - 1 for high, low in zip(tops, tops[1:])} == {2}
+          and {(box.width(), box.height()) for box in tops} == {(32, 32)}, tops)
+    band_free("widget_filtering_keys")
     check("Filter is written at the left of the bar", bar["filter"].text() != "" and bar["filter"].x() < 20
           and bar["export"].width() == 0 and bar["undo"].x() > bar["filter"].geometry().right() + 20,
           (bar["filter"].text(), bar["filter"].geometry(), bar["export"].geometry(), bar["undo"].geometry()))
@@ -220,7 +251,7 @@ def main():
     modules.save_widget(below, dict(kind="chart", layer=layer.id(), field="type", shape="bars", title="Bars"))
     b = model.section_key(below)
     settle(600)
-    check("a panel alone below takes the dock", shown() == (None, b) and lines() == (None, (b, True)),
+    check("a panel alone below takes the dock, without a line", shown() == (None, b) and lines() == (None, None),
           (shown(), lines()))
     shot("02_alone.png")
     above = modules.create("Places", place="top", mate=below, widget=dict(
@@ -232,7 +263,12 @@ def main():
           and view.row.chip(b) is None, (view.row.chip(a).text(), view.row.sections()))
     click("exploring")
     click(a)
-    check("a click on it opens both", shown() == (a, b) and lines() == ((a, True), (b, True)), (shown(), lines()))
+    check("a click on it opens both", shown() == (a, b) and lines() == (None, None), (shown(), lines()))
+    check("no button turns a widget on", modules.tab(above).keys.isHidden() and modules.tab(below).keys.isHidden())
+    check("the upper panel has the margin of actions, the lower one the whole width",
+          modules.tab(above).actions.isVisible() and modules.tab(below).actions.isHidden()
+          and modules.tab(below).values.width() > modules.tab(above).values.width() + 30,
+          (modules.tab(above).values.geometry(), modules.tab(below).values.geometry()))
     check("the band says that nothing is chosen", view.band.isVisible() and not view.band.criteria(),
           (view.band.isVisible(), view.band.criteria()))
     shot("03_duo.png")
@@ -270,25 +306,144 @@ def main():
           and "36" in view.band.figures.text(), (layer.subsetString(), chosen(), view.band.figures.text()))
 
     # --- the halves -------------------------------------------------------------------------------------------------
-    QTest.mouseClick(view.upper_line.fold_button, Qt.MouseButton.LeftButton)
+    view.fold_above()  # the entry of the menu of the tab
     settle(400)
-    check("the arrow folds the upper half, its line stays", shown() == (None, b) and lines() == ((a, False), (b, True)),
+    check("the upper half folds, its line is there", shown() == (None, b) and lines() == ((a, False), None),
           (shown(), lines()))
     shot("06_folded.png")
     QTest.mouseClick(view.upper_line.fold_button, Qt.MouseButton.LeftButton)
     settle(400)
-    check("and opens it again", shown() == (a, b), shown())
-    QTest.mouseClick(view.lower_line.fold_button, Qt.MouseButton.LeftButton)
+    check("its arrow opens it again", shown() == (a, b) and lines() == (None, None), (shown(), lines()))
+    view.fold_below()
     settle(400)
-    check("the lower half folds too", shown() == (a, None) and lines() == ((a, True), (b, False)), (shown(), lines()))
+    check("the lower half folds too", shown() == (a, None) and lines() == (None, (b, False)), (shown(), lines()))
     check("the bar still serves the duo", bar["filter"].isEnabled(), modules.active_id())
     shot("07_folded_below.png")
     click(a)
     check("a click on the open tab opens both again", shown() == (a, b), shown())
 
+    # --- the tab itself: its menu, and out of the dock ---------------------------------------------------------------
+    menus = []
+
+    def read_menu():
+        menu = QApplication.activePopupWidget()
+        if menu is not None:
+            menus.append({action.objectName(): action.text() for action in menu.actions() if action.objectName()})
+            folds = [action for action in menu.actions() if action.objectName() == "action_tab_fold"]
+            menus.append([action.text() for action in folds])
+            folds[0].trigger()
+            menu.close()
+    QTimer.singleShot(400, read_menu)
+    chip = view.row.chip(a)
+    chip.customContextMenuRequested.emit(QPoint(8, 8)) if chip.contextMenuPolicy() == \
+        Qt.ContextMenuPolicy.CustomContextMenu else view.row.menu_requested.emit(a, chip.mapToGlobal(QPoint(8, 8)))
+    settle(900)
+    check("the menu of a tab has both its panels", bool(menus) and {"action_tab_panel_" + a, "action_tab_panel_" + b}
+          <= set(menus[0]), menus)
+    check("and folds its halves, by their names", len(menus) > 1 and menus[1] == ["Fold Places", "Fold Quality"]
+          and shown() == (None, b), (menus, shown()))
+    click(a)
+    window, apart = qgis.utils.iface.mainWindow(), sections.on_tab_out is not None
+
+    def sizes():
+        """The size of the letters of each card: its figures, its layer."""
+        return [(view_[1].font().pointSizeF(), view_[3].layer_tag.font().pointSizeF())
+                for module_id in (above, below) for view_ in modules.tab(module_id)._views.values()]
+    letters = sizes()
+    view._on_dropped_out(a, window.mapToGlobal(QPoint(60, window.height() - 80)))
+    settle(900)
+    check("a tab dropped out of the dock takes both its panels", apart and {a, b} <= set(sections.detached),
+          sorted(sections.detached))
+    check("nothing of it is left in the row", a not in view.row.shown_sections() and b not in view.row.shown_sections(),
+          view.row.shown_sections())
+    shot("07b_tab_out.png")
+    for key in (b, a):
+        dock._fm_panels.attach(key)
+    settle(900)
+    click(a)
+    check("brought back, they are a duo again", shown() == (a, b) and not {a, b} & set(sections.detached),
+          (shown(), sorted(sections.detached)))
+    check("written as before", sizes() == letters, (letters, sizes()))
+
+    # --- the margin of the upper panel -----------------------------------------------------------------------------
+    margin, canvas = modules.tab(above).actions.buttons, qgis.utils.iface.mapCanvas()
+    if view.band.criteria():
+        QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
+        settle(1200)
+
+    def extent():
+        box = canvas.extent()
+        return [round(value, 6) for value in (box.xMinimum(), box.yMinimum(), box.xMaximum(), box.yMaximum())]
+
+    def draw(left, top, right, bottom):
+        """A rectangle on the map, in shares of its width and of its height."""
+        surface = canvas.viewport()
+        start = QPoint(int(left * surface.width()), int(top * surface.height()))
+        end = QPoint(int(right * surface.width()), int(bottom * surface.height()))
+        left_button, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        steps = [(QEvent.Type.MouseButtonPress, start, left_button, left_button)]
+        steps += [(QEvent.Type.MouseMove, start + (end - start) * step / 5, none, left_button) for step in range(1, 6)]
+        steps += [(QEvent.Type.MouseButtonRelease, end, left_button, none)]
+        for kind, place, button, buttons in steps:  # QTest moves without a button held: no rectangle is drawn
+            QCoreApplication.sendEvent(surface, QMouseEvent(
+                kind, QPointF(place), QPointF(surface.mapToGlobal(place)), button, buttons,
+                Qt.KeyboardModifier.NoModifier))
+            QTest.qWait(20)
+        settle(900)
+
+    check("nothing chosen: nothing to write to a layer", not margin["layer"].isEnabled(), margin["layer"].toolTip())
+    QTest.mouseClick(margin["zoom"], Qt.MouseButton.LeftButton)
+    settle(900)
+    whole = extent()
+    QTest.mouseClick(margin["pick"], Qt.MouseButton.LeftButton)
+    settle(500)
+    check("Choose takes the selection tool of QGIS, on the layer of the panels",
+          qgis.utils.iface.actionSelect().isChecked() and margin["pick"].isChecked()
+          and qgis.utils.iface.activeLayer().id() == layer.id(), margin["pick"].toolTip())
+    draw(0.01, 0.01, 0.5, 0.99)
+    picked = len(chosen())
+    check("what is selected on the map is a criterion", 0 < picked < 48 and len(view.band.criteria()) == 1
+          and str(picked) in view.band.criteria()[0][2] and str(picked) in view.band.figures.text(),
+          (picked, view.band.criteria(), view.band.figures.text()))
+    shot("07b_on_the_map.png")
+    before = extent()
+    QTest.mouseClick(margin["follow"], Qt.MouseButton.LeftButton)
+    settle(900)
+    check("Follow moves the map to it", margin["follow"].isChecked() and extent() != before, (before, extent()))
+    press("filter")
+    check("Filter keeps it", layer.featureCount() == picked, (layer.featureCount(), picked, layer.subsetString()[:200],
+                                                              modules.tab(above).status(), bar["filter"].isEnabled()))
+    check("the layer can be written", margin["layer"].isEnabled(), margin["layer"].toolTip())
+    count = len(project.mapLayers())
+    QTest.mouseClick(margin["layer"], Qt.MouseButton.LeftButton)
+    settle(1500)
+    written = [item for item in project.mapLayers().values() if item.id() != layer.id()
+               and item.name().startswith(layer.name())]
+    check("in a layer of its own", len(project.mapLayers()) == count + 1 and len(written) == 1
+          and written[0].featureCount() == picked, [(item.name(), item.featureCount()) for item in written])
+    project.removeMapLayers([item.id() for item in written])
+    settle(600)
+    press("undo")
+    check("Undo leaves the choice, selected again", layer.subsetString() == "" and len(chosen()) == picked,
+          (layer.subsetString()[:80], len(chosen())))
+    chips = [chip for chip in view.band._chips if not chip.isHidden()]
+    QTest.mouseClick(chips[0], Qt.MouseButton.LeftButton)
+    settle(900)
+    check("its cross takes it back", not view.band.criteria() and not chosen(), (view.band.criteria(), len(chosen())))
+    QTest.mouseClick(margin["follow"], Qt.MouseButton.LeftButton)
+    qgis.utils.iface.actionPan().trigger()
+    settle(500)
+    check("another tool of QGIS lifts the button", not margin["pick"].isChecked() and not margin["follow"].isChecked())
+    layer.selectByIds([layer.allFeatureIds()[0]])
+    settle(600)
+    check("a selection made without the margin is no criterion", not view.band.criteria(), view.band.criteria())
+    layer.removeSelection()
+    settle(400)
+    tick("cafe", "bar")
+
     # --- AGENT ------------------------------------------------------------------------------------------------------
     click("agent")
-    check("AGENT opens above the panel", shown() == ("agent", b) and lines() == (("agent", True), (b, True)),
+    check("AGENT opens above the panel", shown() == ("agent", b) and lines() == (("agent", True), None),
           (shown(), lines()))
     shot("08_agent_above.png")
     check("the bar still filters by the criteria in view", bar["filter"].isEnabled() and modules.active_id() == below,
@@ -328,6 +483,7 @@ def main():
     click("exporting")
     check("EXPORTING takes the dock", shown() == (None, "exporting") and lines() == (None, ("exporting", True)),
           (shown(), lines()))
+    band_free("widget_exporting_keys")
     check("and the bar says Export", bar["export"].width() > 60 and bar["filter"].width() == 0
           and bar["export"].text() != "", (bar["export"].geometry(), bar["filter"].geometry()))
     shot("12_exporting.png")
@@ -387,6 +543,22 @@ def main():
     check("and the row again", view.row.isVisible() and not sections.top_rail.isVisible()
           and bar["filter"].text() != "")
     shot("20_back.png")
+
+    # --- the bar on a side ------------------------------------------------------------------------------------------
+    apply = importlib.import_module("filter_mate.adapters.agent.plugin_settings").apply_values
+    for place in ("left", "bottom"):
+        apply({"APP.DOCKWIDGET.ACTION_BAR_POSITION": place})
+        settle(900)
+        frame = dock.frame_actions
+        picture, ratio = dock.grab().toImage(), dock.devicePixelRatioF()
+        corner = frame.mapTo(dock, QPoint(2, frame.height() - 3))
+        drawn = picture.pixelColor(QPoint(round(corner.x() * ratio), round(corner.y() * ratio))).name()
+        ground = dock.mapFromGlobal(view.row.mapToGlobal(QPoint(1, view.row.height() - 1)))
+        ground = picture.pixelColor(QPoint(round(ground.x() * ratio), round(ground.y() * ratio))).name()
+        check(f"the bar at the {place}: " + ("no band behind its buttons" if place == "left" else "its own again"),
+              (frame.width() < frame.height()) == (place == "left") and (drawn == ground) == (place == "left"),
+              (frame.geometry(), drawn, ground))
+        shot(f"21_bar_{place}.png")
     check("no exception", not ERRORS, ERRORS[:2])
 
 

@@ -735,6 +735,8 @@ class SectionPanels:
             sections.bring_back = lambda key: self.attach(key, remember=False)
             sections.on_menu = self._on_chip_menu  # a right click on the chip of a section, in a rail of the dock
             sections.on_dropped = lambda key, _index: self.attach(key)  # a chip of a panel dropped on a rail of the dock
+            sections.on_tab_menu = self._on_tab_menu
+            sections.on_tab_out = self._on_tab_out
             sections.on_dropped_out = self._on_dropped_out  # a chip of the dock dropped out of every rail and panel
             sections.on_opened = lambda: self._note_open(dock)  # another section open in the dock, or none
         contents = getattr(dock, CONTENTS_NAME, None)
@@ -2866,6 +2868,43 @@ class SectionPanels:
     def _on_chip_menu(self, key: str, place: Any) -> None:
         """A right click on the chip of a section, in a rail of the dock."""
         self._popup(key, self._dock, place)
+
+    def _on_tab_menu(self, keys: Sequence[str], folds: Sequence[Any], place: Any) -> None:
+        """A right click on the tab of a duo: a submenu for each of its panels, then what folds them."""
+        from qgis.PyQt.QtWidgets import QMenu
+        try:
+            menu = QMenu(self._dock)
+            for key in keys:
+                part = self.build_menu(key, menu)
+                if part is not None:
+                    section = REGISTRY.get(key)
+                    part.setTitle((section.title if section is not None else key).replace("&", "&&"))
+                    part.menuAction().setObjectName("action_tab_panel_" + key)
+                    menu.addMenu(part)
+            if folds:
+                menu.addSeparator()
+            for text, run, able in folds:
+                action = menu.addAction(text.replace("&", "&&"))
+                action.setObjectName("action_tab_fold")
+                action.setEnabled(bool(able))
+                action.triggered.connect(lambda _checked=False, call=run: call())
+            menu.aboutToHide.connect(menu.deleteLater)
+            from ..widgets.bubble_menu import CURSOR, bubble
+            bubble(menu, CURSOR)
+            menu.popup(place)
+        except RuntimeError:
+            pass
+
+    def _on_tab_out(self, upper: str, lower: str) -> None:
+        """The upper panel of a tab left the dock for a panel of its own: the lower one goes under it, in its own, so
+        that both stay in view as they were."""
+        home = self._home.get(upper)
+        if home is None or lower in self._home or not self.can_detach(lower):
+            return
+        try:
+            self.detach(lower, place=home.mapToGlobal(home.rect().bottomLeft()))
+        except RuntimeError:
+            pass
 
     @staticmethod
     def _panel_command_possible(command: str, key: str, modules: Any, editor: Any) -> bool:

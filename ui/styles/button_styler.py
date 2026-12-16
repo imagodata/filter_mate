@@ -323,8 +323,6 @@ class ButtonStyler(StylerBase):
         Update visual states of buttons.
 
         Synchronizes button visual states with their logical states:
-        - Checked state styling
-        - Enabled/disabled styling
         - Flat mode based on check state
 
         Extracted from filter_mate_dockwidget.py lines 6202-6245.
@@ -336,10 +334,8 @@ class ButtonStyler(StylerBase):
             # Update flat state based on checked state
             if button.isCheckable():
                 button.setFlat(not button.isChecked())
-
-            # Update enabled state visual
-            if not button.isEnabled():
-                button.setStyleSheet(self._theme_colors_only(self._get_disabled_style()))
+        # A disabled button looks as the style sheet says: a style of its own drew a grey box on those that were
+        # disabled when the dock opened.
 
     def _get_action_buttons(self) -> List[QPushButton]:
         """Get list of action buttons from dockwidget."""
@@ -497,25 +493,6 @@ class ButtonStyler(StylerBase):
                 }
                 QPushButton:hover {
                     background-color: #e9ecef;
-                }
-            """
-
-    def _get_disabled_style(self) -> str:
-        """Get CSS for disabled buttons."""
-        if self.is_dark_theme():
-            return """
-                QPushButton:disabled {
-                    background-color: #2d2d2d;
-                    color: #666666;
-                    border-color: #444444;
-                }
-            """
-        else:
-            return """
-                QPushButton:disabled {
-                    background-color: #e9ecef;
-                    color: #adb5bd;
-                    border-color: #dee2e6;
                 }
             """
 

@@ -509,7 +509,12 @@ class ActionBarManager(LayoutManagerBase):
         # Enforce uniform button dimensions
         self._apply_uniform_button_sizes(button_height)
 
-        if self._bar_position() in ('top', 'bottom'):
+        side = self._bar_position() not in ('top', 'bottom')
+        if bool(frame.property('fm_side')) != side:  # on a side, the buttons stand alone, without a band behind them
+            frame.setProperty('fm_side', 'true' if side else None)
+            frame.style().unpolish(frame)
+            frame.style().polish(frame)
+        if not side:
             # Horizontal mode: the frame hugs the buttons (button height + vertical layout margins)
             frame_height = self.horizontal_bar_height()
             frame_max = frame_height

@@ -1115,7 +1115,7 @@
     "type": "string"
    },
    "layout": {
-    "default": "rows",
+    "default": "groups",
     "enum": [
      "rows",
      "groups"

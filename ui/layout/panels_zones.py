@@ -35,7 +35,6 @@ try:
 except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
     from qgis.PyQt.QtWidgets import QAction, QShortcut
 
-from ...core.modules import kinds
 from ..widgets.scroll_cues import ScrollCues
 from .mockup_layout import _ScrollBarMargin, scroll_bar_margin
 from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MOST_TILES, RAIL,
@@ -655,7 +654,8 @@ class Zones(QWidget):
         self._syncing = True
         try:
             dock = self.window.dock
-            font = dock.font() if dock is not None and hasattr(dock, "font") else None
+            from ..styles.mockup_design import content_font
+            font = content_font(dock) if dock is not None and hasattr(dock, "font") else None
             if font is not None and self.font() != font:
                 self.setFont(font)  # as the panels of the dock (ModuleTab.refresh_look)
             arranged = arrange([(key, [(row_id, owner._rows.get(row_id, {}).get("kind")) for owner, row_id in rows])
@@ -1146,7 +1146,7 @@ class Zones(QWidget):
         return menu
 
     def _row_actions(self, menu: QMenu, lent: _Lent) -> List[QAction]:
-        """Use the row or not (its margin button); fold or unfold what only shows (the arrow of its group)."""
+        """Use the row or not (when it has a button in the margin); fold or unfold its card."""
         out = []
         try:
             button, _control, _error, holder = lent.owner._views[lent.row_id]
@@ -1162,7 +1162,7 @@ class Zones(QWidget):
             # The row may be built again while the menu is open: its button of then is read when it is chosen.
             use.toggled.connect(lambda on, item=lent: self._use(item, on))
             out.append(use)
-        if kinds.shows_only(row.get("kind")) and hasattr(holder, "setCollapsed"):
+        if lent.owner.folds(lent.row_id) and hasattr(holder, "setCollapsed"):
             folded = holder.isCollapsed()
             fold = QAction(_tr("Unfold “{}”").format(title) if folded else _tr("Fold “{}”").format(title), menu)
             fold.setObjectName("action_panels_window_fold")

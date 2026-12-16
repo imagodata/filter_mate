@@ -210,6 +210,8 @@ def _tabs_class():
             # The open tab, or the one to come back to from AGENT: named first. The duo of FilterMate is an icon
             # beside it, always there as AGENT is; the others follow while they have room.
             opened = self._current if self._current in tabs else self._resting if self._resting in tabs else None
+            if opened and opened != self._current and self._is_native(opened) and self._wanted(opened) > room:
+                opened = None  # its icon says more than its name cut
             natives = [key for key in tabs if self._is_native(key) and key != opened]
             if opened is not None:
                 shown[opened] = max(NAME_LEAST, min(self._wanted(opened), room - len(natives) * (SQUARE + GAP)))
@@ -217,7 +219,7 @@ def _tabs_class():
             for key in tabs:
                 if key == opened:
                     continue
-                wanted = SQUARE if key in natives and opened is not None else min(self._wanted(key), NAME_MOST)
+                wanted = SQUARE if key in natives and (opened is not None or key == self._resting) else min(self._wanted(key), NAME_MOST)
                 if wanted > room:
                     break  # the first ones, without a hole: the others are in the list, in the same order
                 shown[key] = wanted

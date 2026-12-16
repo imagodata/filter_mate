@@ -9,7 +9,8 @@ click opens both halves, whatever the number of panels.
 * AGENT is the first button of the row and never leaves it. Open, it stands above the lower panel of the duo, or takes
   the whole dock; its cross, its button or a tab puts the panels back.
 * EXPORTING and CONFIGURATION take the whole dock: nothing above them helps to export.
-* Each half has a line with its name, its menu and an arrow that folds it; folded, the line stays.
+* Each half of FilterMate's own duo has a line with its name, its menu and an arrow that folds it; folded, the line
+  stays. The widgets of a custom panel name themselves in their cards: such a panel has no line while it is open.
 
 The two rails stay as objects, hidden: they hold the order of the sections, which the project keeps.
 """
@@ -51,8 +52,8 @@ class DuoView(QObject):
         self.row.chosen.connect(self.choose)
         self.row.reordered.connect(self._on_moved)
         self.row.dropped_in.connect(self._on_dropped_in)
-        self.row.dropped_out.connect(sections._on_dropped_out)
-        self.row.menu_requested.connect(sections._on_chip_menu)
+        self.row.dropped_out.connect(self._on_dropped_out)
+        self.row.menu_requested.connect(self._on_tab_menu)
         self.upper_line, self.lower_line = HalfHeader(sections.top), HalfHeader(below)
         for line, fold in ((self.upper_line, self.fold_above), (self.lower_line, self.fold_below)):
             line.hide()
@@ -115,10 +116,13 @@ class DuoView(QObject):
         dark = sections._dark()
         for line, key, opened, other in ((self.upper_line, self.above, top, bottom),
                                          (self.lower_line, self.below, bottom, top)):
-            line.setVisible(bool(key))
+            line.setVisible(bool(key) and not (key == opened and sections._is_custom(key)))
             if key:
                 line.set_section(key, titles.get(key, key), key == opened, other is not None, dark)
         last = next((entry for entry in listed if entry.key == self._last), None)
+        label = getattr(sections, "_agent_trailer", None)
+        if label is not None:  # where the requests of AGENT go: on its line, not on the one of EXPLORING
+            label.setVisible(self.above == AGENT)
         self.upper_line.set_agent_place(whole=not self.below)
         self.upper_line.above.setEnabled(last is not None and bool(last.bottom))
         self._say_criteria(listed, found)
@@ -195,7 +199,7 @@ class DuoView(QObject):
         if not keys:
             return not hidden
         said = [(key, criterion.row_id, criterion.text) for key in keys for criterion in found.get(key, ())]
-        return self.band.say(said, self.criteria.figures(keys) if said else "", self.criteria.is_busy()) or hidden
+        return self.band.say(said, self.criteria.figures(keys), self.criteria.is_busy()) or hidden
 
     def update_criteria(self) -> None:
         """A choice, a filter or a selection changed: the numbers of the tabs and the band are said again."""
@@ -215,11 +219,11 @@ class DuoView(QObject):
 
     def upper_height(self, gap: int) -> int:
         """What the upper stack shows besides its open section."""
-        band = 0 if self.band.isHidden() else gap + self.band.sizeHint().height()
-        return self.row.height() + (gap + self.upper_line.height() if self.above else 0) + band
+        band = 0 if self.band.isHidden() else gap + self.band.maximumHeight()
+        return self.row.height() + (0 if self.upper_line.isHidden() else gap + self.upper_line.height()) + band
 
     def lower_height(self) -> int:
-        return self.lower_line.height() if self.below else 0
+        return 0 if self.lower_line.isHidden() else self.lower_line.height()
 
     # --- what it opens ----------------------------------------------------------------------
 
@@ -287,7 +291,37 @@ class DuoView(QObject):
                 sections._toolbox.setCurrentWidget(sections._pages[tab.bottom])
         self.refresh()  # the button clicked stays pressed or not as the dock is
 
+    # --- the menu of a tab --------------------------------------------------------------------
+
+    def _tab(self, key: str) -> Any:
+        return next((entry for entry in self.listed() if entry.key == key), None)
+
+    def _on_tab_menu(self, key: str, place: Any) -> None:
+        """A right click on a tab: the menu of each of its panels, and what folds or opens one of its halves."""
+        sections, tab = self._sections, self._tab(key)
+        if tab is None or not (tab.top and tab.bottom) or sections.on_tab_menu is None:
+            sections._on_chip_menu(key, place)
+            return
+        folds = []
+        if self._last == key and AGENT != self._open_keys()[0]:
+            titles = {name: REGISTRY.get(name).title for name in (tab.top, tab.bottom) if REGISTRY.get(name)}
+            for name, opened, able, run in ((tab.top, self._open_keys()[0] is not None, sections._may_fold_top(),
+                                             self.fold_above),
+                                            (tab.bottom, self._open_keys()[1] is not None, sections._may_fold_bottom(),
+                                             self.fold_below)):
+                text = (_tr("Fold {title}") if opened else _tr("Open {title}")).format(title=titles.get(name, name))
+                folds.append((text, run, able or not opened))
+        sections.on_tab_menu([tab.top, tab.bottom], folds, place)
+
     # --- moved ------------------------------------------------------------------------------
+
+    def _on_dropped_out(self, key: str, place: Any) -> None:
+        """A tab was dropped out of the dock: both its panels go, side by side with nothing left behind."""
+        tab = self._tab(key)
+        self._sections._on_dropped_out(key, place)
+        other = tab.bottom if tab is not None and key == tab.top else ""
+        if other and key in self._sections.detached and self._sections.on_tab_out is not None:
+            self._sections.on_tab_out(key, other)
 
     def _on_moved(self, move: list) -> None:
         """A tab was dragged among the others: the rails take that order, the project keeps it."""

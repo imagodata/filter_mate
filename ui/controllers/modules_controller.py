@@ -9,7 +9,9 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 from ...adapters.modules import store
 from ...core.modules import duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
+from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
+from ...core.modules.map_choice import MAP_CHOICE
 from ...core.modules.spatial import chooses
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
@@ -87,6 +89,9 @@ class ModulesController(QObject):
         self._auto_timer.timeout.connect(self._auto_apply)
         from .panel_duos import DuoActions
         self._duos = DuoActions(self)  # the buttons of the bar, for both panels of a duo
+        from .panel_actions import PanelActions
+        self._passes = 0  # started since the dock opened
+        self._margin = PanelActions(self)  # the margin of the upper panels: what they do on the map
         self._beside = None  # (the mate of the panel that filters, the choices its charts showed): given back after
         self._application = QApplication.instance()
         self._application.focusChanged.connect(self._focus_changed)
@@ -179,8 +184,8 @@ class ModulesController(QObject):
 
     @staticmethod
     def can_filter(module):
-        return bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial", "chart")
-                                                  for row in module["rows"])
+        return bool(module.get("applied")) or any(
+            row.get("kind") in ("range", "values", "spatial", "chart", MAP_CHOICE) for row in module["rows"])
 
     def section_opened(self, key):
         if self._closed or self._loading:
@@ -400,6 +405,7 @@ class ModulesController(QObject):
         self._held_picks.pop(module_id, None)
         self._slow.pop(module_id, None)
         self._tries.pop(module_id, None)
+        self._margin.forget(module_id)
         tab.blockSignals(True)
         self._driver.remove_host(tab.host_id())
         self._dock._fm_sections.remove_section(tab.host_id())
@@ -422,6 +428,7 @@ class ModulesController(QObject):
         self._slow.clear()
         self._tries.clear()
         self._duos.forget()
+        self._margin.forget()
         self._beside = None
         self._loading = True
         room = getattr(self._dock._fm_sections, "room", None)
@@ -529,6 +536,7 @@ class ModulesController(QObject):
                                            self.widget_command(token, page, command, row_id))
                 tab.reset_asked.connect(lambda token=generation, page=tab: self._reset_asked(token, page))
                 tab.need_changed.connect(lambda folded, host=key: self._need_changed(host, folded))
+                self._margin.watch(tab)
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
                 self._driver.add_host(tab)
             elif self._rendered.get(module_id) != module:
@@ -556,7 +564,7 @@ class ModulesController(QObject):
                 tab.set_split("")
             else:
                 tab.set_split(_tr("{count} widgets · split into {panels} panels…").format(
-                    count=len(module["rows"]), panels=len(found.parts)), _tr(split.REASONS[found.how]))
+                    count=len(model.widget_rows(module["rows"])), panels=len(found.parts)), _tr(split.REASONS[found.how]))
 
     def _order(self, modules):
         keys = [model.section_key(module["id"]) for module in modules]
@@ -610,7 +618,7 @@ class ModulesController(QObject):
         # In a new panel a choice selects on the map and Filter filters (2026-12-16); « Apply automatically » of its
         # menu makes each choice filter by itself. A copy keeps what its source does.
         module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
-                  else model.make_module(modules, title, place, icon, layout or "rows"))
+                  else model.make_module(modules, title, place, icon, layout or model.DEFAULT_LAYOUT))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
@@ -891,7 +899,9 @@ class ModulesController(QObject):
         from ...adapters.modules import runner
         from ...adapters.public_api import operations
         # What PanelPass.start and run_native_filter refuse too (an operation of the API, a server filter prepared)
-        if self._feedback is not None or self._filtering_busy() or operations.busy_reason():
+        # and between the two passes of a duo, that one of another panel would part
+        if (self._feedback is not None or self._duos.running or self._filtering_busy()
+                or operations.busy_reason()):
             self._auto_timer.start(AUTO_RETRY_MS)
             return
         for module_id in list(self._auto):
@@ -942,7 +952,7 @@ class ModulesController(QObject):
             return None
         modules = self.modules() if modules is None else modules
         module = next((item for item in modules if item["id"] == module_id), None)
-        if module is None or len(module["rows"]) < split.SPLIT_FROM:
+        if module is None or len(model.widget_rows(module["rows"])) < split.SPLIT_FROM:
             return None
         try:
             return split.proposal(module, self._shown_order(module_id) or None,
@@ -1221,7 +1231,9 @@ class ModulesController(QObject):
                 if left:  # its click selects, as before Filtrer took choices: said, not as an error
                     text = " · ".join(part for part in (text, QCoreApplication.translate("AgentWidgets", left)) if part)
                 tab.set_status(text, quiet=quiet and not left)
-                elsewhere = (model.section_key(module["id"]) in said and not left and not (slow is not None and slow[1] == shown)
+                # Without a criterion, the band names nothing to apply: the panel says that a filter waits to go
+                elsewhere = (model.section_key(module["id"]) in said and not left
+                             and not (pending and not criteria(picked)) and not (slow is not None and slow[1] == shown)
                              and (state != "changed" or pending))
             tab.footer.set_elsewhere(elsewhere)
             # « Reset all » while there is something to take back: a filter on the layers, or a choice of a row that
@@ -1230,6 +1242,7 @@ class ModulesController(QObject):
             tab.set_resettable(bool(module.get("applied")) or any(
                 row.get("on", True) and row != still for row, still in zip(picked["rows"], rest)))
         self._say_criteria()
+        self._margin.refresh()
         self.update_actions()
 
     def _say_criteria(self):
@@ -1383,7 +1396,7 @@ class ModulesController(QObject):
             if tab is None or name not in modules or modules[name].get("auto"):
                 continue
             picks = tab.picks()
-            for row in tab.widgets():
+            for row in tab.choices():
                 layer = self._project.mapLayer(row.get("layer_id") or "")
                 if layer is not None and (row["id"] in picks or tab.waiting(layer) or tab.waiting(layer, pointed=True)):
                     hosts.setdefault(layer.id(), (tab.host_id(), layer))
@@ -1556,6 +1569,7 @@ class ModulesController(QObject):
             tab.set_status(_tr("Wait for filtering to finish."), True)
             return None
         module_id, generation, run, error = module["id"], self._generation, None, None
+        self._passes += 1
         self._feedback = QgsFeedback()
         try:
             run = panel_pass.PanelPass(
@@ -1590,7 +1604,7 @@ class ModulesController(QObject):
             auto: The panel asked for the pass itself: refused because FilterMate had not read a layer yet or was
                 busy, it is asked again a few times (``AUTO_TRIES``), without a word; then the panel says to click
                 Filter.
-            ran: The panel as the pass ran it (« Zoom to the result » goes to the choice of its last spatial filter).
+            ran: The panel as the pass ran it (« Follow the choice » goes to that of its last spatial filter).
         """
         from ...adapters.modules import runner
         from ...adapters.modules.panel_pass import CANCELED, CHANGED, NOT_READY
@@ -1627,18 +1641,19 @@ class ModulesController(QObject):
                 self._zoom_to_result(module_id, ran, report)
 
     def _zoom_to_result(self, module_id, ran, report):
-        """« Zoom to the result » (``zoom``): after a pass that changed its layers, the map goes to the features the
-        last spatial filter of the pass chose (``result_zoom``). Never after a pass that changed nothing, nor after
+        """« Follow the choice » (``zoom``): after a pass that changed its layers, the map goes to the features the
+        last spatial filter of the pass chose (``result_zoom``), else to what the pass left. Never after a pass that changed nothing, nor after
         Unfilter, Undo, Redo or « Reset all »: the map stays where the user put it."""
         current = next((item for item in self.modules() if item["id"] == module_id), None)
-        if current is None or not current.get("zoom") or not getattr(report, "done", None):
+        if current is None or not self._margin.follows(module_id) or not getattr(report, "done", None):
             return
         row = last_spatial(ran, self._displayed_order(ran))
-        if row is None:
-            return
         from ...adapters.modules.result_zoom import zoom_to_choice
         try:
-            zoom_to_choice(row, self._project)
+            if row is not None:
+                zoom_to_choice(row, self._project)
+            else:
+                self._margin.zoom(module_id)
         except Exception as exc:  # the filter is applied: a map that could not move is not an error of the panel
             logger.warning(f"Panel '{current['title']}': no zoom to the result: {exc}", exc_info=True)
 
@@ -1771,15 +1786,22 @@ class ModulesController(QObject):
         action.setDefaultWidget(form)
         menu.addAction(action)
 
+        answered = []
+
         def accepted():
+            answered.append(True)
             menu.close()
             if generation == self._generation:
+                before = self._passes
                 self.run(module_id, "filter", confirmed=True)
+                if self._passes == before:  # refused before it started: as a pass that failed (``PanelDuos.over``)
+                    self._duos.over(canceled=True)
 
         def closed():
             if self._confirming == module_id:
                 self._confirming = None  # answered either way: the next panel of a queue may go
-                self._duos.over()
+                if not answered:  # refused: the other panel of the duo does not filter alone
+                    self._duos.over(canceled=True)
         # Open: the queue of the panels window waits for the answer (ui/layout/panels_zones.py, _running).
         self._confirming = module_id
         menu.aboutToHide.connect(closed)
@@ -1917,9 +1939,13 @@ class ModulesController(QObject):
         self._action_timer.stop()
         self._auto_timer.stop()
         self._duos.forget()
+        self._margin.teardown()
         room = getattr(self._dock._fm_sections, "room", None)
         if room is not None:
-            room.project_changed()  # a handle just dragged is written
+            try:
+                room.project_changed()  # a handle just dragged is written
+            except RuntimeError:  # the dock went first: the rest is undone all the same
+                logger.debug("The splitter was gone before the panels", exc_info=True)
         self._application.focusChanged.disconnect(self._focus_changed)
         self._end_pass(restore=True)
         self.cancel()

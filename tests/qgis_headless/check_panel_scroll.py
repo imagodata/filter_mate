@@ -435,7 +435,8 @@ def main():
     rest()
     go("top")
     check("at rest, what the panel says is under its last row and covers none",
-          tab().reset_button.isHidden() and tab().footer.y() == tab().footer.room.y(),
+          tab().reset_button.isHidden() and (tab().footer.isHidden()  # the band over the splitter says it
+                                             or tab().footer.y() == tab().footer.room.y()),
           f"{tab().status()} at {tab().footer.y()}, room at {tab().footer.room.y()}")
 
     # --- what changes above -----------------------------------------------------------------
@@ -657,9 +658,9 @@ def main():
     check("moved to the top, the panel scrolls in its stack", area_of(tab()) is not None
           and sections.top.isAncestorOf(area_of(tab())) and bar().maximum() > 0,
           f"{area_of(tab())}, {bar().maximum()}")
-    check("the stack below stays in the dock, its chips in view", in_dock(lower) and in_dock(sections.bottom_rail)
-          and sections.top.height() + lower.height() <= splitter.height(),
-          f"top {sections.top.height()} + below {lower.height()} in {splitter.height()}")
+    check("alone in its tab, it has the height of the dock and no more", in_dock(sections.top) and not lower.isVisible()
+          and sections.top.height() <= splitter.height(),
+          f"top {sections.top.height()}, below {lower.isVisible()}, in {splitter.height()}")
     go("bottom")
     check("its last widget is reached", seen(holder("Mean")), top("Mean"))
     choose("action_section_detach")

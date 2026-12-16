@@ -109,6 +109,8 @@ SOURCES = \
     ../ui/layout/duo_view.py \
     ../ui/layout/main_action.py \
     ../ui/controllers/panel_criteria.py \
+    ../ui/controllers/panel_actions.py \
+    ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
     ../ui/widgets/half_header.py \
     ../ui/widgets/criteria_band.py \

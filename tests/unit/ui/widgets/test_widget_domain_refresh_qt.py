@@ -26,7 +26,7 @@ def save_refreshed(host, monkeypatch, old, fresh):
 
 
 def base(kind):
-    return dict(id="m1.w1", kind=kind, layer_id="L", layer_name="Layer", field="n", title="Before", on=False)
+    return dict(id="m1.w1", kind=kind, layer_id="L", layer_name="Layer", field="n", title="Before", on=True)
 
 
 @pytest.mark.parametrize("low, high", [(0, 10), (3, 10), (0, 8), (3, 8)])
@@ -40,7 +40,7 @@ def test_saving_a_range_keeps_new_extremes_and_its_existing_restrictions(host, m
     assert saved["low"] == (min(0, minimum) if low == 0 else low)
     assert saved["high"] == (max(10, maximum) if high == 10 else high)
     assert kinds.get("range").condition(saved, repr, repr) == kinds.get("range").condition(old, repr, repr)
-    assert (saved["id"], saved["on"], saved["title"]) == ("m1.w1", False, "After")
+    assert (saved["id"], saved["on"], saved["title"]) == ("m1.w1", True, "After")
 
 
 @pytest.mark.parametrize("chosen", [["a", "b"], ["a"], []])
@@ -53,7 +53,7 @@ def test_saving_values_keeps_new_categories_and_the_existing_criterion(host, mon
     assert saved["values"] == sorted(set(["a", "b"] + available))
     assert saved["chosen"] == (saved["values"] if chosen == ["a", "b"] else chosen)
     assert kinds.get("values").condition(saved, repr, repr) == kinds.get("values").condition(old, repr, repr)
-    assert (saved["id"], saved["on"], saved["title"]) == ("m1.w1", False, "After")
+    assert (saved["id"], saved["on"], saved["title"]) == ("m1.w1", True, "After")
 
 
 def test_new_fractional_extremes_do_not_keep_an_integer_only_control(host, monkeypatch):

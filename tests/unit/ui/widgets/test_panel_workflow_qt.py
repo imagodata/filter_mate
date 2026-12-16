@@ -113,9 +113,9 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
         "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
         "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
-    assert found["action_layout_panel_layout_rows"].isChecked()
-    found["action_layout_panel_layout_groups"].trigger()
-    assert ctrl.modules()[0].get("layout") == "groups" and editor.is_editing("module_m1")
+    assert found["action_layout_panel_layout_groups"].isChecked()
+    found["action_layout_panel_layout_rows"].trigger()
+    assert ctrl.modules()[0].get("layout") == "rows" and editor.is_editing("module_m1")
     opened = []
     ctrl.edit_widget = lambda module_id, row_id="", kind="": opened.append((module_id, row_id, kind))
     found["action_layout_panel_add_widget"].trigger()
@@ -344,18 +344,18 @@ def test_the_creation_dialog_asks_a_title_a_model_and_an_icon(layout_editor):
     fields = [dialog.form.itemAt(row, QtWidgets.QFormLayout.ItemRole.FieldRole).widget()
               for row in range(dialog.form.rowCount())]
     assert fields == [dialog.title, dialog.source, dialog.icon]
-    assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__rows__", "__groups__", "m1"]
+    assert [dialog.source.itemData(n) for n in range(dialog.source.count())] == ["__groups__", "__rows__", "m1"]
     assert dialog.widget_editor.isHidden() and dialog.fields_area.isHidden() and not save.isEnabled()
     dialog.title.setText("Réseau")
     assert save.isEnabled()
-    dialog.source.setCurrentIndex(dialog.source.findData("__groups__"))
+    dialog.source.setCurrentIndex(dialog.source.findData("__rows__"))
     assert dialog.icon.select("layers.png")
     assert dialog.description() == dict(title="Réseau", source_id="", icon="layers.png", place="bottom",
-                                        layout="groups", widget=None)
+                                        layout="rows", widget=None)
     dialog.submitted.emit()
     created = ctrl.modules()[-1]
     assert (created["title"], created["icon"], created.get("layout"), created["rows"]) == (
-        "Réseau", "layers.png", "groups", [])
+        "Réseau", "layers.png", "rows", [])
     assert editor.is_editing("module_" + created["id"])
 
 

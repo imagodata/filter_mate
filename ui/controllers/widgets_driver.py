@@ -33,6 +33,8 @@ def install_widgets_driver(dock):
 
 class WidgetsDriver(QObject):
     layer_changed = pyqtSignal(str)
+    user_selected = pyqtSignal(str)  # the id of a layer whose selection no choice of a host made
+    chosen = pyqtSignal(str, str)  # (host id, layer id): the choices of a host select features there
     # dataChanged also fires on subset changes: it must not invalidate wide-open range readings.
     CHANGES = ("featureAdded", "featuresDeleted", "attributeValueChanged", "afterRollBack", "afterCommitChanges",
                "dataSourceChanged")
@@ -60,6 +62,7 @@ class WidgetsDriver(QObject):
         self._data_changes, self._data_subsets = {}, {}
         self._selection_summaries, self._selection_changes = {}, {}
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
+        self.claims = None  # layer id -> the host the user is choosing for on the map, None for none (PanelActions)
         self._mates = {}  # host id -> the host it makes a duo with: their choices select together (``set_mates``)
         self._waiting = set()
         self._closed = False
@@ -272,6 +275,8 @@ class WidgetsDriver(QObject):
         else:
             self._last_selected.pop(layer_id, None)
         self._clear_picks(layer_id, origin)
+        if origin is not None and ids:
+            self.chosen.emit(host_id, layer_id)
         if token["ids"] is None:
             # QGIS need not emit when the feature IDs were already selected, but the other host's picks retire.
             self._selection_timer.start(150)
@@ -295,10 +300,15 @@ class WidgetsDriver(QObject):
                 origin = previous[0]
             else:
                 self._last_selected.pop(layer_id, None)
+        by_hand = token is None and origin is None
+        if by_hand and callable(self.claims):
+            origin = self.claims(layer_id)
         self._clear_picks(layer_id, origin)
         self._selection_summaries = {key: value for key, value in self._selection_summaries.items() if key[0] != layer_id}
         self._selection_changes[layer_id] = self._selection_changes.get(layer_id, 0) + 1
         self._selection_timer.start(150)
+        if by_hand:
+            self.user_selected.emit(layer_id)
 
     def remove_host(self, host_id, host=None):
         if host is not None and self._hosts.get(host_id) is not host:
