@@ -20,3 +20,11 @@ Simon is to check a sample.
 roof, box = the bounds of the drawn roof, loose box = each side moved by a uniform draw in -0.5..+1.5 m outwards (seed 0).
 Same rule: on B, median IoU at least 0.02 better than the shipped model and at most 10 % of the roofs losing more than 0.05.
 The variants were already seen on B against BD TOPO: this is a second reading of the same roofs, not a fresh sample.
+
+**Amended while drawing, before any run on this set.** The exploration zones stop at their first 16 buildings (they never
+decide). A roof cut by the edge of its crop is `unclear`. The second drawing is made on the crop mirrored, moved and renamed.
+
+**What came out.** 123 buildings looked at, 91 roofs drawn (A 38, B 53). On B, 22 of the 75 buildings have no roof one can
+outline: 2 pixelated, 5 with nothing but trees, shade or a building site, 15 whose limit cannot be told (old village centre,
+roofs joined). Two drawings of the same roof: median IoU 0.92 (15 roofs, lowest tenth 0.84): that is the ceiling. BD TOPO
+against the drawn roofs: 0.72 on A, 0.57 on B. No figure measured against BD TOPO says how good an outline is.
