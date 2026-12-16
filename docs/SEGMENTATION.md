@@ -114,6 +114,41 @@ processing.run("filtermate:segment_from_features", {
     "RASTER": ortho, "FEATURES": footprints, "OUTPUT": "memory:"})
 ```
 
+## Classes of an orthophoto, without a click (Processing)
+
+*Find the buildings, pools or other classes of an orthophoto (FLAIR)* (`filtermate:detect_classes`) reads a raster, or an
+extent of it, with FLAIR-HUB (IGN, Etalab 2.0) and draws the objects of the classes asked: building, greenhouse, swimming
+pool, impervious or pervious surface, bare soil, water, snow, herbaceous vegetation, agricultural or plowed land, vineyard,
+deciduous or coniferous trees, brushwood. The output is a polygon layer in the CRS of the raster, with `object`, `class`,
+`class_code` and `area_m2`. It runs in the background, on the CPU, and changes no layer of the project.
+
+**The model file is not downloaded yet**: it is hosted nowhere. Put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made by
+`scripts/flair_hub_export_onnx.py`) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
+is the one of SAM.
+
+The raster is drawn as on the map, in tiles of 512 pixels of 20 cm whose middle 384 are kept. One run takes 16 km² at most. Touching
+buildings come out as one object. A raster in degrees is refused. Past 0.5 m a pixel the run warns: the model was trained at 0.2 m.
+
+Measured 2026-12-16 (`scripts/flair_weights_bench.py`, rule written before the run), three zones of 1 km² of the BD ORTHO:
+
+| | FLAIR-INC (U-Net) | FLAIR-HUB (kept) |
+|---|---|---|
+| Buildings of at least 20 m² at an IoU of 0.5 with BD TOPO: precision / recall | 0.61 / 0.58 | 0.67 / 0.61 |
+| Median IoU with 53 roofs drawn on the image | 0.49 | 0.52 |
+| Pools against OpenStreetMap (incomplete), F1 | 0.40 | 0.47 |
+| Time for 1 km², 4 threads | 40 s | 59 s |
+
+In QGIS 4.2.3 for Windows the algorithm gives the same objects within 0.01 of F1 on two of these zones, in 76 and 158 s for 1 km².
+
+**Hidden sites.** IGN hides the sensitive sites of its orthophotos under a mosaic, which the model takes for buildings: 44 ha of one
+zone. These areas are found (plain blocks whose colours jump, at least 1 ha) and left out, and the run says which share. On the six
+zones it finds that site and nothing else.
+
+```python
+processing.run("filtermate:detect_classes", {
+    "RASTER": ortho, "CLASSES": [0, 2], "EXTENT": None, "MIN_AREA": 20, "OUTPUT": "memory:"})
+```
+
 ## With the agent
 
 The AGENT section, the REST API and the MCP servers reach these objects too (`docs/AUTOMATION.md`):
@@ -260,7 +295,7 @@ takes 9 s a window. What a click lacked was the choice among the three masks, no
 `scripts/flair_bench.py`: FLAIR (IGN, Etalab 2.0, 15 classes, exported by `scripts/flair_export_onnx.py`) over 1 km2 in about
 45 s on the CPU, buildings of at least 20 m2 found at an IoU of 0.5: precision 0.61, recall 0.58 on the three deciding zones (rule:
 0.50 each), 0.75 and 0.71 on the others. Four flips or a second drawing by SAM add nothing. It takes the areas IGN pixelates for
-a building: a guard is needed. `scripts/flair_guided_click_bench.py`: FLAIR choosing the mask or giving the box of a click, not adopted.
+a building: a guard was needed, see *Classes of an orthophoto*. `scripts/flair_guided_click_bench.py`: FLAIR choosing the mask or giving the box of a click, not adopted.
 
 ## Model
 

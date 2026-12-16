@@ -161,6 +161,8 @@ def load(monkeypatch):
             monkeypatch.delitem(sys.modules, name)
         for name, path in (("", _ROOT), (".core", _ROOT / "core"), (".core.domain", _ROOT / "core" / "domain"),
                            (".adapters", _ROOT / "adapters"), (".adapters.public_api", _ROOT / "adapters" / "public_api"),
+                           (".adapters.qgis", _ROOT / "adapters" / "qgis"),
+                           (".adapters.qgis.coverage_layers", _ROOT / "adapters" / "qgis" / "coverage_layers"),
                            (".infrastructure", _ROOT / "infrastructure"), (".processing", _ROOT / "processing"),
                            (".processing.algorithms", _ROOT / "processing" / "algorithms")):
             package = types.ModuleType(_PKG + name)
@@ -273,6 +275,18 @@ class TestSegmentFromFeatures:
         assert algorithm.parameters_declared["FEATURES"].args[0] == [5, 2]  # points and polygons
         assert not algorithm.flags() & 4  # no FlagNoThreading: the project is not changed
         assert algorithm.name() == "segment_from_features" and algorithm.groupId() == "filtermate"
+
+
+class TestDetectClasses:
+    def test_declared_in_the_background(self, load):
+        load()
+        module = importlib.import_module(f"{_PKG}.processing.algorithms.class_detection_algorithm")
+        algorithm = module.DetectClassesAlgorithm()
+        algorithm.initAlgorithm()
+        assert set(algorithm.parameters_declared) == {"RASTER", "CLASSES", "EXTENT", "MIN_AREA", "OUTPUT"}
+        assert not algorithm.flags() & 4 and algorithm.name() == "detect_classes"
+        flair = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.flair_model")
+        assert len(algorithm.class_names()) == len(flair.CLASSES)  # the index chosen is the class of the model
 
 
 class TestQgisProcessExit:

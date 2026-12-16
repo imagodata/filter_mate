@@ -10,6 +10,9 @@ Written 2026-12-16 before any run of FLAIR-HUB. Zones, tiles (512, the middle 38
 FLAIR-HUB is taken when, on B, its F1 on buildings is at least that of FLAIR-INC - 0.01, its outline at least that of
 FLAIR-INC - 0.01, one of the two gains at least 0.02, and a km2 takes at most three times as long. FLAIR-INC otherwise.
 
+Result (same day), on B: FLAIR-INC F1 0.595 (precision 0.608, recall 0.583), outline 0.485, pools 0.402, 119 s; FLAIR-HUB F1 0.638
+(0.673, 0.607), outline 0.516, pools 0.473, 177 s. FLAIR-HUB is taken. On A: F1 0.730 and 0.749, pools 0.723 and 0.812.
+
 argv: zones folder, roofs.geojson, inc.onnx, hub.onnx, output json
 """
 import json
