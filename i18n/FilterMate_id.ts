@@ -9911,6 +9911,11 @@ Aktifkan server MCP?</translation>
         <translation>Tampilkan EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/dock_chrome.py" line="460"/>
+        <source>Opens with “{title}”</source>
+        <translation>Terbuka bersama “{title}”</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="117"/>
         <source>Close</source>
         <translation>Tutup</translation>
@@ -14958,6 +14963,31 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="55"/>
         <source>Create panel</source>
         <translation>Buat panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="1"/>
+        <source>Opens with</source>
+        <translation>Terbuka bersama</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="984"/>
+        <source>No other panel</source>
+        <translation>Tanpa panel lain</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="989"/>
+        <source>{title} (now with “{mate}”)</source>
+        <translation>{title} (kini bersama “{mate}”)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel below…</source>
+        <translation>Panel baru di bawah…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="994"/>
+        <source>New panel above…</source>
+        <translation>Panel baru di atas…</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="108"/>

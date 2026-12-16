@@ -4,6 +4,14 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom panels open in pairs. "Opens with" in the menu of a panel names the panel of the other side of the splitter
+  that comes with it: opening one opens the other, whether in the dock or in panels of QGIS of their own. A new panel
+  can be made straight as the other half of one, and the Agent can pair the panels it makes. The project keeps the
+  pairs.
+- EXPLORING and FILTERING open together, whichever is clicked. Beside a custom panel, which brings its own zoom and
+  its own filters, they fold: the panel takes the room. EXPORTING and CONFIGURATION stay open.
+- A project can hold as many custom panels as it needs (the limit of eight is gone). The tabs a side has no room for
+  are under a "»" button at the end of its rail, and the tab of the open panel always stays in view.
 - A new custom panel applies each choice by itself: ticking a value filters the layer, and the counts and charts of
   the same layer follow. This holds for a panel made in the dock and for one the Agent makes. Panels saved before
   keep their mode; the option stays in the menu of the panel.

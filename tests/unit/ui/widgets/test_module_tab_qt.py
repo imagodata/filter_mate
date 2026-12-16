@@ -775,7 +775,7 @@ class Sections:
         self.top_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock())
         self.bottom_rail = types.SimpleNamespace(sections=lambda: [], set_sections=Mock(),
                                                 add_action=lambda text, tip: QtWidgets.QPushButton(text))
-        self.open_section = Mock()
+        self.open_section, self.set_duos, self.pair = Mock(), Mock(), Mock()
 
     def add_section(self, section, page):
         registry.REGISTRY.add(section)

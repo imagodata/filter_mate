@@ -2897,6 +2897,8 @@ class FilterMateApp:
             redo_btn.setEnabled(coverage.can_redo())
         elif self._undo_redo_handler:
             current_layer = self.dockwidget.current_layer
+            if current_layer is not None and is_sip_deleted(current_layer):
+                current_layer = None  # removed from the project, the dock not told yet
             # Undo / Redo also restore the layers to filter checked on screen, only when their button is on
             # (_handle_undo_redo); the dock asks again when either changes (_connect_undo_redo_state)
             targets_button = getattr(self.dockwidget, 'pushButton_checkable_filtering_layers_to_filter', None)

@@ -82,11 +82,11 @@ def test_a_proposal_on_a_layer_gone_is_refused(dock, proposals):  # noqa: F811
     dock._fm_modules.save.assert_not_called()
 
 
-def test_the_ceiling_of_eight_panels_refuses_them_all(dock, proposals):  # noqa: F811
+def test_the_ceiling_refuses_them_all(dock, proposals):  # noqa: F811
     dock.saved["modules"] = [dict(TAB, id=f"m{n}", title=f"Tab {n}") for n in range(1, model.MAX_MODULES - 1)]
     with pytest.raises(ToolFailure) as refused:
         tools(dock).create_proposed(proposals, LAYERS)
-    assert str(refused.value) == modules_tools.PROPOSALS_FULL and "8" in str(refused.value)
+    assert str(refused.value) == modules_tools.PROPOSALS_FULL and str(model.MAX_MODULES) in str(refused.value)
     dock._fm_modules.save.assert_not_called()
     assert len(tools(dock).create_proposed(proposals[:2], LAYERS)) == 2  # the room left, once unticked
     assert len(dock.saved["modules"]) == model.MAX_MODULES

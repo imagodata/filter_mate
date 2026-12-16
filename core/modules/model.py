@@ -20,7 +20,9 @@ else:
     from ..agent.widgets import conjuncts
 
 VERSION = 1
-MAX_MODULES, MAX_ROWS, MAX_TITLE = 8, 12, 24
+# The panels have no limit for the user (asked on 16/12/2026): each stack scrolls and its rail lists those that do not
+# fit. MAX_MODULES only keeps a damaged project from filling the dock without end.
+MAX_MODULES, MAX_ROWS, MAX_TITLE = 100, 12, 24
 PLACES = ("top", "bottom")
 LAYOUTS = ("rows", "groups")
 DEFAULT_ICON = "filter_multi.png"
@@ -125,6 +127,19 @@ def _zoom(module, strict=False):
     return {"zoom": True} if value is True else {}
 
 
+def _duo(module, strict=False):
+    """``duo``: the panel of the upper stack this one, of the lower stack, opens with (``duos``). Written on the lower
+    one alone, so that the two never disagree; a version that does not know the key reads both panels without it."""
+    value = module.get("duo")
+    if value in (None, ""):
+        return {}
+    if not isinstance(value, str) or re.fullmatch(r"m[1-9][0-9]*", value) is None or value == module.get("id"):
+        if strict:
+            raise ModuleError("duo must be the id of another panel.")
+        return {}
+    return {"duo": value}
+
+
 def _icon(value):
     if value not in ICONS:
         raise ModuleError("Choose an existing plugin icon filename.")
@@ -212,7 +227,7 @@ def _read_module(value):
     return {"id": module_id, "title": title, "place": value.get("place") if value.get("place") in PLACES else "bottom",
             "icon": value.get("icon") if value.get("icon") in ICONS else DEFAULT_ICON,
             "rows": rows, "applied": _applied(value.get("applied")), **_applied_settings(value), **_presentation(value),
-            **_auto(value), **_zoom(value), **_dashboard(value)}
+            **_auto(value), **_zoom(value), **_duo(value), **_dashboard(value)}
 
 
 def _applied_settings(module):
@@ -323,7 +338,7 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
                "place": _place(module.get("place", "bottom")), "icon": _icon(module.get("icon", DEFAULT_ICON)),
                "rows": [_row(row, module_id) for row in rows], "applied": _applied(module.get("applied")),
                **_applied_settings(module), **_presentation(module, strict=True), **_auto(module, strict=True),
-               **_zoom(module, strict=True), **_dashboard(module)}
+               **_zoom(module, strict=True), **_duo(module, strict=True), **_dashboard(module)}
     if len({row["id"] for row in cleaned["rows"]}) != len(rows):
         raise ModuleError("Row ids must be unique within a panel.")
     result = _copy(list(modules))
@@ -337,7 +352,58 @@ def with_module(modules, module) -> List[Dict[str, Any]]:
 def without_module(modules, module_id: str) -> List[Dict[str, Any]]:
     result = _copy(list(modules))
     del result[_index(result, module_id)]
+    return settled(result)
+
+
+def duos(modules: Sequence[Dict[str, Any]]) -> Dict[str, str]:
+    """``{id of the upper panel: id of the lower one}``: the panels that open together.
+
+    A duo is one panel of each stack, and a panel is in one duo at most. A link that no longer holds (its panel went,
+    or both are in the same stack) is no duo: ``settled`` takes it out when the panels are saved.
+    """
+    places = {module["id"]: module["place"] for module in modules}
+    found: Dict[str, str] = {}
+    for module in modules:
+        upper = module.get("duo")
+        if module["place"] == "bottom" and places.get(upper) == "top":
+            found.setdefault(upper, module["id"])
+    return found
+
+
+def mate(modules: Sequence[Dict[str, Any]], module_id: str) -> str:
+    """The id of the panel that opens with ``module_id``, "" for none."""
+    found = duos(modules)
+    return found.get(module_id) or next((upper for upper, lower in found.items() if lower == module_id), "")
+
+
+def with_duo(modules: Sequence[Dict[str, Any]], module_id: str, mate_id: str = "") -> List[Dict[str, Any]]:
+    """Make ``module_id`` and ``mate_id`` open together; with no ``mate_id``, ``module_id`` opens alone again.
+
+    Each leaves the duo it was in.
+
+    Raises:
+        ModuleError: A panel the project does not have, or two panels of the same stack.
+    """
+    result = _copy(list(modules))
+    pair = [result[_index(result, name)] for name in (module_id, mate_id) if name]
+    if len(pair) == 2 and pair[0]["place"] == pair[1]["place"]:
+        raise ModuleError("Two panels open together when one is in the upper stack and the other in the lower one.")
+    names = {module["id"] for module in pair}
+    for module in result:
+        if module["id"] in names or module.get("duo") in names:
+            module.pop("duo", None)
+    if len(pair) == 2:
+        lower, upper = sorted(pair, key=lambda module: module["place"])  # bottom, top
+        lower["duo"] = upper["id"]
     return result
+
+
+def settled(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The panels without the links that make no duo (``duos``): kept, one would hold again for another panel that takes
+    the id of the one that went."""
+    held = duos(modules)
+    return [module if "duo" not in module or held.get(module["duo"]) == module["id"]
+            else {key: value for key, value in module.items() if key != "duo"} for module in modules]
 
 
 def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None,
@@ -360,7 +426,7 @@ def changed_module(modules, module_id: str, title=None, place=None, icon=None, p
     if position is not None:
         position = _position(position)
         result.insert(min(position, len(result) - 1), result.pop(index))
-    return result
+    return settled(result) if place is not None else result
 
 
 def new_row_id(module: Dict[str, Any]) -> str:

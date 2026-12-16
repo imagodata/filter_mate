@@ -212,7 +212,7 @@ def test_a_split_is_refused_whole_when_the_project_cannot_take_its_panels():
     modules = model.with_module([], panel(*rows))
     for number in range(2, model.MAX_MODULES + 1):
         modules = model.with_module(modules, model.make_module(modules, f"P{number}"))
-    with pytest.raises(model.ModuleError, match="at most 8"):
+    with pytest.raises(model.ModuleError, match=f"at most {model.MAX_MODULES} panels"):
         split.made(modules, "m1", split.proposal(modules[0]))
 
 

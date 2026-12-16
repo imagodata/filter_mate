@@ -7,7 +7,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import model, split
+from ...core.modules import duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
@@ -439,9 +439,11 @@ class ModulesController(QObject):
 
     def _sync_modules(self, modules):
         wanted = {module["id"] for module in modules}
+        sections = self._dock._fm_sections
+        pairs = {model.section_key(upper): model.section_key(lower) for upper, lower in model.duos(modules).items()}
+        sections.set_duos(pairs)  # before a panel opens, or one that went leaves its place to another
         for module_id in set(self._tabs) - wanted:
             self._remove(module_id)
-        sections = self._dock._fm_sections
         for module in modules:
             module_id, key = module["id"], model.section_key(module["id"])
             tab = self._tabs.get(module_id)
@@ -474,6 +476,7 @@ class ModulesController(QObject):
                     sections.change_section(key, title=module["title"], stack=module["place"], icon=module["icon"])
                 self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
+        sections.set_duos(pairs)  # each chip names the other panel: known now, under the titles of now
         self._order(modules)
         self._say_splits(modules)
         self.update_actions()
@@ -515,6 +518,7 @@ class ModulesController(QObject):
             if before is not None and "applied_settings" not in module and settings(before) != settings(module):
                 module = dict(module, applied_settings=settings(before))
             checked = model.with_module(checked, module)
+        checked = model.settled(checked)
         if not store.write_modules(checked) and store.read_modules() != checked:
             raise model.ModuleError(_tr("The custom panels could not be saved in this project."))
         retired = set(previous) - {module["id"] for module in checked}
@@ -529,8 +533,9 @@ class ModulesController(QObject):
         return checked
 
     def create(self, title, source_id="", place="bottom", icon=model.DEFAULT_ICON, widget=None, layout=None,
-               allow_empty=False):
-        """Create a panel and open it. ``allow_empty``: with no widget yet, for what edits it right after."""
+               allow_empty=False, mate=""):
+        """Create a panel and open it. ``allow_empty``: with no widget yet, for what edits it right after. ``mate``:
+        the panel of the other stack it opens with."""
         if not store.writable():
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
@@ -554,7 +559,8 @@ class ModulesController(QObject):
         if not module["rows"] and not allow_empty and not (editor is not None and editor.editing):
             raise model.ModuleError(_tr("Add the widgets this panel needs."))
         module["applied_settings"] = settings(dict(module, rows=[]))
-        self.save(model.with_module(candidates, module))
+        candidates = model.with_module(candidates, module)
+        self.save(model.with_duo(candidates, module["id"], mate) if mate else candidates)
         self._dock._fm_sections.open_section(model.section_key(module["id"]))
         self.section_opened(model.section_key(module["id"]))
         return module["id"]
@@ -608,7 +614,8 @@ class ModulesController(QObject):
         editor.show()
         return editor
 
-    def edit_module(self, source_id=""):
+    def edit_module(self, source_id="", mate=""):
+        """The dialog that creates a panel; ``mate``: the panel it will open with, in the other stack."""
         if self._closed:
             return None
         self._flush_tabs()
@@ -619,7 +626,7 @@ class ModulesController(QObject):
             return None
         from ..dialogs.module_editor import ModuleEditor
         editor = ModuleEditor(self.modules(), self._dock._icon_manager, source_id, self._dock, project=self._project,
-                              allow_empty=layout_editor is not None, exploring=self._exploring_of)
+                              allow_empty=layout_editor is not None, exploring=self._exploring_of, mate=mate)
 
         def create(description):
             if layout_editor is not None:
@@ -946,6 +953,56 @@ class ModulesController(QObject):
 
     def move(self, module_id, place):
         self.save(model.changed_module(self.modules(), module_id, place=place))
+
+    def set_mate(self, module_id, mate_id=""):
+        """``module_id`` and ``mate_id``, a panel of the other stack, open together from now on, and now; with no
+        ``mate_id``, ``module_id`` opens alone again."""
+        self.save(model.with_duo(self.modules(), module_id, mate_id))
+        if mate_id:
+            sections = self._dock._fm_sections
+            # The one asked from stays, or opens: the other one comes beside it, even when it was open already
+            sections.open_section(model.section_key(module_id))
+            sections.pair(model.section_key(module_id))
+
+    def fill_mates(self, menu, module_id):
+        """The panels of the other stack ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has
+        checked; a panel taken by another duo says so, and is taken from it when chosen."""
+        modules = self.modules()
+        module = next((item for item in modules if item["id"] == module_id), None)
+        if module is None:
+            return
+        mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
+
+        def entry(name, text, run, checked=None):
+            action = menu.addAction(text)
+            action.setObjectName("action_panel_mate_" + name)
+            if checked is not None:
+                action.setCheckable(True)
+                action.setChecked(checked)
+            action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
+
+        entry("none", _tr("No other panel"), lambda: self.set_mate(module_id), checked=module_id not in mates)
+        for other in modules:
+            if other["place"] == module["place"]:
+                continue
+            taken = mates.get(other["id"], module_id)
+            text = other["title"] if taken == module_id else _tr("{title} (now with “{mate}”)").format(
+                title=other["title"], mate=titles[taken])
+            entry(other["id"], text.replace("&", "&&"), lambda name=other["id"]: self.set_mate(module_id, name),
+                  checked=mates.get(module_id) == other["id"])
+        menu.addSeparator()
+        entry("new", _tr("New panel below…") if module["place"] == "top" else _tr("New panel above…"),
+              lambda: self.edit_module(mate=module_id))
+
+    def _ask_mate(self, module_id, run):
+        """What an entry of « Opens with » does, its refusal said where the panel says its errors."""
+        tab = self.tab(module_id)  # looked up when asked: the menu may outlive the panel
+        if tab is None:
+            return
+        try:
+            run()
+        except (model.ModuleError, WidgetError) as exc:
+            tab.set_status(str(exc), error=True)
 
     def can_move_section(self, key):
         return (not self._closed and not self._loading and self._feedback is None and store.writable()

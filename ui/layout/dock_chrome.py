@@ -5,13 +5,16 @@
   and height, drawn here rather than taken from the style (their pixmaps sat lower than the star on Windows).
 * The source tag (``Vector · OGR``) sits in the layer card, at its top right; the row that held both is gone.
 * Two stacks, each an accordion with the same headers: AGENT / EXPLORING above the splitter handle, FILTERING /
-  EXPORTING / CONFIGURATION below. Above, one section is always open: a click on the open header leaves it open,
-  the stack never folds to its headers. Below, one section is open at most, and a click on the open header folds it.
+  EXPORTING / CONFIGURATION below. Above a section of FilterMate, one section is always open: a click on the open
+  header leaves it open; the stack folds to its headers above a custom panel only. Below, one section is open at most,
+  and a click on the open header folds it.
 * AGENT and FILTERING do not go together: FILTERING works on what EXPLORING selects. Opening AGENT folds EXPLORING
   and FILTERING; opening FILTERING opens EXPLORING and folds AGENT. EXPORTING and CONFIGURATION stay as they are.
 * The lower stack with nothing open shrinks to its headers, so the upper one takes the room.
 * Between them, the splitter handle goes from one stack held to its headers and its smallest open section to the
   other: no cap on either stack (EXPLORING stopped at 700 px, the tool box at 650 px).
+* Opening a section opens what goes with it in the other stack (core/modules/duos.py): EXPLORING and FILTERING open
+  together, a custom panel opens with the one it makes a duo with, and alone it folds EXPLORING or FILTERING.
 """
 from __future__ import annotations
 
@@ -358,6 +361,7 @@ class DockSections(QObject):
             holder.setMaximumHeight(0)
             holder = holder.parentWidget()
         self._hidden_actions = {}
+        self._mates, self._pairing = {}, False  # the custom panels that open together, both ways (set_duos)
         self._reopen = set()
         self._shown = {}
         self._source_row, self._source_origins = None, []
@@ -431,13 +435,90 @@ class DockSections(QObject):
         return any(self._open_in_stack(key) for key in self._pages if key in TOP_KEYS) or self.bottom_key() is not None
 
     def _may_fold_top(self) -> bool:
-        """What is open above may be folded: EXPLORING is in its own panel (in the dock, one section stays open
-        above), and a section is open below to take the room: the last open section of the dock stays open."""
-        return "exploring" in self.detached and self.bottom_key() is not None
+        """What is open above may be folded: EXPLORING is in its own panel, or a custom panel is open below (which
+        does without it), and a section is open below to take the room: the last open section of the dock stays
+        open. Above a section of FilterMate, with EXPLORING in the dock, one section stays open."""
+        below = self.bottom_key()
+        return below is not None and ("exploring" in self.detached or self._is_custom(below))
+
+    @staticmethod
+    def _is_custom(key: Optional[str]) -> bool:
+        section = REGISTRY.get(key) if key else None
+        return section is not None and section.custom
 
     def _may_fold_bottom(self) -> bool:
         """What is open below may be folded: a section is open above to take the room."""
         return any(self._open_in_stack(key) for key in self._pages if key in TOP_KEYS)
+
+    # --- the two stacks together (core/modules/duos.py) -----------------------------------------------------------
+
+    def set_duos(self, pairs: Any) -> None:
+        """The custom panels that open together, ``{upper key: lower key}``: each chip says the other one."""
+        from ...core.modules.duos import both_ways
+        self._mates = both_ways(pairs)
+        try:
+            for rail in (self.top_rail, self.bottom_rail):
+                rail.set_notes({key: _tr("Opens with “{title}”").format(title=REGISTRY.get(other).title)
+                                for key, other in self._mates.items() if REGISTRY.get(other) is not None})
+        except RuntimeError:  # the dock went away
+            pass
+
+    def mate_of(self, key: str) -> str:
+        return self._mates.get(key, "")
+
+    def pair(self, key: Optional[str]) -> None:
+        """``key`` has just opened: the other stack shows what goes with it, or folds (``duos.beside``). Not while
+        the layout of the panels is edited: they stay as the user opens them, to move a widget from any of them to
+        any other."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        if key is None or self._pairing or (editor is not None and editor.editing is True):
+            return
+        self._pairing = True
+        try:
+            if key not in self.detached:
+                self._open_beside(key)
+            self._bring_mate(key)
+        finally:
+            self._pairing = False
+
+    def _open_beside(self, key: str) -> None:
+        """``key`` is open in its stack: what the other one shows with it."""
+        from ...core.modules import duos
+        above = key in TOP_KEYS
+        others = [name for name in (BOTTOM_KEYS if above else TOP_KEYS) if name in self._pages]
+        shown = next((name for name in others if self._open_in_stack(name)), None)
+        wanted = duos.beside(key, shown, self._mates, {name for name in self._pages if self._is_custom(name)},
+                             {name for name in others if name not in self.detached and self.section_shown(name)})
+        if wanted in (duos.KEEP, shown):
+            return
+        if above:
+            self._toolbox.setCurrentWidget(self._pages[wanted] if wanted is not None else self._nothing)
+        else:
+            self._open_top(wanted, fold=wanted is None)
+
+    def _bring_mate(self, key: str) -> None:
+        """A duo of which one panel is out of the dock: the other one comes forward, or opens in its stack. Two panels
+        behind one another in the same panel of QGIS stay as they are: one would hide the other."""
+        mate = self._mates.get(key)
+        if mate not in self._pages or key not in self._pages:
+            return
+        if mate in self.detached:
+            panels = getattr(self._dock, "_fm_panels", None)
+            holder = panels.panel(mate) if panels is not None else None
+            if (self.raise_detached is not None and not self.is_open(mate)
+                    and (holder is None or holder is not panels.panel(key))):
+                self.raise_detached(mate)
+        elif key in self.detached and not self._open_in_stack(mate):
+            if mate in TOP_KEYS:
+                self._open_top(mate)
+            else:
+                self._toolbox.setCurrentWidget(self._pages[mate])
+            self._open_beside(mate)
+
+    def rest_top(self) -> None:
+        """What was open above left: EXPLORING comes in its place, except above a custom panel, which does without."""
+        alone = self._is_custom(self.bottom_key())
+        self._open_top(None if alone else "exploring", fold=alone)
 
     # --- EXPLORING away from FILTERING ------------------------------------------------------------------------------
 
@@ -601,7 +682,7 @@ class DockSections(QObject):
             # EXPLORING again, which folds AGENT: the dock as it always is, its buttons those of FILTERING.
             self._open_top("exploring")
         elif not any(self._open_in_stack(name) for name in self._pages if name in TOP_KEYS):
-            self._open_top("exploring")  # EXPLORING is back, or nothing was open while it was away
+            self.rest_top()  # EXPLORING is back, or nothing was open while it was away
 
     def _wire_top_header(self, key: str, header: SectionHeader) -> None:
         header.clicked.connect(lambda _checked=False, name=key: self._on_top_header(name))
@@ -614,7 +695,7 @@ class DockSections(QObject):
         unchecked it), or folds it when nothing has to stay open above (``_on_top_chip``)."""
         if self._open_in_stack(key):
             if self._may_fold_top():
-                self._open_top(None)
+                self._open_top(None, fold=True)
             else:
                 self._headers[key].setChecked(True)
             return
@@ -784,6 +865,7 @@ class DockSections(QObject):
         if key in self.detached and self.bring_back is not None:
             self.bring_back(key)
         page = self._pages.get(key)
+        was_above = section.stack == "top" and page is not None and self._open_in_stack(key)
         if page is not None:
             if section.stack == "bottom":
                 if self._toolbox.currentWidget() is page:
@@ -815,6 +897,8 @@ class DockSections(QObject):
             rail.set_sections(name for name in rail.sections() if name != key)
         REGISTRY.remove(key)
         self.refresh_rails()
+        if was_above and self.bottom_key() is not None and not self._may_fold_bottom():
+            self.rest_top()
         self._told_open()
 
     def change_section(self, key: str, title: Optional[str] = None, stack: Optional[str] = None,
@@ -869,6 +953,7 @@ class DockSections(QObject):
                     self.raise_detached(key, by_user=True)
                 else:
                     self.raise_detached(key)
+            self.pair(key)
         elif key in TOP_KEYS:
             self.open_top(key)
         else:
@@ -943,11 +1028,15 @@ class DockSections(QObject):
             self._toolbox.setCurrentWidget(self._nothing)
         self._open_top(key)
 
-    def _open_top(self, key: Optional[str]) -> None:
-        if key not in TOP_KEYS or key not in self._pages or key in self.detached:  # never nothing open above
+    def _open_top(self, key: Optional[str], fold: bool = False) -> None:
+        """Open ``key`` above, EXPLORING when it is not there; nothing with ``fold`` (a custom panel is open below)."""
+        if fold:
+            key = None
+        elif key not in TOP_KEYS or key not in self._pages or key in self.detached:
             key = "exploring"
         if key in self.detached:
-            key = None  # but with EXPLORING in its own panel: what is left above (AGENT) may be folded
+            key = None  # with EXPLORING in its own panel, what is left above (AGENT) may be folded
+        opens = key is not None and not self._open_in_stack(key)
         for name, page in self._pages.items():
             if name not in TOP_KEYS or name in self.detached:
                 continue
@@ -955,6 +1044,8 @@ class DockSections(QObject):
             area = self._areas.get(name)
             if area is not None:
                 area.setVisible(name == key)
+        if opens:
+            self.pair(key)
         self.top_rail.set_current(key)
         self._refresh_headers()
         manager = getattr(self._dock, "_action_bar_manager", None)
@@ -974,13 +1065,13 @@ class DockSections(QObject):
 
     def _on_top_chip(self, key: str) -> None:
         """A click on the chip of a folded section opens it; on the open one, it leaves it open: one section
-        stays open above. With EXPLORING in its own panel the open one (AGENT) folds, as a section below does:
-        nothing has to stay open there, and the lower stack takes the room. Not when it is the only section of the
-        dock."""
+        stays open above. With EXPLORING in its own panel, or a custom panel below, the open one folds, as a section
+        below does: nothing has to stay open there, and the lower stack takes the room. Not when it is the only
+        section of the dock."""
         if not self._open_in_stack(key):
             self.open_top(key, by_user=True)
         elif self._may_fold_top():
-            self._open_top(None)
+            self._open_top(None, fold=True)
 
     # --- the bottom stack ------------------------------------------------------------
 
@@ -1004,6 +1095,7 @@ class DockSections(QObject):
             # FILTERING works on what EXPLORING selects. In its own panel EXPLORING stays where the user put it
             # (it may be behind a tab on purpose), and AGENT stays open beside FILTERING.
             self._open_top("exploring")
+        self.pair(self.bottom_key())
         self.bottom_rail.set_current(self.bottom_key())
         self._place_layer_mirror()
         self._fit()

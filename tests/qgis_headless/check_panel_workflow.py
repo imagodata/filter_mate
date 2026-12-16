@@ -339,7 +339,8 @@ def main():
     settle()
     require("the menu of the bar opens on a custom panel", menu is not None and menu.isVisible())
     found = menu_actions(menu)
-    wanted = {"action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
+    wanted = {"action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
+              "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
               "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
               "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
     pictures = menu.findChild(QMenu, "menu_layout_panel_icon")

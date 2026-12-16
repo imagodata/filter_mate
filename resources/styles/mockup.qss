@@ -774,6 +774,26 @@
 #dockWidgetContents QPushButton#pushButton_module_create:pressed {
     background-color: {fm_active};
 }
+/* The panels whose chip has no room in the rail, by name in its menu. */
+#dockWidgetContents QPushButton#pushButton_rail_more {
+    background-color: {fm_section};
+    color: {fm_text};
+    border: 1px solid {fm_section_border};
+    border-radius: 6px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 32px;
+    max-height: 32px;
+    text-align: center;
+}
+#dockWidgetContents QPushButton#pushButton_rail_more:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_rail_more:pressed {
+    background-color: {fm_active};
+}
 #dockWidgetContents QLabel#label_section_rail_trailer {
     color: {fm_text_muted};
     padding: 0px 4px 0px 0px;

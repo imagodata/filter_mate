@@ -102,7 +102,7 @@ def test_the_same_project_always_gives_the_same_panels():
 def test_proposals_fit_the_panels_the_project_already_has():
     project = fibre()
     taken = []
-    for number in range(6):
+    for number in range(model.MAX_MODULES - 2):
         taken = model.with_module(taken, model.make_module(taken, f"Mine {number}"))
     found = propose(project, taken)
     assert [p.kind for p in found.proposals] == [profile.ZONES, profile.SHARED_FIELD]
@@ -110,7 +110,7 @@ def test_proposals_fit_the_panels_the_project_already_has():
     for proposal in found.proposals:
         built = model.with_module(built, survives_the_model(proposal, built))
     assert len(built) == model.MAX_MODULES
-    for number in range(6, 8):
+    for number in range(2):
         taken = model.with_module(taken, model.make_module(taken, f"Mine {number}"))
     full = propose(project, taken)
     assert full.proposals == () and str(model.MAX_MODULES) in full.reason

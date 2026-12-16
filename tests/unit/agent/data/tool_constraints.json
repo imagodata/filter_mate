@@ -1060,6 +1060,10 @@
     "default": true,
     "type": "boolean"
    },
+   "duo": {
+    "maxLength": 24,
+    "type": "string"
+   },
    "icon": {
     "enum": [
      "add.png",
@@ -5188,6 +5192,10 @@
    "auto": {
     "type": "boolean"
    },
+   "duo": {
+    "maxLength": 24,
+    "type": "string"
+   },
    "icon": {
     "enum": [
      "add.png",
@@ -5258,7 +5266,7 @@
     "type": "string"
    },
    "position": {
-    "maximum": 7,
+    "maximum": 99,
     "minimum": 0,
     "type": "integer"
    },
@@ -5642,7 +5650,7 @@
      ],
      "type": "object"
     },
-    "maxItems": 7,
+    "maxItems": 11,
     "minItems": 1,
     "type": "array"
    }

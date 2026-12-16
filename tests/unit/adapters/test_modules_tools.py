@@ -41,6 +41,32 @@ def rows(monkeypatch):
     monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
 
 
+# --- the panel it opens with ---------------------------------------------------------------------------------------
+
+def test_a_panel_is_made_to_open_with_another_in_the_other_stack(dock):  # noqa: F811
+    title = dock.saved["modules"][0]["title"]  # m1, in the lower stack
+    made = run(dock, "create_module", title="Above", duo=title)
+    assert (made["module"]["place"], made["module"]["duo"]) == ("top", "m1")
+    assert made["modules"][0]["duo"] == made["module"]["id"]
+    assert model.duos(dock.saved["modules"]) == {made["module"]["id"]: "m1"}
+
+
+def test_a_duo_is_changed_and_taken_back(dock):  # noqa: F811
+    above = run(dock, "create_module", title="Above", place="top")["module"]["id"]
+    assert "duo" not in run(dock, "set_module", module_id=above, title="On top")["module"]
+    assert run(dock, "set_module", module_id="m1", duo=above)["module"]["duo"] == above
+    assert run(dock, "set_module", module_id="m1", auto=True)["module"]["duo"] == above  # not said: kept
+    assert "duo" not in run(dock, "set_module", module_id=above, duo="")["module"]
+
+
+def test_two_panels_of_the_same_stack_are_refused_as_a_duo(dock):  # noqa: F811
+    with pytest.raises(ToolFailure, match="upper stack"):
+        run(dock, "create_module", title="Below", place="bottom", duo="m1")
+    assert len(dock.saved["modules"]) == 1
+    for name, given in (("create_module", {"title": "A", "duo": "m1"}), ("set_module", {"module_id": "m1", "duo": ""})):
+        assert validate(given, chat_tool(name).input_schema) == []
+
+
 # --- the layout of a panel -----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("name, given", [

@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 RAIL_CHIP = "pushButton_rail_section"  # the chips of ui/widgets/section_rail.py: sized by their rail, not here
-RAIL_ACTIONS = ("pushButton_module_create",)  # the actions beside the chips: the height of their rail
+RAIL_ACTIONS = ("pushButton_module_create", "pushButton_rail_more")  # the actions beside the chips: the height of their rail
 
 
 class ButtonStyler(StylerBase):

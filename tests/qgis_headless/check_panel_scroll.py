@@ -276,8 +276,8 @@ def main():
     def first():
         return next(title for title in ids() if top(title) >= 0)
 
-    require("the panel is at least three times what the dock shows",
-            tab().height() >= 3 * area_of(tab()).viewport().height(),
+    require("the panel is at least twice what the dock shows",  # it has the whole dock: EXPLORING is not above it
+            tab().height() >= 2 * area_of(tab()).viewport().height(),
             f"{tab().height()} for {area_of(tab()).viewport().height()}")
 
     # --- the wheel -----------------------------------------------------------------------

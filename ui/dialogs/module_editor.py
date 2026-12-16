@@ -107,10 +107,11 @@ class ModuleEditor(_Editor):
 
     Where it goes is not asked: its chip is dragged along the rails. With ``allow_empty`` the panel is
     created with no widget, for the session that opens on it; without, its first widget is asked here.
+    ``mate``: the panel it will open with; it goes in the other stack.
     """
 
     def __init__(self, modules, icons=None, source_id="", parent=None, project=None, allow_empty=False,
-                 exploring=None):
+                 exploring=None, mate=""):
         super().__init__(_tr("Create panel"), parent)
         self.setObjectName("dialog_module_editor")
         self._allow_empty = allow_empty
@@ -131,6 +132,12 @@ class ModuleEditor(_Editor):
         self.form.addRow(_tr("Title"), self.title)
         self.form.addRow(_tr("Start with"), self.source)
         self.form.addRow(_tr("Icon"), self.icon)
+        self._mate = next((module for module in modules if module["id"] == mate), None)
+        if self._mate is not None:
+            beside = QLabel(self._mate["title"], self)
+            beside.setObjectName("label_module_mate")
+            beside.setTextFormat(Qt.TextFormat.PlainText)
+            self.form.addRow(_tr("Opens with"), beside)
         self.widget_editor = WidgetEditor(parent=self, embedded=True, project=project, exploring=exploring)
         self.fields_area = QScrollArea(self)
         self.fields_area.setFrameShape(QFrame.Shape.NoFrame)
@@ -183,10 +190,14 @@ class ModuleEditor(_Editor):
         icon = self.icon.currentData()
         if source is not None and self.icon.shown_name(source["icon"]) == icon:
             icon = source["icon"]  # the copy keeps the name its panel has, where a pair shows one cell
+        place = source["place"] if source is not None else "bottom"
+        if self._mate is not None:
+            place = "bottom" if self._mate["place"] == "top" else "top"
         return dict(title=self.title.text().strip(), source_id=chosen if source is not None else "",
-                    icon=icon, place=source["place"] if source is not None else "bottom",
+                    icon=icon, place=place,
                     layout=None if source is not None else "groups" if chosen == GROUPS else "rows",
-                    widget=self.widget_editor.description() if asked else None)
+                    widget=self.widget_editor.description() if asked else None,
+                    **({"mate": self._mate["id"]} if self._mate is not None else {}))
 
 
 class WidgetEditor(_Editor):

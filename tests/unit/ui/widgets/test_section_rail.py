@@ -92,3 +92,25 @@ def test_unknown_names_noise_and_repeats_are_left_out():
 
 def test_every_section_has_a_title_and_an_icon():
     assert set(rail.TITLES) == set(rail.ICONS) == {"agent", "exploring", "filtering", "exporting", "configuration"}
+
+
+# --- the chips a narrow rail shows ----------------------------------------------------------------------------------
+
+WIDTHS = {"filtering": 100, "a": 30, "b": 30, "c": 30, "d": 30}
+ORDER = list(WIDTHS)
+
+
+def test_every_chip_is_shown_while_they_fit():
+    assert rail.fitting(ORDER, WIDTHS, 100 + 4 * 30 + 4 * 6, 24) == ORDER
+    assert rail.fitting([], {}, 0, 24) == []
+
+
+def test_the_last_chips_leave_room_for_the_button_of_those_left_out():
+    room = 100 + 4 * 30 + 4 * 6 - 1
+    assert rail.fitting(ORDER, WIDTHS, room, 24) == ["filtering", "a", "b", "c"]
+    assert rail.fitting(ORDER, WIDTHS, 180, 24) == ["filtering", "a"]
+
+
+def test_the_chips_kept_are_shown_whatever_the_room_in_their_order():
+    assert rail.fitting(ORDER, WIDTHS, 202, 24, kept=("filtering", "d")) == ["filtering", "a", "d"]
+    assert rail.fitting(ORDER, WIDTHS, 10, 24, kept=("filtering", "d")) == ["filtering", "d"]

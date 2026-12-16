@@ -684,12 +684,14 @@ CHAT_ONLY = (
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
                        "description": "groups: the widgets of a layer together"},
             "auto": {"type": "boolean", "default": True,
-                     "description": "true: each choice filters at once; false: on its Filter button"}},
+                     "description": "true: each choice filters at once; false: on its Filter button"},
+            "duo": {"type": "string", "maxLength": 24,
+                    "description": "panel of the other place that opens with it (m1)"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
-        description=("Rename or move a custom panel, change its icon, its layout or whether it applies each "
-                     "choice by itself. Filters nothing."),
+        description=("Rename or move a custom panel, change its icon, its layout, whether it applies each choice by "
+                     "itself or the panel it opens with. Filters nothing."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
@@ -697,7 +699,9 @@ CHAT_ONLY = (
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "auto": {"type": "boolean"},
-            "position": {"type": "integer", "minimum": 0, "maximum": 7}},
+            "duo": {"type": "string", "maxLength": 24,
+                    "description": "panel of the other place that opens with it; \"\" for none"},
+            "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=REMOVE_MODULE, title="Remove a custom panel",
@@ -712,7 +716,7 @@ CHAT_ONLY = (
                      "created and how."),
         input_schema={"type": "object", "properties": {
             "module_id": {"type": "string", "minLength": 1, "maxLength": 20},
-            "parts": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_MODULES - 1, "items": {
+            "parts": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_ROWS - 1, "items": {
                 "type": "object", "properties": {
                     "title": {"type": "string", "minLength": 1, "maxLength": 24},
                     "widgets": {"type": "array", "minItems": 1, "maxItems": module_model.MAX_ROWS - 1,
@@ -726,7 +730,7 @@ CHAT_ONLY = (
                      "they click Create. Creates nothing."),
         input_schema={"type": "object", "properties": {
             "layer": {"type": "string", "maxLength": 1000, "description": "Layer to explore; default the active one"},
-            "limit": {"type": "integer", "minimum": 1, "maximum": module_model.MAX_MODULES, "default": 3}},
+            "limit": {"type": "integer", "minimum": 1, "maximum": 8, "default": 3}},
             "additionalProperties": False},
         read_only=True, chat_only=True),
     ToolSpec(

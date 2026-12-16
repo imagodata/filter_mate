@@ -109,6 +109,7 @@ def test_the_bar_of_a_custom_panel_holds_its_commands(layout_editor):
     menu = editor.panel_menu()
     found = actions(menu)
     assert set(found) == {
+        "action_panel_mate_none", "action_panel_mate_new",  # « Opens with »
         "action_layout_panel_add_widget", "action_layout_panel_rename", "action_layout_panel_duplicate",
         "action_layout_panel_move", "action_layout_panel_layout_rows", "action_layout_panel_layout_groups",
         "action_layout_panel_auto", "action_layout_panel_zoom", "action_layout_panel_delete", "action_layout_every_panel"}
@@ -568,7 +569,8 @@ def _chip_menu(dock, key):
 
 def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    placed = ["action_section_move", "action_section_delete"]  # deleted from its chip too, not only from its bar
+    # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with.
+    placed = ["action_section_move", "action_section_delete", "action_section_mates"]
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
     assert editor.begin_panel("module_m1")
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + placed
@@ -580,7 +582,8 @@ def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_ed
 def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(layout_editor, monkeypatch):
     import json
     editor, ctrl, state, project, dock, entries = layout_editor
-    properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete"]
+    properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete",
+                  "action_section_mates"]
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + properties

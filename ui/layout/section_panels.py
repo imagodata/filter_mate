@@ -1567,7 +1567,7 @@ class SectionPanels:
         sections.release_top(key)
         sections.detached.add(key)
         if was_open and "exploring" not in sections.detached:
-            sections.open_top("exploring")  # in its own panel, EXPLORING stays where the user put it
+            sections.rest_top()  # in its own panel, EXPLORING stays where the user put it
         return page
 
     def _into_dock(self, key: str, page: Any) -> None:
@@ -2956,6 +2956,10 @@ class SectionPanels:
                 action.setEnabled(modules is not None and self._panel_command_possible(command, name, modules, editor))
             action.triggered.connect(lambda _checked=False, run=runs[command], name=name: run(name))
             before = parts[command]
+        if section is not None and section.custom and modules is not None:
+            mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
+            mates.menuAction().setObjectName("action_section_mates")
+            modules.fill_mates(mates, key[len("module_"):])
         _add_jumps(self, menu, key)
         return menu
 

@@ -80,12 +80,13 @@ def test_invalid_module_options_are_refused(changes):
 
 
 def test_module_and_row_limits_apply_to_additions_but_not_replacements():
-    modules = [dict(tab(str(n)), id=f"m{n}") for n in range(1, 9)]
-    with pytest.raises(model.ModuleError, match="8"):
-        model.make_module(modules, "Nine")
-    assert len(model.with_module(modules, dict(modules[0], title="Changed"))) == 8
-    with pytest.raises(model.ModuleError, match="8"):
-        model.with_module(modules, dict(tab(), id="m9"))
+    most = model.MAX_MODULES
+    modules = [dict(tab(str(n)), id=f"m{n}") for n in range(1, most + 1)]
+    with pytest.raises(model.ModuleError, match=str(most)):
+        model.make_module(modules, "One more")
+    assert len(model.with_module(modules, dict(modules[0], title="Changed"))) == most
+    with pytest.raises(model.ModuleError, match=str(most)):
+        model.with_module(modules, dict(tab(), id=f"m{most + 1}"))
     full = dict(tab(), rows=[row(f"m1.w{n}") for n in range(1, 13)])
     with pytest.raises(model.ModuleError, match="12"):
         model.with_row([full], "m1", row("m1.w13"))
@@ -173,9 +174,9 @@ def test_reading_deduplicates_ids_and_discards_foreign_rows():
 
 def test_stored_limits_are_observed_and_invalid_icons_cannot_be_paths():
     modules = [dict(tab(), id=f"m{n}", icon="../private.png", rows=[row(f"m{n}.w{r}") for r in range(1, 15)])
-               for n in range(1, 11)]
+               for n in range(1, model.MAX_MODULES + 3)]
     read, _ = model.parse(json.dumps(dict(version=1, modules=modules)))
-    assert len(read) == 8 and all(len(m["rows"]) == 12 for m in read)
+    assert len(read) == model.MAX_MODULES and all(len(m["rows"]) == 12 for m in read)
     assert all(m["icon"] == model.DEFAULT_ICON for m in read)
 
 
