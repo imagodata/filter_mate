@@ -151,6 +151,17 @@ def map_from_operation(operation: Any) -> BeforeMap:
     return map_with_effects(from_cross_operation(operation), (effects,), str(getattr(operation, "description", "") or ""))
 
 
+def map_from_operations(operations: Sequence[Any]) -> BeforeMap:
+    """The map before operations undone together, oldest first (:func:`map_from_operation` for one)."""
+    if len(operations) == 1:
+        return map_from_operation(operations[0])
+    return map_with_effects(
+        [state for operation in operations for state in from_cross_operation(operation)],
+        [(getattr(operation, "effects", None) or (), bool(getattr(operation, "effects_reversed", False)))
+         for operation in operations],
+        " · ".join(dict.fromkeys(str(getattr(operation, "description", "") or "") for operation in operations)))
+
+
 Effects = Tuple[Sequence[Tuple[Any, ...]], bool]
 
 

@@ -1,0 +1,98 @@
+"""What the choices of a panel that wait for Filter select on the map (adapters/modules/choice_selection.py)."""
+import importlib
+from pathlib import Path
+import sys
+import types
+
+import pytest
+
+from core.modules import kinds, model
+from core.modules.apply_plan import settings
+
+pytestmark = pytest.mark.unit
+ROOT = Path(__file__).resolve().parents[4]
+PKG = "fm_choice_selection_test"
+
+
+@pytest.fixture
+def selection(monkeypatch):
+    for name in ("", ".adapters", ".adapters.modules", ".adapters.agent", ".core", ".core.modules"):
+        package = types.ModuleType(PKG + name)
+        package.__path__ = [str(ROOT.joinpath(*name.strip(".").split("."))) if name else str(ROOT)]
+        monkeypatch.setitem(sys.modules, PKG + name, package)
+    made = importlib.import_module(PKG + ".adapters.modules.choice_selection")
+    # As QgsExpression writes them
+    monkeypatch.setattr(made, "quote_field", lambda name: f'"{name}"')
+    monkeypatch.setattr(made, "quote_value", lambda value: f"'{value}'" if isinstance(value, str) else str(value))
+    yield made
+    for name in [name for name in sys.modules if name.startswith(PKG)]:
+        sys.modules.pop(name, None)
+
+
+class Layer:
+    def __init__(self, subset="", features=10, identity="L"):
+        self.subset, self.features, self.identity = subset, features, identity
+
+    def id(self):
+        return self.identity
+
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self.subset
+
+    def featureCount(self):  # noqa: N802 - QGIS name
+        return self.features
+
+    def providerType(self):  # noqa: N802 - QGIS name
+        return "ogr"
+
+
+def panel(**more):
+    """A list with two of three values ticked, and a range whose low bound moved."""
+    made = model.make_module([], "Zones")
+    for kind, args, choice in (("values", dict(field="type", values=["a", "b", "c"], chosen=["a", "b", "c"]),
+                                dict(chosen=["a", "b"])),
+                               ("range", dict(field="n", minimum=0, maximum=10), dict(low=5))):
+        base = dict(id=model.new_row_id(made), kind=kind, layer_id="L", layer_name="Layer", title=kind,
+                    field=args["field"])
+        made = model.with_row([made], "m1", dict(kinds.get(kind).make(base, **args), **choice))[0]
+    return dict(made, **more)
+
+
+def test_a_list_and_a_range_that_wait_ask_for_what_filter_would_keep(selection):
+    found = selection.waiting(panel(), Layer())
+    assert len(found) == 2 and '"type"' in found[0] and "'a'" in found[0] and "'c'" not in found[0]
+    assert '"n"' in found[1] and "5" in found[1]
+
+
+def test_another_layer_a_row_off_and_a_choice_of_everything_ask_for_nothing(selection):
+    made = panel()
+    assert selection.waiting(made, Layer(identity="other")) == []
+    made["rows"][0]["on"] = False
+    made["rows"][1]["low"] = 0
+    assert selection.waiting(made, Layer()) == []
+
+
+def test_a_panel_that_filters_by_itself_selects_nothing(selection):
+    assert selection.waiting(panel(auto=True), Layer()) == []
+
+
+def test_what_the_layer_already_holds_is_not_selected_again(selection, monkeypatch):
+    """Everything the filter left would be selected: the map all yellow after each Filter."""
+    made = panel()
+    layer = Layer()
+    quoter = selection.agent_widgets.value_quoter(layer)
+    written = [kinds.get(row["kind"]).condition(row, selection.agent_widgets.quote_field, quoter) for row in made["rows"]]
+    monkeypatch.setattr(selection.runner, "_carried", lambda _layer, _state: True)
+    made["applied"] = {"L": {"print": "p", "conditions": written, "base": ""}}
+    made["applied_settings"] = settings(made)
+    assert selection.waiting(made, layer) == []
+    made["rows"][1]["low"] = 7  # another bound: it waits, the list does not
+    (found,) = selection.waiting(made, layer)
+    assert '"n"' in found and "7" in found
+    monkeypatch.setattr(selection.runner, "_carried", lambda _layer, _state: False)
+    assert len(selection.waiting(made, layer)) == 2  # unfiltered elsewhere: both wait again
+
+
+def test_a_layer_of_too_many_features_is_left_alone(selection):
+    assert selection.too_many(Layer(features=selection.MAX_FEATURES + 1))
+    assert not selection.too_many(Layer(features=selection.MAX_FEATURES))

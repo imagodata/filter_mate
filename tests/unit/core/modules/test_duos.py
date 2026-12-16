@@ -146,3 +146,29 @@ def test_exporting_and_configuration_have_exploring_above_when_nothing_is():
         assert beside(key, None) == "exploring" and beside(key, "agent") == duos.KEEP
         assert beside(key, "module_m1") == duos.KEEP
     assert beside("agent", None) == duos.KEEP
+
+
+# --- one history for the two panels -----------------------------------------------------------------------------------
+
+def test_undo_takes_the_newest_step_and_the_one_the_same_click_made():
+    together = [{"m1": 4, "m2": 5}]
+    assert duos.undone({"m1": 4, "m2": 5}, together) == ["m2", "m1"]  # the last one applied first
+    assert duos.undone({"m1": 4, "m2": 6}, together) == ["m2"]  # a step made alone since
+    assert duos.undone({"m1": 7, "m2": 5}, together) == ["m1"]
+    assert duos.undone({"m2": 5}, together) == ["m2"] and duos.undone({}, together) == []
+
+
+def test_redo_takes_the_first_step_undone_unless_another_was_made_since():
+    together = [{"m1": 4, "m2": 5}]
+    assert duos.redone({"m1": 4, "m2": 5}, {}, together) == ["m1", "m2"]  # in the order they were made
+    assert duos.redone({"m1": 4, "m2": 5}, {"m1": 3}, together) == ["m1", "m2"]
+    assert duos.redone({"m1": 4}, {"m2": 6}, together) == []  # the map is no longer the one it changed
+    assert duos.redone({"m1": 8, "m2": 5}, {}, []) == ["m2"]
+
+
+def test_the_steps_of_one_click_count_once():
+    together = [{"m1": 4, "m2": 5}, {"m1": 7, "m2": 8}]
+    assert duos.clicks({"m1": [4, 7], "m2": [5, 6, 8]}, together, False) == 3
+    assert duos.clicks({"m1": [7, 4], "m2": [8, 5]}, together, True) == 2
+    assert duos.clicks({"m1": [7, 4], "m2": []}, together, True, newest=6) == 1  # 4 was undone before 6 was made
+    assert duos.clicks({}, together, False) == 0

@@ -21,5 +21,5 @@ def take_module_action(dock, command):
     module_id = active_module_id(dock)
     if module_id is None or command not in MODULE_ACTIONS:
         return False
-    dock._fm_modules.run(module_id, command)
+    dock._fm_modules.act(module_id, command)
     return True

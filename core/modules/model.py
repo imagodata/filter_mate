@@ -19,7 +19,10 @@ if __package__ == "modules":  # standalone evaluation imports core/ as its root
 else:
     from ..agent.widgets import conjuncts
 
-VERSION = 1
+VERSION = 2
+# Written on a project of more than 8 panels only. The versions that stopped at 8 read the first ones and wrote those
+# alone with the next change: told the format is newer, they leave the panels as they are.
+FIRST_VERSION, FIRST_MAX = 1, 8
 # The panels have no limit for the user (asked on 16/12/2026): each stack scrolls and its rail lists those that do not
 # fit. MAX_MODULES only keeps a damaged project from filling the dock without end.
 MAX_MODULES, MAX_ROWS, MAX_TITLE = 100, 12, 24
@@ -279,7 +282,8 @@ def parse(text: str) -> Tuple[List[Dict[str, Any]], int]:
 def dumps(modules: Sequence[Dict[str, Any]]) -> str:
     """Serialize descriptions deterministically without changing them."""
     try:
-        return json.dumps({"version": VERSION, "modules": list(modules)}, ensure_ascii=False, sort_keys=True, allow_nan=False)
+        version = VERSION if len(modules) > FIRST_MAX else FIRST_VERSION
+        return json.dumps({"version": version, "modules": list(modules)}, ensure_ascii=False, sort_keys=True, allow_nan=False)
     except (TypeError, ValueError, RecursionError) as exc:
         raise ModuleError("Panels must contain finite JSON data.") from exc
 

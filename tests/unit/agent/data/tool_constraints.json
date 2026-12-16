@@ -1057,7 +1057,7 @@
   "additionalProperties": false,
   "properties": {
    "auto": {
-    "default": true,
+    "default": false,
     "type": "boolean"
    },
    "duo": {
@@ -1123,7 +1123,6 @@
     "type": "string"
    },
    "place": {
-    "default": "bottom",
     "enum": [
      "top",
      "bottom"

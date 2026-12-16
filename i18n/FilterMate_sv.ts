@@ -9911,6 +9911,11 @@ Slå på MCP-servern?</translation>
         <translation>Visa EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Dra för att fördela höjden · Dubbelklicka: anpassa de två panelerna</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Öppnas med ”{title}”</translation>

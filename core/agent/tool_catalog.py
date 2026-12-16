@@ -679,12 +679,13 @@ CHAT_ONLY = (
                      "create_widget(module=id). Filters nothing."),
         input_schema={"type": "object", "properties": {
             "title": {"type": "string", "minLength": 1, "maxLength": 24},
-            "place": {"type": "string", "enum": ["top", "bottom"], "default": "bottom"},
+            # No default here: the executor would fill it in, and a panel made with ``duo`` goes facing its mate
+            "place": {"type": "string", "enum": ["top", "bottom"], "description": "bottom, or facing duo"},
             "icon": {"type": "string", "enum": list(module_model.ICONS)},
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS), "default": "rows",
                        "description": "groups: the widgets of a layer together"},
-            "auto": {"type": "boolean", "default": True,
-                     "description": "true: each choice filters at once; false: on its Filter button"},
+            "auto": {"type": "boolean", "default": False,
+                     "description": "false: a choice selects on the map, Filter filters; true: it filters at once"},
             "duo": {"type": "string", "maxLength": 24,
                     "description": "panel of the other place that opens with it (m1)"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),

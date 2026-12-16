@@ -52,6 +52,8 @@ def scrolls(key: str) -> bool:
     them a scroll area), and a custom panel wherever it comes from. EXPLORING and AGENT scroll inside themselves."""
     section = REGISTRY.get(key)
     return key in BOTTOM or bool(section is not None and section.custom)
+
+
 STAYS = "exploring"  # the section "every section out" leaves in the dock, and the first to come back to an empty one
 TITLES = FieldView("title")
 SETTINGS_KEY = "FilterMate/panels/detached"
@@ -2465,6 +2467,9 @@ class SectionPanels:
         self._opened[holder] = state
         if before is _UNSEEN or before == state or (holder is self._dock and not self._home):
             return
+        sections = self._sections()
+        if holder is not self._dock and sections is not None and not self._restoring:
+            sections.pair(state)  # chosen in the rail of its panel: the one it makes a duo with comes too
         self._resize_soon([holder])
 
     # --- merged when put together ---------------------------------------------------

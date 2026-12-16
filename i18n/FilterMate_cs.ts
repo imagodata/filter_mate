@@ -9911,6 +9911,11 @@ Zapnout server MCP?</translation>
         <translation>Zobrazit EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Tažením rozdělíte výšku · Dvojklik: přizpůsobí oba panely</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Otevírá se s panelem „{title}“</translation>

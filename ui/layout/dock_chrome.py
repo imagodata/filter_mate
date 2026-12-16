@@ -368,6 +368,8 @@ class DockSections(QObject):
         self._bottom_limits = self._bottom_held = None  # of the lower stack with nothing open: its own, its rail's
         self._share = _saved_share()
         self._left = None  # (share, heights of the two stacks) as the user left the handle, until the dock is resized
+        from .stack_room import StackRoom
+        self.room = StackRoom(self)  # where the handle goes with a custom panel open
         self.bottom_rail = make_rail(self._toolbox.parentWidget(),
                                      accepts=lambda key: self._takes_section(key, "bottom"), dark=self._dark,
                                      icons=getattr(dock, "_icon_manager", None))
@@ -957,7 +959,10 @@ class DockSections(QObject):
         elif key in TOP_KEYS:
             self.open_top(key)
         else:
+            again = key in self._mates and self._open_in_stack(key)
             self._toolbox.setCurrentWidget(self._pages[key])
+            if again:
+                self.pair(key)
         self._told_open(key)
         return True
 
@@ -1026,7 +1031,10 @@ class DockSections(QObject):
                 and self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)):
             # FILTERING works on EXPLORING, which AGENT folds. Not with EXPLORING in its own panel: it stays in view.
             self._toolbox.setCurrentWidget(self._nothing)
+        again = key in self._mates and self._open_in_stack(key)
         self._open_top(key)
+        if again:  # it stayed above EXPORTING, say: asked for again, it brings the panel it opens with
+            self.pair(key)
 
     def _open_top(self, key: Optional[str], fold: bool = False) -> None:
         """Open ``key`` above, EXPLORING when it is not there; nothing with ``fold`` (a custom panel is open below)."""
@@ -1072,6 +1080,8 @@ class DockSections(QObject):
             self.open_top(key, by_user=True)
         elif self._may_fold_top():
             self._open_top(None, fold=True)
+        elif key in self._mates:
+            self.pair(key)  # its mate was folded, or another section took its place
 
     # --- the bottom stack ------------------------------------------------------------
 
@@ -1081,10 +1091,13 @@ class DockSections(QObject):
         page = self._pages.get(key)
         if page is None:
             return
-        fold = self._toolbox.currentWidget() is page and self._may_fold_bottom()
+        again = self._toolbox.currentWidget() is page
+        fold = again and self._may_fold_bottom()
         self._toolbox.setCurrentWidget(self._nothing if fold else page)
         if not fold:
             self.bottom_rail.set_current(self.bottom_key())  # the click on the open chip unchecked it
+            if again and key in self._mates:
+                self.pair(key)  # open alone: its mate comes back
 
     def _on_bottom_changed(self, _index: int) -> None:
         current = self._toolbox.currentWidget()
@@ -1259,10 +1272,18 @@ class DockSections(QObject):
         """With nothing open the tool box takes no room: its headers are gone (the rail above it lists the
         sections), and its minimum, sized for them, would keep an empty band under the rail. With the headers
         stacked it stays, held to the headers it shows: its own minimum (150 px, more than three headers need)
-        spread them apart and cut the last one."""
+        spread them apart and cut the last one.
+
+        Under a custom panel, its minimum leaves room for what is above it in the stack: as high as the whole stack
+        at its least, it went out of it by the height of the rail, and the end of a short panel was cut."""
         if not self._stacked:
             self._restore_toolbox_minimum()
             self._toolbox.setVisible(not nothing)
+            if not nothing and self._is_custom(self.bottom_key()):
+                least = max(0, self._splitter.widget(1).minimumHeight() - self.chrome_height(False))
+                if least < self._toolbox.minimumHeight():
+                    self._toolbox_minimum = self._toolbox.minimumHeight()
+                    self._toolbox.setMinimumHeight(least)
             return
         self._toolbox.setVisible(True)
         shown = [button for button in self._bottom_headers() if not button.isHidden()]
@@ -1299,7 +1320,8 @@ class DockSections(QObject):
                 and self._toolbox.currentWidget() is not self._nothing)
 
     def _share_room(self) -> None:
-        """Both stacks open: the top one gets ``self._share`` of the room (Qt keeps each one above its minimum).
+        """Both stacks open: the top one gets ``self._share`` of the room (Qt keeps each one above its minimum), or,
+        with a custom panel open, what the two sections ask for (ui/layout/stack_room.py).
 
         Where the user left the handle, in a dock that kept its height since, the two stacks get the heights they
         were left at: the share is taken of a room that counts the margins of the splitter (16 px more than the
@@ -1311,6 +1333,11 @@ class DockSections(QObject):
             sizes = self._splitter.sizes()
             total = self._room()
             if len(sizes) == 2 and total > 0:
+                asked = self.room.sizes()
+                if asked is not None:
+                    if asked != sizes:
+                        self._splitter.setSizes(asked)
+                    return
                 if self._left is not None and self._left[0] == self._share and sum(self._left[1]) == sum(sizes):
                     self._splitter.setSizes(self._left[1])
                     return
@@ -1323,7 +1350,7 @@ class DockSections(QObject):
         """The user dragged the handle: that share is kept, in this session and the next ones."""
         try:
             sizes = self._splitter.sizes()
-            if len(sizes) != 2 or sum(sizes) <= 0 or not self._both_open():
+            if len(sizes) != 2 or sum(sizes) <= 0 or not self._both_open() or self.room.moved(sizes):
                 return
             self._share = sizes[0] / sum(sizes)
             self._left = (self._share, list(sizes))
@@ -1344,6 +1371,30 @@ class DockSections(QObject):
                 pass
         return False
 
+    def chrome_height(self, above: bool) -> int:
+        """What a stack shows besides its open section: its rail or its headers, the gap under them, its margins."""
+        if above:
+            return self._headers_height() + STACK_GAP
+        bottom = self._splitter.widget(1)
+        if not self._stacked:
+            return self._bottom_headers_height(bottom) + STACK_GAP
+        shown = [button for button in self._bottom_headers() if not button.isHidden()]
+        spacing = self._toolbox.layout().spacing() if self._toolbox.layout() is not None else 0
+        return (sum(button.height() for button in shown) + max(0, spacing) * len(shown)
+                + self._margins_within(self._toolbox, bottom))
+
+    @staticmethod
+    def _margins_within(widget: Optional[QWidget], stack: QWidget) -> int:
+        """The margins around what ``stack`` shows, from ``widget`` up to it."""
+        height = 0
+        while widget is not None and widget is not stack.parentWidget():
+            layout = widget.layout()
+            if layout is not None:
+                margins = layout.contentsMargins()
+                height += margins.top() + margins.bottom()
+            widget = widget.parentWidget()
+        return height
+
     def _bottom_headers_height(self, bottom: QWidget) -> int:
         """The lower stack with nothing open: its rail and the margins around; with the headers stacked, the
         headers shown, the gaps between them and the margins around."""
@@ -1361,13 +1412,7 @@ class DockSections(QObject):
         else:
             height = self.bottom_rail.height()
             widget = self.bottom_rail.parentWidget()
-        while widget is not None and widget is not bottom.parentWidget():
-            layout = widget.layout()
-            if layout is not None:
-                margins = layout.contentsMargins()
-                height += margins.top() + margins.bottom()
-            widget = widget.parentWidget()
-        return height
+        return height + self._margins_within(widget, bottom)
 
     def _headers_height(self) -> int:
         if not self._stacked:

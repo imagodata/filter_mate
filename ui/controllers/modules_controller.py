@@ -83,6 +83,9 @@ class ModulesController(QObject):
         self._auto_timer = QTimer(self)
         self._auto_timer.setSingleShot(True)
         self._auto_timer.timeout.connect(self._auto_apply)
+        from .panel_duos import DuoActions
+        self._duos = DuoActions(self)  # the buttons of the bar, for both panels of a duo
+        self._beside = None  # (the mate of the panel that filters, the choices its charts showed): given back after
         self._application = QApplication.instance()
         self._application.focusChanged.connect(self._focus_changed)
         self._project = QgsProject.instance()
@@ -142,6 +145,28 @@ class ModulesController(QObject):
 
     def take_action(self, command):
         return take_module_action(self._dock, command)
+
+    def act(self, module_id, command):
+        """A button of the action bar: the panel it serves and the one it opens with act as one
+        (``panel_duos.DuoActions``); ``run`` is one panel alone."""
+        return self._duos.act(module_id, command)
+
+    def steps(self):
+        """What Undo and Redo of the bar take now, from the panel they serve and its mate: ``(operations undone,
+        operations redone, clicks of Undo left, clicks of Redo left, the titles)``; None when they serve no panel."""
+        module_id = self.active_id()
+        if module_id is None:
+            return None
+        modules = self.modules()
+        titles = {module["id"]: module["title"] for module in modules}
+        names = self._duos.of(module_id, modules)
+        return (*self._duos.operations(module_id), *self._duos.clicks(module_id),
+                " · ".join(titles.get(name, name) for name in names))
+
+    @staticmethod
+    def can_filter(module):
+        return bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial", "chart")
+                                                  for row in module["rows"])
 
     def section_opened(self, key):
         if self._closed or self._loading:
@@ -211,23 +236,30 @@ class ModulesController(QObject):
         if module_id is None:
             return None
         from ...adapters.modules import runner
-        module = next((item for item in self.modules() if item["id"] == module_id), None)
-        if module is None:
+        modules = self.modules()
+        held = {item["id"]: item for item in modules}
+        if module_id not in held:
             return None
-        busy = (self._feedback is not None
+        busy = (self._feedback is not None or self._duos.running
                 or getattr(self._dock, "_filtering_in_progress", False) is True
                 or getattr(self._dock, "_plugin_busy", False) is True
                 or self._panel_editing(model.section_key(module_id)))
-        can_filter = bool(module.get("applied")) or any(row.get("kind") in ("range", "values", "spatial", "chart")
-                                                      for row in module["rows"])
+        # The panel and its mate: the bar is there once, and lit when either has something to do
+        names = [name for name in self._duos.of(module_id, modules)
+                 if name == module_id or not self._panel_editing(model.section_key(name))]
+        if len(names) > 1:
+            can_undo, can_redo = (bool(found) for found in self._duos.steps(names))
+        else:
+            can_undo, can_redo = runner.can_undo(module_id), runner.can_redo(module_id)
         # H7: right after a go-back of the history panel, Undo and Redo take it, whatever the panel holds
         # (HistoryController.focus): on while they have it to take. None: they walk the history of the panel.
         walk = getattr(self._dock, "_agent_turn_walk", None)
         undo_walk, redo_walk = walk() if callable(walk) else (None, None)
-        return dict(filter=not busy and can_filter and self._tabs[module_id].is_valid(),
-                    undo=not busy and (runner.can_undo(module_id) if undo_walk is None else undo_walk),
-                    redo=not busy and (runner.can_redo(module_id) if redo_walk is None else redo_walk),
-                    unfilter=not busy and bool(module.get("applied")))
+        return dict(filter=not busy and any(self.can_filter(held[name]) and self._tabs[name].is_valid()
+                                            for name in names),
+                    undo=not busy and (can_undo if undo_walk is None else undo_walk),
+                    redo=not busy and (can_redo if redo_walk is None else redo_walk),
+                    unfilter=not busy and any(held[name].get("applied") for name in names))
 
     def panel_state(self, module_id):
         """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
@@ -371,6 +403,8 @@ class ModulesController(QObject):
         self._held_picks.clear()
         self._slow.clear()
         self._tries.clear()
+        self._duos.forget()
+        self._beside = None
         self._loading = True
         try:
             self._end_pass(restore=False)  # the layers of the old project are not put back into the next one
@@ -437,6 +471,12 @@ class ModulesController(QObject):
                 editor.modules_changed()
             self._inline.refresh()
 
+    def _need_changed(self, host, folded):
+        """Another height suits the panel: its widgets are others, or one of its groups was folded."""
+        room = getattr(self._dock._fm_sections, "room", None)
+        if room is not None:
+            room.changed(host, folded)
+
     def _sync_modules(self, modules):
         wanted = {module["id"] for module in modules}
         sections = self._dock._fm_sections
@@ -467,6 +507,7 @@ class ModulesController(QObject):
                 tab.widget_command.connect(lambda command, row_id, token=generation, page=tab:
                                            self.widget_command(token, page, command, row_id))
                 tab.reset_asked.connect(lambda token=generation, page=tab: self._reset_asked(token, page))
+                tab.need_changed.connect(lambda folded, host=key: self._need_changed(host, folded))
                 sections.add_section(Section(key, module["title"], module["icon"], module["place"], custom=True), tab)
                 self._driver.add_host(tab)
             elif self._rendered.get(module_id) != module:
@@ -477,6 +518,7 @@ class ModulesController(QObject):
                 self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs)  # each chip names the other panel: known now, under the titles of now
+        self._driver.set_mates(duos.both_ways(pairs))
         self._order(modules)
         self._say_splits(modules)
         self.update_actions()
@@ -540,11 +582,10 @@ class ModulesController(QObject):
             raise model.ModuleError(_tr("This project uses a newer custom panel format."))
         self._flush_tabs()
         modules = self.modules()
-        # A new panel applies each choice by itself (2026-12-14): its lists, counts and charts follow each other
-        # from the first tick, without a click on Filter; « Apply automatically » of its menu turns it off. A copy
-        # keeps what its source does.
+        # In a new panel a choice selects on the map and Filter filters (2026-12-16); « Apply automatically » of its
+        # menu makes each choice filter by itself. A copy keeps what its source does.
         module = (model.copy_module(modules, source_id, title, place, icon, self._shown_order(source_id)) if source_id
-                  else model.make_module(modules, title, place, icon, layout or "rows", auto=True))
+                  else model.make_module(modules, title, place, icon, layout or "rows"))
         if layout is not None:
             module = model.changed_module([module], module["id"], layout=layout)[0]
         candidates = model.with_module(modules, module)
@@ -776,11 +817,15 @@ class ModulesController(QObject):
         # Only a choice of the user that changes what the panel writes: neither a row folded or titled, nor what a
         # pass, an Undo or an Unfilter hands back to the rows (their stages, an operation's own result, a saved
         # description drawn again).
-        if (ask and before is not None and before.get("auto") and after is not None
-                and self._handing_stages != module_id and not result and settings(before) != settings(after)):
+        if (not ask or before is None or after is None or self._handing_stages == module_id or result
+                or settings(before) == settings(after)):
+            return
+        if before.get("auto"):
             self._tries.pop(module_id, None)
             self._auto[module_id] = None
             self._auto_timer.start(0)
+        else:  # it waits for Filter: the map shows what it would keep
+            self._driver.select_waiting(tab.host_id(), store.layer_of(row))
 
     def _pick_changed(self, generation, tab, row_id):
         """A bar clicked in a chart of a panel that applies by itself is a choice as any other: it asks for the pass,
@@ -972,10 +1017,12 @@ class ModulesController(QObject):
         if module is None:
             return
         mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
+        possible = store.writable() and self._feedback is None
 
         def entry(name, text, run, checked=None):
             action = menu.addAction(text)
             action.setObjectName("action_panel_mate_" + name)
+            action.setEnabled(possible)
             if checked is not None:
                 action.setCheckable(True)
                 action.setChecked(checked)
@@ -1193,6 +1240,7 @@ class ModulesController(QObject):
             return self._start_pass(self._picked(module, tab), tab, auto, rows_before=module["rows"])
         generation = self._generation
         self._feedback = QgsFeedback()
+        self._hold_beside(module_id)
         self._set_busy()
         result, handed = None, False
         try:
@@ -1210,6 +1258,8 @@ class ModulesController(QObject):
                 # « Reset all » takes back a bar clicked and not applied yet, a choice too; its Undo shows it again
                 tab.clear_picks(None)
                 tab.show_picks(picks)
+                if command == "reset":
+                    self._driver.drop_selection(tab.host_id())  # the selection those choices made goes with them
             return result
         finally:
             self._release()
@@ -1259,6 +1309,30 @@ class ModulesController(QObject):
         lent = any(self._holds(tab, focus) and not tab.isAncestorOf(focus) for tab in tabs)
         return lent and now.window() is focus.window() and not any(self._holds(tab, now) for tab in tabs)
 
+    def _hold_beside(self, module_id):
+        """A filter empties the selection of its layers, and the charts that made it forget their choice: those of the
+        mate of ``module_id`` still wait for their own pass (``_give_beside``)."""
+        mate = next((name for name in self._duos.of(module_id) if name != module_id), None)
+        self._beside = (mate, self._tabs[mate].picks()) if mate is not None else None
+
+    def _give_beside(self):
+        beside, self._beside = self._beside, None
+        tab = self._tabs.get(beside[0]) if beside is not None else None
+        if tab is None:
+            return
+        now = tab.picks()
+        lost = {row_id: picked for row_id, picked in beside[1].items() if row_id not in now}
+        if lost:
+            tab.show_picks(lost)
+        module = next((item for item in self.modules() if item["id"] == beside[0]), None)
+        if module is None or module.get("auto") or self._duos.running:
+            return
+        for layer_id in dict.fromkeys(row["layer_id"] for row in tab.widgets() if row.get("layer_id")):
+            layer = self._project.mapLayer(layer_id)
+            if layer is not None and (tab.waiting(layer) or any(
+                    row["id"] in lost and row.get("layer_id") == layer_id for row in tab.widgets())):
+                self._driver.select_waiting(tab.host_id(), layer)  # what it waits for is on the map again
+
     def _release(self, canceled=False):
         """The operation of the panel is over: the panel is free again.
 
@@ -1290,6 +1364,8 @@ class ModulesController(QObject):
             for row in rows.values():
                 if tab is not None:
                     self._row_changed(self._generation, tab, row, ask=not canceled)
+        self._give_beside()
+        self._duos.over(canceled)
         self.refresh_status()
         request = getattr(self._dock, "undoRedoStateRequested", None)
         if request is not None:
@@ -1429,6 +1505,7 @@ class ModulesController(QObject):
                 on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto, ran=module),
                 order=self._displayed_order(module), rows_before=rows_before)
             self._pass = run
+            self._hold_beside(module_id)
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))
             self._set_busy(auto)
             tab.set_status("", False)
@@ -1644,6 +1721,7 @@ class ModulesController(QObject):
         def closed():
             if self._confirming == module_id:
                 self._confirming = None  # answered either way: the next panel of a queue may go
+                self._duos.over()
         # Open: the queue of the panels window waits for the answer (ui/layout/panels_zones.py, _running).
         self._confirming = module_id
         menu.aboutToHide.connect(closed)
@@ -1778,6 +1856,7 @@ class ModulesController(QObject):
         self._closed, self._loading = True, True
         self._action_timer.stop()
         self._auto_timer.stop()
+        self._duos.forget()
         self._application.focusChanged.disconnect(self._focus_changed)
         self._end_pass(restore=True)
         self.cancel()

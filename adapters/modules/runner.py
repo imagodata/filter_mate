@@ -334,6 +334,18 @@ def redo(module_id, project=None):
     return _replay(module_id, True, project)
 
 
+def steps(module_id):
+    """The operations Undo and Redo of a panel would take; None for none."""
+    history, key = get_cross_filter_service().history, model.history_key(module_id)
+    return history.peek_undo(key), history.peek_redo(key)
+
+
+def stacks(module_id):
+    """The operations of a panel still applied, oldest first, and those undone, the one to redo first last."""
+    history, key = get_cross_filter_service().history, model.history_key(module_id)
+    return history.undo_stack(key), history.redo_stack(key)
+
+
 def can_undo(module_id):
     return get_cross_filter_service().can_undo(model.history_key(module_id))
 

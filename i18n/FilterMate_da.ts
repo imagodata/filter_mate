@@ -9911,6 +9911,11 @@ Slå MCP-serveren til?</translation>
         <translation>Vis EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Træk for at fordele højden · Dobbeltklik: tilpas de to paneler</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Åbnes sammen med “{title}”</translation>

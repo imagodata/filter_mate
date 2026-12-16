@@ -9911,6 +9911,11 @@ Ativar o servidor MCP?</translation>
         <translation>Mostrar EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Arraste para repartir a altura · Duplo clique: ajustar os dois painéis</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Abre com «{title}»</translation>

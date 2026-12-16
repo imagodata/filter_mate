@@ -197,6 +197,7 @@ def main():
 
     # --- a panel of eight widgets -----------------------------------------------------------------------------------
     pid = modules.create("Places", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"))
+    modules.save(model.changed_module(modules.modules(), pid, auto=True))
     for widget in (dict(kind="values", layer=layer.id(), field="type", title="Types"),
                    dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Pie"),
                    dict(kind="values", layer=layer.id(), field="old", title="Old"),

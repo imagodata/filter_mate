@@ -243,6 +243,8 @@ def main():
     modules.save_widget(filters, dict(kind="values", layer=layer.id(), field="old", title="Old"))
     counter = modules.create("Figures", widget=dict(kind="stat", layer=layer.id(), aggregate="count", title="Count"))
     pie = modules.create("Pie", widget=dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Pie"))
+    for module_id in (filters, counter, pie):
+        modules.save(model.changed_module(modules.modules(), module_id, auto=True))
     settle(1500)
     keys = [model.section_key(module_id) for module_id in (filters, counter, pie)]
     f_key, c_key, p_key = keys

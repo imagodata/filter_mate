@@ -596,14 +596,8 @@ class HistoryController(QObject):
         modules = getattr(dock, "_fm_modules", None)
         owns = getattr(modules, "owns_actions", None)
         if callable(owns) and owns() is True:
-            module_id = modules.active_id()
-            from ...core.modules.model import history_key
-            from ...core.services.cross_filter_service import get_cross_filter_service
-            history = get_cross_filter_service().history
-            key = history_key(module_id)
-            undo, redo = history.undo_stack(key), history.redo_stack(key)
-            title = next((tab["title"] for tab in modules.modules() if tab["id"] == module_id), module_id)
-            return UndoFocus(KIND_VECTOR, undo[-1:], redo[-1:], len(undo), len(redo), title), False
+            undo, redo, undo_left, redo_left, title = modules.steps()  # with its mate: they share the buttons
+            return UndoFocus(KIND_VECTOR, undo, redo, undo_left, redo_left, title), False
         agent_focus = getattr(dock, "agent_has_focus", None)
         if callable(agent_focus) and agent_focus():
             return self._agent_focus(), False

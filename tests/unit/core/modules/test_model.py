@@ -147,8 +147,8 @@ def test_unreadable_values_have_no_modules_or_version(text):
 
 
 def test_newer_versions_are_identified_without_interpreting_their_modules():
-    assert model.parse('{"version": 2, "modules": [{"id": "m1"}]}') == ([], 2)
-    assert model.parse('{"version": 2}') == ([], 2)
+    assert model.parse('{"version": 3, "modules": [{"id": "m1"}]}') == ([], 3)
+    assert model.parse('{"version": 3}') == ([], 3)
 
 
 def test_nonfinite_json_and_excessive_nesting_do_not_break_project_reading():
@@ -295,7 +295,7 @@ def test_a_panel_that_applies_by_itself_is_project_data_older_versions_still_rea
     assert "auto" not in plain and "auto" not in model.dumps([plain])  # a panel that never asked: written as before
     modules = model.changed_module([plain], "m1", auto=True)
     assert modules[0]["auto"] is True and "auto" not in plain
-    assert model.parse(model.dumps(modules)) == (modules, model.VERSION)
+    assert model.parse(model.dumps(modules)) == (modules, model.FIRST_VERSION)
     assert model.copy_module(modules, "m1", "Copy")["auto"] is True
     assert model.make_module([], "Zones", auto=True)["auto"] is True
     assert "auto" not in model.changed_module(modules, "m1", auto=False)[0]
@@ -339,7 +339,7 @@ def test_zooming_to_the_result_is_project_data_older_versions_still_read():
     assert "zoom" not in plain and "zoom" not in model.dumps([plain])  # a panel that never asked: written as before
     modules = model.changed_module([plain], "m1", zoom=True)
     assert modules[0]["zoom"] is True and "zoom" not in plain
-    assert model.parse(model.dumps(modules)) == (modules, model.VERSION)
+    assert model.parse(model.dumps(modules)) == (modules, model.FIRST_VERSION)
     assert model.copy_module(modules, "m1", "Copy")["zoom"] is True
     assert model.make_module([], "Zones", zoom=True)["zoom"] is True
     assert "zoom" not in model.changed_module(modules, "m1", zoom=False)[0]

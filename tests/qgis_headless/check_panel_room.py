@@ -1,0 +1,335 @@
+"""The handle between two panels goes where their widgets ask for it, in the complete plugin, run by QGIS with --code.
+
+Same harness as check_panels_window.py (a disposable --profiles-path, FM_LAYOUT_GUI_WORK, FM_LAYOUT_GUI_SOURCE).
+
+What it holds (asked on 16/12/2026: the handle follows the panels and the number of their widgets):
+
+- EXPLORING with FILTERING keeps its share, as in 5.1.1, until the handle is double-clicked;
+- a short panel is whole, and the long one beside it has the rest; a list shows more values in the height left;
+- a widget added moves the handle; a widget filtered, a group folded below, a choice do not;
+- a handle dragged is kept for this pair alone, and given back by a double click;
+- a taller or shorter dock is shared again by what the panels need;
+- AGENT is always in the dock: its chip beside the panels, its conversation above any of them.
+"""
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
+)
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QMouseEvent
+from qgis.PyQt.QtTest import QTest
+from qgis.PyQt.QtWidgets import QApplication
+import qgis.utils
+
+faulthandler.enable()
+faulthandler.dump_traceback_later(45, repeat=True)
+sys.dont_write_bytecode = True
+WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
+SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+SHOTS = WORK / "shots"
+RESULTS, ERRORS = [], []
+START = time.monotonic()
+TYPES = ("cafe", "bar", "museum", "atm")
+COUNTS = (24, 12, 8, 4)
+
+
+def save_report():
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the handle between two panels",
+              "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def check(label, condition, detail=""):
+    RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
+    with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
+        stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
+                     + "\n")
+    save_report()
+    return bool(condition)
+
+
+def require(label, condition, detail=""):
+    if not check(label, condition, detail):
+        raise RuntimeError(label)
+
+
+def exception(kind, value, tb, *_args, **_kwargs):
+    ERRORS.append("".join(traceback.format_exception(kind, value, tb)))
+    save_report()
+
+
+def until(condition, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if condition():
+            return True
+        QTest.qWait(50)
+    return False
+
+
+def idle():
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith("FilterMate")]
+
+
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
+def places(name="places"):
+    """A GeoPackage of 48 places: a type (24 cafe, 12 bar, 8 museum, 4 atm), stars 1 to 48, half of each type old."""
+    memory = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=type:string(20)&field=stars:integer"
+                            "&field=old:integer", name, "memory")
+    features, number = [], 0
+    for kind, count in zip(TYPES, COUNTS):
+        for index in range(count):
+            number += 1
+            item = QgsFeature(memory.fields())
+            item.setAttributes([number, kind, number, index % 2])
+            item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + number, 6860000)))
+            features.append(item)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
+    path = str(WORK / f"{name}.gpkg")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    layer = QgsVectorLayer(path, name, "ogr")
+    assert layer.isValid(), layer.error().message()
+    return layer
+
+
+def main():
+    require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    settings = QSettings()
+    settings.setValue("FilterMate/discord_welcome_dismissed", True)
+    settings.setValue("FilterMate/whats_new_seen", 99)
+    settings.setValue("FilterMate/agent/starter_sources_offered", "1")
+    profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
+    profile_config.parent.mkdir(parents=True, exist_ok=True)
+    config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
+    config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = True
+    profile_config.write_text(json.dumps(config), encoding="utf-8")
+    sys.path.insert(0, str(SOURCE))
+    qgis.utils.plugin_paths.insert(0, str(SOURCE))
+    qgis.utils.showException = exception
+    sys.excepthook = exception
+    project = QgsProject.instance()
+    layer = places()
+    project.addMapLayer(layer)
+    qgis.utils.updateAvailablePlugins()
+    require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("complete dock initializes", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                 and plugin.app.dockwidget.widgets_initialized and idle()))
+    dock = plugin.app.dockwidget
+    QTest.qWait(2500)
+    modules, sections, editor = dock._fm_modules, dock._fm_sections, dock._fm_layout_editor
+    from filter_mate.adapters.modules import store
+    from filter_mate.core.modules import model
+
+    def shown():
+        """(open above, open below) in the dock, as the user sees them."""
+        above = [key for key in sections.top_rail.sections() if sections._open_in_stack(key)]
+        return (above[0] if above else None), sections.bottom_key()
+
+    def click(key):
+        rail = sections.top_rail if key in sections.top_rail.sections() else sections.bottom_rail
+        QTest.mouseClick(rail.chip(key), Qt.MouseButton.LeftButton)
+        settle(250)
+
+    def shot(name):
+        settle(300)
+        dock.grab().save(str(SHOTS / name))
+
+    splitter, window = sections._splitter, qgis.utils.iface.mainWindow()
+    window.resize(1580, 960)
+    settle(800)
+
+    def needs(key):
+        page = sections._pages[key]
+        return page.natural_height()
+
+    def seen(key):
+        """The height the dock shows of a panel."""
+        return sections._pages[key].parentWidget().height()
+
+    def scrolls(key):
+        return needs(key) > seen(key)
+
+    def told():
+        return splitter.sizes(), {key: (needs(key), seen(key)) for key in shown() if key and key.startswith("module_")}
+
+    def drag(by):
+        handle = splitter.handle(1)
+        origin = handle.mapToGlobal(handle.rect().center())
+
+        def send(kind, shift, button, buttons):
+            at = origin + QPoint(0, shift)
+            QApplication.sendEvent(handle, QMouseEvent(kind, QPointF(handle.mapFromGlobal(at)), QPointF(at), button,
+                                                       buttons, Qt.KeyboardModifier.NoModifier))
+            QApplication.processEvents()
+        left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
+        send(QEvent.Type.MouseButtonPress, 0, left, left)
+        for step in range(1, 5):
+            send(QEvent.Type.MouseMove, by * step // 4, none, left)
+        send(QEvent.Type.MouseButtonRelease, by, left, none)
+        settle(300)
+
+    def twice():
+        QTest.mouseDClick(splitter.handle(1), Qt.MouseButton.LeftButton)
+        settle(400)
+
+    def widget(kind, title, **more):
+        return dict(dict(kind=kind, layer=layer.id(), title=title), **more)
+
+    click("exporting")
+    click("filtering")
+    usual = splitter.sizes()
+    check("EXPLORING and FILTERING share the dock as before", shown() == ("exploring", "filtering")
+          and abs(usual[0] / sum(usual) - sections._share) < .02, (usual, sections._share))
+    twice()
+    fitted = splitter.sizes()
+    check("a double click on the handle fits them: FILTERING whole, the rest to EXPLORING", fitted[0] > usual[0] + 100
+          and sections._pages["filtering"].sizeHint().height() <= seen("filtering"), (usual, fitted))
+    shot("01_native_fitted.png")
+    drag(-60)
+    check("dragged, the handle is the user's again", splitter.sizes()[0] == fitted[0] - 60, splitter.sizes())
+    click("exporting")
+    check("for the other sections too, as before", abs(splitter.sizes()[0] - (fitted[0] - 60)) <= 1, splitter.sizes())
+    click("filtering")
+
+    # --- a short panel and a long one -------------------------------------------------------------------------------
+    above = modules.create("Short", place="top", widget=widget("stat", "Count", aggregate="count"))
+    below = modules.create("Long", mate=above, widget=widget("values", "Types", field="type"))
+    a, b = model.section_key(above), model.section_key(below)
+    settle(1200)
+    check("two short panels: both whole", shown() == (a, b) and not scrolls(a) and not scrolls(b), told())
+    one = splitter.sizes()
+    modules.save_widget(below, widget("chart", "Bars", field="type", shape="bars"))
+    settle(900)
+    two = splitter.sizes()
+    check("a widget added to the one below moves the handle up", two[0] < one[0] and not scrolls(a), (one, two))
+    modules.save_widget(below, widget("values", "Ids", field="id"))
+    modules.save_widget(below, widget("chart", "Stars", field="stars", mode="histogram"))
+    settle(900)
+    three = splitter.sizes()
+    check("with too many below, the short one is whole and the long one scrolls", three[0] <= two[0] and not scrolls(a)
+          and scrolls(b), (two, three, told()))
+    check("the short one wastes no height", seen(a) - needs(a) < 120, told())
+    shot("02_short_and_long.png")
+
+    # --- what does not move it --------------------------------------------------------------------------------------
+    chart = next(row["id"] for row in store.read_modules(project)[1]["rows"] if row["title"] == "Bars")
+    settle(5200)  # the panels have settled
+    modules.run(below, "filter")
+    until(idle, 20)
+    layer.setSubsetString("\"type\" = 'cafe'")
+    settle(1500)
+    check("a layer filtered does not move it", splitter.sizes() == three, (three, splitter.sizes()))
+    layer.setSubsetString("")
+    settle(800)
+    holder = modules.tab(below)._views[chart][3]
+    check("the bars of the chart are in the panel", holder.isVisibleTo(dock), chart)
+
+    # --- a handle dragged -------------------------------------------------------------------------------------------
+    drag(90)
+    mine = splitter.sizes()
+    check("the handle goes where it is dragged", mine[0] == three[0] + 90, (three, mine))
+    modules.save_widget(below, widget("stat", "Count", aggregate="count"))
+    settle(900)
+    check("and stays there when a widget comes", splitter.sizes() == mine, (mine, splitter.sizes()))
+    click("filtering")
+    check("EXPLORING and FILTERING keep their own place", abs(splitter.sizes()[0] - (fitted[0] - 60)) <= 1,
+          splitter.sizes())
+    click(a)
+    check("the pair finds its own again", splitter.sizes() == mine, (mine, splitter.sizes()))
+    twice()
+    check("a double click gives it back to the panels", abs(splitter.sizes()[0] - three[0]) <= 1,
+          (three, splitter.sizes()))
+
+    # --- a long list above one figure -------------------------------------------------------------------------------
+    long_list = modules.create("Many", place="top", widget=widget("values", "Ids", field="id"))
+    figure = modules.create("One", mate=long_list, widget=widget("stat", "Count", aggregate="count"))
+    c, d = model.section_key(long_list), model.section_key(figure)
+    settle(1200)
+    listed = modules.tab(long_list).control(store.read_modules(project)[2]["rows"][0]["id"])
+    check("a long list above one figure takes the height", shown() == (c, d) and splitter.sizes()[0] > 480
+          and not scrolls(d), told())
+    check("and shows more than eight values", listed.values.height() > 15 * listed.values.sizeHintForRow(0),
+          (listed.values.height(), listed.values.sizeHintForRow(0)))
+    check("the panel itself does not scroll", modules.tab(long_list).height() <= seen(c),
+          (modules.tab(long_list).height(), seen(c)))
+    shot("03_list_and_figure.png")
+
+    # --- another height ---------------------------------------------------------------------------------------------
+    before = splitter.sizes()
+    window.resize(1580, 700)
+    settle(900)
+    small = splitter.sizes()
+    check("a shorter dock: the figure is still whole", sum(small) < sum(before) - 100 and not scrolls(d)
+          and modules.tab(long_list).height() <= seen(c), (before, told()))
+    window.resize(1580, 960)
+    settle(900)
+    check("the dock as before, the handle too", splitter.sizes() == before, (before, splitter.sizes()))
+
+    # --- a layout being edited --------------------------------------------------------------------------------------
+    require("the session of a panel opens", editor.begin_panel(d))
+    settle(900)
+    while_edited = splitter.sizes()
+    settle(600)
+    check("the handle stays while a panel is edited", splitter.sizes() == while_edited, (while_edited, splitter.sizes()))
+    editor.finish()
+    settle(900)
+    check("and is back after", splitter.sizes() == before, (before, splitter.sizes()))
+
+    # --- AGENT ------------------------------------------------------------------------------------------------------
+    chip = sections.top_rail.chip("agent")
+    check("AGENT is in the dock beside the panels", chip is not None and chip.isVisible(), chip)
+    click("agent")
+    check("AGENT opens above the panel", shown() == ("agent", d), shown())
+    check("with the most of the height, the figure whole under it", splitter.sizes()[0] > 400 and not scrolls(d), told())
+    shot("04_agent_above.png")
+    click(b)
+    check("another pair opens, the chip of AGENT is still there", shown() == (a, b) and chip.isVisible(), shown())
+    click("agent")
+    check("AGENT above a long panel keeps more than half of the height", shown() == ("agent", b)
+          and abs(splitter.sizes()[0] - .58 * sum(splitter.sizes())) <= 2, splitter.sizes())
+    shot("05_agent_and_long.png")
+    click("filtering")
+    check("EXPLORING comes back with FILTERING, AGENT stays in the rail", shown() == ("exploring", "filtering")
+          and chip.isVisible(), shown())
+    check("no exception", not ERRORS, ERRORS[:2])
+
+
+def run():
+    try:
+        main()
+    except Exception:
+        exception(*sys.exc_info())
+        check("recipe completed", False, ERRORS[-1])
+    save_report()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0 if RESULTS and all(item["passed"] for item in RESULTS) and not ERRORS else 1)
+
+
+def watchdog():
+    check("watchdog", False, "The recipe exceeded five minutes")
+    os._exit(2)
+
+
+QTimer.singleShot(5 * 60 * 1000, watchdog)
+QTimer.singleShot(0, run)

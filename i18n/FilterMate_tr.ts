@@ -9911,6 +9911,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>EXPLORING bölümünü göster</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Yüksekliği paylaştırmak için sürükleyin · Çift tıklama: iki paneli sığdır</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>“{title}” ile birlikte açılır</translation>

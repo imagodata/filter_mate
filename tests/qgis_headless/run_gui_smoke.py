@@ -2993,7 +2993,12 @@ def s_section_bars():
               and not action_button('filter').isEnabled(), str(actions_shown()))
         d._fm_sections.open_top('exploring')
         QApplication.processEvents()
-        check('sections: AGENT folded, no bar again', actions_shown() == [] and not bars.frame('filtering').isVisible(),
+        # EXPLORING opens with FILTERING (duos of panels, 2026-12-16): its bar comes with it, and goes when it is folded.
+        check('sections: AGENT folded, EXPLORING is back with FILTERING and its bar',
+              d._fm_sections.bottom_key() == 'filtering' and bars.frame('filtering').isVisible(), str(actions_shown()))
+        open_section(None)
+        QApplication.processEvents()
+        check('sections: FILTERING folded, no bar again', actions_shown() == [] and not bars.frame('filtering').isVisible(),
               str(actions_shown()))
         open_section(d.EXPORTING)
         d._fm_sections.open_top('agent')

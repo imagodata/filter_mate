@@ -141,7 +141,7 @@ def test_a_widget_without_a_panel_open_makes_a_panel_named_after_its_layer(dock,
     made = run(dock, "create_widget", **dict(RANGE, layer="communes de la Haute-Garonne"))
     panel = dock.saved["modules"][-1]
     assert [tab["id"] for tab in dock.saved["modules"]] == ["m1", "m2"]
-    assert panel["title"] == "communes de la Haute-Gar"[:model.MAX_TITLE] and panel["auto"] is True
+    assert panel["title"] == "communes de la Haute-Gar"[:model.MAX_TITLE] and "auto" not in panel
     assert [row["id"] for row in panel["rows"]] == ["m2.w1"]
     # Nothing applied yet: the panel reads as one made in the dock, with nothing to apply
     assert panel["applied"] == {} and panel["applied_settings"] == modules_tools.settings(dict(panel, rows=[]))

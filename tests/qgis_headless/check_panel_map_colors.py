@@ -26,8 +26,8 @@ What it holds, on a GeoPackage layer of places (a type, a number):
   layer and a category unticked in the legend, without a filter and without a pass; a value a filter hides keeps its
   dot when the features had to be asked, one never seen takes it when the filter shows it, and a colour read under
   a filter is read again once the layer shows all its features;
-- a panel made in the dock, and one made by create_module of the agent, apply by themselves: a tick filters the layer
-  and the count follows without Filter; ``auto`` false is kept, and the summary given to the model says which.
+- a panel made in the dock, and one made by create_module of the agent, wait for Filter; ``auto`` true makes a tick
+  filter the layer at once, the count follows, and the summary given to the model says which.
 """
 import faulthandler
 import json
@@ -349,7 +349,8 @@ def main():
     layer.setRenderer(categorized({"cafe": ORANGE, "bar": TEAL, "museum": PURPLE}, other=GREY))
     pid = modules.create("Places", widget=dict(kind="stat", layer=layer.id(), aggregate="count"))
     panel = next(tab for tab in store.read_modules(project) if tab["id"] == pid)
-    check("a panel made in the dock applies by itself", panel.get("auto") is True, panel)
+    check("a panel made in the dock waits for Filter", "auto" not in panel, panel)
+    modules.save(model.changed_module(modules.modules(), pid, auto=True))
     for widget in (dict(kind="values", layer=layer.id(), field="type", title="Types"),
                    dict(kind="chart", layer=layer.id(), field="type", shape="pie", title="Pie"),
                    dict(kind="chart", layer=layer.id(), field="type", shape="bars", title="Bars"),
@@ -448,14 +449,14 @@ def main():
     tools = ModuleTools(dock, SimpleNamespace(name_of=lambda _key: None))
     answer = tools.run("create_module", {"title": "By the agent"})
     made = next(tab for tab in store.read_modules(project) if tab["id"] == answer["module"]["id"])
-    check("a panel made by create_module applies by itself, and the model is told",
-          made.get("auto") is True and answer["module"]["auto"] is True, (made, answer["module"]))
-    answer = tools.run("create_module", {"title": "By hand", "auto": False})
+    check("a panel made by create_module waits for Filter, and the model is told",
+          "auto" not in made and answer["module"]["auto"] is False, (made, answer["module"]))
+    answer = tools.run("create_module", {"title": "At once", "auto": True})
     made = next(tab for tab in store.read_modules(project) if tab["id"] == answer["module"]["id"])
-    check("auto false is kept, and told", "auto" not in made and answer["module"]["auto"] is False, made)
-    answer = tools.run("set_module", {"module_id": made["id"], "auto": True})
-    check("set_module turns it on", answer["module"]["auto"] is True and next(
-        tab for tab in store.read_modules(project) if tab["id"] == made["id"]).get("auto") is True, answer["module"])
+    check("auto true is kept, and told", made.get("auto") is True and answer["module"]["auto"] is True, made)
+    answer = tools.run("set_module", {"module_id": made["id"], "auto": False})
+    check("set_module turns it off", answer["module"]["auto"] is False and "auto" not in next(
+        tab for tab in store.read_modules(project) if tab["id"] == made["id"]), answer["module"])
     check("no exception", not ERRORS, ERRORS[:1])
 
 

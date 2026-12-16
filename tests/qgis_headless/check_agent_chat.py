@@ -2764,9 +2764,9 @@ def check_widgets(chat, provider, settings, ask, layer):
         ask("un curseur sur la population")
         answer, panels = result_of(), store.read_modules()
         row = panels[0]["rows"][0] if len(panels) == 1 and panels[0]["rows"] else {}
-        check("widgets: a slider asked with no panel open makes a new panel named after its layer, applying by itself",
+        check("widgets: a slider asked with no panel open makes a new panel named after its layer, waiting for Filter",
               len(panels) == 1 and panels[0]["id"] == "m1" and panels[0]["title"] == "communes"
-              and panels[0].get("auto") is True and row.get("id") == "m1.w1" and row.get("kind") == "range"
+              and "auto" not in panels[0] and row.get("id") == "m1.w1" and row.get("kind") == "range"
               and row.get("title") == "Population", panels)
         check("widgets: its range is read from the layer", row.get("minimum") == 100 and row.get("maximum") == 6000
               and row.get("integer") is True, row)
@@ -2828,7 +2828,7 @@ def check_widgets(chat, provider, settings, ask, layer):
               store.read_modules() == [] and no_dashboard() and layer.subsetString() == "", store.read_modules())
         chat._on_redo()
         check("widgets: redone, the panel and its slider come back", row_ids() == [["m1.w1"]]
-              and store.read_modules()[0].get("auto") is True, store.read_modules())
+              and "auto" not in store.read_modules()[0], store.read_modules())
 
         # Several widgets in one request, no panel open and the dock showing none of them (review of 2026-12-13: the
         # panel made was not open, and each create_widget made one more panel of the same title)

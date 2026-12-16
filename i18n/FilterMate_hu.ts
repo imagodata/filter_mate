@@ -9911,6 +9911,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>EXPLORING megjelenítése</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Húzza a magasság elosztásához · Dupla kattintás: a két panel igazítása</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>A(z) „{title}” panellel együtt nyílik meg</translation>

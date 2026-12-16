@@ -9,6 +9,8 @@ What it holds:
 - the two panels of a duo open together, whichever is clicked, also with one in its own panel of QGIS;
 - the duo is chosen from the menu of a chip, saved with the project, and gone with one of its two panels;
 - EXPORTING stays below either of them; the panel above folds on a click, and comes back with the next one;
+- a choice made in either panel selects on the map and filters nothing; Filter applies the choices of both, Undo and
+  Redo take the two steps of one click back together;
 - while a layout is edited, the panels stay as the user opens them;
 - with twenty-two panels, the dock is no wider: the last ones are in the menu at the end of the rail.
 """
@@ -220,11 +222,11 @@ def main():
     click(a)
     check("a click on the open panel above folds it", shown() == (None, b), shown())
     click(b)
-    check("the last open panel stays open", shown() == (None, b), shown())
-    click(a)
-    check("the one above comes back", shown() == (a, b), shown())
+    check("a click on the one left brings it back", shown() == (a, b), shown())
     click(b)
     check("a click on the open panel below folds it", shown() == (a, None), shown())
+    click(a)
+    check("and the one left brings it back too", shown() == (a, b), shown())
     click("exporting")
     click("filtering")
 
@@ -232,13 +234,65 @@ def main():
     click(a)
     listed = modules.tab(below).control(next(row["id"] for row in store.read_modules(project)[0]["rows"]
                                              if row["kind"] == "values"))
-    item = listed.values.item(0)
-    item.setCheckState(Qt.CheckState.Unchecked)
-    listed.flush()
-    check("a choice made in one panel filters the layer", until(lambda: layer.subsetString() != "" and idle(), 30),
-          layer.subsetString())
-    modules.run(below, "unfilter")
-    until(lambda: layer.subsetString() == "" and idle(), 30)
+    stars = modules.save_widget(above, dict(kind="range", layer=layer.id(), field="stars", title="Stars"))
+    settle(800)
+    ranged = modules.tab(above).control(next(row["id"] for row in store.read_modules(project)[1]["rows"]
+                                             if row["kind"] == "range"))
+
+    def tick(*names):
+        """The list of the panel below, ``names`` alone ticked."""
+        listed = modules.tab(below).control(next(row["id"] for row in store.read_modules(project)[0]["rows"]
+                                                 if row["kind"] == "values"))
+        for index in range(listed.values.count()):
+            item = listed.values.item(index)
+            item.setCheckState(Qt.CheckState.Checked if item.text() in names else Qt.CheckState.Unchecked)
+        listed.flush()
+        settle(500)
+    bar = {name: getattr(dock, button) for name, button in
+           dict(filter="pushButton_action_filter", undo="pushButton_action_undo_filter",
+                redo="pushButton_action_redo_filter", unfilter="pushButton_action_unfilter").items()}
+
+    def press(name):
+        QTest.mouseClick(bar[name], Qt.MouseButton.LeftButton)
+        settle(200)
+        until(lambda: idle() and not modules._duos.running, 30)
+        settle(500)
+
+    def chosen():
+        return sorted(feature["id"] for feature in layer.selectedFeatures())
+    check("nothing waits: no selection, no filter", layer.subsetString() == "" and not chosen(), chosen())
+    tick("cafe", "bar")
+    check("a choice made in one panel selects on the map", chosen() == list(range(1, 37)), chosen())
+    check("and filters nothing", layer.subsetString() == "", layer.subsetString())
+    ranged.low.setValue(13)
+    ranged.flush()
+    settle(500)
+    check("with a choice of the other panel, the map shows both", chosen() == list(range(13, 37)), chosen())
+    shot("02_duo_chosen.png")
+    check("Filter waits for them", bar["filter"].isEnabled() and not bar["undo"].isEnabled(),
+          {name: button.isEnabled() for name, button in bar.items()})
+    press("filter")
+    both = layer.subsetString()
+    check("Filter keeps the choices of both panels", layer.featureCount() == 24, (both, layer.featureCount()))
+    check("and leaves no selection", not chosen(), chosen())
+    press("undo")
+    check("one Undo takes back what one click made in both", layer.subsetString() == "", layer.subsetString())
+    press("redo")
+    check("one Redo gives it back", layer.featureCount() == 24, (layer.subsetString(), layer.featureCount()))
+    tick("cafe")
+    check("a choice made over a filter selects among what is shown", chosen() == list(range(13, 25))
+          and layer.featureCount() == 24, (chosen(), layer.featureCount()))
+    press("filter")
+    check("Filter refines", layer.featureCount() == 12, (layer.subsetString(), layer.featureCount()))
+    press("undo")
+    check("Undo goes back to the first click, not further", layer.featureCount() == 24, layer.subsetString())
+    press("unfilter")
+    check("Unfilter takes back both panels", layer.subsetString() == "", layer.subsetString())
+    press("undo")
+    check("and Undo gives both back", layer.featureCount() == 24, (layer.subsetString(), layer.featureCount()))
+    press("unfilter")
+    modules.save(model.without_row(store.read_modules(project), stars["id"]))
+    settle(600)
 
     # --- one of the two in its own panel ----------------------------------------------------------------------------
     require("the panel below leaves the dock", panels.detach(b))

@@ -15,6 +15,7 @@ from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnA
 from . import row_controls
 from .module_rows_drag import RowDrag
 from .panel_footer import PanelFooter
+from .panel_room import PanelRoom
 from .scroll_anchor import ScrollAnchor
 from .scroll_cues import cue_area
 from .wheel_guard import guard_input_wheel
@@ -70,6 +71,7 @@ class ModuleTab(QWidget):
     row_dropped = pyqtSignal(object, str, int)
     picks_changed = pyqtSignal(str)
     reset_asked = pyqtSignal()
+    need_changed = pyqtSignal(bool)  # its widgets are others, or one of its groups was folded (True) by the user
 
     def __init__(self, module, icons, parent=None):
         super().__init__(parent)
@@ -195,6 +197,7 @@ class ModuleTab(QWidget):
         self._anchor = ScrollAnchor(self, self._held_rows, self._covered, self._rows_elsewhere)
         self._anchor.watch(body)
         self._anchor.watch(self.values)
+        self._room = PanelRoom(self, self._shown_controls, lambda: self._editing() or self._rows_elsewhere())
         self.set_module(module)
         self._configure()
 
@@ -239,6 +242,12 @@ class ModuleTab(QWidget):
         """The transient choices of the chart controls currently built in this panel."""
         return {key: _copy(view[1].picked) for key, view in self._views.items()
                 if self._rows.get(key, {}).get("kind") == "chart" and getattr(view[1], "picked", None) is not None}
+
+    def waiting(self, layer):
+        """What the lists, the ranges and the spatial filters of the panel ask of ``layer`` while they wait for Filter
+        (``choice_selection.waiting``): what the map selects with the choices of its charts."""
+        from ...adapters.modules.choice_selection import waiting
+        return waiting(dict(self._module, rows=self.widgets()), layer)
 
     def clear_picks(self, layer_id, *, scope=None):
         """A selection made elsewhere takes back the choices of the charts of ``layer_id`` that wait for Filtrer; a
@@ -425,6 +434,21 @@ class ModuleTab(QWidget):
 
     def bind_actions(self, buttons):
         self.buttons = dict(buttons)
+
+    # --- its height --------------------------------------------------------------------
+
+    def _shown_controls(self):
+        """The controls of its rows that show: not those folded in their group, nor the rows edited or elsewhere."""
+        return [view[1] for view in self._views.values()
+                if view[3].parentWidget() is self.values and not view[3].isHidden() and not view[1].isHidden()]
+
+    def natural_height(self):
+        """The height that shows the whole panel, whatever its lists and its charts were given beyond their need."""
+        return self._room.natural()
+
+    def more_height(self):
+        """What its lists and its charts can use beyond that: the values a list hides, a larger histogram."""
+        return self._room.more()
 
     # --- scrolled ----------------------------------------------------------------------
 
@@ -681,6 +705,7 @@ class ModuleTab(QWidget):
             if collapsed:
                 row["collapsed"] = True
             self._emit_row(row)
+            self.need_changed.emit(True)
 
     def _toggled(self, row_id, on):
         control = self.control(row_id)
@@ -838,12 +863,15 @@ class ModuleTab(QWidget):
         if (order == self._row_order and availability == self._availability
                 and list(rows) == [self._rows.get(row_id) for row_id in order]):
             return  # Keep layouts intact during metadata refreshes and Qt show/reparent passes.
+        others = order != self._row_order
         self._row_order, self._availability = order, availability
         self._placing = True  # a group shown here says a state that _style_rows has not given it yet
         try:
             self._place_widgets(rows)
         finally:
             self._placing = False
+        if others:
+            self.need_changed.emit(False)
 
     def _place_widgets(self, rows):
         wanted = {row["id"]: row for row in rows}

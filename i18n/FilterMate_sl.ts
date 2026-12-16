@@ -9911,6 +9911,11 @@ Vklopiti strežnik MCP?</translation>
         <translation>Pokaži EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Povlecite za razdelitev višine · Dvojni klik: prilagodi obe plošči</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Odpre se s ploščo »{title}«</translation>

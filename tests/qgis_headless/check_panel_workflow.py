@@ -368,20 +368,24 @@ def main():
     menu = editor.show_panel_menu()
     settle()
     automatic = menu_actions(menu)["action_layout_panel_auto"]
-    check("a panel made in the dock applies by itself, and the bar says so (2026-12-14)", automatic.isCheckable()
-          and automatic.isChecked() and modules.modules()[0].get("auto") is True, modules.modules()[0].get("auto"))
+    check("a panel made in the dock waits for Filter, and the bar says so (2026-12-16)", automatic.isCheckable()
+          and not automatic.isChecked() and "auto" not in modules.modules()[0], modules.modules()[0].get("auto"))
     automatic.trigger()
     close_menus()
-    check("the option is turned off from the bar, in the session", "auto" not in modules.modules()[0]
+    check("the option is set from the bar, in the session", modules.modules()[0].get("auto") is True
           and editor.is_editing("module_m1"), modules.modules()[0].get("auto"))
     menu = editor.show_panel_menu()
     settle()
     automatic = menu_actions(menu)["action_layout_panel_auto"]
-    check("the bar offers to apply the panel automatically, off", automatic.isCheckable() and not automatic.isChecked())
+    check("the bar offers to apply the panel automatically, on", automatic.isCheckable() and automatic.isChecked())
     automatic.trigger()
     close_menus()
-    check("the option is set from the bar, in the session", modules.modules()[0].get("auto") is True
+    check("the option is turned off from the bar, in the session", "auto" not in modules.modules()[0]
           and editor.is_editing("module_m1"))
+    menu = editor.show_panel_menu()
+    settle()
+    menu_actions(menu)["action_layout_panel_auto"].trigger()  # on for what follows
+    close_menus()
     from filter_mate.adapters.modules import runner
     starts = []
     start_pass = modules._start_pass

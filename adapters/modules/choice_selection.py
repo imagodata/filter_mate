@@ -1,0 +1,62 @@
+"""What the choices of a panel that wait for Filter select on the map: the selection says what Filter would keep.
+
+A panel filters when its Filter is clicked (asked on 16/12/2026): until then, a value ticked, a range moved or a zone
+picked selects on its layer, as a bar clicked in a chart always did. The expressions are for QGIS
+(``chart_selection.select``), not for the filter of a provider.
+"""
+from ...core.modules import kinds
+from ...core.modules.apply_plan import settings
+from ...core.modules.spatial import chooses
+from ...core.modules.widget_types import CHART
+from ..agent import agent_widgets
+from . import runner
+from .chart_selection import quote_field, quote_value
+from .result_zoom import choice_expression
+
+# Features of a layer past which a list, a range or a zone no longer selects: reading them takes more than a second
+# at each tick (1.4 s for 300,000 of a GeoPackage), and the choice waits for Filter all the same.
+MAX_FEATURES = 300000
+
+
+def waiting(module, layer):
+    """What the lists, the ranges and the spatial filters of a panel ask of ``layer`` and its Filter has not done.
+
+    Args:
+        module: The panel, its rows found in their layers (``ModuleTab.widgets``).
+        layer: A layer of the project.
+
+    Returns:
+        QGIS expressions, to cross; none for a panel that applies each choice by itself, nor for what the layer
+        already holds (it would select everything the filter left). The charts are not in them: their choices are
+        those they show (``ModuleTab.picks``).
+    """
+    if module.get("auto"):
+        return []
+    layer_id, held = layer.id(), set()
+    state = module.get("applied", {}).get(layer_id)
+    standing = state is not None and runner._carried(layer, state)
+    if standing:
+        held = set(runner._parts(state.get("conditions")))
+    done = standing and module.get("applied_settings") == settings(module)
+    found = []
+    for row in module["rows"]:
+        kind = kinds.get(row.get("kind"))
+        if kind is None or row.get("layer_id") != layer_id or not row.get("on", True) or row["kind"] == CHART:
+            continue
+        if kind.role == kinds.SPATIAL:
+            expression = "" if done or not chooses(row) else choice_expression(row)
+        elif kind.role in kinds.FILTERS and kind.condition is not None:
+            written = kind.condition(row, agent_widgets.quote_field, agent_widgets.value_quoter(layer))
+            if not written or set(runner._parts([written])) <= held:
+                continue
+            expression = kind.condition(row, quote_field, quote_value)
+        else:
+            continue
+        if expression:
+            found.append(expression)
+    return found
+
+
+def too_many(layer):
+    """Whether a list, a range or a zone leaves the selection of ``layer`` alone (``MAX_FEATURES``)."""
+    return layer.featureCount() > MAX_FEATURES

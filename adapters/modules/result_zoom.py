@@ -26,6 +26,13 @@ def _metres(value):
     return float(value) if value > 0 else 0.0
 
 
+def choice_expression(row):
+    """The QGIS expression of the features a spatial filter chooses in its source; "" when it chooses none."""
+    if row.get("mode") == CUSTOM:
+        return (row.get("expression") or "").strip()
+    return key_expression(row.get("key"), row.get("chosen") or [], row.get("key_numeric", True)) or ""
+
+
 def choice_extent(row, layer, project=None):
     """The extent of the features ``row`` chooses in ``layer``, grown by its buffer as the pass grows them.
 
@@ -42,10 +49,7 @@ def choice_extent(row, layer, project=None):
         ``(extent, crs)``: the extent and the CRS it is in; None when the choice selects no feature with a
         geometry there.
     """
-    if row.get("mode") == CUSTOM:
-        expression = (row.get("expression") or "").strip()
-    else:
-        expression = key_expression(row.get("key"), row.get("chosen") or [], row.get("key_numeric", True))
+    expression = choice_expression(row)
     if not expression:
         return None
     project = project if project is not None else QgsProject.instance()

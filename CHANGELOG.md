@@ -12,9 +12,15 @@ All notable changes to FilterMate will be documented in this file.
   its own filters, they fold: the panel takes the room. EXPORTING and CONFIGURATION stay open.
 - A project can hold as many custom panels as it needs (the limit of eight is gone). The tabs a side has no room for
   are under a "»" button at the end of its rail, and the tab of the open panel always stays in view.
-- A new custom panel applies each choice by itself: ticking a value filters the layer, and the counts and charts of
-  the same layer follow. This holds for a panel made in the dock and for one the Agent makes. Panels saved before
-  keep their mode; the option stays in the menu of the panel.
+- In a new custom panel, a choice selects on the map and Filter filters. Ticking a value, moving a bound or picking
+  in a list selects the features it would keep, across the two panels of a pair; Filter then filters by them. This
+  holds for a panel made in the dock and for one the Agent makes. "Apply automatically", in the menu of the panel,
+  makes each choice filter at once. Panels saved before keep their mode.
+- Filter, Undo, Redo and Unfilter act on the two panels of a pair together, as one step.
+- The splitter finds its place. When two custom panels open, each takes the height its widgets need; what is left
+  goes to the side that has lists and charts to show, and they grow with it. It follows a widget added or removed
+  and a group folded. A height set by dragging is kept for that pair of panels in that project; a double-click on
+  the handle fits the two panels again, EXPLORING and FILTERING included.
 - Charts and value lists of a panel take the colours of the map. They read the symbols of the layer (single symbol,
   categories, graduated classes, rules) and follow them when they change. A value the map draws in several colours
   without a majority, or does not draw, stays grey.

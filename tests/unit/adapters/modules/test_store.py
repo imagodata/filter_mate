@@ -137,7 +137,7 @@ def test_layout_failed_write_does_not_mark_the_project_dirty(layout_store):
 
 
 def test_a_newer_file_is_never_written_over_or_removed(store):
-    text = json.dumps({"version": 2, "modules": [{"id": "m1", "new": [1, 2]}]})
+    text = json.dumps({"version": 3, "modules": [{"id": "m1", "new": [1, 2]}]})
     project = FakeProject({("FilterMate", "modules"): text})
     assert store.read_modules(project) == [] and store.writable(project) is False
     assert store.write_modules([model.make_module([], "Zones")], project) is False

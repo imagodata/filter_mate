@@ -9911,6 +9911,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Näytä EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Jaa korkeus vetämällä · Kaksoisnapsautus: sovita molemmat paneelit</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Avautuu yhdessä paneelin ”{title}” kanssa</translation>

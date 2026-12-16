@@ -9911,6 +9911,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>EXPLORING 표시</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>끌어서 높이 나누기 · 두 번 클릭: 두 패널을 내용에 맞춤</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>“{title}”과(와) 함께 열림</translation>

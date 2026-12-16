@@ -9911,6 +9911,11 @@ Hidupkan pelayan MCP?</translation>
         <translation>Tunjukkan EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Seret untuk membahagi ketinggian · Klik dua kali: muatkan kedua-dua panel</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Dibuka bersama “{title}”</translation>

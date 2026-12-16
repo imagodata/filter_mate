@@ -273,7 +273,8 @@ def test_buttons_follow_the_layers_to_filter_button(env):
         PROJECT_LAYERS={"mro": {"filtering": {"layers_to_filter": []}}}, get_layers_to_filter=lambda: ["pop"],
         pushButton_checkable_filtering_layers_to_filter=targets_button)
     app = types.SimpleNamespace(dockwidget=dock, _undo_redo_handler=handler, _filter_task_running=lambda: False)
-    update = _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons")
+    update = _compiled("filter_mate_app.py", "FilterMateApp", "update_undo_redo_buttons",
+                       is_sip_deleted=lambda _layer: False)
 
     targets_button.isChecked.return_value = False
     update(app)

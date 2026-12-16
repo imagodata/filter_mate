@@ -60,6 +60,7 @@ class WidgetsDriver(QObject):
         self._data_changes, self._data_subsets = {}, {}
         self._selection_summaries, self._selection_changes = {}, {}
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
+        self._mates = {}  # host id -> the host it makes a duo with: their choices select together (``set_mates``)
         self._waiting = set()
         self._closed = False
         self._stat_timer = QTimer(self)
@@ -138,29 +139,64 @@ class WidgetsDriver(QObject):
             connections.append((host, "destroyed", host_destroyed))
         self.refresh(host_id)
 
+    def set_mates(self, mates):
+        """The hosts that share their choices, ``{host id: host id}`` both ways: the two panels of a duo."""
+        self._mates = dict(mates)
+
+    def _together(self, host_id):
+        """``host_id`` and the host it makes a duo with, when it is there."""
+        return [name for name in (host_id, self._mates.get(host_id)) if name in self._hosts]
+
     def _picks_changed(self, host_id, row_id):
-        """Cross one host's live chart choices on the clicked source and write only its QGIS selection."""
-        if self._closed:
-            return
-        host = self._hosts.get(host_id)
+        """A bar was clicked in a chart of a host: its choices select on the layer of the chart."""
+        host = None if self._closed else self._hosts.get(host_id)
         if host is None:
             return
-        rows = self._rows(host)
-        row = next((row for row in rows if row.get("id") == row_id and row.get("kind") == CHART), None)
-        if row is None:
-            return
+        row = next((row for row in self._rows(host) if row.get("id") == row_id and row.get("kind") == CHART), None)
+        if row is not None:
+            self._select_choices(host_id, agent_widgets.widget_layer(row), row.get("layer_id"))
+
+    def select_waiting(self, host_id, layer):
+        """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects
+        there. With nothing asked, only a selection made by the panels is taken back, never that of the user."""
+        if not self._closed and layer is not None and host_id in self._hosts:
+            self._select_choices(host_id, layer, layer.id(), own=True)
+
+    def _select_choices(self, host_id, layer, layer_id, own=False):
+        """Cross what a host and its mate choose on a layer, and write only the QGIS selection of that layer: the bars
+        their charts show, and what their lists, ranges and spatial filters ask and no Filter has applied yet.
+
+        Args:
+            own: Leave the layer alone when nothing is chosen and its selection is not one of theirs.
+        """
         from ...adapters.modules import chart_selection
+        from ...adapters.modules.choice_selection import too_many
         from ...core.modules.chart_picks import selection_expression
         try:
-            picks = host.picks()
-            chosen = [other for other in rows if other.get("kind") == CHART
-                      and other.get("layer_id") == row.get("layer_id") and other["id"] in picks]
-            charts = [(f"({other['data_expression']})" if other.get("data_expression")
-                       else chart_selection.quote_field(other["field"]), picks[other["id"]]) for other in chosen]
-            expression = selection_expression(charts, lambda expression: expression, chart_selection.quote_value)
-            layer = agent_widgets.widget_layer(row)
+            chosen, charts, asked = [], [], []
+            for name in self._together(host_id):
+                host = self._hosts[name]
+                picks = host.picks()
+                for row in self._rows(host):
+                    if row.get("kind") != CHART or row.get("layer_id") != layer_id or row["id"] not in picks:
+                        continue
+                    if picks[row["id"]] == row.get("applied_pick") and agent_widgets.filters_now(row):
+                        continue  # the layer holds it: it would select everything left there
+                    chosen.append(row)
+                    charts.append((f"({row['data_expression']})" if row.get("data_expression")
+                                   else chart_selection.quote_field(row["field"]), picks[row["id"]]))
+                waiting = getattr(host, "waiting", None)
+                if callable(waiting) and layer is not None:
+                    asked += waiting(layer)
+            if asked and too_many(layer):
+                return
+            expression = " AND ".join(part for part in (
+                selection_expression(charts, lambda expression: expression, chart_selection.quote_value),
+                *(f"({condition})" for condition in asked)) if part)
+            if not expression and own and not self._selected_by(layer, self._together(host_id)):
+                return
             select = chart_selection.select
-            if expression and any(other.get("scope") == EXTENT for other in chosen):
+            if expression and any(row.get("scope") == EXTENT for row in chosen):
                 extent = agent_widgets.canvas_extent(layer, self._canvas)
                 if extent is None:
                     return
@@ -168,7 +204,20 @@ class WidgetsDriver(QObject):
                 select = partial(select, extent=extent)
             self._select_chart(layer, expression, host_id, select)
         except (RuntimeError, AttributeError, TypeError, ValueError):
-            logger.debug("Chart choices could not be selected", exc_info=True)
+            logger.debug("Choices could not be selected", exc_info=True)
+
+    def _selected_by(self, layer, hosts):
+        """Whether the selection of ``layer`` is the one the choices of ``hosts`` made."""
+        last = self._last_selected.get(layer.id())
+        return last is not None and last[0] in hosts and self._same_selection(layer, last[1])
+
+    def drop_selection(self, host_id):
+        """The choices of a host were taken back at once (« Reset all »): so is the selection they made."""
+        from ...adapters.modules import chart_selection
+        for layer_id in list(self._last_selected):
+            layer = self._layers.get(layer_id)
+            if layer is not None and self._selected_by(layer, [host_id]):
+                self._select_chart(layer, "", host_id, chart_selection.select)
 
     @staticmethod
     def _selected_ids(layer):
@@ -185,9 +234,10 @@ class WidgetsDriver(QObject):
 
     def _clear_picks(self, layer_id, origin=None, *, scope=None):
         options = {} if scope is None else {"scope": scope}
+        kept = (origin, self._mates.get(origin))  # the two panels of a duo choose together
         for key, host in list(self._hosts.items()):
             clear = getattr(host, "clear_picks", None)
-            if key != origin and callable(clear):
+            if key not in kept and callable(clear):
                 try:
                     clear(layer_id, **options)
                 except RuntimeError:

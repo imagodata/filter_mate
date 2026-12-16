@@ -236,6 +236,7 @@ def main():
         widget = dict(widget, layer=layer.id())
         if panel is None:
             panel = modules.create("Big", widget=widget)
+            modules.save(model.changed_module(modules.modules(), panel, auto=True))
         else:
             modules.save_widget(panel, widget)
         settle(150)

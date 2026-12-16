@@ -6,7 +6,7 @@ EXPLORING above a panel that explores already was the same thing twice (asked on
 """
 from __future__ import annotations
 
-from typing import Collection, Dict, Mapping, Optional
+from typing import Collection, Dict, List, Mapping, Optional, Sequence
 
 EXPLORING, FILTERING, AGENT = "exploring", "filtering", "agent"
 NATIVE = (EXPLORING, FILTERING)
@@ -44,3 +44,61 @@ def beside(key: str, shown: Optional[str], mates: Mapping[str, str], custom: Col
     if key != AGENT and shown is None and EXPLORING in present:
         return EXPLORING  # above EXPORTING or CONFIGURATION, as always
     return KEEP
+
+
+# --- the steps of a duo as one history ------------------------------------------------------------------------------
+
+Steps = Mapping[str, int]  # {panel: the number of an operation}; numbers grow with time, whatever the panel
+Groups = Sequence[Steps]  # the operations one click made in both panels
+
+
+def _with_its_group(first: str, steps: Steps, groups: Groups) -> List[str]:
+    """``first`` and the panels whose operation was made by the same click."""
+    group = next((group for group in groups if group.get(first) == steps[first]), {})
+    return [name for name in steps if name == first or group.get(name) == steps[name]]
+
+
+def undone(last: Steps, groups: Groups) -> List[str]:
+    """The panels Undo takes a step in, in that order: the newest operation, with the one of the same click.
+
+    Args:
+        last: The last operation of each panel that has one.
+    """
+    if not last:
+        return []
+    return sorted(_with_its_group(max(last, key=last.__getitem__), last, groups), key=last.__getitem__, reverse=True)
+
+
+def redone(following: Steps, last: Steps, groups: Groups) -> List[str]:
+    """The panels Redo takes a step in, in that order: the first operation undone, with the one of the same click.
+
+    An operation made in one panel since the other one was undone leaves nothing to redo there, as in a single
+    history: its layers are no longer those it changed.
+
+    Args:
+        following: The operation each panel would redo.
+        last: The last operation of each panel that has one.
+    """
+    newest = max(last.values(), default=0)
+    ahead = {name: step for name, step in following.items() if step > newest}
+    if not ahead:
+        return []
+    return sorted(_with_its_group(min(ahead, key=ahead.__getitem__), ahead, groups), key=ahead.__getitem__)
+
+
+def clicks(stacks: Mapping[str, Sequence[int]], groups: Groups, redo: bool, newest: int = 0) -> int:
+    """How many times Undo (``redo``: Redo) can be clicked: the operations of one click count once.
+
+    Args:
+        stacks: The operations of each panel, the one taken first last.
+        newest: The newest operation still applied (``redo``): one undone before it is not taken (``redone``).
+    """
+    left = {name: [step for step in stack if step > newest or not redo] for name, stack in stacks.items()}
+    count = 0
+    while any(left.values()):
+        tops = {name: stack[-1] for name, stack in left.items() if stack}
+        taken = redone(tops, {}, groups) if redo else undone(tops, groups)
+        for name in taken:
+            left[name].pop()
+        count += 1
+    return count

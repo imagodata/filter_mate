@@ -9911,6 +9911,11 @@ Activați serverul MCP?</translation>
         <translation>Afișează EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Trageți pentru a împărți înălțimea · Dublu clic: potrivește cele două panouri</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Se deschide cu „{title}”</translation>

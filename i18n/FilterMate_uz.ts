@@ -9911,6 +9911,11 @@ MCP serveri yoqilsinmi?</translation>
         <translation>EXPLORING ni ko'rsatish</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Balandlikni taqsimlash uchun torting · Ikki marta bosish: ikkala panelni moslash</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>“{title}” bilan birga ochiladi</translation>

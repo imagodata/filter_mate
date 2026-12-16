@@ -15,7 +15,7 @@ NEWER_FORMAT = "This project uses a newer custom tab format."
 # widgets of this request went to, or a new one.
 WIDGET_PLACE = {"open": "Added to the custom panel open, {title} ({id}).",
                 "turn": "Added to the custom panel {title} ({id}), with the widgets made before in this request.",
-                "new": "Added to a new custom panel, {title} ({id}), that applies each choice by itself."}
+                "new": "Added to a new custom panel, {title} ({id}): a choice selects on the map, Filter filters."}
 # create_widget without module, where it cannot go: the panels full, or the panel it would go to.
 WIDGET_PANELS_FULL = ("There are already {count} panels and no custom panel is open: name one with module ({panels}), "
                       "or remove a panel first.")
@@ -195,8 +195,8 @@ class ModuleTools:
         new_panel, place = False, ""
         if name == "create_widget" and not module_id:
             # No panel named: the one the widgets of this request went to (whatever the dock shows meanwhile), else
-            # the custom panel open, else a new one named after the layer that applies by itself (2026-12-13: the
-            # widgets live in the panels, the agent hosts none).
+            # the custom panel open, else a new one named after the layer (2026-12-13: the widgets live in the
+            # panels, the agent hosts none).
             module_id = self.turn.get("panel")
             place = "turn" if any(tab["id"] == module_id for tab in modules) else ""
             if not place:
@@ -216,21 +216,21 @@ class ModuleTools:
         made, created, found = None, None, None
         try:
             if new_panel:
-                tab = model.make_module(modules, "panel", auto=True)
+                tab = model.make_module(modules, "panel")
                 # Nothing applied yet, as a panel made in the dock (ModulesController.create)
                 tab["applied_settings"] = settings(tab)
                 modules = model.with_module(modules, tab)
                 module_id = tab["id"]
             if name == "create_module":
-                # Its widgets follow each other from the first choice (2026-12-14): a panel the agent makes applies
-                # by itself, as the one create_widget makes without a panel, unless the request says otherwise.
+                # A choice selects on the map and Filter filters (2026-12-16), as in a panel made in the dock, unless
+                # the request says that the panel filters at once.
                 beside = self._panel(modules, arguments["duo"]) if arguments.get("duo") else ""
                 # With the panel it opens with and no place, the other stack is the only one there is
                 place_of = {panel["id"]: panel["place"] for panel in modules}.get(beside)
                 usual = "bottom" if place_of in (None, "top") else "top"
                 tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
                                         arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", "rows"),
-                                        auto=arguments.get("auto", True))
+                                        auto=arguments.get("auto", False))
                 tab["applied_settings"] = settings(tab)  # nothing applied yet, as a panel made in the dock
                 modules = model.with_module(modules, tab)
                 module_id = tab["id"]

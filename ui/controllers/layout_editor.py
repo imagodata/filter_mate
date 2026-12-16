@@ -781,8 +781,9 @@ class LayoutEditor(QObject):
         """``module`` as a snapshot holds it, with the live part of what changed from ``before`` to ``now``."""
         out = copy.deepcopy(module)
         for key in (set(before) | set(now)) - {"rows"}:
-            # What the panel filtered (its stamps) is no layout: no session puts it back.
-            if (module_live or key in ("applied", "applied_settings")) and before.get(key) != now.get(key):
+            # What the panel filtered (its stamps) is no layout: no session puts it back. Nor does one part two panels
+            # that open together: the link is written on one of them, which may not be the one edited.
+            if (module_live or key in ("applied", "applied_settings", "duo")) and before.get(key) != now.get(key):
                 if key in now:
                     out[key] = copy.deepcopy(now[key])
                 else:
@@ -1670,11 +1671,17 @@ class LayoutEditor(QObject):
             self._quietly(self._thaw)
         for step in (self._refresh_handles, self._configure_tabs, self._set_rails_editing, self._buttons,
                      self._update_context_bars, self._place_edit_ui, self.dock.select_tabTools_index,
-                     self.session_changed.emit):
+                     self.session_changed.emit, self._share_height):
             self._quietly(step)
         if reason == "panel_removed":
             from ...infrastructure.feedback import show_warning
             show_warning(tr("The panel being edited was removed: its editing has ended."))
+
+    def _share_height(self):
+        """The two panels open have the widgets they will keep: the handle between them goes where they ask for it."""
+        room = getattr(getattr(self.dock, "_fm_sections", None), "room", None)
+        if room is not None:
+            room.again()
 
     @staticmethod
     def _quietly(step):

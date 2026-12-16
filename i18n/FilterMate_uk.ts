@@ -9911,6 +9911,11 @@ Turn the MCP server on?</source>
         <translation>Показати EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Перетягніть, щоб розподілити висоту · Подвійне клацання: припасувати обидві панелі</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Відкривається разом із «{title}»</translation>

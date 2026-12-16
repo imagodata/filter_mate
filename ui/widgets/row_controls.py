@@ -53,6 +53,7 @@ FAINT_CONTRAST = 0.16
 LEGEND_NAME = 9  # the average characters of a name of the legend of a pie it keeps before its counts and shares
 HISTOGRAM_HEIGHT = 64
 RANGE_HISTOGRAM_HEIGHT = HISTOGRAM_HEIGHT + 11
+CHART_MORE = 96  # the height beyond what it needs a histogram, columns or a pie still draws well in (more_height)
 RANGE_HISTOGRAM_MIN_WIDTH = 60
 
 
@@ -284,6 +285,12 @@ class ChartView(QWidget):
             self._fit()
             self.update()
         return offered
+
+    def more_height(self) -> int:
+        return CHART_MORE if self.grows() and (self.bars or self.read is None) else 0
+
+    def taken_height(self) -> int:
+        return self.offered if self.bars or self.read is None else 0  # nothing to draw: one line (_fit)
 
     def _plot(self) -> float:
         """The height of the bars of a histogram or of columns, at their tallest."""
@@ -820,6 +827,14 @@ class RowControl(QWidget):
         the pixels it takes. Nothing by default; 0 gives back the height it has in the dock."""
         return 0
 
+    def more_height(self) -> int:
+        """The height it can use beyond what it needs, whatever it was offered (ui/widgets/panel_room.py)."""
+        return 0
+
+    def taken_height(self) -> int:
+        """What it takes now of the height it was offered."""
+        return 0
+
     def _column(self) -> QVBoxLayout:
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -1027,6 +1042,12 @@ class RangeControl(RowControl):
             self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + extra)
         return extra
 
+    def more_height(self) -> int:
+        return CHART_MORE if self.histogram is not None and not self.histogram.isHidden() else 0
+
+    def taken_height(self) -> int:
+        return self._offered if self.histogram is not None and not self.histogram.isHidden() else 0
+
     def _build_histogram(self) -> RangeHistogramWidget:
         """The bars of the field, the handles on the bounds; hidden until bars are read (set_bars)."""
         widget = self.widget
@@ -1193,11 +1214,20 @@ class ValuesControl(RowControl):
         them all."""
         self._offered = max(0, int(extra))
         self._fit_values()
-        line = self.values.sizeHintForRow(0) if self.values.count() else 0
-        if line <= 0:
-            return 0
+        return self.taken_height()
+
+    def _lines_over(self) -> tuple:
+        """``(height of a line, lines past VALUES_LINES)``."""
         count = self.values.count()
-        return (min(count, VALUES_LINES + self._offered // line) - min(count, VALUES_LINES)) * line
+        return max(0, self.values.sizeHintForRow(0)) if count else 0, max(0, count - VALUES_LINES)
+
+    def more_height(self) -> int:
+        line, over = self._lines_over()
+        return line * over
+
+    def taken_height(self) -> int:
+        line, over = self._lines_over()
+        return min(over, getattr(self, "_offered", 0) // line) * line if line else 0
 
     def showEvent(self, event):  # noqa: N802 - Qt
         super().showEvent(event)
@@ -1333,6 +1363,12 @@ class ChartControl(RowControl):
 
     def offer_height(self, extra: int) -> int:
         return self.chart.offer_height(extra)
+
+    def more_height(self) -> int:
+        return self.chart.more_height()
+
+    def taken_height(self) -> int:
+        return self.chart.taken_height()
 
 
 def statistic_names() -> Dict[str, str]:

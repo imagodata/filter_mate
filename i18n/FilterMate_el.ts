@@ -9911,6 +9911,11 @@ Turn the MCP server on?</source>
         <translation>Εμφάνιση EXPLORING</translation>
     </message>
     <message>
+        <location filename="../ui/layout/stack_room.py" line="248"/>
+        <source>Drag to share the height · Double-click: fit the two panels</source>
+        <translation>Σύρετε για να μοιράσετε το ύψος · Διπλό κλικ: προσαρμογή των δύο πάνελ</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Ανοίγει με το «{title}»</translation>

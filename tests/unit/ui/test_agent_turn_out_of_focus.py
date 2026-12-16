@@ -553,7 +553,6 @@ def _panel_open(world, monkeypatch, key="filtermate_module:m1"):
     world.cross.setdefault(key, ([], []))
     cross = types.SimpleNamespace(undo_stack=lambda name: list(world.cross.get(name, ((), ()))[0]),
                                   redo_stack=lambda name: list(world.cross.get(name, ((), ()))[1]))
-    cross.peek_undo = lambda name: (cross.undo_stack(name) or [None])[-1]
     modules = {".core": {}, ".core.modules": {},
                ".core.modules.model": {"history_key": lambda module_id: "filtermate_module:" + module_id},
                ".core.services": {}, ".core.services.cross_filter_service": {
@@ -567,9 +566,13 @@ def _panel_open(world, monkeypatch, key="filtermate_module:m1"):
     exec(compile((_ROOT / "ui/layout/action_context.py").read_text(encoding="utf-8"), "action_context.py", "exec"),
          context)
     run = MagicMock()
+
+    def steps():  # ModulesController.steps, of a panel that makes no duo
+        undo, redo = world.cross.get(key, ((), ()))
+        return tuple(undo[-1:]), tuple(redo[-1:]), len(undo), len(redo), "Panel"
     world.dock._fm_modules = types.SimpleNamespace(
-        owns_actions=lambda: True, active_id=lambda: "m1", modules=lambda: [{"id": "m1", "title": "Panel"}], run=run,
-        take_action=lambda command: context["take_module_action"](world.dock, command))
+        owns_actions=lambda: True, active_id=lambda: "m1", modules=lambda: [{"id": "m1", "title": "Panel"}], act=run,
+        steps=steps, take_action=lambda command: context["take_module_action"](world.dock, command))
     return run
 
 
@@ -785,12 +788,13 @@ def test_the_tooltips_say_what_the_click_does(api, monkeypatch, chat, case):
 def test_compare_shows_the_map_undo_brings_back(api, monkeypatch):
     """Compare draws the map before what Undo takes: the go-back, also from a custom panel; nothing when Undo
     refuses the step of its history."""
-    from core.domain.compare_states import BeforeMap, map_from_operation
+    from core.domain.compare_states import BeforeMap, map_from_operation, map_from_operations
     world, _filters = three_filters(api, tab=3, own=UndoFocus())
     _panel_open(world, monkeypatch)
     world.cross["filtermate_module:m1"] = ([step_on(350, "tab Panel", "roads")], [])
     namespace = _functions("ui/controllers/compare_controller.py", "CompareController", ("last_operation",),
                            BeforeMap=BeforeMap, map_from_operation=map_from_operation,
+                           map_from_operations=map_from_operations,
                            __package__=f"{_PKG}.ui.controllers")
     dock_ns = _functions("filter_mate_dockwidget.py", "FilterMateDockWidget", ("undo_refused",))
     world.dock.undo_refused = types.MethodType(dock_ns["undo_refused"], world.dock)
