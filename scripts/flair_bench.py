@@ -23,7 +23,7 @@ ZDIR, FLAIR, MDIR, OUT = args
 ZONES = {'A': ['estavar', 'tournefeuille', 'castelnau'], 'B': ['luynes', 'mougins', 'stmedard']}
 o = ort.SessionOptions(); o.intra_op_num_threads = 8
 net = ort.InferenceSession(FLAIR, o, providers=['CPUExecutionProvider'])
-DEAD = [15, 16, 17, 18]
+DEAD = [14, 15, 16, 18]  # 1-based 15, 16, 17, 19 of the model card
 def soft(x):
     z = net.run(None, {'image': x})[0]; z[:, DEAD] = -1e9; z -= z.max(1, keepdims=True); e = np.exp(z); return (e/e.sum(1, keepdims=True))[0]
 def infer(img, tta):
@@ -75,7 +75,7 @@ for zset, zones in ZONES.items():
         ref = rasterize(B, out_shape=img.shape[1:], transform=tr).astype(bool)
         for variant in ('plain', 'tta'):
             t0 = time.time(); cls = infer(img, variant == 'tta'); sec = time.time()-t0; np.save(f'{ZDIR}/{zone}_{variant}.npy', cls)
-            bm = cls == 0; F = objects(bm, tr, 20); Q = objects(cls == 13, tr, 8)
+            bm = cls == 0; F = objects(bm, tr, 20); Q = objects(cls == 12, tr, 8)
             sets = [(variant, F, sec)]
             if variant == 'plain': t0 = time.time(); R = refine(F, img, tr); sets.append(('sam', R, time.time()-t0))
             for name, f, sc in sets:
