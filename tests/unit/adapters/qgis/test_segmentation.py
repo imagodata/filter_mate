@@ -174,6 +174,7 @@ class TestSession:
     def test_a_single_click_lets_the_model_choose_its_mask(self):
         model = self._clicking()
         session = self.session(model)
+        session.confirm_click = True
         session.add_point(125.0, 150.0, True)
         assert not session.predict().any() and session.choice == 1 and session.scores == [0.9, 0.2]
         assert session.cycle() and session.choice == 0  # the others stay within reach
@@ -182,6 +183,7 @@ class TestSession:
     def test_a_box_or_more_points_keep_the_best_score(self):
         model = self._clicking()
         session = self.session(model)
+        session.confirm_click = True
         session.add_point(125.0, 150.0, True)
         session.add_point(145.0, 170.0, False)
         assert session.predict().all() and session.choice == 0
@@ -189,6 +191,13 @@ class TestSession:
         session.add_point(125.0, 150.0, True)
         session.set_box(110.0, 130.0, 150.0, 170.0)
         assert session.predict().all() and model.calls == ['masks', 'masks']
+
+    def test_the_points_of_a_layer_keep_the_best_score(self):
+        """The Processing algorithm, the API and the similar objects: not measured with the other choice."""
+        model = self._clicking()
+        session = self.session(model)
+        session.add_point(125.0, 150.0, True)
+        assert session.predict().all() and model.calls == ['masks']
 
     def test_the_part_of_a_mask_under_a_point(self):
         mask = np.zeros((8, 8), dtype=bool)

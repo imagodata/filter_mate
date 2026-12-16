@@ -315,6 +315,21 @@ class TestReuseOfTheEncodedWindow:
         assert done == ['encoded', 'reused']
 
 
+class TestTheMaskOfAClick:
+    @pytest.mark.parametrize('target, confirmed', [('object', True), ('similar_objects', False)])
+    def test_only_the_clicked_object_takes_the_mask_its_box_confirms(self, controller, target, confirmed):
+        """2026-12-16: the similar objects are drawn at the best score, their reference too."""
+        seen = []
+        session = types.SimpleNamespace(has_prompts=True, confirm_click=False, mask=None, points=[], labels=[], clear=lambda: None)
+        session.predict = lambda: seen.append(session.confirm_click)
+        controller._geometry = lambda _session: None
+        controller._host._raster_panel = types.SimpleNamespace(
+            pick_target=lambda: target, set_segment_status=lambda *args: None)
+        controller._status = lambda text: None
+        controller._predict(session)
+        assert seen == [confirmed]
+
+
 class TestVisibleExtent:
     def test_a_map_past_the_domain_of_the_crs_gives_the_layer_extent(self, controller):
         """2026-11-12: QgsCsException raised out of the callback of the encoding (a virtual method of C++)."""

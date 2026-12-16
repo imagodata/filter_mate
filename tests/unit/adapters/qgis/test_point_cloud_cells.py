@@ -30,6 +30,8 @@ pdal_cli = fk.load("pdal_cli")
 
 
 class Layer:
+    points = 1000
+
     def __init__(self, source, extent=(1000.2, 2000.2, 1009.9, 2004.9)):
         self._source, self._extent = source, extent
 
@@ -47,7 +49,11 @@ class Layer:
 
     def extent(self):
         x0, y0, x1, y1 = self._extent
-        return types.SimpleNamespace(xMinimum=lambda: x0, yMinimum=lambda: y0, xMaximum=lambda: x1, yMaximum=lambda: y1)
+        return types.SimpleNamespace(xMinimum=lambda: x0, yMinimum=lambda: y0, xMaximum=lambda: x1, yMaximum=lambda: y1,
+                                     width=lambda: x1 - x0, height=lambda: y1 - y0)
+
+    def pointCount(self):
+        return self.points
 
 
 @pytest.fixture
@@ -56,6 +62,7 @@ def tile(tmp_path, monkeypatch):
     path.write_bytes(b"")
     monkeypatch.setattr(pdal_cli, "is_available", lambda: True)
     monkeypatch.setattr(footprint, "layer_resolution", lambda metres, crs: metres)
+    monkeypatch.setattr(cells, "_refused", set())
     return Layer(str(path))
 
 
@@ -107,7 +114,7 @@ def test_the_larger_cells_keep_the_place_and_tell_their_size(tile, monkeypatch):
 
     monkeypatch.setattr(cells, "MAX_EDGES", 3)
     monkeypatch.setattr(pdal_cli, "run_pipeline", lambda stages, timeout: (True, ""))
-    monkeypatch.setattr(cells, "_read_counts", lambda path: counts)
+    monkeypatch.setattr(cells, "_read_counts", lambda path, corner, shape: counts)
     monkeypatch.setattr(geometry_tools, "mask_to_geometry", to_geometry)
     result = cells.class_footprint_by_pdal(tile, 4)
     assert (result.cell_size, result.resolution, result.points_read) == (2.0, 2.0, 3)
@@ -145,7 +152,53 @@ def test_qgis_reads_what_pdal_cannot(case, tile, tmp_path, monkeypatch):
 
 def test_a_cloud_of_several_km_is_left_to_qgis(tile, monkeypatch):
     monkeypatch.setattr(pdal_cli, "run_pipeline", lambda *a, **k: pytest.fail("pdal was run"))
-    assert cells.class_footprint_by_pdal(Layer(tile.source(), (0.0, 0.0, 9000.0, 9000.0)), 6) is None
+    layer = Layer(tile.source(), (0.0, 0.0, 9000.0, 9000.0))
+    monkeypatch.setattr(layer, "points", 10 ** 10, raising=False)
+    monkeypatch.setattr(cells, "MAX_POINTS", 10 ** 11)
+    assert cells.class_footprint_by_pdal(layer, 6) is None
+
+
+@pytest.mark.parametrize("points, read", [(90, False), (1000, True), (cells.MAX_POINTS + 1, False), (-1, False)])
+def test_a_cloud_too_sparse_or_too_large_is_left_to_qgis(points, read, tile, monkeypatch):
+    """The tile is 45.6 m2: 182 cells of 0.5 m, 2 points each at least."""
+    ran = []
+    monkeypatch.setattr(pdal_cli, "run_pipeline", lambda *a, **k: ran.append(1) or (False, "stop"))
+    tile.points = points
+    assert cells.class_footprint_by_pdal(tile, 6) is None and bool(ran) == read
+
+
+@pytest.mark.parametrize("extent", [(0.0, 0.0, 0.0, 0.0), (0.0, 0.0, float("inf"), 9.0), (float("nan"), 0.0, 1.0, 1.0)])
+def test_an_extent_that_says_nothing_is_left_to_qgis(extent, tile, monkeypatch):
+    monkeypatch.setattr(pdal_cli, "run_pipeline", lambda *a, **k: pytest.fail("pdal was run"))
+    assert cells.class_footprint_by_pdal(Layer(tile.source(), extent), 6) is None
+
+
+def test_a_file_pdal_failed_on_is_not_tried_again(tile, monkeypatch):
+    ran = []
+    monkeypatch.setattr(pdal_cli, "run_pipeline", lambda *a, **k: ran.append(1) or (False, "timeout"))
+    assert cells.class_footprint_by_pdal(tile, 6) is None and cells.class_footprint_by_pdal(tile, 5) is None
+    assert ran == [1]
+
+
+def test_no_point_of_the_class_is_checked_by_qgis(tile, monkeypatch):
+    monkeypatch.setattr(pdal_cli, "run_pipeline", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(cells, "_read_counts", lambda path, corner, shape: np.zeros((20, 28), dtype="uint32"))
+    assert cells.class_footprint_by_pdal(tile, 6) is None and not cells._refused
+
+
+@pytest.mark.parametrize("transform, shape, good", [
+    ((998.0, 0.5, 0, 2008.0, 0, -0.5), (20, 28), True), ((998.0, 0.5, 0, 2008.0, 0, -0.5), (21, 28), False),
+    ((998.5, 0.5, 0, 2008.0, 0, -0.5), (20, 28), False), ((998.0, 0.5, 0, 1998.0, 0, 0.5), (20, 28), False)])
+def test_the_raster_must_be_on_the_grid_asked(transform, shape, good, monkeypatch):
+    band = types.SimpleNamespace(ReadAsArray=lambda: np.zeros(shape, dtype="uint32"))
+    dataset = types.SimpleNamespace(GetGeoTransform=lambda: transform, GetRasterBand=lambda number: band)
+    gdal = types.SimpleNamespace(Open=lambda path: dataset)
+    monkeypatch.setitem(sys.modules, "osgeo", types.SimpleNamespace(gdal=gdal))
+    if good:
+        assert cells._read_counts("cells.tif", (998.0, 2008.0), (20, 28)).shape == (20, 28)
+    else:
+        with pytest.raises(RuntimeError):
+            cells._read_counts("cells.tif", (998.0, 2008.0), (20, 28))
 
 
 def test_a_failed_run_is_left_to_qgis(tile, monkeypatch):
@@ -154,7 +207,7 @@ def test_a_failed_run_is_left_to_qgis(tile, monkeypatch):
 
 
 def test_an_unreadable_raster_is_left_to_qgis(tile, monkeypatch):
-    def broken(path):
+    def broken(path, corner, shape):
         raise RuntimeError("no raster")
     monkeypatch.setattr(pdal_cli, "run_pipeline", lambda *a, **k: (True, ""))
     monkeypatch.setattr(cells, "_read_counts", broken)
@@ -171,7 +224,7 @@ def test_the_counts_become_a_footprint_of_half_a_metre(tile, monkeypatch):
         return "geometry"
 
     monkeypatch.setattr(pdal_cli, "run_pipeline", lambda stages, timeout: (True, ""))
-    monkeypatch.setattr(cells, "_read_counts", lambda path: counts)
+    monkeypatch.setattr(cells, "_read_counts", lambda path, corner, shape: counts)
     monkeypatch.setattr(geometry_tools, "mask_to_geometry", to_geometry)
     result = cells.class_footprint_by_pdal(tile, 6)
     assert (result.geometry, result.points_read, result.cell_size, result.resolution) == ("geometry", 5, 0.5, 0.5)

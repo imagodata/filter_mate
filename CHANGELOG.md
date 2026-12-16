@@ -6,7 +6,8 @@ All notable changes to FilterMate will be documented in this file.
 
 - Object detection in a point cloud is finer. A clicked object is read in cells of 0.5 m instead of 1 m when it holds in a
   window of 64 m. *Similar objects* counts the points of a class with the PDAL shipped with QGIS, in cells of 0.5 m instead of
-  2 m or 1 m, for a local file without a filter; the other clouds are read as before.
+  2 m or 1 m, for a local file without a filter. A sparse cloud (under 8 points a square metre), a remote or a filtered one
+  is read as before.
 - A click with SAM more often shows the whole object first, instead of a part of it. G still shows the other outlines.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.

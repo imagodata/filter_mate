@@ -21,8 +21,8 @@ tiles was. Whole read in QGIS 4.2.3 for Windows, two tiles: 6 to 12 s for the bu
 13 s for the vegetation, 9 to 17 s for the ground.
 
 :func:`class_footprint_by_pdal` returns None whenever it does not apply (no PDAL, a
-remote or virtual cloud, a filter on the layer, a grid too large, a failed run): the
-caller then reads through QGIS as before.
+remote or virtual cloud, a filter on the layer, too few points for such cells, too many
+to wait for, a failed run): the caller then reads through QGIS as before.
 """
 import logging
 import math
@@ -38,8 +38,13 @@ logger = logging.getLogger(__name__)
 CELL_METRES = 0.5
 # Gaps between the points closed by this many cells, then shrunk back.
 CLOSE_CELLS = 1
-# Seconds given to pdal before QGIS reads the cloud instead (a tile of 28 M points: 14 s on a busy machine).
-PDAL_TIMEOUT = 90.0
+# Seconds given to pdal before QGIS reads the cloud instead (a tile of 28 M points: 6 to 10 s, 14 s on a busy machine).
+PDAL_TIMEOUT = 45.0
+# A larger cloud is read by QGIS, which stops at a number of points: the read holds the main thread.
+MAX_POINTS = 60000000
+# Points a cell of 0.5 m needs on average for its gaps to be closed by one cell (the LiDAR HD tiles: 5 to 7; a survey of
+# 2 points a square metre: 0.5, its roofs would fall into pieces). Read over the extent: an empty part of it lowers it.
+MIN_POINTS_A_CELL = 2.0
 # Empty cells kept around the points, for the closing (a multiple of GRID_CELLS).
 MARGIN_CELLS = 4
 # The grid lies on the multiples of this many cells, so that its cells can be put together two by two, twice.
@@ -100,13 +105,28 @@ def count_stages(source: str, code: int, grid: Tuple[float, float, int, int], ce
     ]
 
 
+def dense_enough(layer: Any, cell: float) -> bool:
+    """Whether ``layer`` has the points for cells of ``cell`` (layer units); False when it cannot tell."""
+    try:
+        extent = layer.extent()
+        area = float(extent.width()) * float(extent.height())
+        points = float(layer.pointCount())
+    except (AttributeError, TypeError, ValueError):
+        return False
+    return 0.0 < area < math.inf and points * cell * cell / area >= MIN_POINTS_A_CELL
+
+
+# The files pdal failed on in this session: read by QGIS at once, not after another wait.
+_refused: set = set()
+
+
 def _usable_source(layer: Any, base_subset: str) -> str:
     """The local file of ``layer`` PDAL can read whole, '' when QGIS must read it."""
     from . import pdal_cli
     if (base_subset or '').strip():
         return ''  # a QGIS expression: PDAL has its own language
     source = layer.source() or ''
-    if pdal_cli.is_remote_source(source) or not os.path.isfile(source):
+    if pdal_cli.is_remote_source(source) or not os.path.isfile(source) or source in _refused:
         return ''
     try:
         pdal_cli.reader_for(source)
@@ -124,6 +144,8 @@ def class_footprint_by_pdal(layer: Any, code: int, base_subset: str = '', metres
     if not source:
         return None
     cell = layer_resolution(metres, layer.crs())
+    if not dense_enough(layer, cell) or layer.pointCount() > MAX_POINTS:
+        return None
     extent = layer.extent()
     grid = aligned_grid(extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum(), cell)
     left, bottom, columns, rows = grid
@@ -135,32 +157,41 @@ def class_footprint_by_pdal(layer: Any, code: int, base_subset: str = '', metres
         target = os.path.join(folder, 'cells.tif')
         done, message = pdal_cli.run_pipeline(count_stages(source, code, grid, cell, target), timeout=PDAL_TIMEOUT)
         if not done:
-            logger.warning(f"[FM5] class {int(code)} not counted by pdal, read by QGIS instead: {message[:300]}")
+            raise RuntimeError(message[:300])
+        counts = _read_counts(target, (left, bottom + rows * cell), (rows, columns))
+        points = int(counts.sum())
+        if not points:  # the class was clicked: an extent that is not that of the points
             return None
-        counts = _read_counts(target)
+        mask, factor = closed_cells(counts > 0)
+        top = bottom + rows * cell
+        cell, metres = cell * factor, float(metres) * factor
+        geometry = mask_to_geometry(mask, (left, cell, 0.0, top, 0.0, -cell), layer.crs().toWkt(),
+                                    simplify_tolerance=cell * 0.5)
     except Exception as exc:  # noqa: BLE001 - QGIS reads the cloud instead
         logger.warning(f"[FM5] class {int(code)} not counted by pdal, read by QGIS instead: {exc}", exc_info=True)
+        _refused.add(source)
         return None
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    mask, factor = closed_cells(counts > 0)
-    top = bottom + rows * cell
-    cell, metres = cell * factor, float(metres) * factor
-    geometry = mask_to_geometry(mask, (left, cell, 0.0, top, 0.0, -cell), layer.crs().toWkt(), simplify_tolerance=cell * 0.5)
-    points = int(counts.sum())
     logger.info(f"⏱ [FM5] point cloud class {int(code)} footprint by pdal: {points} points, cells of {cell:.3g}, "
                 f"{time.perf_counter() - started:.2f} s")
     return FootprintResult(geometry, points, cell, resolution=metres)
 
 
-def _read_counts(path: str):
-    """The counts of the raster written by PDAL, north up."""
+def _read_counts(path: str, corner: Tuple[float, float], shape: Tuple[int, int]):
+    """The counts of the raster written by PDAL, north up, checked to be on the grid asked: ``corner`` (left, top), ``shape``."""
     from osgeo import gdal
     dataset = gdal.Open(path)
     if dataset is None:
         raise RuntimeError("the raster of pdal could not be opened")
-    counts = dataset.GetRasterBand(1).ReadAsArray()
-    dataset = None  # noqa: F841 - closed before its folder is removed (Windows)
+    try:
+        transform = dataset.GetGeoTransform()
+        counts = dataset.GetRasterBand(1).ReadAsArray()
+    finally:
+        dataset = None  # noqa: F841 - closed before its folder is removed (Windows)
     if counts is None:
         raise RuntimeError("the raster of pdal could not be read")
+    slack = abs(transform[1]) * 0.01
+    if counts.shape != tuple(shape) or abs(transform[0] - corner[0]) > slack or abs(transform[3] - corner[1]) > slack:
+        raise RuntimeError(f"the raster of pdal is not on the grid asked: {counts.shape} at {transform[0]}, {transform[3]}")
     return counts

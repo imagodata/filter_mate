@@ -57,6 +57,7 @@ SAM draws again from its own bounding box; with a box, or several points, the on
 Measured 2026-12-16 on roofs drawn on the 20 cm BD ORTHO, the rule chosen on 38 roofs and read once on 53 others, three
 clicks each: median overlap 0.76 with the one rated best, 0.79 with the one shown now, 0.83 with the best of the three; 8 % of
 the clicks lose more than 0.05, 15 % gain as much. The gain differs by place: 0.09 in Mougins, none in Luynes and Saint-Médard.
+The points of a layer (Processing, API) and *Similar objects*, where it was not measured, keep the one rated best.
 A box stays the surer gesture: 0.86. The step takes about 0.1 s instead of 0.04 s.
 
 **Similar objects** first draws the clicked object. The patches of a similar colour in the visible map, at

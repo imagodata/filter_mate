@@ -219,6 +219,7 @@ class SegmentationSession:
     masks: List[Any] = field(default_factory=list)  # every mask of the last prediction (SAM: three granularities)
     scores: List[float] = field(default_factory=list)
     choice: int = 0  # the mask in use among ``masks``
+    confirm_click: bool = False  # a single click: show first the mask its own box confirms (``predict_click``)
 
     @property
     def has_prompts(self) -> bool:
@@ -254,11 +255,12 @@ class SegmentationSession:
     def predict(self) -> Any:
         """Ask the model for the mask of the current prompts: its best one; the others wait for :meth:`cycle`.
 
-        For a single click the model may choose the mask itself (``predict_click``): its best score is
-        often a part of the object. With a box, or several points, the best score stays the best choice.
+        With ``confirm_click``, for a single click, the model chooses the mask itself (``predict_click``): its best
+        score is often a part of the object. Measured for an object clicked on the map only: the points of a layer
+        and the similar objects, compared with masks drawn at the best score, keep the best score.
         """
         at_click = getattr(self.provider, 'predict_click', None)
-        if at_click is not None and self.box is None and self.labels == [1]:
+        if self.confirm_click and at_click is not None and self.box is None and self.labels == [1]:
             self.masks, self.scores, self.choice = at_click(self.embedding, self.points, self.labels, part_at)
             self.mask = self.masks[self.choice]
             return self.mask

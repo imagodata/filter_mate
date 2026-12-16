@@ -243,7 +243,7 @@ class TestPredictClick:
     def test_masks_away_from_the_click_ask_nothing_more(self):
         provider, asked = self._provider([self._grid(2), self._grid(3)], [0.9, 0.7], {})
         masks, _scores, choice = provider.predict_click('embedding', [(60.0, 60.0)], [1], self._part)
-        assert asked == [] and len(masks) == 2 and choice in (0, 1)
+        assert asked == [] and len(masks) == 2 and choice == 0  # the best score, as before
 
     def test_an_empty_mask_has_no_stability(self):
         assert sam_model.stability(np.full((4, 4), -9.0)) == 0.0

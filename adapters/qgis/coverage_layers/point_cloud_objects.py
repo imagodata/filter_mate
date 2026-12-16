@@ -360,14 +360,19 @@ def clicked_object(layer, x: float, y: float, code: int, seed_radius: float = 0.
     """:func:`object_footprint` of a click: in cells of 0.5 m when the object holds in the first window, else of 1 m.
 
     The cells of 0.5 m read some three times as many points (every class, on the main thread): a window of 128 m
-    in them took up to 9 s in a forest. An object that leaves the window of 64 m, or is not found in it, is read
-    in cells of :data:`OBJECT_RESOLUTION` as before. ``resolution`` of the result says which.
+    in them took up to 9 s in a forest. An object that leaves the window of 64 m, or is not found in it, or a cloud too
+    sparse for them (:func:`point_cloud_cells.dense_enough`), is read in cells of :data:`OBJECT_RESOLUTION` as before. ``resolution`` of the result says which.
     """
-    found = object_footprint(layer, x, y, code, seed_radius=seed_radius, resolution=CLICK_RESOLUTION,
-                             limit=OBJECT_WINDOW_START)
-    if found.message or (found.points and not found.truncated):
-        return found
-    return object_footprint(layer, x, y, code, seed_radius=seed_radius)
+    from .point_cloud_cells import dense_enough
+    from .point_cloud_footprint import layer_resolution
+    start = OBJECT_WINDOW_START
+    if dense_enough(layer, layer_resolution(CLICK_RESOLUTION, layer.crs())):
+        found = object_footprint(layer, x, y, code, seed_radius=seed_radius, resolution=CLICK_RESOLUTION, limit=start)
+        if found.message or (found.points and not found.truncated):
+            return found
+        if found.points:
+            start = OBJECT_WINDOW_MAX  # it leaves the first window: not read again
+    return object_footprint(layer, x, y, code, seed_radius=seed_radius, start=start)
 
 
 # Points read around a click to tell its class on a private copy (the preview hides the others from the map).

@@ -502,6 +502,8 @@ class SegmentationController:
         if not session.has_prompts:
             self._status(self.tr("Click on an object in the area prepared"))
             return
+        panel = self._host._raster_panel
+        session.confirm_click = not (hasattr(panel, 'pick_target') and panel.pick_target() == 'similar_objects')
         try:
             session.predict()
             geometry = self._geometry(session)

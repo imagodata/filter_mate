@@ -315,12 +315,13 @@ class SamOnnxProvider:
         logits, scores = self._decode(embedding, points, labels, None)
         step = self.input_size / logits.shape[-1]
         column, row = points[0][0] / step, points[0][1] / step
-        merits = []
+        merits, found = [], False
         for grid in logits:
             held = part(grid > 0, column, row)
             if held is None:
-                merits.append(stability(grid))
+                merits.append(-1.0)  # nothing of it under the click
                 continue
+            found = True
             rows, cols = np.flatnonzero(held.any(axis=1)), np.flatnonzero(held.any(axis=0))
             box = (cols[0] * step, rows[0] * step, (cols[-1] + 1) * step, (rows[-1] + 1) * step)
             second, second_scores = self._decode(embedding, points, labels, box)
@@ -328,7 +329,7 @@ class SamOnnxProvider:
             again = part(second[best] > 0, column, row)
             same = 0.0 if again is None else float((held & again).sum()) / float((held | again).sum())
             merits.append(stability(grid) + same + second_scores[best])
-        return [upsample(mask, self.input_size) > 0 for mask in logits], scores, int(np.argmax(merits))
+        return [upsample(mask, self.input_size) > 0 for mask in logits], scores, int(np.argmax(merits if found else scores))
 
     def _decode(self, embedding: Any, points: Sequence[Tuple[float, float]], labels: Sequence[int],
                 box: Optional[Tuple[float, float, float, float]]) -> Tuple[Any, List[float]]:
