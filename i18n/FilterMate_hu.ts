@@ -10086,6 +10086,216 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>Nincs feltétel</translation>
     </message>
     <message>
+        <location filename="../ui/layout/native_filtering.py" line="51"/>
+        <source>Replace</source>
+        <translation>Csere</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="53"/>
+        <source>Add</source>
+        <translation>Hozzáadás</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="281"/>
+        <source>Layers to filter</source>
+        <translation>Szűrendő rétegek</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer segments</source>
+        <translation>Puffer szegmensei</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>Expression</source>
+        <translation>Kifejezés</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="52"/>
+        <source>Refine</source>
+        <translation>Szűkítés</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="54"/>
+        <source>Exclude</source>
+        <translation>Kizárás</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="498"/>
+        <source>Takes the place of the filter already set.</source>
+        <translation>A már beállított szűrő helyére lép.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="499"/>
+        <source>Keeps what passes both filters.</source>
+        <translation>Azt tartja meg, ami mindkét szűrőn átmegy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="500"/>
+        <source>Keeps what passes one or the other.</source>
+        <translation>Azt tartja meg, ami az egyiken vagy a másikon átmegy.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="501"/>
+        <source>Takes this choice away from what is shown.</source>
+        <translation>Kiveszi ezt a választást a láthatóból.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="502"/>
+        <source>The source layer and the others are combined in two ways: see the options.</source>
+        <translation>A forrásréteg és a többi kétféleképpen van kombinálva: lásd a beállításokat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="55"/>
+        <source>With the filter already set</source>
+        <translation>A már beállított szűrővel</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="56"/>
+        <source>More options</source>
+        <translation>További beállítások</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="301"/>
+        <source>Centroids instead of outlines</source>
+        <translation>Centroidok a körvonalak helyett</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="303"/>
+        <source>Centroid of what is chosen</source>
+        <translation>A kiválasztott centroidja</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer ends</source>
+        <translation>Puffer végei</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Distance by an expression</source>
+        <translation>Távolság kifejezéssel</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Covered at least</source>
+        <translation>Legalább ennyire fedett</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="310"/>
+        <source>On the source layer</source>
+        <translation>A forrásrétegen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="311"/>
+        <source>On the other layers</source>
+        <translation>A többi rétegen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>Relation</source>
+        <translation>Kapcsolat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>at</source>
+        <translation>ennyire:</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="93"/>
+        <source>Choose</source>
+        <translation>Választás</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One</source>
+        <translation>Egy</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One feature</source>
+        <translation>Egy objektum</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several</source>
+        <translation>Több</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several features, checked in a list</source>
+        <translation>Több objektum, listában bejelölve</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>The features an expression keeps</source>
+        <translation>A kifejezés által megtartott objektumok</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="286"/>
+        <source>Shown by</source>
+        <translation>Megjelenítés</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="366"/>
+        <source>{count} features</source>
+        <translation>{count} objektum</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="580"/>
+        <source>Nothing chosen</source>
+        <translation>Nincs kiválasztva semmi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="587"/>
+        <source>All of {layer}</source>
+        <translation>A teljes {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="621"/>
+        <source>Follow the active layer</source>
+        <translation>Az aktív réteg követése</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="629"/>
+        <source>Engine: {0}…</source>
+        <translation>Motor: {0}…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="29"/>
+        <source>To export: {layers}</source>
+        <translation>Exportálandó: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="27"/>
+        <source>No layer to export</source>
+        <translation>Nincs exportálandó réteg</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="253"/>
+        <source>No other layer in the project</source>
+        <translation>Nincs másik réteg a projektben</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="356"/>
+        <source>Test “{layer}” by its centroids</source>
+        <translation>„{layer}” vizsgálata a centroidjaival</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="148"/>
+        <source>Counting the features to filter…</source>
+        <translation>A szűrendő objektumok számlálása…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="309"/>
+        <source>{count} chosen</source>
+        <translation>{count} kiválasztva</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="312"/>
+        <source>{count} shown</source>
+        <translation>{count} látható</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>A(z) „{title}” panellel együtt nyílik meg</translation>

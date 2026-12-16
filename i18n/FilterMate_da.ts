@@ -10086,6 +10086,216 @@ Slå MCP-serveren til?</translation>
         <translation>Intet kriterium</translation>
     </message>
     <message>
+        <location filename="../ui/layout/native_filtering.py" line="51"/>
+        <source>Replace</source>
+        <translation>Erstat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="53"/>
+        <source>Add</source>
+        <translation>Tilføj</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="281"/>
+        <source>Layers to filter</source>
+        <translation>Lag, der skal filtreres</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer segments</source>
+        <translation>Buffersegmenter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>Expression</source>
+        <translation>Udtryk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="52"/>
+        <source>Refine</source>
+        <translation>Indsnævr</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="54"/>
+        <source>Exclude</source>
+        <translation>Udeluk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="498"/>
+        <source>Takes the place of the filter already set.</source>
+        <translation>Træder i stedet for det filter, der allerede er sat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="499"/>
+        <source>Keeps what passes both filters.</source>
+        <translation>Beholder det, der passerer begge filtre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="500"/>
+        <source>Keeps what passes one or the other.</source>
+        <translation>Beholder det, der passerer det ene eller det andet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="501"/>
+        <source>Takes this choice away from what is shown.</source>
+        <translation>Fjerner dette valg fra det viste.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="502"/>
+        <source>The source layer and the others are combined in two ways: see the options.</source>
+        <translation>Kildelaget og de andre kombineres på to måder: se indstillingerne.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="55"/>
+        <source>With the filter already set</source>
+        <translation>Med det filter, der allerede er sat</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="56"/>
+        <source>More options</source>
+        <translation>Flere indstillinger</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="301"/>
+        <source>Centroids instead of outlines</source>
+        <translation>Centroider i stedet for omrids</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="303"/>
+        <source>Centroid of what is chosen</source>
+        <translation>Centroide af det valgte</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="308"/>
+        <source>Buffer ends</source>
+        <translation>Bufferender</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Distance by an expression</source>
+        <translation>Afstand via et udtryk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="309"/>
+        <source>Covered at least</source>
+        <translation>Dækket mindst</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="310"/>
+        <source>On the source layer</source>
+        <translation>På kildelaget</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="311"/>
+        <source>On the other layers</source>
+        <translation>På de andre lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>Relation</source>
+        <translation>Relation</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="399"/>
+        <source>at</source>
+        <translation>ved</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="93"/>
+        <source>Choose</source>
+        <translation>Vælg</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One</source>
+        <translation>Ét</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="106"/>
+        <source>One feature</source>
+        <translation>Ét objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several</source>
+        <translation>Flere</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="107"/>
+        <source>Several features, checked in a list</source>
+        <translation>Flere objekter, afkrydset på en liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="108"/>
+        <source>The features an expression keeps</source>
+        <translation>De objekter, et udtryk beholder</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="286"/>
+        <source>Shown by</source>
+        <translation>Vist med</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="366"/>
+        <source>{count} features</source>
+        <translation>{count} objekter</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="580"/>
+        <source>Nothing chosen</source>
+        <translation>Intet valgt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="587"/>
+        <source>All of {layer}</source>
+        <translation>Hele {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="621"/>
+        <source>Follow the active layer</source>
+        <translation>Følg det aktive lag</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_duo.py" line="629"/>
+        <source>Engine: {0}…</source>
+        <translation>Motor: {0}…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="29"/>
+        <source>To export: {layers}</source>
+        <translation>Til eksport: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/export_band.py" line="27"/>
+        <source>No layer to export</source>
+        <translation>Intet lag at eksportere</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="253"/>
+        <source>No other layer in the project</source>
+        <translation>Intet andet lag i projektet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/layer_list.py" line="356"/>
+        <source>Test “{layer}” by its centroids</source>
+        <translation>Test “{layer}” via centroiderne</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="148"/>
+        <source>Counting the features to filter…</source>
+        <translation>Tæller de objekter, der skal filtreres…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="309"/>
+        <source>{count} chosen</source>
+        <translation>{count} valgt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="312"/>
+        <source>{count} shown</source>
+        <translation>{count} vist</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Åbnes sammen med “{title}”</translation>

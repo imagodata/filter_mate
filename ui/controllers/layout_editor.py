@@ -551,8 +551,16 @@ class LayoutEditor(QObject):
                     self._watched.add(handle)
 
     def owners(self):
-        return {key: [row.key for row in self.rows.values() if row.owner == key
-                      and not (row.key == "filtering.source" and self._source_is_lent())] for key in self.hosts}
+        lent = self._lent()
+        return {key: [row.key for row in self.rows.values() if row.owner == key and row.key not in lent]
+                for key in self.hosts}
+
+    def _lent(self):
+        """The rows whose field stands elsewhere for now: the source layer at the top of EXPLORING, the relation and
+        the distance in the band over the splitter (ui/layout/native_duo.py). They keep their place in the layout."""
+        native = getattr(self.dock, "_fm_native", None)
+        return (("filtering.source",) if self._source_is_lent() else ()) + (
+            native.lent_rows() if native is not None else ())
 
     def _source_is_lent(self):
         return getattr(self.dock._fm_sections, "_source_row", None) is not None
@@ -938,8 +946,11 @@ class LayoutEditor(QObject):
         for host in self.hosts.values():
             self._empty(host.keys)
             self._empty(host.values)
-        if self._source_is_lent() and "filtering.source" in self.rows:
-            self.rows["filtering.source"].holder.hide()
+        for name in self._lent():
+            if name in self.rows:
+                self.rows[name].holder.hide()
+                if name != "filtering.source":  # its button went with the chooser
+                    self.rows[name].button.hide()
         for key, names in placements.items():
             host = self.hosts.get(key)
             if host is None:
@@ -955,7 +966,7 @@ class LayoutEditor(QObject):
                 # A widget that only shows figures has no key (module_tab.shows_only): its place stays empty.
                 row.button.setVisible(not row.button.property("fm_keyless"))
                 row.holder.show()
-                pairs.append((row.button, row.holder))
+                pairs.append((row.button, row.anchor or row.holder))
             for widget in host.extras:
                 host.values.addWidget(widget)
             if host.aligner is not None:
@@ -987,7 +998,8 @@ class LayoutEditor(QObject):
             for key, names in self.positions().items():
                 host = self.hosts[key]
                 if host.aligner is not None:
-                    host.aligner._pairs = [(self.rows[name].button, self.rows[name].holder) for name in names]
+                    host.aligner._pairs = [(self.rows[name].button, self.rows[name].anchor or self.rows[name].holder)
+                                           for name in names if name in self.rows]
                     host.aligner.reset()
                 configure = getattr(host.page, "_configure", None)
                 apply_rows = getattr(host.page, "apply_row_layout", None)
@@ -1759,8 +1771,9 @@ class LayoutEditor(QObject):
         self._order_tab_stops()
 
     def _named(self, row):
-        """Whether a row of EXPORTING says its name above its fields: it has the whole dock with the row of tabs."""
-        return row.key.startswith("exporting.") and getattr(
+        """Whether a row says its name above its fields, with the row of tabs: those of EXPORTING, and those of
+        FILTERING that are not a card."""
+        return row.native and row.anchor is None and getattr(
             getattr(self.dock, "_fm_sections", None), "headers", None) == "rail"
 
     def name_rows(self):

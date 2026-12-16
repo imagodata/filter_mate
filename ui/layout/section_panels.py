@@ -2990,6 +2990,9 @@ class SectionPanels:
             tools_action = menu.addAction(menu_title())
             tools_action.setObjectName("action_section_exploring_tools")
             tools_action.triggered.connect(lambda _checked=False: editor.show_exploring_tools())
+            native = getattr(self._dock, "_fm_native", None)
+            if native is not None:
+                native.add_to_menu(menu)
             menu.addSeparator()
         parts = {"detach": 0, "group": 0, "window": 0, "attach": 1, "detach_all": 2, "window_all": 2, "attach_all": 2,
                  "move": 3, "rename": 3, "duplicate": 3, "delete": 3, "split": 3}

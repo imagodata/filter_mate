@@ -283,6 +283,44 @@
 #dockWidgetContents QGroupBox[fm_row_group="true"]::title {
     left: 20px;
 }
+/* The three groups of EXPLORING as one card (ui/layout/native_duo.py): its segments say which one is in use. */
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::title {
+    left: 9px;  /* with the place of its box: where the title of the other cards is */
+}
+/* A choice among a few words (ui/widgets/segments.py). */
+#dockWidgetContents QFrame#frame_segments {
+    background-color: {fm_group};
+    border: 1px solid {fm_group_border};
+    border-radius: 5px;
+    padding: 0px;
+    margin: 0px;
+}
+#dockWidgetContents QPushButton[fm_segment="true"] {
+    background-color: transparent;
+    color: {fm_text};
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px 2px;
+    margin: 0px;
+    min-width: 0px;
+    min-height: 22px;
+    max-height: 24px;
+    font-weight: normal;
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+    font-weight: 600;
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:disabled {
+    color: {fm_text_disabled};
+}
+#dockWidgetContents QPushButton[fm_segment="true"]:focus {
+    border-color: {fm_accent};
+}
 /* Group check boxes: see "Check boxes and radio buttons" below (one indicator for all). */
 #dockWidgetContents QgsCollapsibleGroupBox QToolButton#collapseButton,
 #dockWidgetContents QgsCollapsibleGroupBox > QToolButton {
@@ -375,6 +413,45 @@
 }
 #dockWidgetContents QFrame#frame_selection_strip QLabel#label_selection_strip_value[fm_kind="point_cloud"] {
     color: {fm_strip_point_cloud_text};
+}
+
+/* With the relation and the distance in it (ui/layout/native_filtering.py): « Centre → 33 chosen ». */
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"] {
+    padding: 0px;
+    margin: 0px;
+}
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"] QLabel {
+    padding: 0px;
+    margin: 0px;
+}
+#dockWidgetContents QFrame#frame_selection_strip[fm_joined="true"] QLabel#label_selection_strip_value {
+    font-family: "IBM Plex Sans", "Segoe UI", "Noto Sans", sans-serif;
+    font-weight: 600;
+    color: {fm_text};
+}
+#dockWidgetContents QWidget#widget_selection_strip_line,
+#dockWidgetContents QWidget#widget_selection_strip_form,
+#dockWidgetContents QWidget#widget_duo_band,
+#dockWidgetContents QWidget#widget_option_line,
+#dockWidgetContents QWidget#widget_card_band {
+    background: transparent;
+    border: none;
+}
+/* What a field of several choices opens: check_field.py draws its frame, layer_list.py the rows of its layers. */
+#dockWidgetContents QFrame#frame_check_popup QWidget#widget_check_popup_box,
+#dockWidgetContents QFrame#frame_check_popup QWidget#widget_check_popup_foot {
+    background: transparent;
+    border: none;
+}
+#dockWidgetContents QFrame#frame_check_popup QListWidget {
+    background: transparent;
+    border: none;
+}
+#dockWidgetContents QListView#listView_layers {
+    background: transparent;
+    border: none;
+    padding: 0px;
+    margin: 0px;
 }
 
 /* Centroid buttons beside the FILTERING source and target layers: one square icon button,
@@ -549,6 +626,14 @@
     border: 1px solid {fm_field_border};
     border-radius: 4px;
 }
+/* default.qss makes every tool button of the tool box 50 px high: these ones were cut by their field. */
+#dockWidgetContents QToolBox QgsFeaturePickerWidget QToolButton,
+#dockWidgetContents QToolBox QgsFieldExpressionWidget QToolButton {
+    min-height: 0px;
+    max-height: 28px;
+    height: 26px;
+    padding: 0px 4px;
+}
 #dockWidgetContents QgsFeaturePickerWidget QToolButton:hover,
 #dockWidgetContents QgsFieldExpressionWidget QToolButton:hover {
     border-color: {fm_field_hover};
@@ -665,6 +750,19 @@
 #dockWidgetContents QGroupBox::indicator:checked:disabled {
     background-color: {fm_text_disabled};
     border: 1px solid {fm_text_disabled};
+}
+
+/* Its segments say it: no box beside « Choose ». */
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:hover,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:checked,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:disabled,
+#dockWidgetContents QgsCollapsibleGroupBox[fm_choice="true"]::indicator:checked:disabled {
+    width: 0px;
+    height: 0px;
+    border: none;
+    background: transparent;
+    image: none;
 }
 
 /* Band role chip without a role: dashed outline (a role paints the chip its colour). */
@@ -911,6 +1009,19 @@
     background-color: {fm_strip_vector_bg};
     border: 1px solid {fm_strip_vector_border};
     border-radius: 4px;
+}
+/* What Export would write (ui/widgets/export_band.py). */
+#dockWidgetContents QFrame#frame_export_band {
+    background-color: {fm_strip_vector_bg};
+    border: 1px solid {fm_strip_vector_border};
+    border-radius: 6px;
+}
+#dockWidgetContents QFrame#frame_export_band QLabel {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+    font-weight: 600;
+    padding: 0px;
 }
 #dockWidgetContents QFrame#frame_criteria_band QLabel {
     background: transparent;

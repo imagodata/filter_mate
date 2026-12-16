@@ -30,10 +30,12 @@ from ...core.modules.widget_types import (
     BARS, CATEGORIES, COLUMNS, DATE, EXTENT, HISTOGRAM, LAYER, PIE, SELECTION, SUMMARY, decimals, summary_keys,
 )
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
+from .check_field import CheckField
 from .checkable_menu import CheckableMenu
 
 APPLY_DELAY_MS = 400
-VALUES_LINES = 8  # the values a list shows before it scrolls; a shorter list is as tall as its values
+VALUES_LINES = 10  # the values a list shows before it scrolls; a shorter list is as tall as its values
+FEW_VALUES = 3  # in view with their boxes; more than that, a field opens them and the panel stays short
 _VALUE_ROLE = Qt.ItemDataRole.UserRole
 CHART_ROW = 16
 TICK_SCALE = 0.85  # the ticks of an axis (the bounds under a histogram, the labels under columns) are small print
@@ -1133,11 +1135,35 @@ class RangeControl(RowControl):
 
 
 class ValuesControl(RowControl):
-    """Ticked field values and their All / None buttons."""
+    """Ticked field values and their All / None buttons: a few of them in view, more in the list a field opens."""
+
+    field = None
 
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(widget, parent)
-        self._column().addWidget(self._build_values())
+        values = self._build_values()
+        if len(self.widget["values"]) <= FEW_VALUES:
+            self._column().addWidget(values)
+            return
+        self.field = CheckField(self, "comboBox_widget_values", str(self.widget.get("title") or self.widget.get("field") or ""))
+        self.field.set_content(values, self.search or self.values)
+        self.field.all_wanted.connect(
+            lambda on: self._tick_all(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked))
+        self._column().addWidget(self.field)
+        self._say_values()
+
+    def _say_values(self) -> None:
+        """The values ticked, in the field: « All » rather than each of them."""
+        if self.field is None:
+            return
+        ticked = [row for row in range(self.values.count())
+                  if self.values.item(row).checkState() == Qt.CheckState.Checked]
+        names = [self.values.item(row).text() for row in ticked]
+        dots = getattr(self, "_dots", [])
+        if names and len(names) == self.values.count():
+            self.field.set_names([_tr("All")], names)
+        else:
+            self.field.set_names(names, dots=[dots[row] for row in ticked] if dots else ())
 
     def _build_values(self) -> QWidget:
         box = QWidget(self)
@@ -1160,6 +1186,21 @@ class ValuesControl(RowControl):
         self._fit_values()
         self.values.itemChanged.connect(self._on_values)
         self._values_menu = CheckableMenu(self.values, self._on_values)
+        self.search = None
+        if len(self.widget["values"]) > 6:
+            search = self.search = QLineEdit(box)
+            search.setObjectName("lineEdit_widget_value_search")
+            search.setPlaceholderText(_tr("Find a value"))
+            search.setAccessibleName(search.placeholderText())
+            search.setClearButtonEnabled(True)
+            search.textChanged.connect(self._search)
+            column.addWidget(search)
+        column.addWidget(self.values)
+        if len(self.widget["values"]) <= FEW_VALUES:  # a field has its own
+            column.addLayout(self._tick_buttons(box))
+        return box
+
+    def _tick_buttons(self, box) -> QHBoxLayout:
         buttons = QHBoxLayout()
         buttons.setSpacing(4)
         for text, state in ((_tr("All"), Qt.CheckState.Checked), (_tr("None"), Qt.CheckState.Unchecked)):
@@ -1169,17 +1210,7 @@ class ValuesControl(RowControl):
             button.clicked.connect(lambda _checked=False, state=state: self._tick_all(state))
             buttons.addWidget(button)
         buttons.addStretch(1)
-        if len(self.widget["values"]) > 6:
-            search = QLineEdit(box)
-            search.setObjectName("lineEdit_widget_value_search")
-            search.setPlaceholderText(_tr("Find a value"))
-            search.setAccessibleName(search.placeholderText())
-            search.setClearButtonEnabled(True)
-            search.textChanged.connect(self._search)
-            column.addWidget(search)
-        column.addWidget(self.values)
-        column.addLayout(buttons)
-        return box
+        return buttons
 
     def set_colors(self, colors) -> None:
         """A dot before each value, in the colour the map draws it with (in the order of the values; None: no dot).
@@ -1195,6 +1226,7 @@ class ValuesControl(RowControl):
             self.values.item(index).setIcon(value_dot(colors[index], ratio) if shown else QIcon())
         self.values.blockSignals(False)
         self._fit_values()  # a line with a dot is taller
+        self._say_values()
 
     def _fit_values(self) -> None:
         """As tall as its values, VALUES_LINES at most, then it scrolls; whole lines (a line with the dot of a value,
@@ -1206,28 +1238,7 @@ class ValuesControl(RowControl):
             return
         line = self.values.sizeHintForRow(0)
         if line > 0:
-            more = getattr(self, "_offered", 0) // line  # whole lines of the height a tile offers
-            self.values.setFixedHeight(min(self.values.count(), VALUES_LINES + more) * line + frame)
-
-    def offer_height(self, extra: int) -> int:
-        """More of its values before it scrolls, a whole line for each line of height offered; none when it shows
-        them all."""
-        self._offered = max(0, int(extra))
-        self._fit_values()
-        return self.taken_height()
-
-    def _lines_over(self) -> tuple:
-        """``(height of a line, lines past VALUES_LINES)``."""
-        count = self.values.count()
-        return max(0, self.values.sizeHintForRow(0)) if count else 0, max(0, count - VALUES_LINES)
-
-    def more_height(self) -> int:
-        line, over = self._lines_over()
-        return line * over
-
-    def taken_height(self) -> int:
-        line, over = self._lines_over()
-        return min(over, getattr(self, "_offered", 0) // line) * line if line else 0
+            self.values.setFixedHeight(min(self.values.count(), VALUES_LINES) * line + frame)
 
     def showEvent(self, event):  # noqa: N802 - Qt
         super().showEvent(event)
@@ -1254,6 +1265,7 @@ class ValuesControl(RowControl):
     def _on_values(self, _item=None) -> None:
         self.widget["chosen"] = [self.values.item(row).data(_VALUE_ROLE) for row in range(self.values.count())
                                  if self.values.item(row).checkState() == Qt.CheckState.Checked]
+        self._say_values()
         self._timer.start()
 
 

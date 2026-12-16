@@ -700,8 +700,12 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         # saved at task launch only). For these signals only, the registry's own handler is
         # tracked; every other signal keeps the "any slot" test (several force / direct
         # reconnections rely on it, a wider change connected their handlers twice).
+        # 2026-12-16: the number boxes too. A QgsSpinBox listens to its own valueChanged: the handler was taken for
+        # connected and never was, and a distance or a number of segments was saved by Filter only, so it was lost when
+        # the layer changed before.
         tracked = (not is_ltv and signal_name == 'toggled'
                    and any(widget is button for button in self.__dict__.get('_conditional_state_buttons', ())))
+        tracked = tracked or signal_name == 'valueChanged'
 
         # Get current state
         if is_ltv:
@@ -872,6 +876,10 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         guard_input_wheel(self)  # a wheel over a list or a number scrolls the panel, it does not change them
         from .ui.controllers.layout_editor import LayoutEditor
         self._fm_layout_editor = LayoutEditor(self)
+        if getattr(self, '_fm_sections', None) is not None:
+            from .ui.layout.native_duo import NativeDuo
+            self._fm_native = NativeDuo(self)
+            self._fm_native.refresh()
 
     def _load_all_pushbutton_icons(self):
         """v4.0 S16: Load icons from config.
@@ -2086,8 +2094,23 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 except Exception:  # nosec B110 - Widget may not be ready - expected during initialization
                     pass
             self.exploring_source_params_changed(groupbox_override=groupbox, change_source=groupbox)
+            if groupbox == "custom_selection":
+                self._say_new_expression(groupbox)
         finally:
             self._set_expression_loading_state(False, groupbox)
+
+    def _say_new_expression(self, groupbox: str):
+        """The band between EXPLORING and FILTERING, and what is counted for it, follow the expression."""
+        integration = getattr(self, '_controller_integration', None)
+        coverage = getattr(integration, 'coverage_controller', None) if integration is not None else None
+        if coverage is not None and self.current_layer is not None:
+            coverage.forget_exploring_selection(self.current_layer.id(), groupbox)
+        native = getattr(self, '_fm_native', None)
+        if native is not None:
+            try:
+                native.follow_expression()
+            except Exception as e:  # the selection is shown for the user: the filter reads the expression
+                logger.debug(f"Features of the expression not selected: {e}")
 
     def _set_expression_loading_state(self, loading: bool, groupbox: str = None):
         """v4.0 Sprint 16: Update loading state for expression widgets.
@@ -3669,7 +3692,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             return True
         from .ui.layout.section_bars import section_active
         sections = getattr(self, '_fm_sections', None)
-        open_key = (sections.bottom_key() if sections is not None
+        open_key = (getattr(sections, 'acting_key', sections.bottom_key)() if sections is not None
                     else {0: 'filtering', 1: 'exporting', 2: 'configuration'}.get(self.tabTools_current_index))
         return section_active(key, open_key, self.detached_sections())
 
@@ -3794,10 +3817,20 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     except (RuntimeError, AttributeError):
                         pass  # Widget may have been deleted
             self._updating_groupbox = False
+            self._sync_choice_card()
 
             # FIX 2026-01-19: Final visibility check after all updates
             from qgis.PyQt.QtCore import QTimer
             QTimer.singleShot(0, self._ensure_key_widgets_visible)
+
+    def _sync_choice_card(self):
+        """With the row of tabs, EXPLORING shows the group in use alone (ui/layout/native_duo.py)."""
+        native = getattr(self, '_fm_native', None)
+        if native is not None:
+            try:
+                native.choice.sync()
+            except Exception as e:  # how the groups look never keeps a layer from being read
+                logger.warning(f"EXPLORING not shown as a card: {e}")
 
     def _ensure_key_widgets_visible(self):
         """FIX 2026-01-19: Ensure key widgets remain visible after groupbox changes.
@@ -5194,6 +5227,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         with SignalBlocker(self.current_layer):
             if not (self._controller_integration and self._controller_integration.delegate_exploring_clear_selection()):
                 self.current_layer.removeSelection()
+        self.current_layer.triggerRepaint()  # the canvas heard nothing either
 
         # 2026-10-21: the map tool is left as the user chose it (no pan tool forced).
 
@@ -5217,10 +5251,13 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         logger.info(f"🔍 exploring_select_features: START (groupbox={self.current_exploring_groupbox})")
 
         # Make the layer active for QGIS selection tools. Only an explicit click arms the rectangle tool.
-        try:
-            self.iface.setActiveLayer(self.current_layer)
-        except Exception as e:
-            logger.warning(f"exploring_select_features: ✗ Failed to set the active layer: {e}")
+        # 2026-12-16: not while the layer itself changes. « Select » is on by default, and QGIS told of the same layer
+        # started the whole change again a moment later, over what the user had typed since (a distance went back to 0).
+        if getattr(self, '_updating_current_layer', False) is not True:
+            try:
+                self.iface.setActiveLayer(self.current_layer)
+            except Exception as e:
+                logger.warning(f"exploring_select_features: ✗ Failed to set the active layer: {e}")
 
         # STEP 2: Get features from active groupbox and select them on the layer
         features, _ = self.get_current_features()
@@ -5232,9 +5269,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 # Without this, removeSelection()+select() triggers selectionChanged →
                 # _sync_widgets_from_qgis_selection → feature_picker.setFeature() → model reload
                 # → browser buttons (next/prev) get disabled, breaking subsequent navigation.
-                with SignalBlocker(self.current_layer):
-                    self.current_layer.removeSelection()
-                    self.current_layer.select([f.id() for f in features])
+                from .ui.controllers.selection_modes import select_quietly
+                select_quietly(self.current_layer, [f.id() for f in features])
                 logger.info(f"exploring_select_features: ✓ Selected {len(features)} features on canvas")
             except Exception as e:
                 logger.warning(f"exploring_select_features: ✗ Failed to select features: {e}")
@@ -5613,7 +5649,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             "SOURCE_LAYER_COMBINE_OPERATOR", "OTHER_LAYERS_COMBINE_OPERATOR",
             "HAS_GEOMETRIC_PREDICATES", "GEOMETRIC_PREDICATES",
             "HAS_BUFFER_VALUE", "BUFFER_VALUE", "BUFFER_VALUE_PROPERTY",
-            "HAS_BUFFER_TYPE", "BUFFER_TYPE"
+            "HAS_BUFFER_TYPE", "BUFFER_TYPE", "BUFFER_SEGMENTS"
         ]
         widgets_to_stop = [["EXPLORING", w] for w in exploring] + [["FILTERING", w] for w in filtering]
 
@@ -5927,6 +5963,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             for i, gb in enumerate(gbs):
                 gb.setChecked(s[i * 2]); gb.setCollapsed(s[i * 2 + 1]); gb.update()
 
+        self._sync_choice_card()
         # FIX 2026-02-12: Force layout recalculation after groupbox state changes.
         # Without this, expanding a groupbox (setCollapsed=False) after filtering
         # doesn't trigger parent layout updates, leaving the list widget invisible.
@@ -5986,7 +6023,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
         # FIX v2.8.6: Initialize selection sync when is_selecting is enabled
         is_selecting = layer_props.get("exploring", {}).get("is_selecting", False) if layer_props else False
-        if is_selecting:
+        native = getattr(self, '_fm_native', None)
+        if is_selecting and (native is None or native.selects()):
             logger.debug("Fallback: is_selecting=True, initializing selection sync")
             self.exploring_select_features()
 
@@ -7159,6 +7197,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
     def resetLayerVariableEvent(self, layer=None, properties=None):
         """v4.0 Sprint 18: Reset layer properties to default values."""
         from .config.config import _get_option_value
+        from .core.domain.exploring_tools import selects_by_default
         if not self.widgets_initialized: return
         if layer is None and self._coverage_action('reset'):
             return
@@ -7172,7 +7211,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             defaults = {
                 "exploring": {
                     "is_changing_all_layer_properties": True, "is_tracking": False,
-                    "is_selecting": False, "is_linking": default_is_linking,
+                    "is_selecting": selects_by_default(self.CONFIG_DATA), "is_linking": default_is_linking,
                     "current_exploring_groupbox": "single_selection",
                     "single_selection_expression": best_field,
                     "multiple_selection_expression": best_field,

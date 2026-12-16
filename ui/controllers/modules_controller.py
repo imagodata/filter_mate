@@ -139,6 +139,18 @@ class ModulesController(QObject):
     def tab(self, module_id):
         return self._tabs.get(module_id)
 
+    def shown(self):
+        """Whether the user sees a panel of widgets, in the dock, a panel of QGIS or the window of panels (whose zones
+        borrow the widgets: the panel itself is hidden then)."""
+        return any(tab.isVisible() or any(view[1].isVisible() for view in tab._views.values())
+                   for tab in self._tabs.values())
+
+    def _take_map(self):
+        """The user chose or filtered in a panel: EXPLORING leaves its selection alone (``NativeDuo.selects``)."""
+        native = getattr(self._dock, "_fm_native", None)
+        if native is not None:
+            native.leave_map()
+
     def active_id(self):
         if self._closed or self._loading or self._active not in self._tabs:
             return None
@@ -818,6 +830,8 @@ class ModulesController(QObject):
         module_id = tab.module_id()
         before = next((module for module in self.modules() if module["id"] == module_id), None)
         result = getattr(self, "_saving_result", False) or self._drawing
+        if not result:
+            self._take_map()
         if self._feedback is not None and not result and before is not None and before.get("auto"):
             # A panel that applies by itself loses no choice to an operation under way: the row is saved when it is
             # over (with its result, ``_apply_report``), the last value of each row only, and its pass follows.
@@ -872,6 +886,7 @@ class ModulesController(QObject):
         if (self._closed or self._loading or self._drawing or generation != self._generation
                 or self._tabs.get(tab.module_id()) is not tab):
             return
+        self._take_map()
         module_id = tab.module_id()
         module = next((item for item in self.modules() if item["id"] == module_id), None)
         row = next((item for item in (module or {}).get("rows", ()) if item["id"] == row_id), None)
@@ -1271,6 +1286,7 @@ class ModulesController(QObject):
         tab = self.tab(module_id)
         if tab is None:
             return None
+        self._take_map()
         for row in tab.widgets():
             control = tab.control(row["id"])
             if hasattr(control, "flush"):

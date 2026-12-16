@@ -1156,6 +1156,8 @@ class LayersManagementEngineTask(QgsTask):
         # Apply config default for is_linking
         default_is_linking = self._get_default_is_linking()
         new_layer_variables["exploring"]["is_linking"] = default_is_linking
+        from ..domain.exploring_tools import selects_by_default
+        new_layer_variables["exploring"]["is_selecting"] = selects_by_default(self.CONFIG_DATA)
         new_layer_variables["filtering"] = json.loads(self.json_template_layer_filtering)
 
         # VERIFICATION v2.9.32: Log default centroid checkbox values to confirm they are False

@@ -942,6 +942,9 @@ def _set_layout(layout: Any, margins=None, spacing=None) -> None:
         layout.setSpacing(spacing)
 
 
+BARE = 'QgsCollapsibleGroupBoxBasic { border: none; }'  # what QGIS writes there
+
+
 class _CollapsedBand(QObject if QObject is not None else object):
     """Keeps a collapsed group exactly one title band high.
 
@@ -999,6 +1002,7 @@ class _CollapsedBand(QObject if QObject is not None else object):
                 if group.minimumHeight() != BAND or group.maximumHeight() != BAND:
                     group.setMinimumHeight(BAND)
                     group.setMaximumHeight(BAND)
+                self._keep_edge()
             else:
                 if self._collapsed:
                     group.setMinimumHeight(self._expanded_min)
@@ -1007,6 +1011,14 @@ class _CollapsedBand(QObject if QObject is not None else object):
                     group.setMaximumHeight(QWIDGETSIZE_MAX)
         except RuntimeError:
             pass  # group deleted
+
+    def _keep_edge(self) -> None:
+        """QGIS takes the border off a collapsed group, in its own stylesheet: a card keeps its own (mockup of 16/12)."""
+        group = self._group
+        if group.property('fm_row_group') is True or group.property('fm_choice') == 'true':
+            own = group.styleSheet()
+            if BARE in own:
+                group.setStyleSheet(own.replace(BARE, ''))
 
     def _tint_arrow(self) -> None:
         """Collapse arrow in the muted text colour of the plugin theme.
@@ -1365,7 +1377,8 @@ class _ListGroupGrowth(QObject if QObject is not None else object):
         try:
             group, layout = self._group, self._layout
             collapsed = group.isCollapsed() if hasattr(group, 'isCollapsed') else False
-            expanded = not collapsed and not group.isHidden()
+            # With the card of the duo its list is in what a field opens: nothing in it can use the height.
+            expanded = not collapsed and not group.isHidden() and group.property('fm_choice') != 'true'
             if expanded == self._expanded:
                 return
             self._expanded = expanded

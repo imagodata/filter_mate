@@ -1685,6 +1685,7 @@ def exploring_editor(layout_editor):
                                    _stream_copy_state='')
     policy._tool_button = lambda name: getattr(dock, name, None)
     policy.hidden_tools = types.MethodType(extras.CoverageDockExtras.hidden_tools, policy)
+    policy.modes_in_menu = lambda _kind: frozenset()  # the rails: Link has its button
     policy.layout_hidden_tools = types.MethodType(extras.CoverageDockExtras.layout_hidden_tools, policy)
     dock.apply_exploring_tools = types.MethodType(extras.CoverageDockExtras.apply_tool_choice, policy)
     dock._fm_rail_packer = layout_module._RailPacker(rail, column, dock)

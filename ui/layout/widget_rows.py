@@ -34,6 +34,7 @@ class Row:
     handles: list = field(default_factory=list)
     heading: Any = None
     native: bool = False
+    anchor: Any = None  # what its button is centred on, instead of the whole holder: the band of its card
 
 
 @dataclass

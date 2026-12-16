@@ -39,6 +39,10 @@ def shown():
         area.resize(320, height)
         area.show()
         settled()
+        for number, (kind, _args) in enumerate(rows, 1):
+            if kind == "chart":
+                tab.set_bars(f"m1.w{number}", BARS)
+        settled()
         areas.append(area)
         return area, tab
     yield show
@@ -51,13 +55,21 @@ def bar(area):
     return area.verticalScrollBar().maximum()
 
 
-def test_a_long_list_shows_more_of_its_values_in_a_taller_panel_and_never_makes_it_scroll(shown):
-    area, tab = shown(240, ("values", dict(field="n", values=VALUES, chosen=VALUES)))
-    listed = tab.control("m1.w1").values
-    short, needed = listed.height(), tab.natural_height()
+CHART = ("chart", dict(mode="categories", shape="columns"))
+BARS = [dict(value="a", count=40), dict(value="b", count=2)]
+LIST = ("values", dict(field="n", values=VALUES, chosen=VALUES))
+
+
+def drawn(tab, row):
+    return tab.control(row).chart.height()
+
+
+def test_a_chart_draws_larger_in_a_taller_panel_and_never_makes_it_scroll(shown):
+    area, tab = shown(160, CHART)
+    short, needed = drawn(tab, "m1.w1"), tab.natural_height()
     area.resize(320, 600)
     settled()
-    assert listed.height() > short + 100 and bar(area) == 0
+    assert drawn(tab, "m1.w1") > short + 30 and bar(area) == 0
     assert tab.natural_height() == needed  # what it was given is not what it needs
     area.resize(320, needed)
     settled()
@@ -65,24 +77,22 @@ def test_a_long_list_shows_more_of_its_values_in_a_taller_panel_and_never_makes_
 
 
 def test_a_panel_too_short_gives_everything_back(shown):
-    area, tab = shown(700, ("values", dict(field="n", values=VALUES, chosen=VALUES)),
-                      ("values", dict(field="n", values=VALUES, chosen=VALUES)))
-    first, second = (tab.control(row).values for row in ("m1.w1", "m1.w2"))
-    assert bar(area) == 0 and abs(first.height() - second.height()) <= first.sizeHintForRow(0)
-    area.resize(320, 200)
+    area, tab = shown(700, CHART, CHART)
+    assert bar(area) == 0 and abs(drawn(tab, "m1.w1") - drawn(tab, "m1.w2")) <= 1
+    area.resize(320, 160)
     settled()
     assert tab.control("m1.w1").taken_height() == tab.control("m1.w2").taken_height() == 0 and bar(area) > 0
 
 
-def test_a_list_that_shows_all_its_values_leaves_the_room_to_the_others(shown):
-    area, tab = shown(700, ("values", dict(field="n", values=VALUES[:3], chosen=VALUES[:3])),
-                      ("values", dict(field="n", values=VALUES, chosen=VALUES)))
-    assert tab.control("m1.w1").more_height() == 0
-    assert tab.control("m1.w2").taken_height() > 100 and bar(area) == 0
+def test_a_long_list_takes_one_line_and_leaves_the_room_to_the_charts(shown):
+    area, tab = shown(700, LIST, CHART)
+    listed = tab.control("m1.w1")
+    assert listed.more_height() == 0 and listed.height() < 50 and not listed.values.isVisible()
+    assert tab.control("m1.w2").taken_height() > 60 and bar(area) == 0
 
 
 def test_an_edited_panel_keeps_the_heights_it_has(shown):
-    area, tab = shown(300, ("values", dict(field="n", values=VALUES, chosen=VALUES)))
+    area, tab = shown(200, CHART)
     taken = tab.control("m1.w1").taken_height()
     tab.set_editing(True)
     area.resize(320, 700)
@@ -91,10 +101,10 @@ def test_an_edited_panel_keeps_the_heights_it_has(shown):
 
 
 def test_a_widget_that_comes_is_told_and_a_filter_applied_is_not(shown):
-    _area, tab = shown(300, ("values", dict(field="n", values=VALUES, chosen=VALUES)))
+    _area, tab = shown(300, LIST)
     told = []
     tab.need_changed.connect(told.append)
     tab.set_module(dict(tab._module, applied={"L": {"print": "p", "conditions": [], "base": ""}}))
     assert told == []
-    tab.set_module(panel(("values", dict(field="n", values=VALUES, chosen=VALUES)), ("stat", {})))
+    tab.set_module(panel(LIST, ("stat", {})))
     assert told == [False]

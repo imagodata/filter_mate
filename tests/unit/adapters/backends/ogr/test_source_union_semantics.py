@@ -1289,3 +1289,15 @@ def test_unfiltered_target_drops_the_wfs_filter_key(qgis, monkeypatch):
     layer = _ServiceLayer("communes", subset="\"a\" = 1", layer_id="communes")
     builder._unfiltered_target(layer)
     assert "filter" not in seen and seen["typename"] == "x"
+
+
+@pytest.mark.parametrize("opened", [True, False])
+def test_unfiltered_memory_layer_is_read_from_its_copy(qgis, monkeypatch, opened):
+    """2026-12-16: read through its subset, « Disjoint » took the features it hides for apart from the source."""
+    copy = object() if opened else None
+    monkeypatch.setitem(sys.modules, f"{ROOT}.adapters.backends.source_refusal",
+                        types.SimpleNamespace(memory_copy=lambda layer: copy))
+    builder = ogr_builder.OGRExpressionBuilder(task_params={})
+    layer = _ServiceLayer("points", subset="\"type\" = 'cafe'", provider="memory", source="Point?crs=EPSG:2154")
+    target = builder._unfiltered_target(layer)
+    assert target is (copy if opened else layer) and (target in builder._temp_layers_keep_alive) is opened

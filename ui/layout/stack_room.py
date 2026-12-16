@@ -205,12 +205,13 @@ class StackRoom(QObject):
                     elastic=self._elastic(key))
 
     def _elastic(self, key: str) -> bool:
-        """The section uses any height. EXPLORING does while its list of features is open, or with a raster or a point
-        cloud; with one feature or an expression, what is left is for FILTERING too."""
+        """The section uses any height. EXPLORING does with a raster or a point cloud, or while a list of features is in
+        it; with the fields of a vector layer, what is left is for FILTERING too."""
         if key == "exploring" and self._sections._has_tabs():
-            group = getattr(self._sections._dock, EXPLORING_GROUPS[1], None)
-            if group is not None and not group.isHidden():
-                return not group.isCollapsed()
+            groups = [getattr(self._sections._dock, name, None) for name in EXPLORING_GROUPS]
+            shown = [group for group in groups if group is not None and not group.isHidden()]
+            if shown:  # of a vector layer: the list of several features alone uses any height, when it is in its group
+                return groups[1] in shown and not groups[1].isCollapsed() and groups[1].property("fm_choice") != "true"
         return key in ELASTIC
 
     def _watch_groups(self) -> None:
@@ -274,7 +275,6 @@ class StackRoom(QObject):
         if pair is None or self._placed is None or self._placed[0] != pair:
             return  # the handle is the user's, or the pair is placed when it opens
         self._follow(pair)
-        self._sure = time.monotonic() + SURE
         self._timer.start()
 
     def _frozen(self) -> bool:
@@ -286,6 +286,7 @@ class StackRoom(QObject):
         self._release()
         self._watch_groups()
         self._until = time.monotonic() + FOLLOWED
+        self._sure = time.monotonic() + SURE  # the panels just opened are laid out then, whatever the user does
         self._pages = [self._sections._pages[key] for key in pair]
         for page in self._pages:
             page.installEventFilter(self)

@@ -247,7 +247,11 @@ class ButtonStyler(StylerBase):
             set_cursor_intent(button, Qt.CursorShape.PointingHandCursor)
             if button.objectName() == 'collapseButton' or type(button).__name__ == 'QgsGroupBoxCollapseButton':
                 continue  # group arrows: sized with the title band (ui/layout/mockup_layout.py)
-            button.setMinimumHeight(self._get_height('tool'))
+            # Inside a field (the arrows of a list of features, the ε of an expression): never taller than the
+            # field, which cut their lower border.
+            holder = button.parentWidget()
+            most = holder.maximumHeight() if holder is not None else self._get_height('tool')
+            button.setMinimumHeight(min(self._get_height('tool'), most))
 
     def _sizes_itself(self, button: QPushButton) -> bool:
         """Whether ``button`` keeps the size its owner gave it.

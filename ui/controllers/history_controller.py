@@ -636,7 +636,7 @@ class HistoryController(QObject):
         """What Undo and Redo take out of the focus of the agent, from the history of the dock they walk."""
         dock = self._dock
         sections = getattr(dock, "_fm_sections", None)
-        on_filtering = (sections.bottom_key() == "filtering" if sections is not None
+        on_filtering = (getattr(sections, "acting_key", sections.bottom_key)() == "filtering" if sections is not None
                         else getattr(dock, "tabTools_current_index", 0) == 0)
         if (not on_filtering
                 and getattr(dock, "filtering_detached", False) is not True):  # FILTERING in its own panel acts

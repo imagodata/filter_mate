@@ -602,6 +602,9 @@ class CoverageModeController(BaseController):
         self._call(self._coverage_spin, 'setVisible', False)
         self._active_layer = None
         self._kind = None
+        sync = getattr(self.dockwidget, '_sync_choice_card', None)
+        if callable(sync):
+            sync()  # the group of EXPLORING in use now, which may not be the one left for the raster
         logger.debug("[FM5] coverage mode deactivated")
 
     def _leave_layer(self) -> None:
@@ -760,6 +763,10 @@ class CoverageModeController(BaseController):
     def note_exploring_selection(self, layer_id: str, groupbox: str, count: int) -> None:
         """Features of the vector EXPLORING selection, for the strip above FILTERING."""
         self._extras_call('note_vector_selection', layer_id, groupbox, count)
+
+    def forget_exploring_selection(self, layer_id: str, groupbox: str) -> None:
+        """The expression of a vector EXPLORING group changed: the strip above FILTERING reads it again."""
+        self._extras_call('forget_vector_selection', layer_id, groupbox)
 
     def _ensure_coverage_spin(self) -> None:
         """Add the "minimum coverage" box next to the geometric predicates combo."""
@@ -3830,7 +3837,7 @@ class CoverageModeController(BaseController):
             return
         # Same rule as FilterMateApp.update_undo_redo_buttons: Undo / Redo only on the FILTERING tab.
         sections = getattr(dw, '_fm_sections', None)
-        current_filtering = (sections.bottom_key() == 'filtering' if sections is not None
+        current_filtering = (getattr(sections, 'acting_key', sections.bottom_key)() == 'filtering' if sections is not None
                              else getattr(dw, 'tabTools_current_index', 0) == 0)
         on_filtering = (current_filtering
                         or getattr(dw, 'filtering_detached', False) is True)  # FILTERING in its own panel

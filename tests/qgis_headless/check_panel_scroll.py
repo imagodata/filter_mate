@@ -315,21 +315,24 @@ def main():
           f"{value} -> {box.value()}, panel {place} -> {bar().value()}")
 
     go("top")
-    values = control("Ids").values
-    area_of(tab()).ensureWidgetVisible(values)
+    field, values = control("Ids").field, control("Ids").values
+    area_of(tab()).ensureWidgetVisible(field)
+    settle(400)
+    place, said = bar().value(), field.names()
+    wheel(field, down=False)
+    check("the field of a list of values lets the panel scroll", field.names() == said and bar().value() < place,
+          f"panel {place} -> {bar().value()}, {len(said)} -> {len(field.names())}")
+    area_of(tab()).ensureWidgetVisible(field)
     settle(400)
     place = bar().value()
-    wheel(values.viewport(), down=False)
-    check("a list of values never clicked lets the panel scroll",
-          values.verticalScrollBar().value() == 0 and bar().value() < place, f"panel {place} -> {bar().value()}")
+    click(field, QPoint(20, field.height() // 2))
+    settle(300)
     wheel(values.viewport())
-    check("and stays where it is the other way too", values.verticalScrollBar().value() == 0,
-          values.verticalScrollBar().value())
-    values.setFocus()
-    settle(60)
-    wheel(values.viewport())
-    check("in use, it scrolls itself", values.verticalScrollBar().value() > 0, values.verticalScrollBar().value())
+    check("open, its list scrolls, not the panel", values.isVisible() and values.verticalScrollBar().value() > 0
+          and bar().value() == place, (values.isVisible(), values.verticalScrollBar().value(), place, bar().value()))
     values.verticalScrollBar().setValue(0)
+    field.hidePopup()
+    settle(200)
 
     sections.open_section("filtering")
     settle(800)
@@ -555,7 +558,7 @@ def main():
           f"{title} {before} -> {top(title)}, {bar().value()} of {bar().maximum()}")
     choose("action_section_window")
     window = panels._panels_window
-    window.setGeometry(QRect(0, 0, 1280, 720))
+    window.setGeometry(QRect(0, 0, 1280, 420))  # the filters of this panel ask for more
     settle(1500)
     zones = window.zones
     lent = next(item for item in zones._lent.values() if getattr(item.control, "low", None) is not None)
@@ -583,14 +586,16 @@ def main():
           f"rail {rail.value()} of {rail.maximum()}, tiles {tiles.value()}")
     check("its scroll bar is drawn as in the dock", rail.width() == width and rail.isVisible(),
           f"{rail.width()} for {width} in the dock")
+    made = zones.cues[0]
+    check("a shade says the filters go on below and above", made.top.isVisible() and made.bottom.isVisible(),
+          (made.top.isVisible(), made.bottom.isVisible()))
+    window.resize(1280, 720)
+    settle(800)
     image = window.grab().toImage()
     tiles_view = zones.tiles_area.viewport()
     under = image.pixelColor(tiles_view.mapTo(window, QPoint(tiles_view.width() // 2, tiles_view.height() - 3)))
     page = image.pixelColor(zones.mapTo(window, QPoint(zones.width() - 5, zones.body.y() - 3)))
     check("the charts on the background of the window", under.name() == page.name(), f"{under.name()} on {page.name()}")
-    made = zones.cues[0]
-    check("a shade says the filters go on below and above", made.top.isVisible() and made.bottom.isVisible(),
-          (made.top.isVisible(), made.bottom.isVisible()))
     choose("action_section_attach")
     check("back from the zones, the row looked at in the dock before", abs(top(title) - before) <= 1,
           f"{title} {before} -> {top(title)}, {bar().value()} of {bar().maximum()}")

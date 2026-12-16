@@ -96,3 +96,24 @@ def test_a_layer_without_key_check_gets_none(refusal, monkeypatch):
     copy = refusal.unfiltered_copy(_Layer("dbname='db' key='id' table=\"public\".\"v\" (geom) sql=\"pop\" > 2"))
 
     assert "checkPrimaryKeyUnicity" not in copy.source()
+
+
+@pytest.mark.parametrize("handed", [True, False])
+def test_a_memory_layer_hands_its_features_over(refusal, monkeypatch, handed):
+    """2026-12-16: opened again it is empty. Where the provider cannot hand them over, there is no copy."""
+    given = []
+
+    class _Memory(_Layer):
+        def __init__(self, uri, name='m', provider='memory'):
+            super().__init__(uri, name, provider)
+
+        def dataProvider(self):
+            return types.SimpleNamespace(handlePostCloneOperations=given.append) if handed else types.SimpleNamespace()
+
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsVectorLayer", _Memory)
+    copy = refusal.unfiltered_copy(_Memory("Point?crs=EPSG:2154"))
+    assert (isinstance(copy, _Memory) and len(given) == 1) if handed else copy is None
+    if handed:  # « index=yes » makes an empty index, which the features handed over do not fill before QGIS 4
+        for uri, wanted in (("Point?crs=EPSG:2154&index=yes&uid={a}", "Point?crs=EPSG:2154&uid={a}"),
+                            ("Point?index=yes", "Point?"), ("Point?field=index=yes_no&uid={a}", "Point?field=index=yes_no&uid={a}")):
+            assert refusal.unfiltered_copy(_Memory(uri)).source() == wanted

@@ -77,6 +77,15 @@ class TestSpinBoxReset:
         assert spin.value() == 0.0
         assert project_layers["L1"]["filtering"]["buffer_value"] == 0.0
 
+    def test_reset_of_a_layer_puts_the_segments_back_to_those_of_a_new_layer(self):
+        """They stayed those of the layer before, and Filter wrote them in this one."""
+        spin = SpinBox(9)
+        project_layers = {"L1": {"filtering": {"has_buffer_type": False, "buffer_segments": 9}}}
+        prop.PropertyController._reset_layer_property_widget(
+            None, spin, "QgsSpinBox", ("filtering", "buffer_segments"), "L1", project_layers,
+            types.SimpleNamespace(id=lambda: "L1"), False, types.SimpleNamespace())
+        assert spin.value() == 5 == project_layers["L1"]["filtering"]["buffer_segments"]
+
     def test_reset_of_an_export_puts_the_spinbox_back_to_zero(self):
         spin = SpinBox(25.0)
         project_props = {"EXPORTING": {"MIN_COVERAGE": 25.0}}

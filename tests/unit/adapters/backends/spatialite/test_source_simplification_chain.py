@@ -90,6 +90,20 @@ class _Part:
         return False
 
 
+class _Multi(_Part):
+    def __init__(self, parts):
+        self.parts, self.single = parts, False
+
+    def isMultipart(self):
+        return True
+
+    def constGet(self):
+        return types.SimpleNamespace(numGeometries=lambda: self.parts)
+
+    def convertToSingleType(self):
+        self.single = True
+
+
 class _Feature:
     def __init__(self, fid):
         self._fid = fid
@@ -145,6 +159,17 @@ class TestProcessSpatialiteGeometries:
         )
         wkt = executor.process_spatialite_geometries(FEATURES, context)
         assert len(wkt) == size
+
+    @pytest.mark.parametrize("parts, single", [(1, True), (2, False), (5, False)])
+    def test_every_part_of_a_source_is_kept(self, qgis_env, parts, single):
+        """2026-12-16: convertToSingleType() kept the first part, so a town with an island filtered by the mainland."""
+        qgis_env["geometry"] = _Merged(10)
+        geometry = _Multi(parts)
+        feature = types.SimpleNamespace(id=lambda: 1, hasGeometry=lambda: True, geometry=lambda: geometry)
+        context = executor.SpatialiteSourceContext(
+            source_layer_crs_authid="EPSG:2154", geometry_to_wkt=lambda merged, crs_authid: merged.asWkt(3))
+        executor.process_spatialite_geometries([feature], context)
+        assert geometry.single is single
 
     def test_context_has_no_simplification_callback(self):
         assert not hasattr(executor.SpatialiteSourceContext(), "simplify_geometry_adaptive")

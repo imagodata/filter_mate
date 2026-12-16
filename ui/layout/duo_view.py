@@ -20,6 +20,7 @@ import logging
 from typing import Any, Dict, List
 
 from qgis.PyQt.QtCore import QCoreApplication, QObject
+from qgis.PyQt.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules import tabs as rules
 from ...core.modules.duos import AGENT, EXPLORING
@@ -65,6 +66,15 @@ class DuoView(QObject):
         self.band.hide()
         self.band.dropped.connect(lambda key, widget: self.criteria.drop(key, widget))
         self.band.cleared.connect(self._clear_criteria)
+        self.slot = QWidget(sections.top)  # the band of EXPLORING and FILTERING, lent by ``NativeDuo``
+        self.slot.setObjectName("widget_duo_band")
+        slot = QVBoxLayout(self.slot)
+        slot.setContentsMargins(0, 0, 0, 0)
+        slot.setSpacing(0)
+        self.slot.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Maximum)
+        self.slot.hide()
+        from ..widgets.export_band import ExportBand
+        self.export_band = ExportBand(sections._dock, sections.top)
 
     def set_panels(self, criteria: Any, create_button: Any) -> None:
         """What the custom panels choose, and the button that creates one, hidden with the rail it is in."""
@@ -77,7 +87,7 @@ class DuoView(QObject):
         self.on = on
         self.row.setVisible(on)
         if not on:
-            for widget in (self.upper_line, self.lower_line, self.band):
+            for widget in (self.upper_line, self.lower_line, self.band, self.slot, self.export_band):
                 widget.hide()
             self._sync_main()
             self._hold_handle(True)
@@ -126,8 +136,30 @@ class DuoView(QObject):
         self.upper_line.set_agent_place(whole=not self.below)
         self.upper_line.above.setEnabled(last is not None and bool(last.bottom))
         self._say_criteria(listed, found)
+        self.show_slot()
         self._sync_main()
         self._hold_handle(top is not None and bottom is not None)
+
+    def show_slot(self) -> None:
+        """The band that holds the relation is there while FILTERING or EXPLORING is, one of them folded or AGENT over
+        FILTERING included: what it filters by stays in view."""
+        top, bottom = self._open_keys()
+        self.slot.setVisible(self._holds_band() and bottom not in rules.ALONE)
+        native = getattr(self._sections._dock, "_fm_native", None)
+        self.export_band.setVisible(self.on and bottom == "exporting" and top != AGENT
+                                    and native is not None and native.cards)
+
+    def _holds_band(self) -> bool:
+        """The duo in use, or to come back to after AGENT, is EXPLORING and FILTERING, and their band is here."""
+        if not self.on or self.slot.layout().count() == 0:
+            return False
+        tab = next((entry for entry in self.listed() if entry.key == self._last), None)
+        return tab is not None and tab.bottom == "filtering"
+
+    def filter_in_view(self) -> bool:
+        """FILTERING is folded or under AGENT, and its band still says what Filter would keep: the button acts, as it
+        does for the custom panels whose band is in view (``served``)."""
+        return self._holds_band() and self._open_keys()[1] is None
 
     def _hold_handle(self, both: bool) -> None:
         """The handle is there while both halves are open: there is nothing to share with one."""
@@ -220,6 +252,10 @@ class DuoView(QObject):
     def upper_height(self, gap: int) -> int:
         """What the upper stack shows besides its open section."""
         band = 0 if self.band.isHidden() else gap + self.band.maximumHeight()
+        if not self.slot.isHidden():
+            band += gap + self.slot.sizeHint().height()
+        if not self.export_band.isHidden():
+            band += gap + self.export_band.maximumHeight()
         return self.row.height() + (0 if self.upper_line.isHidden() else gap + self.upper_line.height()) + band
 
     def lower_height(self) -> int:

@@ -39,6 +39,21 @@ The dock has two stacks of sections on either side of a splitter (`ui/layout/doc
 above, FILTERING, EXPORTING and CONFIGURATION below, one section open at most in each. Opening AGENT folds EXPLORING
 and FILTERING; opening FILTERING opens EXPLORING and folds AGENT. The splitter share is kept in the QGIS settings.
 
+With the row of tabs (`APP.DOCKWIDGET.SECTION_HEADERS` = `rail`, the default), EXPLORING and FILTERING are laid out as
+one pair (`ui/layout/native_duo.py`, `ui/layout/native_filtering.py`). The fields of the form are moved and dressed, never
+made again: same objects, names and signals, which the agent, the favorites and the history drive, and they go back to
+their rows with the rails, with the headers stacked and while a layout is edited. `NativeDuo.refresh` can be called at any
+time. Two rules to keep:
+
+- never connect a slot to the signals `manageSignal` disconnects (`currentIndexChanged`, `valueChanged`,
+  `checkedItemsChanged`, `stateChanged`): it drops every receiver;
+- `NativeDuo.selects` says whether EXPLORING may change the selection on the map: only once the user chose in it, until a
+  choice is made elsewhere (`leave_map`, called by the panels of widgets and by the agent).
+
+Several things to choose are one field (`ui/widgets/check_field.py`: layers, features, values).
+`ui/controllers/target_counts.py` reads in the background how many features of the layers to filter the choice would
+keep. Test bench: `tests/qgis_headless/check_native_duo.py`.
+
 - `FilterMate.initGui` calls `_init_extensions()` and `initProcessing()`. `metadata.txt` declares `hasProcessingProvider=yes`, so `qgis_process` calls `initProcessing()` alone, with no `iface`.
 - `FilterMate.run()` creates `FilterMateApp` and calls `FilterMateApp.run()`, which creates the dock widget (delegated to `AppInitializer` in `core/services/app_initializer.py` when available).
 - `FilterMateApp` is a large legacy class being split into services. New logic belongs in `core/services/` or a handler, not in these three files.

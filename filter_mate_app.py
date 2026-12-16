@@ -2885,7 +2885,8 @@ class FilterMateApp:
         # FILTERING in its own panel keeps its buttons whatever is open in the dock (ui/layout/section_panels.py)
         tab_index = getattr(self.dockwidget, 'tabTools_current_index', 0)
         sections = getattr(self.dockwidget, '_fm_sections', None)
-        on_filtering = sections.bottom_key() == 'filtering' if sections is not None else tab_index == 0
+        on_filtering = (getattr(sections, 'acting_key', sections.bottom_key)() == 'filtering' if sections is not None
+                        else tab_index == 0)
         # FilterMate 5: a raster / point cloud source has its own history.
         integration = getattr(self.dockwidget, '_controller_integration', None)
         coverage = getattr(integration, 'coverage_controller', None) if integration is not None else None

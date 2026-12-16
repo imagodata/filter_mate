@@ -226,6 +226,7 @@ def main():
     check("a widget added to the one below moves the handle up", two[0] < one[0] and not scrolls(a), (one, two))
     modules.save_widget(below, widget("values", "Ids", field="id"))
     modules.save_widget(below, widget("chart", "Stars", field="stars", mode="histogram"))
+    modules.save_widget(below, widget("chart", "Old", field="old", shape="bars"))
     settle(900)
     three = splitter.sizes()
     check("with too many below, the short one is whole and the long one scrolls", three[0] <= two[0] and not scrolls(a)
@@ -262,16 +263,20 @@ def main():
     check("a double click gives it back to the panels", abs(splitter.sizes()[0] - three[0]) <= 1,
           (three, splitter.sizes()))
 
-    # --- a long list above one figure -------------------------------------------------------------------------------
+    # --- a long list above one figure: one line, as the figure -------------------------------------------------------
     long_list = modules.create("Many", place="top", widget=widget("values", "Ids", field="id"))
     figure = modules.create("One", mate=long_list, widget=widget("stat", "Count", aggregate="count"))
     c, d = model.section_key(long_list), model.section_key(figure)
     settle(1200)
     listed = modules.tab(long_list).control(store.read_modules(project)[2]["rows"][0]["id"])
-    check("a long list above one figure takes the height", shown() == (c, d) and splitter.sizes()[0] > 480
-          and not scrolls(d), told())
-    check("and shows more than eight values", listed.values.height() > 15 * listed.values.sizeHintForRow(0),
-          (listed.values.height(), listed.values.sizeHintForRow(0)))
+    check("a long list above one figure asks for no more than its field", shown() == (c, d) and not scrolls(c)
+          and not scrolls(d) and listed.height() < 60, (told(), listed.height()))
+    listed.field.showPopup()
+    settle(200)
+    check("its values are in what the field opens", listed.values.isVisible() and listed.values.count() > 15
+          and listed.values.height() > 8 * listed.values.sizeHintForRow(0),
+          (listed.values.count(), listed.values.height(), listed.values.sizeHintForRow(0)))
+    listed.field.hidePopup()
     check("the panel itself does not scroll", modules.tab(long_list).height() <= seen(c),
           (modules.tab(long_list).height(), seen(c)))
     shot("03_list_and_figure.png")

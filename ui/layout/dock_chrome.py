@@ -428,11 +428,17 @@ class DockSections(QObject):
             self.top_rail.set_current(next((key for key in self._pages if key in TOP_KEYS and self._open_in_stack(key)), None))
             self.bottom_rail.set_current(self.bottom_key())
             self._refresh_headers()
+            self._refresh_native()
             self._place_layer_mirror()
             self._open_alone()
             self._fit()
         except RuntimeError:  # the dock went away
             pass
+
+    def _refresh_native(self) -> None:
+        native = getattr(self._dock, "_fm_native", None)
+        if native is not None:
+            native.refresh()
 
     def _open_alone(self) -> None:
         """The dock always shows one open section. In the dock as it is by default one is always open above
@@ -554,6 +560,11 @@ class DockSections(QObject):
         """A second chooser at the top of EXPLORING while FILTERING is elsewhere or folded
         (ui/widgets/layer_chooser_mirror.py). With FILTERING turned off, its own chooser is moved to EXPLORING
         instead (``_move_source_layer``). With both sections open in the dock, its chooser is enough."""
+        if self._source_row is not None:  # the chooser itself is there
+            mirror = getattr(self, "_layer_mirror", None)
+            if mirror is not None:
+                mirror.hide()
+            return
         wanted = self._shown.get("filtering", True) and (not self.together() or self.bottom_key() != "filtering")
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None and editor.host_of("filtering.source") not in (None, "filtering"):
@@ -619,6 +630,7 @@ class DockSections(QObject):
             editor = getattr(self._dock, "_fm_layout_editor", None)
             if editor is not None:
                 editor.name_rows()
+            self._refresh_native()
             if had_tabs:
                 self._leave_tabs()
         except RuntimeError:  # the dock went away
@@ -680,6 +692,9 @@ class DockSections(QObject):
                 continue
         layout.removeWidget(self.view.band)
         layout.addWidget(self.view.band)  # over the splitter, under what is open
+        for lent in (self.view.slot, self.view.export_band):
+            layout.removeWidget(lent)
+            layout.addWidget(lent)
         if not self._stacked:
             for header in self._headers.values():
                 try:
@@ -828,6 +843,12 @@ class DockSections(QObject):
             if current is not None and current is self._pages.get(key):
                 return key
         return None
+
+    def acting_key(self) -> Optional[str]:
+        """The section whose buttons act: the one open below, and FILTERING folded or under AGENT while its band is in
+        view: it says what Filter would keep (``DuoView.filter_in_view``)."""
+        key, view = self.bottom_key(), getattr(self, "view", None)
+        return "filtering" if key is None and view is not None and view.filter_in_view() else key
 
     def open_bottom_key(self) -> Optional[str]:
         """The key of the open page below, including a project's custom tab."""
@@ -1215,7 +1236,7 @@ class DockSections(QObject):
         for bar in bars:
             _even_spacing(bar)
         if key == "filtering":
-            self._move_source_layer(to_exploring=not shown)
+            self.place_source_layer()
         if shown and key in self._reopen:
             self._reopen.discard(key)
             # Not over AGENT: opening FILTERING opens EXPLORING, which would fold AGENT under its user. AGENT in
@@ -1229,6 +1250,13 @@ class DockSections(QObject):
     def section_shown(self, key: str) -> bool:
         """As last set here (a disabled parent would make ``QToolBox.isItemEnabled`` say hidden)."""
         return self._shown.get(key, True)
+
+    def place_source_layer(self) -> None:
+        """The chooser of the source layer is at the top of EXPLORING with the row of tabs (``NativeDuo``), and when
+        FILTERING is turned off; else on the first row of FILTERING."""
+        native = getattr(self._dock, "_fm_native", None)
+        self._move_source_layer(to_exploring=not self._shown.get("filtering", True)
+                                or (native is not None and native.holds_source()))
 
     def _move_source_layer(self, to_exploring: bool) -> None:
         """The same widgets, moved: everything wired to them keeps working, nothing to keep in step."""

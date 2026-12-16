@@ -21,8 +21,30 @@ All notable changes to FilterMate will be documented in this file.
   of the panels.
 - A band above the splitter says what the two panels of a pair choose, each criterion with a cross that takes it
   back, "Clear" for all of them, and how many features they select, then show.
+- EXPLORING and FILTERING are laid out again. The source layer stands at the top, and one card says how to choose in
+  it: One, Several or Expression. The band above the splitter names the choice, how many features of the layers to
+  filter it would keep, and holds the relation and the distance: "Centre, Port → 43 chosen, Intersect at 150 m".
+  FILTERING is three cards: the layers to filter; what becomes of the filter already set, in four words (Replace,
+  Refine, Add, Exclude); and the options few filters need, folded. The link between the lists, the active layer to
+  follow and the engine are in the menus of the sections. The first use of a field turns its button on.
+- Several things to choose are one field that opens a list of check boxes: the layers to filter, the layers to export,
+  several features in EXPLORING, and the values of a widget when there are more than three. The field says what is
+  checked; the list has a search, All and None, and for each layer how many features the choice would keep.
+- What is chosen in EXPLORING is selected on the map at once, an expression included, and so are the features of the
+  layers to filter that Filter would keep. "Select" in the margin turns it off; with the rails or the headers stacked,
+  it stays off until it is clicked. A choice made in a panel keeps the map: EXPLORING, which reads its lists again
+  after each filter, no longer selects a feature nobody chose.
+- A feature picked in EXPLORING shows on the map without moving it: it was selected, and the map was not drawn again.
+  One feature clicked on the map no longer reduces the list of EXPLORING to that feature.
 - The bar says what it does: Filter is written at the left, Export takes its place while EXPORTING is open, and the
   other buttons stand at the right. A bar on a side keeps its icons.
+- Filtering a GeoPackage or SpatiaLite layer by one feature made of several parts (an island and its mainland) used its
+  first part only. All of them count now.
+- "Replace" and "Add" on a temporary layer that already had a filter tested only the features the filter showed: those it
+  hid could be missed, or added without a test by "Disjoint". The whole layer is read, as for a file.
+- The distance and the number of segments of the buffer are kept for their layer as soon as they are typed. They were
+  kept when Filter was clicked only, and lost when the source layer changed before. A layer without a buffer type no
+  longer takes the segments of the layer shown before it.
 - The two rows of chips are still there: "Section headers" in CONFIGURATION, or the question of the setup. With them,
   EXPLORING and FILTERING share the height as before.
 - A project can hold as many custom panels as it needs (the limit of eight is gone). The tabs without room are in the

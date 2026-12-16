@@ -126,12 +126,13 @@ def main():
     def shown_rows():
         return [editor.rows[key] for key in editor.positions()[host] if editor.rows[key].button.isVisible()]
 
-    require("FILTERING shows at least three rows", len(shown_rows()) >= 3, len(shown_rows()))
-    first, second = shown_rows()[0], shown_rows()[1]
-    policy_before = first.button.focusPolicy()
-
+    # With the row of tabs, FILTERING is three cards and the band: its rows are there while its layout is edited.
+    policies = {key: row.button.focusPolicy() for key, row in editor.rows.items()}
     require("editing of the panel starts", editor.begin_panel(host) and editor.is_editing(host))
     settle()
+    require("FILTERING shows at least three rows", len(shown_rows()) >= 3, len(shown_rows()))
+    first, second = shown_rows()[0], shown_rows()[1]
+    policy_before = policies[first.key]
     check("the button of an edited row is a Tab stop", first.button.focusPolicy() == Qt.FocusPolicy.StrongFocus,
           first.button.focusPolicy())
 
@@ -291,7 +292,8 @@ def main():
     QTest.keyClick(first.button, Qt.Key.Key_Escape)
     settle()
     check("Escape ends the session", not editor.editing)
-    check("Escape keeps the move, as Done does", list(editor.positions()[host]) == moved, editor.positions()[host])
+    kept = list(editor.positions()[host])  # the relation and the distance are in the band again
+    check("Escape keeps the move, as Done does", len(kept) > 1 and kept == [key for key in moved if key in kept], kept)
     check("the button gets back the focus policy it had", first.button.focusPolicy() == policy_before,
           (first.button.focusPolicy(), policy_before))
     checked = first.button.isChecked()

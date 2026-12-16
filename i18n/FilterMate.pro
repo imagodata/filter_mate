@@ -107,8 +107,11 @@ SOURCES = \
     ../ui/layout/dock_chrome.py \
     ../ui/layout/stack_room.py \
     ../ui/layout/duo_view.py \
+    ../ui/layout/native_duo.py \
+    ../ui/layout/native_filtering.py \
     ../ui/layout/main_action.py \
     ../ui/controllers/panel_criteria.py \
+    ../ui/controllers/target_counts.py \
     ../ui/controllers/panel_actions.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
@@ -131,6 +134,9 @@ SOURCES = \
     ../ui/widgets/row_controls.py \
     ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \
+    ../ui/widgets/export_band.py \
+    ../ui/widgets/layer_list.py \
+    ../ui/widgets/check_field.py \
     ../ui/controllers/backend_controller.py \
     ../ui/controllers/config_controller.py \
     ../ui/controllers/favorites_controller.py \

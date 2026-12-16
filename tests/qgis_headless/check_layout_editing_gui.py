@@ -407,10 +407,14 @@ def main():
     editor.finish()
     panels.attach_all()
     dock.pushButton_checkable_filtering_geometric_predicates.setChecked(False)
-    check("native predicate switch still disables the moved buffer and its widgets",
+    # With the row of tabs, the fields stay ready: the first use of one turns its key on again (LiveFields). The
+    # distance stays greyed: an expression gives it here.
+    ready = dock._fm_native.cards
+    check("native predicate switch still turns the moved buffer off",
           not dock.pushButton_checkable_filtering_buffer_value.isChecked()
           and not dock.pushButton_checkable_filtering_buffer_value.isEnabled()
-          and not spin.isEnabled() and not shape.isEnabled() and not segments.isEnabled())
+          and [field.isEnabled() for field in (spin, shape, segments)] == [False, ready, ready],
+          (ready, spin.isEnabled(), shape.isEnabled(), segments.isEnabled()))
     dock.pushButton_checkable_filtering_geometric_predicates.setChecked(True)
     dock.pushButton_checkable_filtering_buffer_value.setChecked(True)
     check("native buffer type and segments follow reactivation after a panel move",

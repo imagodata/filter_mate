@@ -1,0 +1,390 @@
+# -*- coding: utf-8 -*-
+"""How many features of the layers to filter the choice of EXPLORING designates, said before Filter is clicked.
+
+The numbers stand beside the layers to filter and in the band over the splitter (mockup of 16/12/2026). With « Select »
+on, those features are selected on the map too, as what is chosen in EXPLORING is: the map shows the choice, on every
+layer, and Filter filters by it. They are read in the background (adapters/qgis/target_matches.py), once the user stops
+changing the choice.
+"""
+from __future__ import annotations
+
+import logging
+import time
+from typing import Any, Dict, Iterable, List, Optional, Tuple
+
+from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject, QgsVectorLayer
+from qgis.core import QgsFeatureRequest, QgsVectorLayerFeatureSource
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
+
+from ...adapters.qgis import target_matches as reads
+from ..layout.native_filtering import TARGETS, TARGETS_KEY
+
+logger = logging.getLogger("FilterMate")
+
+PAUSE = 150  # ms after the last change
+MOST_SELECTED = 5000  # features of one layer selected on the map
+SELECT = "pushButton_checkable_exploring_selecting"
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("DockChrome", text)
+
+
+def number(value: int) -> str:
+    return f"{int(value):,}".replace(",", " ")
+
+
+class ShownCounts:
+    """The features the layers show now, counted once for each filter a layer gets: a GeoPackage can answer the number
+    of its whole table, and is then read (adapters/qgis/feature_count.py)."""
+
+    BUDGET = 1.0  # seconds of the interface one look at all the layers may take
+
+    def __init__(self) -> None:
+        self._known: Dict[str, Tuple[tuple, Optional[int]]] = {}  # {layer id: (its state, its number)}
+
+    def of(self, layers: Iterable[Any]) -> Dict[str, Optional[int]]:
+        """``{layer id: number}``; None for a layer that cannot be counted, or not within the budget."""
+        from ...adapters.qgis.feature_count import exact_feature_count
+        from ...adapters.qgis.source_capability_probe import feature_count_or_none
+        deadline, found = time.monotonic() + self.BUDGET, {}
+        for layer in layers:
+            told = feature_count_or_none(layer)
+            state = (layer.source(), told, layer.isModified())
+            known = self._known.get(layer.id())
+            if known is None or known[0] != state:
+                left = deadline - time.monotonic()
+                if left <= 0:
+                    found[layer.id()] = None  # at the next look
+                    continue
+                known = self._known[layer.id()] = (
+                    state, exact_feature_count(layer, left) if told is not None and told >= 0 else None)
+            found[layer.id()] = known[1]
+        return found
+
+    def forget_layers(self) -> None:
+        for layer_id in [layer_id for layer_id in self._known if QgsProject.instance().mapLayer(layer_id) is None]:
+            del self._known[layer_id]
+
+
+class TargetCounts(QObject):
+    """``native``: the duo of the dock (ui/layout/native_duo.py), whose cards hold the settings."""
+
+    def __init__(self, dock: Any, native: Any) -> None:
+        super().__init__(dock)
+        self._dock, self._native = dock, native
+        self.on_figures: Any = None  # called when the numbers changed
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(PAUSE)
+        self._timer.timeout.connect(self._read)
+        self._key: Any = None  # what the numbers answer to, or are being read for
+        self._found: Dict[str, reads.Match] = {}
+        self._answered: Any = None  # the question the numbers answer
+        self._dropping = self._unsaid = False
+        self._asked: Any = None  # the choice and the relation alone, without the state of the layers
+        self._done: Any = None  # the one that has been filtered
+        self._ours: Dict[str, frozenset] = {}  # {layer id: the features selected here}
+        self._bare: Dict[str, Tuple[str, Any]] = {}  # {layer id: (its source, the same read without its filter)}
+        self._watched: Dict[str, Any] = {}
+        self._selecting = False
+
+    # --- when it reads ------------------------------------------------------------------------
+
+    def schedule(self) -> None:
+        self._timer.start()
+
+    def stop(self) -> None:
+        """The band went away: nothing is counted nor selected any more."""
+        self._timer.stop()
+        self._drop_read()
+        self._key = self._asked = None
+        self._found, self._bare = {}, {}
+        self._clear_selections()
+
+    def _drop_read(self) -> None:
+        slot = getattr(self, "_read_slot", None)
+        self._dropping = True
+        try:
+            if slot is not None:
+                slot.cancel()
+        finally:
+            self._dropping = False
+
+    def _loading(self, on: bool) -> None:
+        """A read that ended without an answer (a layer changed meanwhile): the numbers of the question before it are
+        not the ones of this one, and it is asked again."""
+        if not on and not self._dropping and self._answered != self._key:
+            self._key, self._found = None, {}
+            self._unsaid = True  # said with the next read: a layer may be going away under this call
+            self.schedule()
+
+    def _read(self) -> None:
+        try:
+            if getattr(self._dock, "_filtering_in_progress", False) is True:
+                self._timer.start(500)
+                return
+            self._timer.setInterval(PAUSE)
+            if self._unsaid:
+                self._unsaid = False
+                self._say()
+            self._start()
+        except RuntimeError:  # the dock or a layer went away
+            pass
+        except Exception:  # numbers are not worth a message: the filter does not need them
+            logger.debug("The layers to filter were not counted", exc_info=True)
+
+    def _start(self) -> None:
+        layer = getattr(self._dock, "current_layer", None)
+        cards = self._native.filtering
+        wanted = None
+        if cards is not None and cards.joined and isinstance(layer, QgsVectorLayer) and not self._native.choice._covered():
+            wanted = self._question(layer, cards)
+        if wanted is None:
+            changed = bool(self._found) or self._key is not None
+            self._drop_read()
+            self._key = self._asked = None
+            self._found = {}
+            self._clear_selections()
+            if changed:
+                self._say()
+            return
+        key, asked, source, targets, relation, (geometries, request, read_from) = wanted
+        if key == self._key:
+            return
+        self._key, self._asked = key, asked
+        if self._done is not None and self._done != asked:
+            self._done = None
+        layers = [source] + targets
+        snapshots, to_metric = self._snapshots(source, targets, relation)
+
+        def compute(task: Any) -> Dict[str, reads.Match]:
+            try:
+                shapes = geometries
+                if shapes is None:
+                    shapes = []
+                    for feature in task.features(QgsFeatureRequest(request), read_from):
+                        if len(shapes) >= reads.MOST_CHOSEN:
+                            return {}
+                        if feature.hasGeometry():
+                            shapes.append(feature.geometry())
+                return reads.match_all(task, shapes, snapshots, relation, to_metric)
+            except Exception as error:  # an expression that cannot be read in a worker, a provider that failed
+                logger.debug("The layers to filter were not counted: %s", error)
+                return {}
+
+        def deliver(found: Dict[str, reads.Match]) -> None:
+            if self._key == key:
+                self._answered = key
+                self._found = found or {}
+                self._select()
+                self._say()
+
+        from ...adapters.qgis.async_query import submit_query
+        submit_query(self, "_read_slot", source, _tr("Counting the features to filter…"), compute, deliver, self._loading,
+                     layers)
+
+    # --- what it reads ------------------------------------------------------------------------
+
+    def _question(self, layer: Any, cards: Any) -> Optional[tuple]:
+        """Everything the numbers depend on, read again at each look of the dock: nothing is opened nor copied here.
+        None when there is nothing to count: no layer to filter, no relation, nothing chosen, or a source read over the
+        network."""
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        targets = self._targets()
+        self._watch(targets)
+        if not targets or not counts_cheaply(layer) or not layer.isValid() or layer.isModified():
+            return None
+        relation = cards.relation()
+        if relation is None:
+            return None
+        chosen = self._chosen(layer, relation.way)
+        if chosen is None:
+            return None
+        centroids = set(getattr(self._dock, TARGETS).centroid_layer_ids())
+        states = tuple((target.id(), target.source(), target.featureCount(), target.id() in centroids)
+                       for target in targets)
+        asked = (layer.id(), chosen[0], relation, tuple(sorted(target.id() for target in targets)))
+        return (asked, states, layer.source(), layer.featureCount()), asked, layer, targets, relation, chosen[1:]
+
+    def _snapshots(self, layer: Any, targets: List[Any], relation: Any) -> Tuple[List[Any], Any]:
+        """``(what the worker reads of each target, the transform of the features chosen before their buffer)``."""
+        from ...filtermate_core.domain.filter_options import reads_rectangles_by_box
+        from ...filtermate_core.domain.layer_facts import provider_key_of
+        metric, shapes_crs = None, layer.crs()
+        project = QgsProject.instance()
+        if relation.distance > 1 and shapes_crs.isGeographic():  # as the engines do
+            shapes_crs = QgsCoordinateReferenceSystem("EPSG:3857")
+            metric = QgsCoordinateTransform(layer.crs(), shapes_crs, project.transformContext())
+        centroids = set(getattr(self._dock, TARGETS).centroid_layer_ids())
+        everywhere = relation.way in (reads.REPLACE, reads.ADD)  # in what the filter of the target hides too
+        snapshots = []
+        for target in targets:
+            provider = provider_key_of(target)
+            to_target = None if target.crs() == shapes_crs else \
+                QgsCoordinateTransform(shapes_crs, target.crs(), project.transformContext())
+            snapshots.append(reads.Target(
+                target.id(), QgsVectorLayerFeatureSource(target), self._unfiltered(target) if everywhere else None,
+                to_target, target.id() in centroids, reads_rectangles_by_box(provider), provider == "postgres"))
+        return snapshots, metric
+
+    def _unfiltered(self, layer: Any) -> Any:
+        """``layer`` read without its filter; None when it has none, or cannot be opened twice (the engines read it
+        through its filter too). Opened once for each filter it gets; a memory layer at each look: its source says
+        nothing of its features, and they are handed over, not read."""
+        from ...adapters.backends.source_refusal import unfiltered_copy
+        from ...filtermate_core.domain.layer_facts import provider_key_of
+        if not layer.subsetString():
+            self._bare.pop(layer.id(), None)
+            return None
+        known = self._bare.get(layer.id()) if provider_key_of(layer) != "memory" else None
+        if known is None or known[0] != layer.source():
+            copy = unfiltered_copy(layer)
+            known = self._bare[layer.id()] = (
+                layer.source(), QgsVectorLayerFeatureSource(copy) if copy is not None else None)
+        return known[1]
+
+    def _targets(self) -> List[Any]:
+        """The vector layers checked in FILTERING, its key on, that are read without the network. Not one being
+        edited: the engines read what is saved."""
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        if not getattr(self._dock, TARGETS_KEY).isChecked():
+            return []
+        project = QgsProject.instance()
+        layers = [project.mapLayer(layer_id) for layer_id in self._dock.get_layers_to_filter()]
+        return [layer for layer in layers if isinstance(layer, QgsVectorLayer) and layer.isValid()
+                and layer.isSpatial() and counts_cheaply(layer) and not layer.isModified()]
+
+    def _chosen(self, layer: Any, way: str) -> Optional[Tuple[Any, Any, Any, Any]]:
+        """``(what identifies the choice, its geometries, or None with the request that reads them and what it reads:
+        None for the layer as it is filtered)``."""
+        group = getattr(self._dock, "current_exploring_groupbox", "") or ""
+        if group == "custom_selection":
+            widget = self._dock.widgets["EXPLORING"]["CUSTOM_SELECTION_EXPRESSION"]["WIDGET"]
+            text = (widget.expression() or "").strip()
+            from ...filtermate_core.domain.expression_kind import is_filter_expression
+            if is_filter_expression(text):
+                request = reads.read_request(layer, text)
+                if request is None or (layer.subsetString() and way not in (reads.REPLACE, reads.REFINE)):
+                    return None
+                whole = self._unfiltered(layer) if way == reads.REPLACE else None
+                return ("custom", text), None, request, whole
+        else:
+            features, _expression = self._dock.get_current_features()
+            shapes = [feature for feature in features if hasattr(feature, "geometry") and feature.hasGeometry()]
+            if len(shapes) > reads.MOST_CHOSEN:
+                return None
+            if shapes:
+                return ((group, tuple(sorted(feature.id() for feature in shapes))),
+                        [feature.geometry() for feature in shapes], None, None)
+            if group != "multiple_selection":
+                return None  # one feature: nothing is filtered without it
+        if not 0 <= layer.featureCount() <= reads.MOST_CHOSEN or layer.selectedFeatureCount():
+            return None  # the engines take what is selected in QGIS first
+        # no choice: every feature of the source layer
+        return ("whole",), None, QgsFeatureRequest().setNoAttributes(), None
+
+    def _watch(self, targets: List[Any]) -> None:
+        """A filter set or taken off a target."""
+        for target in targets:
+            if target.id() not in self._watched:
+                self._watched[target.id()] = True
+                target.subsetStringChanged.connect(self._filtered)
+
+    def _filtered(self) -> None:
+        target = self.sender()
+        try:
+            self._done = self._asked if target is None or target.subsetString() else None
+        except RuntimeError:
+            return
+        self._clear_selections()
+        self.schedule()
+
+    def forget_layers(self) -> None:
+        self._watched = {layer_id: True for layer_id in self._watched
+                         if QgsProject.instance().mapLayer(layer_id) is not None}
+        self._native.shown.forget_layers()
+        for kept in (self._ours, self._bare):
+            for layer_id in [layer_id for layer_id in kept if QgsProject.instance().mapLayer(layer_id) is None]:
+                del kept[layer_id]
+
+    # --- on the map ---------------------------------------------------------------------------
+
+    def _selects(self) -> bool:
+        return self._follows_choice() and (self._done is None or self._done != self._asked)
+
+    def _follows_choice(self) -> bool:
+        """« Select » is on, and the choice of EXPLORING is the one of the user (``NativeDuo.selects``)."""
+        button = getattr(self._dock, SELECT, None)
+        return button is not None and button.isChecked() and self._native.selects()
+
+    def _select(self) -> None:
+        wanted = {layer_id: frozenset(match.ids) for layer_id, match in self._found.items()
+                  if match.ids and len(match.ids) <= MOST_SELECTED} if self._selects() else {}
+        for layer_id in [layer_id for layer_id in self._ours if layer_id not in wanted]:
+            self._clear_selection(layer_id)
+        for layer_id, ids in wanted.items():
+            layer = QgsProject.instance().mapLayer(layer_id)
+            if layer is None:
+                continue
+            now = frozenset(layer.selectedFeatureIds())
+            if now and now != self._ours.get(layer_id):
+                continue  # selected by the user: not ours to change
+            self._ours[layer_id] = ids
+            if now != ids:
+                layer.selectByIds(list(ids))
+
+    def _clear_selection(self, layer_id: str) -> None:
+        ids, layer = self._ours.pop(layer_id, None), QgsProject.instance().mapLayer(layer_id)
+        if layer is not None and ids and frozenset(layer.selectedFeatureIds()) == ids:
+            layer.removeSelection()
+
+    def _clear_selections(self) -> None:
+        for layer_id in list(self._ours):
+            self._clear_selection(layer_id)
+
+    def follow_select(self) -> None:
+        """« Select » clicked, or a choice made here or elsewhere: what it designates is selected, or not any more. A
+        selection the user took off since is not made again."""
+        on = self._follows_choice()
+        if on != self._selecting:
+            self._selecting = on
+            self._select()
+
+    # --- what it says -------------------------------------------------------------------------
+
+    def _say(self) -> None:
+        if self.on_figures is not None:
+            self.on_figures()
+
+    def pending(self) -> bool:
+        """The choice waits for Filter."""
+        return self._key is not None and self._done != self._asked
+
+    def figures(self) -> Dict[str, str]:
+        """What the list of the layers to filter says at the right of each vector layer."""
+        combo = getattr(self._dock, TARGETS)
+        said, others = {}, []
+        for item in combo._items():
+            layer = QgsProject.instance().mapLayer(combo._item_layer_id(item) or "")
+            if not isinstance(layer, QgsVectorLayer):
+                continue
+            match = self._found.get(layer.id())
+            if self.pending() and match is not None and match.count is not None:
+                said[layer.id()] = _tr("{count} chosen").format(count=number(match.count))
+            else:
+                others.append(layer)
+        for layer_id, count in self._native.shown.of(others).items():
+            said[layer_id] = _tr("{count} shown").format(count=number(count)) if count is not None else ""
+        return said
+
+    def total(self) -> str:
+        """« 33 chosen », for all the layers to filter; "" while one of them has no number."""
+        if self._key is None or not self._found:
+            return ""
+        counts = [match.count for match in self._found.values()]
+        if self.pending():
+            return "" if None in counts else _tr("{count} chosen").format(count=number(sum(counts)))
+        layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
+        shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
+        return _tr("{count} shown").format(count=number(sum(shown))) if shown and None not in shown else ""

@@ -1,0 +1,767 @@
+# -*- coding: utf-8 -*-
+"""EXPLORING and FILTERING as the mockup of 16/12/2026 shows them, with the row of tabs.
+
+The same fields, moved and dressed: every field of the form keeps its name, its object and its signals, which the
+agent, the favorites and the history drive. ``refresh`` puts each part where the state of the dock asks for it and can
+be called at any time:
+
+* with the rails, with the headers stacked, or while the layout of a panel is edited, the two sections are as they
+  were in 5.1.1: a row and its button for each field, each row a thing to move;
+* with the row of tabs, the source layer stands at the top of EXPLORING and one card says how to choose in it;
+  FILTERING is three cards (``native_filtering.py``); and with the two sections in the dock, the band over the splitter
+  names the choice and holds the relation and the distance.
+
+A raster or a point cloud has its own groups in EXPLORING (``CoverageModeController``): the card gives them its place.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict, List, Optional
+
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolButton
+
+from .mockup_layout import BAND, BARE
+
+logger = logging.getLogger("FilterMate")
+
+GROUPS = {"single_selection": "mGroupBox_exploring_single_selection",
+          "multiple_selection": "mGroupBox_exploring_multiple_selection",
+          "custom_selection": "mGroupBox_exploring_custom_selection"}
+SHOWN_BY = {"single_selection": "mFieldExpressionWidget_exploring_single_selection",
+            "multiple_selection": "mFieldExpressionWidget_exploring_multiple_selection"}
+PICKER = "mFeaturePickerWidget_exploring_single_selection"
+SEVERAL = "checkableComboBoxFeaturesListPickerWidget_exploring_multiple_selection"
+MOST_ROWS = 10  # of the list of several features, then it scrolls
+LIST_HOME = "horizontalLayout_exploring_multiple_feature_picker"
+EXPORTED = "checkableComboBoxLayer_exporting_layers"
+EXPORTED_KEY = "pushButton_checkable_exporting_layers"
+FIELDS = {key: "mFieldExpressionWidget_exploring_" + key for key in GROUPS}
+FOLLOW = "pushButton_checkable_filtering_auto_current_layer"
+SELECT = "pushButton_checkable_exploring_selecting"
+BAND_ROWS = ("filtering.predicates", "filtering.buffer")  # their fields are in the band
+PRESS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("DockChrome", text)
+
+
+def _repolish(widget: Any) -> None:
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
+    widget.update()
+
+
+class _Hand(QObject):
+    """Tells that the user clicked or typed in a list: what it holds changes by itself too, when it is read again."""
+
+    def __init__(self, parent: Any, used: Any) -> None:
+        super().__init__(parent)
+        self._used = used
+
+    def eventFilter(self, _watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if event.type() in (QEvent.Type.MouseButtonRelease, QEvent.Type.KeyPress):
+            self._used()
+        return False
+
+
+class ChoiceCard(QObject):
+    """The three groups of EXPLORING as one card, « Choose »: the group in use is shown, its segments name the three.
+
+    The groups stay where they are and what they are (checked, folded, their fields): the dock, the agent and the
+    favorites go on driving them. Each one has its own line of segments, so none of them moves while it is clicked.
+    """
+
+    used = pyqtSignal()  # the user chose here: not a list read again after a filter
+    switched = pyqtSignal(str)  # to another group, by its segments
+
+    def __init__(self, dock: Any) -> None:
+        super().__init__(dock)
+        self._dock = dock
+        self.on = False
+        self._titles: Dict[str, str] = {}
+        self._segments: Dict[str, Any] = {}
+        self._lines: Dict[str, Any] = {}
+        self._pressed: Any = None
+        self._follows_list = False
+        self.several: Any = None  # the field of the features checked one by one
+        self._later = QTimer(self)
+        self._later.setSingleShot(True)
+        self._later.setInterval(0)
+        self._later.timeout.connect(self._say_several)
+        self._hand = _Hand(self, self.used.emit)
+
+    def group(self, key: str) -> Any:
+        return getattr(self._dock, GROUPS[key], None)
+
+    def set_on(self, on: bool) -> None:
+        groups = {key: self.group(key) for key in GROUPS}
+        if on == self.on or any(group is None or group.layout() is None for group in groups.values()):
+            return
+        self.on = on
+        if on:
+            self._titles = {key: group.title() for key, group in groups.items()}
+        for key, group in groups.items():
+            if key not in self._segments:
+                self._make(key, group)
+            self._segments[key].setVisible(on)
+            if key == "multiple_selection" and self.several is not None:
+                self.several.setVisible(on)
+            group.setTitle(_tr("Choose") if on else self._titles.get(key, group.title()))
+            group.setProperty("fm_choice", "true" if on else "false")
+            _repolish(group)
+            if on:
+                group.installEventFilter(self)
+            else:
+                group.removeEventFilter(self)
+            self._name_the_list(key, on)
+        self._arrows_around(on)
+        self.sync()
+
+    def _make(self, key: str, group: Any) -> None:
+        from ..widgets.segments import Segments
+        segments = Segments((("single_selection", _tr("One"), _tr("One feature")),
+                             ("multiple_selection", _tr("Several"), _tr("Several features, checked in a list")),
+                             ("custom_selection", _tr("Expression"), _tr("The features an expression keeps"))), group)
+        segments.set_current(key)
+        segments.chosen.connect(lambda wanted, own=key: self._choose(own, wanted))
+        group.layout().insertWidget(0, segments)
+        self._segments[key] = segments
+        field = getattr(self._dock, FIELDS[key], None)
+        if key == "custom_selection" and field is not None:
+            for box in field.findChildren(QComboBox):
+                box.activated.connect(lambda _row=0: self.used.emit())
+                if box.lineEdit() is not None:
+                    box.lineEdit().textEdited.connect(lambda _text="": self.used.emit())
+            for button in field.findChildren(QToolButton):  # the expression builder
+                button.pressed.connect(self.used)
+
+    def segments(self, key: str) -> Any:
+        return self._segments.get(key)
+
+    def _choose(self, own: str, wanted: str) -> None:
+        self._segments[own].set_current(own)  # its line names its own group: the other one comes with its own
+        if wanted == own:
+            return
+        self.used.emit()
+        button = self._segments[own].button(wanted)
+        focused = button is not None and button.hasFocus()
+        self._dock.exploring_groupbox_changed(wanted)
+        self.sync()
+        self.switched.emit(wanted)
+        if focused:  # the keyboard stays on the segments
+            self._segments[wanted].button(wanted).setFocus(Qt.FocusReason.OtherFocusReason)
+        room = getattr(getattr(self._dock, "_fm_sections", None), "room", None)
+        if room is not None:
+            room.changed("exploring", True)
+
+    # --- which group is shown ---------------------------------------------------------------
+
+    def current(self) -> str:
+        checked = [key for key in GROUPS if self.group(key) is not None and self.group(key).isChecked()]
+        if len(checked) == 1:
+            return checked[0]
+        kept = getattr(self._dock, "current_exploring_groupbox", None)
+        return kept if kept in GROUPS else "single_selection"
+
+    def _covered(self) -> bool:
+        """A raster or a point cloud is the source layer: its own groups are shown instead."""
+        integration = getattr(self._dock, "_controller_integration", None)
+        coverage = getattr(integration, "coverage_controller", None)
+        return getattr(coverage, "active_layer", None) is not None
+
+    def sync(self) -> None:
+        """The group in use alone, with the card; the three of them without it."""
+        if self.on:
+            self._keep_title()
+            self._wake_arrows()
+        self._place_list()
+        if self._covered():
+            return
+        current = self.current()
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        order = editor.exploring_group_order("vector") if editor is not None else tuple(GROUPS.values())
+        names = {name: key for key, name in GROUPS.items()}
+        for key in GROUPS:
+            group = self.group(key)
+            if group is None:
+                continue
+            shown = not self.on or key == current
+            if group.isHidden() == shown:
+                group.setVisible(shown)
+            if shown:
+                self._mend(key, group)
+            if self.on and key in self._segments:
+                self._segments[key].set_order([names[name] for name in order if name in names])
+
+    def _place_list(self) -> None:
+        """The features checked one by one are in the list a field opens: the card is as high as with one feature. The
+        dock makes the list again when it loads the project again, and one list inside it for each layer."""
+        picker = getattr(self._dock, SEVERAL, None)
+        if picker is None or not hasattr(picker, "items_le"):
+            return
+        if self.on:
+            if self.several is None:
+                self._make_field()
+            if not self.several.holds(picker):
+                self.several.let_go()
+                self.several.set_content(picker, picker.filter_le)
+        elif self.several is not None and self.several.holds(picker):
+            self.several.let_go()
+            home = getattr(self._dock, LIST_HOME, None)
+            if home is not None:
+                home.insertWidget(0, picker, 1)
+                picker.show()
+        self._shape_list(picker)
+        if self.several is not None:
+            self._say_several()
+
+    def _make_field(self) -> None:
+        from ..widgets.check_field import CheckField
+        group = self.group("multiple_selection")
+        self.several = CheckField(group, "comboBox_option_several", _tr("Several features, checked in a list"))
+        self.several.all_wanted.connect(self._check_features)
+        self.several.opening.connect(self._fit_list)
+        group.layout().insertWidget(1, self.several)  # under the segments
+
+    def _fit_list(self) -> None:
+        """As high as its features when there are few of them; a search that finds less leaves it as it is."""
+        picker = getattr(self._dock, SEVERAL, None)
+        layer = picker.currentLayer() if picker is not None else None
+        part = picker.list_widgets.get(layer.id()) if layer else None
+        if part is None:
+            return
+        row = part.sizeHintForRow(0) + 2 * part.spacing() if part.count() else part.fontMetrics().height() + 8
+        rows = MOST_ROWS if not part.count() or picker.filter_le.text() else min(MOST_ROWS, part.count())
+        part.setFixedHeight(rows * row + 2 * part.frameWidth() + part.spacing())
+
+    def _check_features(self, on: bool) -> None:
+        picker = getattr(self._dock, SEVERAL, None)
+        if picker is not None:
+            self.used.emit()
+            picker.select_all("Select All") if on else picker.deselect_all("De-select All")
+
+    def _shape_list(self, picker: Any) -> None:
+        """In what the field opens, the list goes without the line that writes again what is checked."""
+        shape = "field" if self.on else "row"
+        if picker.property("fm_shape") != shape and (self.on or picker.property("fm_shape") is not None):
+            if picker.property("fm_shape") is None:
+                picker.setProperty("fm_least", picker.minimumHeight())
+            picker.setProperty("fm_shape", shape)
+            picker.items_le.setVisible(not self.on)
+            picker.setMinimumHeight(0 if self.on else picker.property("fm_least"))
+        for part in picker.list_widgets.values():
+            if part.spacing() != (2 if self.on else 0):
+                part.setSpacing(2 if self.on else 0)
+            if part.property("fm_least") is None:
+                part.setProperty("fm_least", part.minimumHeight())
+            elif not self.on and part.minimumHeight() == part.maximumHeight():
+                part.setMaximumHeight(16777215)
+                part.setMinimumHeight(part.property("fm_least"))
+            if not part.property("fm_followed"):
+                part.setProperty("fm_followed", True)
+                part.itemChanged.connect(lambda _item=None: self._later.start())
+                part.installEventFilter(self._hand)
+                part.viewport().installEventFilter(self._hand)
+
+    def _say_several(self) -> None:
+        picker = getattr(self._dock, SEVERAL, None)
+        if not self.on or self.several is None or picker is None:
+            return
+        try:
+            self.several.set_names([str(row[0]) for row in picker.checkedItems()])
+        except RuntimeError:  # the list was made again
+            return
+
+    def _mend(self, key: str, group: Any) -> None:
+        """QGIS hides and shows what a group holds only while the group itself is shown: one unfolded out of sight came
+        back empty. And a group folded as a card has no border any more once it is a row."""
+        field = getattr(self._dock, FIELDS[key], None)
+        if field is None or not hasattr(group, "isCollapsed") or not group.isVisible():
+            return
+        folded = group.isCollapsed()
+        if (not self.on and BARE not in group.styleSheet()) if folded else field.isHidden():
+            blocked = group.blockSignals(True)
+            try:
+                if not folded:
+                    group.setCollapsed(True)
+                group.setCollapsed(folded)
+            finally:
+                group.blockSignals(blocked)
+
+    def _keep_title(self) -> None:
+        """The texts of the form, written again (start of the dock, language), are the titles to give back."""
+        for key in GROUPS:
+            group = self.group(key)
+            if group is not None and group.title() != _tr("Choose"):
+                self._titles[key] = group.title()
+                group.setTitle(_tr("Choose"))
+
+    # --- the rows of a group ----------------------------------------------------------------
+
+    def _name_the_list(self, key: str, on: bool) -> None:
+        """« Shown by » before the field the list is written with."""
+        field = getattr(self._dock, SHOWN_BY.get(key, ""), None)
+        layout = self.group(key).layout()
+        if field is None:
+            return
+        if on:
+            at = layout.indexOf(field)
+            if at < 0 or key in self._lines:
+                return
+            layout.removeWidget(field)
+            line = QHBoxLayout()
+            line.setContentsMargins(0, 0, 0, 0)
+            line.setSpacing(6)
+            label = QLabel(_tr("Shown by"), self.group(key))
+            label.setObjectName("label_exploring_shown_by")
+            label.setProperty("fm_muted", "true")
+            label.setBuddy(field)
+            line.addWidget(label)
+            line.addWidget(field, 1)
+            layout.insertLayout(at, line)
+            self._lines[key] = (line, label)
+        elif key in self._lines:
+            line, label = self._lines.pop(key)
+            at = next((index for index in range(layout.count()) if layout.itemAt(index).layout() is line), 1)
+            line.removeWidget(field)
+            line.removeWidget(label)
+            label.hide()
+            label.deleteLater()
+            layout.takeAt(at)
+            layout.insertWidget(at, field)
+
+    def _arrows(self) -> tuple:
+        """``(the list of one feature, its two arrows)``; the previous one is first in its row, on the left or not."""
+        picker = getattr(self._dock, PICKER, None)
+        row = picker.layout() if picker is not None else None
+        arrows = [button for button in picker.findChildren(QToolButton)
+                  if button.parentWidget() is picker and row.indexOf(button) >= 0] if row is not None else []
+        if len(arrows) != 2 or not hasattr(row, "insertWidget"):
+            return picker, []
+        return picker, sorted(arrows, key=row.indexOf)
+
+    def _arrows_around(self, on: bool) -> None:
+        """The arrows of the list of one feature on each side of it (QGIS puts both at its right)."""
+        picker, arrows = self._arrows()
+        if not arrows:
+            return
+        row, previous = picker.layout(), arrows[0]
+        row.removeWidget(previous)
+        row.insertWidget(0 if on else row.count() - 1, previous)
+        if not self._follows_list and hasattr(picker, "modelUpdated"):
+            self._follows_list = True
+            picker.modelUpdated.connect(self._wake_arrows)
+            box = picker.findChild(QComboBox)
+            if box is not None:
+                box.activated.connect(lambda _row=0: self.used.emit())
+            for arrow in arrows:
+                arrow.pressed.connect(self.used)
+
+    def _wake_arrows(self) -> None:
+        """QGIS greys both arrows until the feature changes once: they are there to choose the first one too."""
+        picker, arrows = self._arrows()
+        box = picker.findChild(QComboBox) if arrows else None
+        if self.on and box is not None:
+            at, count = box.currentIndex(), box.count()
+            for arrow, ready in zip(arrows, (at > 0, 0 <= at < count - 1)):
+                if arrow.isEnabled() != ready and picker.isEnabled():
+                    arrow.setEnabled(ready)
+
+    # --- the band of the card folds it ------------------------------------------------------
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        """The box QGIS checks is not drawn: a click on the title folds the card, it does not uncheck its group."""
+        kind = event.type()
+        if not self.on:
+            return False
+        if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
+            if event.button() == Qt.MouseButton.LeftButton and event.pos().y() <= BAND:
+                self._pressed = watched
+                return True
+        elif kind == QEvent.Type.MouseButtonRelease and self._pressed is watched:
+            self._pressed = None
+            if event.pos().y() <= BAND and watched.rect().contains(event.pos()):
+                self._fold(watched)
+            return True
+        elif kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and event.key() in PRESS:
+            # a button of the card lets Return go up to the group: it folds only for a key of its own
+            if kind == QEvent.Type.KeyPress and not event.isAutoRepeat() and watched.hasFocus():
+                self._fold(watched)
+            return True
+        return False
+
+    @staticmethod
+    def _fold(group: Any) -> None:
+        if hasattr(group, "setCollapsed"):
+            group.setCollapsed(not group.isCollapsed())
+
+
+def said_count(count: int) -> str:
+    from ..controllers.target_counts import number
+    return _tr("One feature") if count == 1 else _tr("{count} features").format(count=number(count))
+
+
+class NativeDuo(QObject):
+    def __init__(self, dock: Any) -> None:
+        super().__init__(dock)
+        from ..controllers.target_counts import ShownCounts
+        self._dock, self._sections = dock, dock._fm_sections
+        self.choice = ChoiceCard(dock)
+        self.filtering: Any = None  # the cards of FILTERING, once the rows they stand on are there
+        self.counts: Any = None  # what the choice designates in the layers to filter
+        self.shown = ShownCounts()
+        self.exported: Any = None  # the field of the layers to export
+        self._strip_home: Any = None  # where the band is when it is not over the splitter
+        self._busy = False
+        self.cards = self.joined = False
+        self._told: Any = None  # what EXPLORING was last told of ``cards``
+        self._chosen_here = False  # the last choice of the user was made in EXPLORING
+        self._follows_targets = False
+        self.choice.used.connect(self.choose_here)
+        self.choice.switched.connect(lambda _group: self.follow_expression())
+        button = getattr(dock, SELECT, None)
+        if button is not None:
+            button.pressed.connect(self.choose_here)
+        editor = self._editor()
+        if editor is not None:
+            editor.session_changed.connect(self.refresh)
+
+    def _editor(self) -> Any:
+        return getattr(self._dock, "_fm_layout_editor", None)
+
+    def _edited(self) -> bool:
+        editor = self._editor()
+        return editor is not None and editor.editing is True
+
+    def refresh(self) -> None:
+        """Every part where the dock, as it is now, asks for it."""
+        if self._busy:
+            return
+        self._busy = True
+        try:
+            self.cards = self._sections._has_tabs() and not self._edited()
+            self.joined = self.cards and self._sections.together()
+            for step in (lambda: self.choice.set_on(self.cards), self.choice.sync, self._place_source,
+                         self._tell_exploring, self._place_filtering, self._place_export):
+                try:
+                    step()
+                except RuntimeError:  # the dock went away
+                    return
+                except Exception:  # one part left as it was never keeps the others from their place
+                    logger.warning("EXPLORING and FILTERING: a part did not take its place", exc_info=True)
+        finally:
+            self._busy = False
+
+    # --- whose choice is on the map --------------------------------------------------------------
+
+    def choose_here(self) -> None:
+        self._chosen_here = True
+
+    def _filter_from_here(self) -> None:
+        """The layers to filter are about to be chosen: what they are filtered by is the choice of the user, whether
+        EXPLORING proposed it or not, and the map shows both."""
+        button = getattr(self._dock, SELECT, None)
+        if self._chosen_here or not self.cards or self.choice._covered() or button is None or not button.isChecked():
+            return
+        self._chosen_here = True
+        if self.expression_selects():
+            self.follow_expression()
+        elif self.selects() and getattr(self._dock, "current_layer", None) is not None:
+            from ..controllers.selection_modes import select_quietly
+            features, _expression = self._dock.get_current_features()
+            select_quietly(self._dock.current_layer, [feature.id() for feature in features or []])
+
+    def leave_map(self) -> bool:
+        """A choice was made in a panel of widgets, or by the agent: the selection on the map is not the one of
+        EXPLORING, which leaves it alone until it is used. False: « Select » goes on selecting, as in 5.1.1."""
+        self._chosen_here = False
+        return self._sections._has_tabs()
+
+    def selects(self) -> bool:
+        """Whether « Select » puts what EXPLORING holds on the map: once the user chose there, until a choice is made
+        elsewhere. EXPLORING reads its lists again when a project opens, after every filter and every change of layer,
+        and falls back on a feature nobody chose: selected, the figures of a panel would be those of that feature."""
+        if not self._sections._has_tabs():
+            return True
+        modules = getattr(self._dock, "_fm_modules", None)
+        if not self._chosen_here or modules is None or not modules.shown():
+            return self._chosen_here
+        group = self.choice.group(self.choice.current())
+        return group is not None and group.isVisible()
+
+    def expression_selects(self) -> bool:
+        """The expression is the choice, and ``follow_expression`` selects for it: a feature the hidden list of one
+        feature falls back on, filtered by that expression, is nobody's choice."""
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        layer = getattr(self._dock, "current_layer", None)
+        return (self.cards and layer is not None and counts_cheaply(layer)
+                and getattr(self._dock, "current_exploring_groupbox", "") == "custom_selection")
+
+    def follow_expression(self) -> None:
+        """With « Select » on, the features an expression keeps are selected on the map, as one feature or several are
+        (their own way: ``ExploringController``). A field alone chooses nothing: nothing is selected."""
+        dock = self._dock
+        button, layer = getattr(dock, SELECT, None), getattr(dock, "current_layer", None)
+        if (not self.cards or button is None or not button.isChecked() or self.choice._covered() or layer is None
+                or getattr(dock, "current_exploring_groupbox", "") != "custom_selection" or not self.selects()):
+            return
+        from qgis.core import QgsExpression, QgsFeatureRequest, QgsVectorLayer
+
+        from ...adapters.backends.source_refusal import with_layer_context
+        from ...adapters.qgis.async_query import submit_query
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        from ...adapters.qgis.target_matches import MOST_CHOSEN, read_request
+        from ...filtermate_core.domain.expression_kind import is_filter_expression
+        from ..controllers.selection_modes import select_quietly
+        if not isinstance(layer, QgsVectorLayer) or not layer.isValid() or not counts_cheaply(layer):
+            return
+        text = (getattr(dock, FIELDS["custom_selection"]).expression() or "").strip()
+        if not is_filter_expression(text) or QgsExpression(text).hasParserError():
+            select_quietly(layer, [])
+            return
+        request = read_request(layer, text)
+        if request is None:  # it reads the layer or the project (an aggregate, get_feature()…): here, if it is short
+            request = with_layer_context(QgsFeatureRequest().setFilterExpression(text), layer)
+            select_quietly(layer, [feature.id() for feature in layer.getFeatures(request)]
+                           if 0 <= layer.featureCount() <= MOST_CHOSEN else [])
+            return
+
+        def deliver(ids: List[int]) -> None:
+            if (getattr(dock, "current_layer", None) is layer and button.isChecked() and self.selects()
+                    and getattr(dock, "current_exploring_groupbox", "") == "custom_selection"):
+                select_quietly(layer, ids)  # still the choice: nothing was chosen elsewhere meanwhile
+
+        submit_query(self, "_expression_slot", layer, dock.tr("Loading selected values…"),
+                     lambda task: [feature.id() for feature in task.features(QgsFeatureRequest(request))], deliver)
+
+    def extras(self) -> Any:
+        integration = getattr(self._dock, "_controller_integration", None)
+        return getattr(getattr(integration, "coverage_controller", None), "_extras", None)
+
+    def _tell_exploring(self) -> None:
+        """The card of the layer and the buttons of the margin, which depend on ``cards``."""
+        extras = self.extras()
+        if extras is not None and self._told is not self.cards:
+            self._told = self.cards
+            extras.show_card()
+            extras.apply_tool_choice()
+
+    # --- FILTERING ---------------------------------------------------------------------------
+
+    def _place_filtering(self) -> None:
+        editor, extras = self._editor(), self.extras()
+        if editor is None:
+            return
+        if self.filtering is None:
+            if not self.cards:
+                return
+            from .native_filtering import FilteringCards
+            from ..controllers.target_counts import TargetCounts
+            self.filtering = FilteringCards(self._dock, editor)
+            self.filtering.on_change = self._settings_changed
+            self.counts = TargetCounts(self._dock, self)
+            self.counts.on_figures = self._say_figures
+        cards = self.filtering
+        coverage = getattr(getattr(self._dock, "_controller_integration", None), "coverage_controller", None)
+        if self.cards and coverage is not None:
+            coverage._ensure_coverage_spin()  # beside the relation, before the relation goes to the band
+        strip = extras._strip if extras is not None else None
+        changed = False
+        if not self._asks_band():  # first out of the band: what is given back must find its row
+            changed = cards.set_joined(None)
+            self.counts.stop()
+        changed = cards.set_on(self.cards) or changed
+        if self.cards and not self._follows_targets:
+            self._follows_targets = True
+            cards.field.opening.connect(self._filter_from_here)
+        if coverage is not None:
+            cards.take_coverage(coverage._coverage_spin)
+        if self._asks_band():
+            changed = cards.set_joined(strip) or changed
+        self._place_strip(extras)
+        self._sections.view.show_slot()
+        if changed:
+            editor.sync()
+            if extras is not None:
+                extras.schedule_strip()  # what it says is not the same on both sides
+
+    def _place_export(self) -> None:
+        """The layers to export, in the same field as the layers to filter."""
+        editor, combo = self._editor(), getattr(self._dock, EXPORTED, None)
+        row = editor.rows.get("exporting.layers") if editor is not None else None
+        if row is None or combo is None or (self.exported is None and not self.cards):
+            return
+        if self.exported is None:
+            from ..widgets.layer_list import LayersField
+            self.exported = LayersField(combo, row.control, "comboBox_option_exported", row.title)
+            self.exported.list.used.connect(self._use_export)
+            self.exported.opening.connect(self._count_exported)
+            row.control.layout().addWidget(self.exported)
+        self.exported.setVisible(self.cards)
+        combo.setVisible(not self.cards)
+        self._sync_export()
+
+    def _sync_export(self) -> None:
+        key, combo = getattr(self._dock, EXPORTED_KEY, None), getattr(self._dock, EXPORTED, None)
+        if self.exported is not None and key is not None and combo is not None:
+            self.exported.list.set_in_use(key.isChecked() or not combo.checkedItems())
+
+    def _use_export(self) -> None:
+        key = getattr(self._dock, EXPORTED_KEY, None)
+        if key is not None and not key.isChecked():
+            key.setChecked(True)
+
+    def _count_exported(self) -> None:
+        """At the right of each layer, the features it shows: those Export writes."""
+        from qgis.core import QgsProject, QgsVectorLayer
+        from ..controllers.target_counts import number
+        layers = [QgsProject.instance().mapLayer(layer_id or "") for layer_id in self.exported.list.layer_ids()]
+        self.exported.list.set_figures({
+            layer_id: _tr("{count} shown").format(count=number(count)) for layer_id, count
+            in self.shown.of([layer for layer in layers if isinstance(layer, QgsVectorLayer)]).items()
+            if count is not None})
+
+    def _asks_band(self) -> bool:
+        """The relation and the distance are in the band: not when the project shows one of their rows elsewhere."""
+        extras = self.extras()
+        return (self.joined and extras is not None and extras._strip is not None
+                and not any(self._moved(name) for name in BAND_ROWS))
+
+    def lent_rows(self) -> tuple:
+        """The rows of FILTERING whose field is in the band."""
+        return BAND_ROWS if self.filtering is not None and self.filtering.joined else ()
+
+    def _place_strip(self, extras: Any) -> None:
+        """The band over the splitter, under EXPLORING or what stands in its place; else at the foot of EXPLORING."""
+        host, strip = getattr(extras, "_strip_host", None), getattr(extras, "_strip", None)
+        slot = self._sections.view.slot
+        if host is None or strip is None:
+            return
+        over = self.filtering is not None and self.filtering.joined
+        if over == (host.parentWidget() is slot):
+            return
+        if over:
+            self._strip_home = host.parentWidget().layout()
+            self._home_margins = host.layout().contentsMargins()
+            self._strip_home.removeWidget(host)
+            host.layout().setContentsMargins(0, 0, 0, 0)
+            slot.layout().addWidget(host)
+            strip.resized.connect(self._band_resized)
+            strip.folded.connect(self.filtering.keep_folded)
+        else:
+            strip.resized.disconnect(self._band_resized)
+            strip.folded.disconnect(self.filtering.keep_folded)
+            slot.layout().removeWidget(host)
+            host.layout().setContentsMargins(self._home_margins)
+            self._strip_home.addWidget(host, 0)
+
+    def _band_resized(self) -> None:
+        self._sections._fit()
+        room = getattr(self._sections, "room", None)
+        if room is not None:
+            room.again()
+
+    def _settings_changed(self) -> None:
+        extras = self.extras()
+        if extras is not None:
+            extras.schedule_strip()
+
+    def sync(self) -> None:
+        """The dock wrote the fields of a layer without their signals."""
+        self.choice.sync()
+        self._sync_export()
+        if self.filtering is not None:
+            self.filtering.sync()
+            self.filtering.list.set_figures(self.counts.figures())
+            self.counts.follow_select()
+            if self.filtering.joined:
+                self.counts.schedule()
+
+    def release(self) -> None:
+        """The band is about to be deleted: the fields it holds go back to their rows first."""
+        if self.filtering is None or not self.filtering.joined:
+            return
+        self.counts.stop()
+        extras = self.extras()
+        self.filtering.set_joined(None)
+        self._place_strip(extras)
+        self._sections.view.show_slot()
+
+    # --- what the band says -----------------------------------------------------------------
+
+    def _say_figures(self) -> None:
+        self.filtering.list.set_figures(self.counts.figures())
+        extras = self.extras()
+        if extras is not None and self.filtering.joined:
+            extras.say_joined()
+
+    def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str) -> tuple:
+        """``(what is chosen, what it keeps)`` for a vector layer. ``names``: those of the features chosen, when they
+        have one; ``count``: how many there are, None when unknown."""
+        kept = self.counts.total() if self.counts is not None else ""
+        if names:
+            said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
+            return said, kept or (said_count(count) if count and count > 1 else "")
+        if group == "single_selection":
+            return _tr("Nothing chosen"), ""
+        if has_expression:
+            return has_expression, kept or (said_count(count) if count is not None else "")
+        return self.whole(layer), kept
+
+    @staticmethod
+    def whole(layer: str) -> str:
+        return _tr("All of {layer}").format(layer=layer)
+
+    # --- the source layer -------------------------------------------------------------------
+
+    def _moved(self, row: str) -> bool:
+        """The project shows the row in another panel than FILTERING."""
+        editor = self._editor()
+        rows = editor._state.get("rows", {}) if editor is not None else {}
+        return any(row in names for host, names in rows.items()
+                   if host != "filtering" and (editor is None or host in editor.hosts))
+
+    def holds_source(self) -> bool:
+        """The source layer is chosen at the top of EXPLORING, unless the project shows its row in another panel."""
+        return self.joined and not self._moved("filtering.source")
+
+    def _place_source(self) -> None:
+        sections, editor = self._sections, self._editor()
+        lent = sections._source_row is not None
+        sections.place_source_layer()
+        follow = getattr(self._dock, FOLLOW, None)
+        row = sections._source_row
+        if follow is not None and row is not None:
+            follow.setVisible(not self.holds_source())  # it is in the menu of EXPLORING
+        if lent != (row is not None) and editor is not None:
+            editor.sync()
+        sections._place_layer_mirror()
+
+    def add_to_menu(self, menu: Any) -> None:
+        """What the cards leave out of the panel stays in the menu of EXPLORING: the source layer that follows the
+        active layer, the engine that filters (its badge was on the card of the layer)."""
+        if not self.cards:
+            return
+        follow = getattr(self._dock, FOLLOW, None)
+        if follow is not None and self.holds_source():
+            action = menu.addAction(_tr("Follow the active layer"))
+            action.setObjectName("action_exploring_follow_layer")
+            action.setCheckable(True)
+            action.setChecked(follow.isChecked())
+            action.setEnabled(follow.isEnabled())
+            action.triggered.connect(lambda _checked=False: follow.click())
+        extras, badge = self.extras(), getattr(self._dock, "backend_indicator_label", None)
+        if badge is not None and extras is not None and extras._card_kind == "vector":
+            action = menu.addAction(_tr("Engine: {0}…").format(badge.text()))
+            action.setObjectName("action_exploring_engine")
+            action.setToolTip(badge.toolTip())
+            action.triggered.connect(lambda _checked=False: self._dock._on_backend_indicator_clicked(None))
+
+
+def groups_shown(dock: Any) -> Optional[List[str]]:
+    """The groups of EXPLORING a vector layer shows now; None for a raster or a point cloud."""
+    shown = [key for key, name in GROUPS.items() if getattr(dock, name, None) is not None
+             and not getattr(dock, name).isHidden()]
+    return shown or None

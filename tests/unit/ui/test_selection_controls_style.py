@@ -37,7 +37,8 @@ def _mockup():
 def test_indicators_keep_one_size_in_every_state():
     """default.qss widened the border to 2 px on hover / checked: the label moved when a box was ticked."""
     indicator_rules = [(sel, body) for sel, body in _rules(_mockup())
-                       if "::indicator" in sel and "#checkBox_filtering_use_centroids" not in sel]
+                       if "::indicator" in sel and "#checkBox_filtering_use_centroids" not in sel
+                       and 'fm_choice="true"' not in sel]  # « Choose » has no box: its segments say it
     assert indicator_rules
     for selectors, body in indicator_rules:
         for width in re.findall(r"border(?:-width)?\s*:\s*(\d+)px", body):

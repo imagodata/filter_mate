@@ -897,8 +897,9 @@ class OGRExpressionBuilder(GeometricFilterPort):
 
         A second layer on the same data source, subset removed (same feature
         ids for OGR and SpatiaLite, PK values fetched from it for
-        PostgreSQL). When the source cannot be reopened (memory layer,
-        unknown URI), the layer itself is read and a WARNING says the result
+        PostgreSQL); a memory layer hands its features over (2026-12-16,
+        source_refusal.memory_copy). When the source cannot be reopened
+        (unknown URI), the layer itself is read and a WARNING says the result
         is limited to its current subset.
         """
         current = layer.subsetString()
@@ -910,7 +911,13 @@ class OGRExpressionBuilder(GeometricFilterPort):
         try:
             from qgis.core import QgsProviderRegistry, QgsVectorLayer
             provider = provider_key_of(layer)
-            if provider != 'memory':
+            if provider == 'memory':
+                from ..source_refusal import memory_copy
+                copy = memory_copy(layer)
+                if copy is not None:
+                    self._temp_layers_keep_alive.append(copy)
+                    return copy
+            else:
                 registry = QgsProviderRegistry.instance()
                 parts = dict(registry.decodeUri(provider, layer.source()))
                 if parts:

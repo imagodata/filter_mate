@@ -32,7 +32,7 @@ from .base_controller import BaseController
 from ..widgets.custom_widgets import apply_feature_picker_fetch_limit, clear_feature_picker_feature
 from ...infrastructure.signal_utils import SignalBlocker
 from .mixins.layer_selection_mixin import LayerSelectionMixin
-from .selection_modes import group_for_count
+from .selection_modes import group_for_count, select_quietly
 
 try:
     from ...infrastructure.feedback import show_warning
@@ -2863,9 +2863,9 @@ class ExploringController(BaseController, LayerSelectionMixin):
         if len(features) == 0:
             logger.debug("handle_exploring_features_result: No features to process")
             # Clear selection if is_selecting is active
-            if layer_props.get("exploring", {}).get("is_selecting", False):
+            if layer_props.get("exploring", {}).get("is_selecting", False) and self._has_the_map():
                 if not getattr(dw, '_syncing_from_qgis', False):
-                    dw.current_layer.removeSelection()
+                    dw.current_layer.removeSelection()  # announced: the canvas draws the layer again
             return []
 
         # Sync QGIS selection when is_selecting is active
@@ -2873,18 +2873,14 @@ class ExploringController(BaseController, LayerSelectionMixin):
         is_selecting_from_props = layer_props.get("exploring", {}).get("is_selecting", False)
         is_selecting = is_selecting_from_props or is_selecting_from_button
 
-        if is_selecting:
+        if is_selecting and self._has_the_map():
             if not getattr(dw, '_syncing_from_qgis', False):
                 # FIX 2026-01-19 v4: Block selectionChanged signal during our selection update
                 # This prevents feedback loop where select() triggers selectionChanged
                 # which then resets the checkboxes via _sync_widgets_from_qgis_selection
                 try:
-                    # Block the selectionChanged signal temporarily
-                    with SignalBlocker(dw.current_layer):
-                        logger.debug("handle_exploring_features_result: Blocked layer signals")
-                        dw.current_layer.removeSelection()
-                        dw.current_layer.select([f.id() for f in features])
-                        logger.debug(f"handle_exploring_features_result: Synced QGIS selection ({len(features)} features)")
+                    select_quietly(dw.current_layer, [f.id() for f in features])
+                    logger.debug(f"handle_exploring_features_result: Synced QGIS selection ({len(features)} features)")
                 except Exception as e:
                     logger.warning(f"handle_exploring_features_result: Error syncing selection: {e}")
 
@@ -2908,6 +2904,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
         dw._update_exploring_buttons_state()
 
         return features
+
+    def _has_the_map(self):
+        """Whether EXPLORING may change what is selected on the map (ui/layout/native_duo.py, ``selects``)."""
+        native = getattr(self._dockwidget, '_fm_native', None)
+        return native is None or bool(native.selects() and not native.expression_selects())
 
     def _note_selection_for_strip(self, feature_count, groupbox):
         """FilterMate 5: tell the selection strip above FILTERING how many features EXPLORING hands over."""
@@ -2994,7 +2995,11 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     _safe_set_single_filter(_within_custom(expression) if expression else custom_filter)
                 elif checked is not False:
                     features, checked_expression = self.get_exploring_features(checked, True)
-                    if len(features) > 0 and checked_expression is not None:
+                    if len(features) == 1 and self._dockwidget.current_exploring_groupbox == "single_selection":
+                        # 2026-12-16: one feature clicked on the map is checked in the multiple list too: the single
+                        # list went down to that feature, and no other one could be chosen in it.
+                        _safe_set_single_filter(custom_filter)
+                    elif len(features) > 0 and checked_expression is not None:
                         _safe_set_single_filter(_within_custom(checked_expression))
                 elif custom_filter is not None:
                     _safe_set_single_filter(custom_filter)

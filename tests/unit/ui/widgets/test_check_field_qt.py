@@ -1,0 +1,310 @@
+# -*- coding: utf-8 -*-
+"""A choice of several in the room of one field (check_field.py), and the layers it lists (layer_list.py): real Qt."""
+import importlib
+import os
+import pathlib
+import sys
+import types
+
+import pytest
+
+BINDING = os.environ.get("FILTERMATE_TEST_QT_BINDING", "PyQt5")
+QtWidgets = pytest.importorskip(BINDING + ".QtWidgets")
+QtCore, QtGui, QtTest = (importlib.import_module(BINDING + "." + name) for name in ("QtCore", "QtGui", "QtTest"))
+
+pytestmark = pytest.mark.unit
+Qt = QtCore.Qt
+_ROOT = pathlib.Path(__file__).resolve().parents[4]
+_PKG = "fm_check_field_qt_test"
+
+
+def _load():
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    qt = {"qgis.PyQt": types.ModuleType("qgis.PyQt"), "qgis.PyQt.QtCore": QtCore, "qgis.PyQt.QtGui": QtGui,
+          "qgis.PyQt.QtWidgets": QtWidgets}
+    saved = {name: sys.modules.get(name) for name in qt}
+    sys.modules.update(qt)  # for the imports only: the modules loaded keep the real Qt classes
+    try:
+        for suffix in ("", ".core", ".core.domain", ".infrastructure", ".ui", ".ui.widgets", ".ui.styles",
+                       ".ui.layout", ".ui.controllers"):
+            package = types.ModuleType(_PKG + suffix)
+            package.__path__ = [str(_ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(_ROOT)]
+            sys.modules[package.__name__] = package
+        utils = types.ModuleType(_PKG + ".infrastructure.utils")
+        utils.safe_iterate_features = lambda *args, **kwargs: iter(())
+        utils.is_layer_valid = lambda layer: True
+        sys.modules[utils.__name__] = utils
+        return (app,) + tuple(importlib.import_module(f"{_PKG}.ui.{name}") for name in (
+            "widgets.check_field", "widgets.layer_list", "widgets.custom_widgets", "widgets.segments",
+            "widgets.export_band", "layout.native_filtering", "layout.native_duo", "controllers.selection_modes",
+            "widgets.bubble_menu", "styles.mockup_design"))
+    finally:
+        for name, previous in saved.items():
+            if previous is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = previous
+
+
+_APP, check_field, layer_list, custom_widgets, segments, export_band, native_filtering, native_duo, modes, *_others = _load()
+
+
+def settled():
+    for _turn in range(6):
+        _APP.processEvents()
+
+
+def measure(text):
+    return 10 * len(text)
+
+
+@pytest.mark.parametrize("width, said", [
+    (500, (3, "Arbres, Lieux, Quartiers")), (170, (2, "Arbres, Lieux +1")), (60, (1, "Arbres +2")),
+    (10, (1, "Arbres +2"))])
+def test_a_field_names_what_fits_then_counts_the_others(width, said):
+    assert check_field.shown_names(["Arbres", "Lieux", "Quartiers"], width, measure) == said
+
+
+def test_nothing_checked_names_nothing():
+    assert check_field.shown_names([], 100, measure) == (0, "")
+
+
+@pytest.fixture
+def layers():
+    """Three layers in one coordinate system, in a field: ``(combo, field)``."""
+    window = QtWidgets.QWidget()
+    combo = custom_widgets.QgsCheckableComboBoxLayer(window)
+    combo.set_target_hints(True)
+    for name in ("Arbres", "Lieux", "Quartiers"):
+        combo.addItem(QtGui.QIcon(), f"{name} [EPSG:2154]",
+                      {"layer_id": name.lower(), "layer_geometry_type": "GeometryType.Polygon"})
+    field = layer_list.LayersField(combo, window, "comboBox_test", "Layers to filter")
+    window.resize(300, 200)
+    field.setGeometry(10, 10, 260, 30)
+    window.show()
+    settled()
+    yield combo, field
+    window.close()
+    window.deleteLater()
+
+
+def click(field, name):
+    model = field.list.model()
+    row = next(row for row in range(model.rowCount()) if model.index(row, 0).data().startswith(name))
+    QtTest.QTest.mouseClick(field.list.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                            field.list.visualRect(model.index(row, 0)).center())
+    settled()
+
+
+def test_the_field_opens_its_list_and_keeps_it_open_while_layers_are_checked(layers):
+    combo, field = layers
+    order = []
+    field.list.used.connect(lambda: order.append(("used", len(combo.checkedItems()))))
+    field.list.checked.connect(lambda: order.append(("checked", len(combo.checkedItems()))))
+    assert field.names() == [] and field.text() == "Nothing chosen"
+    QtTest.QTest.mouseClick(field, Qt.MouseButton.LeftButton)
+    settled()
+    assert field.popup.isVisible() and field.list.isVisible() and not field.find.isVisible()
+    click(field, "Lieux")
+    click(field, "Arbres")
+    assert field.popup.isVisible()
+    assert order == [("used", 0), ("checked", 1), ("used", 1), ("checked", 2)]  # the key goes on before the box
+    assert field.names() == ["Arbres", "Lieux"]  # the order of the list, and no coordinate system they all have
+    click(field, "Lieux")
+    assert field.names() == ["Arbres"] and combo.checkedItems() == ["Arbres [EPSG:2154]"]
+    QtTest.QTest.keyClick(field.list, Qt.Key.Key_Escape)
+    settled()
+    assert not field.popup.isVisible()
+
+
+def test_the_coordinate_system_is_said_when_it_tells_layers_apart(layers):
+    combo, field = layers
+    combo.addItem(QtGui.QIcon(), "Monde [EPSG:4326]", {"layer_id": "monde", "layer_geometry_type": "GeometryType.Polygon"})
+    combo.select_all()
+    settled()
+    assert field.names()[0] == "Arbres [EPSG:2154]" and field.names()[-1] == "Monde [EPSG:4326]"
+
+
+def test_all_and_none_check_the_rows_the_search_left(layers):
+    combo, field = layers
+    for number in range(10):
+        combo.addItem(QtGui.QIcon(), f"Zone {number} [EPSG:2154]",
+                      {"layer_id": f"z{number}", "layer_geometry_type": "GeometryType.Polygon"})
+    settled()
+    field.showPopup()
+    settled()
+    assert field.find.isVisible()
+    field.find.setText("zone")
+    field.popup.buttons[0].click()
+    settled()
+    assert len(combo.checkedItems()) == 10 and field.names()[0] == "Zone 0"
+    field.hidePopup()
+    settled()
+    field.showPopup()
+    settled()
+    assert field.find.text() == ""  # every layer again
+    field.popup.buttons[1].click()
+    settled()
+    assert combo.checkedItems() == [] and field.names() == []
+
+
+def test_the_keyboard_opens_it_and_the_wheel_changes_nothing(layers):
+    combo, field = layers
+    field.setFocus()
+    QtTest.QTest.keyClick(field, Qt.Key.Key_A)
+    assert not field.popup.isVisible()
+    QtTest.QTest.keyClick(field, Qt.Key.Key_Down)
+    settled()
+    assert field.popup.isVisible()
+    QtTest.QTest.keyClick(field.list, Qt.Key.Key_Space)
+    settled()
+    assert field.names() == ["Arbres"]
+
+
+def test_what_is_said_of_a_layer_is_at_its_right_and_in_the_tooltip(layers):
+    combo, field = layers
+    combo.setItemCheckState(1, Qt.CheckState.Checked)
+    field.list.set_figures({"lieux": "12 chosen"})
+    settled()
+    assert field.toolTip() == "Lieux: 12 chosen"
+    assert field.grab().width() > 0 and field.popup.grab().width() > 0  # both are painted
+
+
+def test_each_word_of_the_segments_has_its_room():
+    """Four equal parts cut « Remplacer » in a dock of 325 px."""
+    words = ("Remplacer", "Affiner", "Ajouter", "Exclure")
+    box = segments.Segments([(word, word, "") for word in words])
+    buttons = [box.button(word) for word in words]
+    bold = QtGui.QFont(buttons[0].font())
+    bold.setWeight(QtGui.QFont.Weight.DemiBold)
+    needed = [QtGui.QFontMetrics(bold).horizontalAdvance(word) for word in words]
+    box.resize(sum(needed) + 4 * segments.AROUND + 10, 30)  # its margins and the gaps
+    box.show()
+    _APP.processEvents()
+    assert [button.text() for button in buttons] == list(words)
+    assert all(button.width() >= width for button, width in zip(buttons, needed))
+    assert buttons[0].width() > buttons[1].width()
+    box.resize(sum(needed) // 2, 30)
+    _APP.processEvents()
+    assert buttons[0].text() != "Remplacer" and buttons[0].accessibleName() == "Remplacer"
+    box.resize(600, 30)
+    _APP.processEvents()
+    assert buttons[0].text() == "Remplacer"
+    box.hide()
+
+
+def test_segments_say_what_the_user_chose_and_not_what_the_dock_set():
+    heard = []
+    box = segments.Segments((("one", "One", ""), ("two", "Two", "")))
+    box.chosen.connect(heard.append)
+    box.set_current("two")
+    assert box.current() == "two" and heard == []
+    box.button("one").click()
+    assert box.current() == "one" and heard == ["one"]
+    box.set_current("")  # two sides combined in two ways: no word says it
+    assert box.current() == ""
+    box.set_order(["two", "one"])
+    assert box.keys() == ["two", "one"]
+
+
+# --- what FILTERING and EXPORTING say and lend -----------------------------------------------------------------------
+
+def test_the_band_of_exporting_names_the_layers_and_their_features():
+    assert export_band.words([]) == "No layer to export"
+    assert export_band.words([("Arbres", 1500), ("Pente", None)]).endswith("Arbres, Pente")
+    assert "1\u202f500" in export_band.words([("Arbres", 1500)]) or "1 500" in export_band.words([("Arbres", 1500)])
+
+
+@pytest.fixture
+def form():
+    window = QtWidgets.QWidget()
+    row = QtWidgets.QHBoxLayout(window)
+    key, field, other = QtWidgets.QPushButton(window), QtWidgets.QSpinBox(window), QtWidgets.QLabel("m", window)
+    key.setCheckable(True)
+    for widget in (key, field, other):
+        row.addWidget(widget)
+    key.toggled.connect(field.setEnabled)  # as the dock does
+    field.setEnabled(False)
+    window.show()
+    settled()
+    yield window, row, key, field
+    window.close()
+    window.deleteLater()
+
+
+def test_a_field_lent_goes_back_to_the_place_it_had(form):
+    window, row, _key, field = form
+    elsewhere = QtWidgets.QWidget(window)
+    column = QtWidgets.QVBoxLayout(elsewhere)
+    field.setMaximumWidth(90)
+    loan = native_filtering.Loan()
+    loan.take(field, column)
+    field.setFixedWidth(40)
+    assert column.indexOf(field) == 0 and row.indexOf(field) == -1 and bool(loan)
+    loan.give_back()
+    assert row.indexOf(field) == 1 and field.maximumWidth() == 90 and not loan
+
+
+def test_a_live_field_turns_its_key_on_with_its_first_use(form):
+    _window, _row, key, field = form
+    live = native_filtering.LiveFields(key, [field])
+    live.set_on(True)
+    assert field.isEnabled() and not key.isChecked()
+    QtTest.QTest.keyClick(field, Qt.Key.Key_Tab)  # going through it is no use of it
+    assert not key.isChecked()
+    QtTest.QTest.keyClick(field, Qt.Key.Key_Up)
+    assert key.isChecked() and field.value() == 1
+    key.setChecked(False)
+    settled()
+    assert field.isEnabled()  # greyed by the dock with its key, and live again
+    live.set_on(False)
+    assert not field.isEnabled()
+
+
+# --- whose choice is on the map (NativeDuo.selects); in QGIS: check_native_duo.py -----------------------------------
+
+@pytest.mark.parametrize("tabs, used, panel, in_view, selects", [
+    (False, False, True, True, True),  # the rails, the headers stacked: « Select » selects, as in 5.1.1
+    (True, False, False, True, False),  # a feature the list fell back on when the project opened: nobody's choice
+    (True, True, False, True, True), (True, True, False, False, True),
+    (True, False, True, True, False),  # a panel of widgets filtered: EXPLORING read its lists again
+    (True, True, True, True, True),  # beside a panel in a window of its own
+    (True, True, True, False, False)])  # EXPLORING gave its place to the panel
+def test_exploring_selects_what_the_user_chose_there(tabs, used, panel, in_view, selects):
+    group = types.SimpleNamespace(isVisible=lambda: in_view)
+    duo = types.SimpleNamespace(
+        _sections=types.SimpleNamespace(_has_tabs=lambda: tabs), _chosen_here=used,
+        _dock=types.SimpleNamespace(_fm_modules=types.SimpleNamespace(shown=lambda: panel)),
+        choice=types.SimpleNamespace(group=lambda _key: group, current=lambda: "single_selection"))
+    assert native_duo.NativeDuo.selects(duo) is selects
+
+
+class _Layer(QtCore.QObject):
+    selectionChanged = QtCore.pyqtSignal()
+
+    def __init__(self, *ids):
+        super().__init__()
+        self.ids, self.drawn, self.heard = set(ids), 0, []
+        self.selectionChanged.connect(lambda: self.heard.append(1))
+
+    def selectedFeatureIds(self):  # noqa: N802 - QGIS name
+        return list(self.ids)
+
+    def removeSelection(self):  # noqa: N802 - QGIS name
+        self.ids = set()
+        self.selectionChanged.emit()
+
+    def select(self, ids):
+        self.ids |= set(ids)
+        self.selectionChanged.emit()
+
+    def triggerRepaint(self):  # noqa: N802 - QGIS name
+        self.drawn += 1
+
+
+@pytest.mark.parametrize("before, wanted, drawn", [((), (2, 1), 1), ((1,), (2,), 1), ((2, 1), (1, 2), 0), ((3,), (), 1)])
+def test_a_selection_of_exploring_is_drawn_and_not_announced(before, wanted, drawn):
+    layer = _Layer(*before)
+    modes.select_quietly(layer, wanted)
+    assert layer.ids == set(wanted) and layer.drawn == drawn and layer.heard == []

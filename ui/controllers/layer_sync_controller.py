@@ -1252,7 +1252,8 @@ class LayerSyncController(BaseController):
 
         # Initialize selection sync if is_selecting is enabled
         is_selecting = layer_props.get("exploring", {}).get("is_selecting", False)
-        if is_selecting:
+        native = getattr(dw, '_fm_native', None)
+        if is_selecting and (native is None or native.selects()):
             logger.debug("reconnect_layer_signals: is_selecting=True, initializing selection sync")
             if hasattr(dw, 'exploring_select_features'):
                 dw.exploring_select_features()
