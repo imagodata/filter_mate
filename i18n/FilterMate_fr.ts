@@ -7435,6 +7435,92 @@ Activer le serveur MCP ?</translation>
     </message>
 </context>
 <context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>Bâtiment</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>Serre</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>Piscine</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>Surface imperméable</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>Surface perméable</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>Sol nu</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>Eau</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>Neige</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>Végétation herbacée</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>Terre agricole</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>Terre labourée</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>Vigne</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>Feuillus</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>Conifères</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>Broussailles</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="34"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate : recherche des objets d’une classe</translation>
+    </message>
+</context>
+<context>
     <name>ConfigController</name>
     <message>
         <location filename="../ui/controllers/config_controller.py" line="380"/>
@@ -15108,6 +15194,149 @@ Le raster est dessiné comme sur la carte, avec son style. SAM s'installe une fo
         <source>Canceled while the objects were read</source>
         <translation>Annulé pendant la lecture des objets</translation>
     </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>Orthophoto (environ 20 cm par pixel)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="69"/>
+        <source>Classes to find</source>
+        <translation>Classes à trouver</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="71"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>Zone à lire (tout le raster si vide)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="73"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>Surface minimale d’un objet, en m² (8 m² au plus pour les piscines)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="76"/>
+        <source>Objects found</source>
+        <translation>Objets trouvés</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>Nombre d’objets</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>Part de la zone masquée par une mosaïque (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>Tuiles qui n’ont pas pu être lues</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>Image en blocs unis (1) ou non (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>onnxruntime n’est pas installé : choisissez Objet cliqué dans le groupe PIPETTE d’un raster du panneau FilterMate, puis acceptez l’installation</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>Le modèle FLAIR est absent : placez le fichier {0} dans filtermate/models/{1}, dans le dossier des profils de QGIS</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="99"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>Le modèle FLAIR ne peut pas être lu</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>La zone demandée est hors du raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(la raison est dans le journal de FilterMate)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>Le raster est en degrés : reprojetez-le d’abord en mètres</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>La zone est trop grande pour une seule exécution (16 km² au plus) : donnez une emprise plus petite</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>Aucune classe à trouver</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>Ce raster a des pixels de {0:.1f} m : FLAIR a été entraîné à 0,2 m, les objets seront médiocres</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>{0} tuile(s) à lire</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>Annulé : aucun objet n’a été dessiné</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>Aucune tuile n’a pu être lue</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>{0} tuile(s) sur {1} n’ont pas pu être lues, rien n’y a été cherché</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % de la zone est masquée par une mosaïque (site sensible) : rien n’y a été cherché</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Cette image est dessinée en blocs unis : ses pixels sont trop gros pour FLAIR, ou le site est masqué. Ne vous fiez pas aux objets</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>{0} objet(s) trouvé(s) en {1:.0f} s</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>Trouver les bâtiments, piscines ou autres classes d’une orthophoto (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>FLAIR-HUB, un modèle de l’IGN (France), donne à chaque pixel d’une orthophoto l’une des 15 classes d’occupation du sol. Les taches des classes demandées deviennent des polygones, avec leur classe et leur surface.
+
+Sur trois zones de 1 km² en France, deux bâtiments trouvés sur trois étaient justes, et six bâtiments sur dix étaient retrouvés. Entraîné sur des orthophotos françaises à 20 cm par pixel : ailleurs, ou à une autre résolution, vérifiez les objets.
+
+Le raster est dessiné comme sur la carte, en vraies couleurs. Le calcul se fait sur le processeur, 1 à 3 minutes par km², 16 km² au plus. Les sites que l’IGN masque par une mosaïque sont écartés.</translation>
+    </message>
 </context>
 <context>
     <name>PublishFavoritesDialog</name>
@@ -17131,6 +17360,26 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>Ajouter au projet les objets dessinés par SAM, en couche de polygones, pour Processing, un export ou l'édition</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1228"/>
+        <source>Class to find</source>
+        <translation>Classe à trouver</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1234"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>Type d’objet que cherche FLAIR, un modèle de l’IGN entraîné sur des orthophotos françaises à 20 cm par pixel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1237"/>
+        <source>Find in the view</source>
+        <translation>Trouver dans la vue</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1239"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>Propose tous les objets de cette classe dans la carte visible (3 km² au plus, 1 à 3 minutes par km²) ; des bâtiments qui se touchent forment un seul objet</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -17727,6 +17976,76 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>Granularité {0} sur {1} : G pour la suivante</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="691"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>Le modèle FLAIR est absent : placez le fichier {0} dans le dossier {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="696"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>Ce raster est en degrés : reprojetez-le d’abord en mètres</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="701"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>La carte visible ne croise pas ce raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="707"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>La vue montre {0:.1f} km² de ce raster, {1:.0f} km² au plus sont lus : zoomez</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="716"/>
+        <source>This raster cannot be read</source>
+        <translation>Ce raster ne peut pas être lu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="734"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>Recherche dans la vue : {0}… {1} % (Échap l’arrête)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="748"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>La recherche des objets a échoué : {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="755"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0} : {1} objets proposés. Un clic en garde un, un clic droit le rejette, Entrée les garde tous, Échap les rejette tous</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="757"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0} : aucun nouvel objet trouvé dans la vue</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="759"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>{0} plus petits sont laissés de côté : zoomez, ou utilisez l’algorithme de traitement</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="761"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Cette image est dessinée en blocs unis : ses pixels sont trop gros pour FLAIR, ou le site est masqué. Ne vous fiez pas aux objets</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="764"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % de la vue est masquée par une mosaïque (site sensible) : rien n’y a été cherché</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="767"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>{0} tuiles sur {1} n’ont pas pu être lues</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="892"/>
+        <source>{0} objects kept</source>
+        <translation>{0} objets gardés</translation>
     </message>
 </context>
 <context>

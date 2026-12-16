@@ -210,5 +210,5 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
             "On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten "
             "were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the "
             "objects.\n\n"
-            "The raster is drawn as in the map, in true colours. It runs on the CPU, about one minute a km², 16 km² at "
+            "The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at "
             "most. The sites IGN hides under a mosaic are left out.")

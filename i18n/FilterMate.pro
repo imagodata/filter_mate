@@ -30,6 +30,8 @@ SOURCES = \
     ../adapters/qgis/coverage_layers/raster_surface_task.py \
     ../adapters/qgis/coverage_layers/rendered_raster.py \
     ../adapters/qgis/coverage_layers/snapshots.py \
+    ../adapters/qgis/coverage_layers/class_detection.py \
+    ../adapters/qgis/coverage_layers/class_detection_task.py \
     ../adapters/qgis/coverage_layers/segmentation.py \
     ../adapters/qgis/coverage_layers/source_jobs.py \
     ../adapters/qgis/coverage_layers/target_appliers.py \
@@ -63,6 +65,7 @@ SOURCES = \
     ../processing/algorithms/cross_filter_algorithm.py \
     ../processing/algorithms/layer_operations_algorithms.py \
     ../processing/algorithms/ndvi_algorithm.py \
+    ../processing/algorithms/class_detection_algorithm.py \
     ../processing/algorithms/segmentation_algorithm.py \
     ../ui/controllers/favorites_extension_bridge.py \
     ../ui/controllers/favorites_menu_builder.py \
