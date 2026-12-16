@@ -43,6 +43,10 @@ ground 97 s (22 s at 2 m). Tried and not adopted: cutting the object where the r
 height jumps by more than 1.25 m between two cells (``scripts/pc_object_height.py``):
 better on the set it was chosen on (IoU 0.54 to 0.73), worse on the other (0.79 to 0.63).
 
+Since 2026-12-16 the footprint of a class of a local file is counted by PDAL in cells of
+0.5 m (:mod:`point_cloud_cells`, with what was measured); what is said above of cells of 2 m
+then 1 m holds for the other clouds (remote, filtered, or a QGIS without PDAL).
+
 The grid and window logic is plain numpy (:func:`object_window`,
 :func:`bin_points`, :func:`seed_cell`, :func:`grow_object`), testable without QGIS.
 """
@@ -422,6 +426,9 @@ def class_footprint(layer, code: int, base_subset: str = '', resolution: Optiona
     the class is light enough (:func:`footprint_resolution`) and that read stays under
     :data:`FINE_POINTS_LIMIT` points; ``resolution`` of the result says which.
 
+    A local file without a filter is counted by PDAL instead, every point of it, in cells of 0.5 m
+    (:func:`point_cloud_cells.class_footprint_by_pdal`), when QGIS came with PDAL.
+
     Raises:
         RuntimeError: The cloud cannot be read, or refused the class (the reason).
     """
@@ -429,6 +436,11 @@ def class_footprint(layer, code: int, base_subset: str = '', resolution: Optiona
     reason = _readable_reason(layer)
     if reason:
         raise RuntimeError(reason)
+    if resolution is None:
+        from .point_cloud_cells import class_footprint_by_pdal
+        counted = class_footprint_by_pdal(layer, code, base_subset)
+        if counted is not None:
+            return counted
     started = time.perf_counter()
     copy = open_point_cloud(layer.source(), f"{layer.name()}_objects", layer.providerType())
     subset = class_subset(code, base_subset)
