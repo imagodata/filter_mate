@@ -52,9 +52,12 @@ group. The **Engine** list of the group switches between SAM and the colour engi
 
 The first click of an area prepares it: about 3 s under QGIS for Windows, then about 0.1 s per gesture.
 
-SAM proposes three outlines for each click and FilterMate keeps the one it rates best. On 20 buildings that was
-the best of the three 11 times: G shows the others (median overlap 0.71 with the chosen one, 0.76 with the best
-of the three).
+SAM proposes three outlines for each click. For a single click FilterMate shows first the one with the sharpest edge that
+SAM draws again from its own bounding box; with a box, or several points, the one SAM rates best. G shows the others.
+Measured 2026-12-16 on roofs drawn on the 20 cm BD ORTHO, the rule chosen on 38 roofs and read once on 53 others, three
+clicks each: median overlap 0.76 with the one rated best, 0.79 with the one shown now, 0.83 with the best of the three; 8 % of
+the clicks lose more than 0.05, 15 % gain as much. The gain differs by place: 0.09 in Mougins, none in Luynes and Saint-Médard.
+A box stays the surer gesture: 0.86. The step takes about 0.1 s instead of 0.04 s.
 
 **Similar objects** first draws the clicked object. The patches of a similar colour in the visible map, at
 most 120 of them, are then proposed to SAM, followed by the 10 places of the visible map whose encoder features
@@ -240,11 +243,18 @@ the clicked object are now measured alike.
 
 **Larger models, finer windows and a detector, measured on six zones** (2026-12-16, BD ORTHO at 20 cm, BD TOPO as reference,
 rules written before each run, outside QGIS). `scripts/sam_precision_bench.py`: 150 buildings, decided on 75 of three zones.
-Nothing was adopted: median IoU of a click and of a box 0.48 and 0.68 for the shipped tiny int8, 0.48 and 0.68 for tiny fp32,
+Nothing was adopted. **These first figures are those of the reference more than of the models** (see below): median IoU of a click and of a box 0.48 and 0.68 for the shipped tiny int8, 0.48 and 0.68 for tiny fp32,
 0.49 and 0.62 for base+, 0.48 and 0.67 for large, 0.54 and 0.67 for SAM 3 (11 % of the clicks lose more than 0.05, 10 % allowed,
 12 s a window). An image enlarged two or three times gains nothing with a box and loses 0.08 with a click. Every earlier
 setting on this page was chosen on the Cerdagne orthophoto, the easiest of the six zones (box, best shift of 3 m: 0.87 against
 0.71 to 0.76). The reference limits the bench: BD TOPO cuts the rows of houses and lies off the roofs.
+
+**Read again on roofs drawn on the image** (`scripts/truth/`, `scripts/roof_bench.py`, same day): 91 roofs outlined by Claude on
+the image, 53 of them deciding. It is not a human reference yet. BD TOPO itself overlaps them at 0.57 only; two drawings of the
+same roof at 0.92. On the 53, median IoU of a click and of a box: shipped tiny int8 0.73 and 0.86, tiny fp32 0.75 and 0.86,
+base+ 0.77 and 0.76, large 0.77 and 0.81, SAM 3 0.83 and 0.84. The shipped model is the best with a box. The larger ones gain
+at the click and lose more than 0.05 on too many roofs (15 % for base+, 23 % for large, 11 % for SAM 3, 10 % allowed); SAM 3
+takes 9 s a window. What a click lacked was the choice among the three masks, not a larger model.
 
 `scripts/flair_bench.py`: FLAIR (IGN, Etalab 2.0, 15 classes, exported by `scripts/flair_export_onnx.py`) over 1 km2 in about
 45 s on the CPU, buildings of at least 20 m2 found at an IoU of 0.5: precision 0.61, recall 0.58 on the three deciding zones (rule:

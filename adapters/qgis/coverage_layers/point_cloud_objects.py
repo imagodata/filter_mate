@@ -47,6 +47,12 @@ Since 2026-12-16 the footprint of a class of a local file is counted by PDAL in 
 0.5 m (:mod:`point_cloud_cells`, with what was measured); what is said above of cells of 2 m
 then 1 m holds for the other clouds (remote, filtered, or a QGIS without PDAL).
 
+A click is read in cells of 0.5 m too, when its object holds in the first window
+(:func:`clicked_object`). Measured the same day on 60 blocks of BD TOPO of three LiDAR HD
+tiles (``scripts/pc_click_bench.py``, rule set before the run): median IoU 0.62 -> 0.66, no
+block loses more than 0.05, half gain more; 0.4 s -> 0.9 s a click, 3.2 s at most. On 18
+clicks in a forest 1.3 s -> 2.0 s, 5.5 s at most.
+
 The grid and window logic is plain numpy (:func:`object_window`,
 :func:`bin_points`, :func:`seed_cell`, :func:`grow_object`), testable without QGIS.
 """

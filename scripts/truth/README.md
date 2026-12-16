@@ -38,3 +38,10 @@ each roof). Kept: the highest sum of *same* (IoU of the mask with the one its ow
 
 It is adopted only if, on **all the clicks of zones B**, read once (`roof_click_choice.py`), the median gains at least
 0.02, the mean does not fall, and 10 % of the clicks at most lose more than 0.05. No other rule is tried on B if it fails.
+
+**Read once on B** (159 clicks, 53 roofs): median 0.755 -> 0.796, mean +0.032, 6 % lose more than 0.05: adopted. By zone the
+median gains 0.09 in Mougins, nothing in Luynes (15 % lose, 15 % win) and in Saint-Médard. The plugin compares the masks
+at low resolution, which is faster: same mask as the rule 97 times in 100, 0.793, 8 % lose (`roof_click_plugin.py`).
+
+**SAM models on B** (click, box): tiny int8 shipped 0.734, 0.859; tiny fp32 0.750, 0.858; base+ 0.771, 0.763; large 0.769,
+0.814; SAM 3 0.826, 0.836 (11 % lose at the click, 15 % at the box). None meets the rule.

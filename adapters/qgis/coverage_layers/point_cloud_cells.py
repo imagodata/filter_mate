@@ -16,7 +16,9 @@ be read in cells of 2 m (0.37 -> 0.72). Closing the gaps by two cells was worse 
 by one.
 
 A scattered class (the medium vegetation) is put in cells of 1 m, then 2 m, when its outline
-is too long to be drawn in a few seconds (:data:`MAX_EDGES`): the buildings never are.
+is too long to be drawn in a few seconds (:data:`MAX_EDGES`): no class of buildings of the four
+tiles was. Whole read in QGIS 4.2.3 for Windows, two tiles: 6 to 12 s for the buildings, 11 to
+13 s for the vegetation, 9 to 17 s for the ground.
 
 :func:`class_footprint_by_pdal` returns None whenever it does not apply (no PDAL, a
 remote or virtual cloud, a filter on the layer, a grid too large, a failed run): the
