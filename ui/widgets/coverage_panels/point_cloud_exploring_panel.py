@@ -286,7 +286,10 @@ def _parse_code(value: Any) -> Optional[int]:
 
 
 def _parse_object_item(value: Any) -> Optional[Dict[str, Any]]:
-    """A clicked object: ``{"x", "y", "code", "box", "wkt", "truncated"}`` (layer CRS), None when invalid."""
+    """A clicked object: ``{"x", "y", "code", "box", "wkt", "truncated"}`` (layer CRS), None when invalid.
+
+    And ``"cells"``, the metres of the cells it was read in, when the item says it.
+    """
     if not isinstance(value, dict):
         return None
     x, y, code, box = _optional_float(value.get("x")), _optional_float(value.get("y")), _parse_code(value.get("code")), \
@@ -294,8 +297,12 @@ def _parse_object_item(value: Any) -> Optional[Dict[str, Any]]:
     if x is None or y is None or code is None or box is None:
         return None
     wkt = value.get("wkt")
-    return {"x": x, "y": y, "code": code, "box": box, "wkt": wkt if isinstance(wkt, str) else "",
+    item = {"x": x, "y": y, "code": code, "box": box, "wkt": wkt if isinstance(wkt, str) else "",
             "truncated": bool(value.get("truncated", False))}
+    cells = _optional_float(value.get("cells"))
+    if cells is not None and cells > 0:
+        item["cells"] = cells
+    return item
 
 
 def _parse_detected(value: Any) -> Optional[Dict[str, Any]]:

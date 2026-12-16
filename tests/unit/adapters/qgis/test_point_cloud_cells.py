@@ -59,16 +59,61 @@ def tile(tmp_path, monkeypatch):
     return Layer(str(path))
 
 
-def test_the_cells_lie_on_the_multiples_of_their_size():
+def test_the_grid_lies_on_the_multiples_of_two_metres():
     left, bottom, columns, rows = cells.aligned_grid(1000.2, 2000.2, 1009.9, 2004.9, 0.5)
-    assert (left / 0.5).is_integer() and (bottom / 0.5).is_integer()
-    assert left == 1000.0 - 2.0 and left + columns * 0.5 == 1010.0 + 2.0
-    assert bottom == 2000.0 - 2.0 and bottom + rows * 0.5 == 2005.0 + 2.0
+    assert (left, bottom, columns, rows) == (998.0, 1998.0, 28, 20)
+    assert (left / 2.0).is_integer() and (bottom / 2.0).is_integer()
+    assert columns % cells.GRID_CELLS == 0 and rows % cells.GRID_CELLS == 0
 
 
-def test_a_point_on_the_far_edge_has_its_cell():
-    left, _bottom, columns, _rows = cells.aligned_grid(0.0, 0.0, 10.0, 10.0, 0.5)
-    assert left + columns * 0.5 - cells.MARGIN_CELLS * 0.5 > 10.0
+@pytest.mark.parametrize("x", [0.0, 0.3, 1.99, -0.1, -7.0])
+def test_every_point_keeps_the_margin_around_it(x):
+    left, _bottom, columns, _rows = cells.aligned_grid(x, 0.0, x + 10.0, 10.0, 0.5)
+    margin = cells.MARGIN_CELLS * 0.5
+    assert left + margin <= x and left + columns * 0.5 - margin > x + 10.0
+
+
+def test_the_edges_are_the_sides_of_the_cells():
+    mask = np.zeros((6, 6), dtype=bool)
+    mask[1:3, 1:3] = True
+    mask[4, 4] = True
+    assert cells.edge_count(mask) == 8 + 4
+
+
+def test_a_compact_class_keeps_its_cells():
+    occupied = np.zeros((16, 16), dtype=bool)
+    occupied[4:10, 4:10] = True
+    mask, factor = cells.closed_cells(occupied)
+    assert factor == 1 and (mask == occupied).all()
+
+
+@pytest.mark.parametrize("limit, factor, shape", [(64, 1, (16, 16)), (63, 2, (8, 8)), (0, 4, (4, 4))])
+def test_a_scattered_class_is_put_in_larger_cells(limit, factor, shape, monkeypatch):
+    monkeypatch.setattr(cells, "MAX_EDGES", limit)
+    occupied = np.zeros((16, 16), dtype=bool)
+    occupied[2:16:4, 2:16:4] = True  # 16 single cells: 64 sides
+    mask, found = cells.closed_cells(occupied)
+    assert (found, mask.shape) == (factor, shape)
+
+
+def test_the_larger_cells_keep_the_place_and_tell_their_size(tile, monkeypatch):
+    seen = {}
+    counts = np.zeros((20, 28), dtype="uint32")
+    counts[6, 6] = 3
+
+    def to_geometry(mask, geotransform, wkt, simplify_tolerance=0.0):
+        seen.update(mask=mask, geotransform=geotransform)
+        return "geometry"
+
+    monkeypatch.setattr(cells, "MAX_EDGES", 3)
+    monkeypatch.setattr(pdal_cli, "run_pipeline", lambda stages, timeout: (True, ""))
+    monkeypatch.setattr(cells, "_read_counts", lambda path: counts)
+    monkeypatch.setattr(geometry_tools, "mask_to_geometry", to_geometry)
+    result = cells.class_footprint_by_pdal(tile, 4)
+    assert (result.cell_size, result.resolution, result.points_read) == (2.0, 2.0, 3)
+    assert not result.coarse
+    assert [tuple(c) for c in np.argwhere(seen["mask"])] == [(1, 1)]
+    assert seen["geotransform"] == (998.0, 2.0, 0.0, 2008.0, 0.0, -2.0)
 
 
 def test_the_pipeline_counts_one_class():
@@ -118,7 +163,7 @@ def test_an_unreadable_raster_is_left_to_qgis(tile, monkeypatch):
 
 def test_the_counts_become_a_footprint_of_half_a_metre(tile, monkeypatch):
     seen = {}
-    counts = np.zeros((18, 28), dtype="uint32")
+    counts = np.zeros((20, 28), dtype="uint32")
     counts[6, 6], counts[6, 8] = 3, 2  # a gap of one cell: closed
 
     def to_geometry(mask, geotransform, wkt, simplify_tolerance=0.0):
@@ -132,7 +177,7 @@ def test_the_counts_become_a_footprint_of_half_a_metre(tile, monkeypatch):
     assert (result.geometry, result.points_read, result.cell_size, result.resolution) == ("geometry", 5, 0.5, 0.5)
     assert not result.truncated and not result.coarse
     assert [tuple(c) for c in np.argwhere(seen["mask"])] == [(6, 6), (6, 7), (6, 8)]
-    assert seen["geotransform"] == (998.0, 0.5, 0.0, 2007.0, 0.0, -0.5)
+    assert seen["geotransform"] == (998.0, 0.5, 0.0, 2008.0, 0.0, -0.5)
 
 
 def test_the_class_footprint_asks_pdal_first(monkeypatch):

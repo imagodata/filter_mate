@@ -158,6 +158,46 @@ class TestSession:
         assert session.embedding == 'embedding'
         assert not session.has_prompts and session.mask is None and session.geometry() is None
 
+    def _clicking(self):
+        class Clicking(FakeModel):
+            def predict_masks(self, embedding, points, labels, box):
+                self.calls.append('masks')
+                return [np.ones((8, 8), dtype=bool), np.zeros((8, 8), dtype=bool)], [0.9, 0.2]
+
+            def predict_click(self, embedding, points, labels, part):
+                assert part is segmentation.part_at
+                self.calls.append('click')
+                return [np.ones((8, 8), dtype=bool), np.zeros((8, 8), dtype=bool)], [0.9, 0.2], 1
+
+        return Clicking()
+
+    def test_a_single_click_lets_the_model_choose_its_mask(self):
+        model = self._clicking()
+        session = self.session(model)
+        session.add_point(125.0, 150.0, True)
+        assert not session.predict().any() and session.choice == 1 and session.scores == [0.9, 0.2]
+        assert session.cycle() and session.choice == 0  # the others stay within reach
+        assert model.calls == ['click']
+
+    def test_a_box_or_more_points_keep_the_best_score(self):
+        model = self._clicking()
+        session = self.session(model)
+        session.add_point(125.0, 150.0, True)
+        session.add_point(145.0, 170.0, False)
+        assert session.predict().all() and session.choice == 0
+        session.clear()
+        session.add_point(125.0, 150.0, True)
+        session.set_box(110.0, 130.0, 150.0, 170.0)
+        assert session.predict().all() and model.calls == ['masks', 'masks']
+
+    def test_the_part_of_a_mask_under_a_point(self):
+        mask = np.zeros((8, 8), dtype=bool)
+        mask[1:3, 1:3] = mask[5:7, 5:7] = True
+        part = segmentation.part_at(mask, 1.5, 2.5)
+        assert part.sum() == 4 and part[1:3, 1:3].all()
+        assert segmentation.part_at(mask, 7.9, 6.5)[5:7, 5:7].all()  # a cell beside it
+        assert segmentation.part_at(mask, 7.5, 1.5) is None
+
     def test_the_mask_is_polygonized_on_the_window(self, monkeypatch):
         seen = {}
 

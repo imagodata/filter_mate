@@ -15,6 +15,9 @@ over the three deciding tiles F1 0.57 -> 0.72 (precision 0.62 -> 0.72, recall
 be read in cells of 2 m (0.37 -> 0.72). Closing the gaps by two cells was worse than
 by one.
 
+A scattered class (the medium vegetation) is put in cells of 1 m, then 2 m, when its outline
+is too long to be drawn in a few seconds (:data:`MAX_EDGES`): the buildings never are.
+
 :func:`class_footprint_by_pdal` returns None whenever it does not apply (no PDAL, a
 remote or virtual cloud, a filter on the layer, a grid too large, a failed run): the
 caller then reads through QGIS as before.
@@ -35,8 +38,15 @@ CELL_METRES = 0.5
 CLOSE_CELLS = 1
 # Seconds given to pdal before QGIS reads the cloud instead (a tile of 28 M points: 14 s on a busy machine).
 PDAL_TIMEOUT = 90.0
-# Empty cells kept around the points, for the closing.
+# Empty cells kept around the points, for the closing (a multiple of GRID_CELLS).
 MARGIN_CELLS = 4
+# The grid lies on the multiples of this many cells, so that its cells can be put together two by two, twice.
+GRID_CELLS = 4
+# A class whose cells have more edges than this is kept in cells twice as large, then four times: what follows the
+# read (one polygon per patch, their union, the simplification) grows with them. Measured 2026-12-16 (QGIS 4.2.3,
+# Windows): 0.5 to 0.7 s for the buildings of a tile (80 000 edges at most), 18 s for a medium vegetation in 27 000
+# patches (545 000 edges), 5 s in cells of 1 m.
+MAX_EDGES = 250000
 
 
 def aligned_grid(xmin: float, ymin: float, xmax: float, ymax: float, cell: float) -> Tuple[float, float, int, int]:
@@ -45,11 +55,35 @@ def aligned_grid(xmin: float, ymin: float, xmax: float, ymax: float, cell: float
     The clicked objects are read on the same multiples (``point_cloud_objects.object_window``):
     an area measured on a grid half a cell off differs by 10 to 20 % on a small object.
     """
-    left = (math.floor(xmin / cell) - MARGIN_CELLS) * cell
-    bottom = (math.floor(ymin / cell) - MARGIN_CELLS) * cell
-    columns = int(math.floor(xmax / cell) - math.floor(xmin / cell)) + 1 + 2 * MARGIN_CELLS
-    rows = int(math.floor(ymax / cell) - math.floor(ymin / cell)) + 1 + 2 * MARGIN_CELLS
-    return left, bottom, columns, rows
+    block = cell * GRID_CELLS
+    margin = MARGIN_CELLS // GRID_CELLS
+    first_column, first_row = math.floor(xmin / block) - margin, math.floor(ymin / block) - margin
+    columns = (math.floor(xmax / block) + 1 + margin - first_column) * GRID_CELLS
+    rows = (math.floor(ymax / block) + 1 + margin - first_row) * GRID_CELLS
+    return first_column * block, first_row * block, int(columns), int(rows)
+
+
+def edge_count(mask) -> int:
+    """Sides between a cell of ``mask`` and an empty one: the length of its outline, in cells."""
+    import numpy as np
+    return int(np.count_nonzero(mask[1:] != mask[:-1]) + np.count_nonzero(mask[:, 1:] != mask[:, :-1]))
+
+
+def closed_cells(occupied):
+    """``(mask, factor)``: the cells holding a point, their gaps closed, ``factor`` (1, 2, 4) cells a side put together.
+
+    The smallest factor whose outline stays under :data:`MAX_EDGES`, else the largest. The rows and the
+    columns of ``occupied`` are multiples of :data:`GRID_CELLS`.
+    """
+    from .geometry_tools import dilate_mask, shrink_back
+    factor = 1
+    while True:
+        mask = shrink_back(dilate_mask(occupied, CLOSE_CELLS), occupied, CLOSE_CELLS)
+        if factor >= GRID_CELLS or edge_count(mask) <= MAX_EDGES:
+            return mask, factor
+        rows, columns = occupied.shape
+        occupied = occupied.reshape(rows // 2, 2, columns // 2, 2).any(axis=(1, 3))
+        factor *= 2
 
 
 def count_stages(source: str, code: int, grid: Tuple[float, float, int, int], cell: float, target: str) -> list:
@@ -82,7 +116,7 @@ def _usable_source(layer: Any, base_subset: str) -> str:
 def class_footprint_by_pdal(layer: Any, code: int, base_subset: str = '', metres: float = CELL_METRES) -> Optional[Any]:
     """:class:`point_cloud_footprint.FootprintResult` of the class ``code`` of ``layer``; None when QGIS must read it."""
     from . import pdal_cli
-    from .geometry_tools import dilate_mask, mask_to_geometry, shrink_back
+    from .geometry_tools import mask_to_geometry
     from .point_cloud_footprint import MAX_GRID_CELLS, FootprintResult, layer_resolution
     source = _usable_source(layer, base_subset)
     if not source:
@@ -91,7 +125,7 @@ def class_footprint_by_pdal(layer: Any, code: int, base_subset: str = '', metres
     extent = layer.extent()
     grid = aligned_grid(extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum(), cell)
     left, bottom, columns, rows = grid
-    if columns * rows > MAX_GRID_CELLS + 2 * MARGIN_CELLS * (columns + rows):
+    if columns * rows > MAX_GRID_CELLS + 2 * (MARGIN_CELLS + GRID_CELLS) * (columns + rows):
         return None
     started = time.perf_counter()
     folder = tempfile.mkdtemp(prefix='fm5_cells_')
@@ -107,14 +141,14 @@ def class_footprint_by_pdal(layer: Any, code: int, base_subset: str = '', metres
         return None
     finally:
         shutil.rmtree(folder, ignore_errors=True)
-    occupied = counts > 0
-    mask = shrink_back(dilate_mask(occupied, CLOSE_CELLS), occupied, CLOSE_CELLS)
-    geometry = mask_to_geometry(mask, (left, cell, 0.0, bottom + rows * cell, 0.0, -cell), layer.crs().toWkt(),
-                                simplify_tolerance=cell * 0.5)
+    mask, factor = closed_cells(counts > 0)
+    top = bottom + rows * cell
+    cell, metres = cell * factor, float(metres) * factor
+    geometry = mask_to_geometry(mask, (left, cell, 0.0, top, 0.0, -cell), layer.crs().toWkt(), simplify_tolerance=cell * 0.5)
     points = int(counts.sum())
     logger.info(f"⏱ [FM5] point cloud class {int(code)} footprint by pdal: {points} points, cells of {cell:.3g}, "
                 f"{time.perf_counter() - started:.2f} s")
-    return FootprintResult(geometry, points, cell, resolution=float(metres))
+    return FootprintResult(geometry, points, cell, resolution=metres)
 
 
 def _read_counts(path: str):

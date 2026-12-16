@@ -4,11 +4,15 @@
 Click rule, set 2026-12-16 before any run: 20 blocks of BD TOPO a tile (50 to 2000 m2, every k-th by position), clicked at
 their pole. Cells of 0.5 m are ADOPTED for the click when, over the 60 blocks of luynes, mougins and stmedard, the median
 IoU gains at least 0.02, at most 10 % lose more than 0.05, and the median click stays under 3 s. Cerdagne is reported.
+First run, 0.5 m everywhere: 0.621 -> 0.668, none loses, 0.83 s (4.5 s at most): adopted. But a click in a forest took up
+to 9 s, so the plugin now reads 0.5 m in the first window only (clicked_object), which is what is read below, with the
+same blocks and the same rule; 12 clicks at random on the high vegetation of two tiles give the time.
 
 argv: plugins folder, data folder, output json.
 """
 import json
 import os
+import random
 import statistics as st
 import sys
 import time
@@ -54,10 +58,25 @@ for tile in ('cerdagne', 'luynes', 'mougins', 'stmedard'):
         row = dict(tile=tile)
         for cell in (1.0, 0.5):
             started = time.perf_counter()
-            found = objects.object_footprint(layer, pole.x(), pole.y(), 6, resolution=cell)
+            found = (objects.object_footprint(layer, pole.x(), pole.y(), 6, resolution=cell) if cell == 1.0
+                     else objects.clicked_object(layer, pole.x(), pole.y(), 6))
             row[str(cell)] = [round(iou(found.geometry, block), 4), round(time.perf_counter() - started, 2)]
         out['click'].append(row)
+    if tile in ('cerdagne', 'mougins'):
+        box, draw = layer.extent(), random.Random(0)
+        for _ in range(12):
+            x, y = (draw.uniform(low + 80, high - 80) for low, high in ((box.xMinimum(), box.xMaximum()), (box.yMinimum(), box.yMaximum())))
+            row = dict(tile=tile)
+            for name, read in (('1.0', objects.object_footprint), ('0.5', objects.clicked_object)):
+                started = time.perf_counter()
+                found = read(layer, x, y, 5, seed_radius=5)
+                row[name] = [0 if found.geometry.isEmpty() else found.resolution, round(time.perf_counter() - started, 2)]
+            out.setdefault('forest', []).append(row)
     json.dump(out, open(OUT, 'w'))
+for name, tiles in (('forest', ('cerdagne', 'mougins')),):
+    rows = [r for r in out['forest'] if r['1.0'][0]]
+    print(name, len(rows), 'seconds before', st.median(r['1.0'][1] for r in rows), max(r['1.0'][1] for r in rows), 'now',
+          st.median(r['0.5'][1] for r in rows), max(r['0.5'][1] for r in rows), 'kept at 0.5 m', sum(r['0.5'][0] == .5 for r in rows))
 for name, tiles in (('A', ('cerdagne',)), ('B', ('luynes', 'mougins', 'stmedard'))):
     rows = [r for r in out['click'] if r['tile'] in tiles]
     gain = [r['0.5'][0] - r['1.0'][0] for r in rows]

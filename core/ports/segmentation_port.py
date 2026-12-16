@@ -41,3 +41,5 @@ class SegmentationProvider(Protocol):
 
     # Optional: ``predict_masks(embedding, points, labels, box) -> (masks, scores)``, every mask the model
     # proposes (SAM: three granularities); the panel then lets the user cycle them.
+    # Optional: ``predict_click(embedding, points, labels, part) -> (masks, scores, choice)``, the same for a single
+    # click, with the index of the mask to show first (``part(mask, column, row)``: the part of a mask under a point).

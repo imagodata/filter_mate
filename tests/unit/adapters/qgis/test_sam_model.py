@@ -198,6 +198,57 @@ class TestChooseByArea:
         assert sam_model.choose_by_area(logits, 64, 1) == 1
 
 
+class TestPredictClick:
+    """The mask shown first at a click: stability, agreement with the mask its own box gives back, score of that one."""
+
+    @staticmethod
+    def _grid(side, sharp=True):
+        grid = np.full((16, 16), -5.0, dtype=np.float32)
+        grid[4:4 + side, 4:4 + side] = 5.0 if sharp else 0.5
+        return grid
+
+    def _provider(self, first, scores, answers):
+        """``answers``: side in low resolution cells of the box asked -> ``(logits, scores)``."""
+        provider = sam_model.SamOnnxProvider('/nowhere')
+        provider.input_size = 64
+        asked = []
+
+        def decode(embedding, points, labels, box):
+            if box is None:
+                return np.stack(first), list(scores)
+            asked.append(box)
+            return answers[round((box[2] - box[0]) / 4)]
+
+        provider._decode = decode
+        return provider, asked
+
+    @staticmethod
+    def _part(mask, column, row):
+        return mask if mask[int(row), int(column)] else None
+
+    def test_a_mask_its_box_confirms_goes_before_a_better_score(self):
+        roof = self._grid(6)
+        provider, asked = self._provider([self._grid(2), roof], [0.9, 0.7], {
+            2: (np.stack([roof]), [0.8]), 6: (np.stack([roof]), [0.8])})
+        masks, scores, choice = provider.predict_click('embedding', [(20.0, 20.0)], [1], self._part)
+        assert choice == 1 and scores == [0.9, 0.7]
+        assert [mask.shape for mask in masks] == [(64, 64), (64, 64)] and masks[0].dtype == bool
+        assert asked == [(16.0, 16.0, 24.0, 24.0), (16.0, 16.0, 40.0, 40.0)]  # pixels of the window
+
+    def test_a_blurred_edge_goes_after_a_sharp_one(self):
+        provider, _asked = self._provider([self._grid(5, sharp=False), self._grid(6)], [0.9, 0.7], {
+            5: (np.stack([self._grid(5)]), [0.8]), 6: (np.stack([self._grid(6)]), [0.8])})
+        assert provider.predict_click('embedding', [(20.0, 20.0)], [1], self._part)[2] == 1
+
+    def test_masks_away_from_the_click_ask_nothing_more(self):
+        provider, asked = self._provider([self._grid(2), self._grid(3)], [0.9, 0.7], {})
+        masks, _scores, choice = provider.predict_click('embedding', [(60.0, 60.0)], [1], self._part)
+        assert asked == [] and len(masks) == 2 and choice in (0, 1)
+
+    def test_an_empty_mask_has_no_stability(self):
+        assert sam_model.stability(np.full((4, 4), -9.0)) == 0.0
+
+
 class TestInstallCommand:
     def test_the_python_of_the_prefix_when_qgis_embeds_it(self, tmp_path, monkeypatch):
         folder = tmp_path / 'QGIS 4'

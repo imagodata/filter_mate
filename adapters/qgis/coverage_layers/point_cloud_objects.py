@@ -63,6 +63,9 @@ logger = logging.getLogger(__name__)
 # Cell size in metres (in degrees or feet for a cloud in such a CRS, see point_cloud_footprint.layer_resolution):
 # also the level of detail read, the clicked objects and the similar ones alike (see the module docstring).
 OBJECT_RESOLUTION = 1.0
+# A clicked object is read in these cells first (metres), in the first window (OBJECT_WINDOW_START); one that leaves it
+# (a block of flats, a forest) is read in cells of OBJECT_RESOLUTION: see clicked_object.
+CLICK_RESOLUTION = 0.5
 # The footprint of a class is read in these cells first, and kept in them for a class denser than
 # FINE_CLASS_POINTS points there (about four times as many at 1 m: 200 000 points, some 10 to 15 s).
 COARSE_RESOLUTION = 2.0
@@ -267,6 +270,7 @@ class PointCloudObject:
     truncated: bool = False
     cell_size: float = 0.0
     message: str = ''
+    resolution: float = 0.0  # its cells in metres, as asked
 
 
 @dataclass
@@ -338,12 +342,26 @@ def object_footprint(layer, x: float, y: float, code: int, seed_radius: float = 
         logger.info(f"⏱ [FM5] point cloud object: no point of class {code} under the click "
                     f"({read['points']} points of the class read{', at the limit' if read['truncated'] else ''}, "
                     f"{elapsed:.2f} s)")
-        return PointCloudObject(QgsGeometry(), truncated=read['truncated'], cell_size=cell)
+        return PointCloudObject(QgsGeometry(), truncated=read['truncated'], cell_size=cell, resolution=float(resolution))
     geometry = mask_to_geometry(grid.region, grid.geotransform, crs.toWkt(), simplify_tolerance=cell * 0.5)
     truncated = grid.truncated or read['truncated']
     logger.info(f"⏱ [FM5] point cloud object: class {code}, {grid.points} points, window of "
                 f"{2 * grid.half / scale:.0f} m{', cut' if truncated else ''}, {elapsed:.2f} s")
-    return PointCloudObject(geometry, grid.points, truncated, cell)
+    return PointCloudObject(geometry, grid.points, truncated, cell, resolution=float(resolution))
+
+
+def clicked_object(layer, x: float, y: float, code: int, seed_radius: float = 0.0) -> PointCloudObject:
+    """:func:`object_footprint` of a click: in cells of 0.5 m when the object holds in the first window, else of 1 m.
+
+    The cells of 0.5 m read some three times as many points (every class, on the main thread): a window of 128 m
+    in them took up to 9 s in a forest. An object that leaves the window of 64 m, or is not found in it, is read
+    in cells of :data:`OBJECT_RESOLUTION` as before. ``resolution`` of the result says which.
+    """
+    found = object_footprint(layer, x, y, code, seed_radius=seed_radius, resolution=CLICK_RESOLUTION,
+                             limit=OBJECT_WINDOW_START)
+    if found.message or (found.points and not found.truncated):
+        return found
+    return object_footprint(layer, x, y, code, seed_radius=seed_radius)
 
 
 # Points read around a click to tell its class on a private copy (the preview hides the others from the map).

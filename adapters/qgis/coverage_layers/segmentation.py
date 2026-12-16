@@ -191,6 +191,20 @@ def plan_window(x: float, y: float, raster: Tuple[float, float, float, float], n
     return SegmentationWindow(x_min, y_min + side, cell, size)
 
 
+def part_at(mask: Any, column: float, row: float) -> Any:
+    """The part of ``mask`` under a point given in its cells (or in a cell beside it), None without one."""
+    from .raster_adapter import flood_fill
+    rows, cols = mask.shape
+    r, c = min(max(int(row), 0), rows - 1), min(max(int(column), 0), cols - 1)
+    if not mask[r, c]:
+        around = [(i, j) for i in range(max(0, r - 1), min(rows, r + 2)) for j in range(max(0, c - 1), min(cols, c + 2))
+                  if mask[i, j]]
+        if not around:
+            return None
+        r, c = min(around, key=lambda cell: (cell[0] + 0.5 - row) ** 2 + (cell[1] + 0.5 - column) ** 2)
+    return flood_fill(mask, [(r, c)])
+
+
 @dataclass
 class SegmentationSession:
     """Prompts of the object being drawn, on one encoded window. Main thread."""
@@ -238,7 +252,16 @@ class SegmentationSession:
         self.masks, self.scores, self.choice = [], [], 0
 
     def predict(self) -> Any:
-        """Ask the model for the mask of the current prompts: its best one; the others wait for :meth:`cycle`."""
+        """Ask the model for the mask of the current prompts: its best one; the others wait for :meth:`cycle`.
+
+        For a single click the model may choose the mask itself (``predict_click``): its best score is
+        often a part of the object. With a box, or several points, the best score stays the best choice.
+        """
+        at_click = getattr(self.provider, 'predict_click', None)
+        if at_click is not None and self.box is None and self.labels == [1]:
+            self.masks, self.scores, self.choice = at_click(self.embedding, self.points, self.labels, part_at)
+            self.mask = self.masks[self.choice]
+            return self.mask
         several = getattr(self.provider, 'predict_masks', None)
         if several is None:
             self.mask, _score = self.provider.predict(self.embedding, self.points, self.labels, self.box)
