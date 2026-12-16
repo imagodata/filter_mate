@@ -16,7 +16,9 @@ import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from qgis.core import QgsApplication, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorLayer
+from qgis.core import (
+    QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorLayer,
+)
 
 APP = QgsApplication([], True)
 APP.initQgis()
@@ -207,6 +209,7 @@ def main():
     project.removeMapLayer(dem.id())
 
     zones.setSubsetString("")
+    check_indexed_temporary_layer(project, canvas, session)
     check_map_before(project, canvas, fixtures, zones, session)
     check_reading(project, zones)
     check_button(project, canvas, fixtures, zones)
@@ -396,6 +399,40 @@ def squares(fixtures, name, colour, subset=""):
     if subset:
         layer.setSubsetString(subset)
     return layer
+
+
+def check_indexed_temporary_layer(project, canvas, session):
+    """A temporary layer with a spatial index: up to QGIS 3.44 its clone found nothing in a rectangle, and the left of
+    the line stayed empty."""
+    squares_of = QgsVectorLayer("Polygon?crs=EPSG:4326&field=id:integer&index=yes", "temporary", "memory")
+    made = []
+    for index in range(4):
+        feature = QgsFeature(squares_of.fields())
+        feature.setAttributes([index])
+        feature.setGeometry(QgsGeometry.fromRect(QgsRectangle(index * 10, 0, index * 10 + 8, 30)))
+        made.append(feature)
+    squares_of.dataProvider().addFeatures(made)
+    squares_of.updateExtents()
+    colour = QColor(40, 40, 220)
+    squares_of.renderer().symbol().setColor(colour)
+    squares_of.setSubsetString('"id" = 0')
+    project.addMapLayer(squares_of)
+    layers, extent, crs = canvas.layers(), canvas.extent(), canvas.mapSettings().destinationCrs()
+    canvas.setDestinationCrs(squares_of.crs())
+    canvas.setLayers([squares_of])
+    canvas.setExtent(QgsRectangle(-1, -1, 39, 31))
+    drawn(canvas)
+    renders = session.renders
+    compared = session.start([BeforeState(squares_of.id(), '"id" < 3')], {squares_of.id(): squares_of})
+    check("an indexed temporary layer: compared", compared == 1 and rendered(session, renders), compared)
+    before, now = (count(image, colour) for image in sides(session, canvas))
+    check("an indexed temporary layer: three squares before, one now", now > 0 and 2.5 < before / now < 3.5, (before, now))
+    session.stop()
+    project.removeMapLayer(squares_of.id())
+    canvas.setDestinationCrs(crs)
+    canvas.setLayers(layers)
+    canvas.setExtent(extent)
+    drawn(canvas)
 
 
 def recolour(layer, colour):

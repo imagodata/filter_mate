@@ -232,6 +232,8 @@ All notable changes to FilterMate will be documented in this file.
   service returns for the rectangle of the source are compared. It combines with the other predicates (a target
   is kept when one of them holds). Every list of predicates, combine operators and buffer types reads one catalog
   (`filtermate_core/domain/filter_options.py`).
+- A temporary layer that has a spatial index, as some Processing algorithms make them, is drawn on the left of the line
+  in Compare, and the copy the Agent makes of it is drawn too. Up to QGIS 3.44 both stayed empty.
 
 ## [5.1.5] - 2026-12-07
 

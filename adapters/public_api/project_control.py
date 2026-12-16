@@ -964,7 +964,8 @@ def duplicate_layer(layer: str, name: str = '') -> Dict[str, Any]:
     if layer_kind(found) not in (LayerKind.VECTOR, LayerKind.RASTER):
         raise ValueError(f"'{found.name()}' is a {layer_kind(found).value} layer: only vector and raster layers are "
                          "duplicated")
-    copy = found.clone()
+    from ..qgis.layer_clone import clone_layer
+    copy = clone_layer(found)
     if copy is None or not copy.isValid():
         raise ValueError(f"'{found.name()}' could not be opened a second time")
     copy.setName((name or '').strip()[:200] or f"{found.name()} (copy)"[:200])

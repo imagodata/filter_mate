@@ -33,6 +33,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import LayerSnapshot
     from filtermate_core.domain.layer_kind import LayerKind
 from .coverage_layers.snapshots import DerivedSourceRegistry, registry, restore_snapshot, take_snapshot
+from .layer_clone import clone_layer
 
 logger = logging.getLogger("FilterMate.compare")
 
@@ -68,7 +69,7 @@ def before_clone(layer: QgsMapLayer, state: BeforeState) -> Optional[QgsMapLayer
     try:
         if (layer.providerType() or "").lower() in WEB_FEATURE_PROVIDERS:
             return None
-        clone = layer.clone()
+        clone = clone_layer(layer)
     except RuntimeError:  # the layer was deleted meanwhile
         return None
     if clone is None:

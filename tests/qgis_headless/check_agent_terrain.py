@@ -22,9 +22,9 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import numpy  # noqa: E402
 from osgeo import gdal, osr  # noqa: E402
 from qgis.core import (  # noqa: E402
-    Qgis, QgsApplication, QgsColorRampShader, QgsCoordinateReferenceSystem, QgsFeature, QgsGeometry,
-    QgsMapRendererSequentialJob,
-    QgsMapSettings, QgsPalLayerSettings, QgsPointXY, QgsProject, QgsRasterLayer, QgsVectorLayer,
+    Qgis, QgsApplication, QgsColorRampShader, QgsCoordinateReferenceSystem, QgsFeature, QgsFeatureRequest,
+    QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings, QgsPalLayerSettings, QgsPointXY, QgsProject,
+    QgsRasterLayer, QgsRectangle, QgsVectorLayer,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSize, QTimer  # noqa: E402
 from qgis.PyQt.QtGui import QPainter  # noqa: E402
@@ -436,6 +436,14 @@ def check_duplicate(project, dem, contours):
     held = project.mapLayer(project_control.duplicate_layer("memory")["layer_id"])
     check("duplicate: a layer held in memory gets its features", held.featureCount() == 1)
     project.removeMapLayers([held.id(), memory.id()])
+    indexed = QgsVectorLayer("Point?crs=EPSG:32631&field=nom:string&index=yes", "indexed", "memory")
+    indexed.dataProvider().addFeatures([feature])
+    project.addMapLayer(indexed)
+    held = project.mapLayer(project_control.duplicate_layer("indexed")["layer_id"])
+    around = QgsFeatureRequest().setFilterRect(QgsRectangle(640900, 5068900, 641100, 5069100))
+    check("duplicate: the copy of an indexed memory layer finds its features in a rectangle, so it is drawn",
+          len(list(held.getFeatures(around))) == 1)
+    project.removeMapLayers([held.id(), indexed.id()])
     said = refused(project_control.duplicate_layer, "nope")
     check("duplicate: an unknown layer is refused", "not found" in said, said)
 
