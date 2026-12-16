@@ -238,6 +238,19 @@ were simplified to a vertex budget they did not need. They are now only measured
 the objects kept: 5.5 s at most, median precision 0.06 and recall 0.11 instead of 0 and 0, as the patches and
 the clicked object are now measured alike.
 
+**Larger models, finer windows and a detector, measured on six zones** (2026-12-16, BD ORTHO at 20 cm, BD TOPO as reference,
+rules written before each run, outside QGIS). `scripts/sam_precision_bench.py`: 150 buildings, decided on 75 of three zones.
+Nothing was adopted: median IoU of a click and of a box 0.48 and 0.68 for the shipped tiny int8, 0.48 and 0.68 for tiny fp32,
+0.49 and 0.62 for base+, 0.48 and 0.67 for large, 0.54 and 0.67 for SAM 3 (11 % of the clicks lose more than 0.05, 10 % allowed,
+12 s a window). An image enlarged two or three times gains nothing with a box and loses 0.08 with a click. Every earlier
+setting on this page was chosen on the Cerdagne orthophoto, the easiest of the six zones (box, best shift of 3 m: 0.87 against
+0.71 to 0.76). The reference limits the bench: BD TOPO cuts the rows of houses and lies off the roofs.
+
+`scripts/flair_bench.py`: FLAIR (IGN, Etalab 2.0, 15 classes, exported by `scripts/flair_export_onnx.py`) over 1 km2 in about
+45 s on the CPU, buildings of at least 20 m2 found at an IoU of 0.5: precision 0.61, recall 0.58 on the three deciding zones (rule:
+0.50 each), 0.75 and 0.71 on the others. Four flips or a second drawing by SAM add nothing. It takes the areas IGN pixelates for
+a building: a guard is needed. `scripts/flair_guided_click_bench.py`: FLAIR choosing the mask or giving the box of a click, not adopted.
+
 ## Model
 
 SAM 2.1 hiera tiny (Meta, Apache 2.0), quantized ONNX export of
