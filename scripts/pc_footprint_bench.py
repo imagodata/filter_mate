@@ -89,7 +89,7 @@ for group, tiles in TILES.items():
         spent = time.perf_counter() - started
         rows = {'shipped': (shipped.geometry, spent, shipped.cell_size)}
         source = gdal.Open(f'{FOLDER}/{tile}_6.tif')
-        occupied, gt = np.nan_to_num(source.ReadAsArray()).astype('int64') % 65535 > 0, source.GetGeoTransform()
+        occupied, gt = np.nan_to_num(source.ReadAsArray()) > 0, source.GetGeoTransform()
         occupied = np.pad(occupied, 4)
         gt = (gt[0] - 4 * gt[1], gt[1], 0., gt[3] + 4 * gt[1], 0., gt[5])
         for close in (1, 2):
