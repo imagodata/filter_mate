@@ -7,9 +7,22 @@ from qgis.core import QgsTask
 from qgis.PyQt.QtCore import QCoreApplication
 
 from . import class_detection, flair_model
-from .segmentation import SAME_OBJECT_IOU, SegmentationWindow, image_to_rgba, open_drawing, overlap, render_drawing
+from .segmentation import SAME_OBJECT_IOU, ModelDownloadTask, SegmentationWindow, image_to_rgba, open_drawing, overlap, render_drawing
 
 logger = logging.getLogger(__name__)
+
+
+class DetectorDownloadTask(ModelDownloadTask):
+    """Fetch the FLAIR model file, once the user asked for it (see :class:`segmentation.ModelDownloadTask`)."""
+
+    def _title(self) -> str:
+        return QCoreApplication.translate('DetectorDownloadTask', 'FilterMate: downloading the FLAIR model')
+
+    def _model(self) -> Any:
+        return flair_model
+
+    def _forget(self) -> None:
+        class_detection._provider = None
 
 
 class ClassDetectionTask(QgsTask):

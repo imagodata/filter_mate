@@ -235,3 +235,60 @@ class TestModel:
         assert not flair.is_installed(str(tmp_path))
         (tmp_path / flair.MODEL_FILE).write_bytes(b"part")
         assert not flair.is_installed(str(tmp_path))
+
+
+class TestDownload:
+    """The file comes over HTTPS, and takes its name only when its SHA-256 matches."""
+
+    CONTENT = b"flair" * 1000
+
+    @pytest.fixture
+    def hosted(self, monkeypatch):
+        import hashlib
+        import io
+        sam = fk.load("sam_model")
+        asked = []
+
+        def open_url(url, proxy=None, timeout=60.0):
+            asked.append((url, proxy))
+            return io.BytesIO(self.CONTENT)
+
+        monkeypatch.setattr(sam, "open_url", open_url)
+        monkeypatch.setattr(flair, "BASE_URL", "https://models.example/flair/")
+        monkeypatch.setattr(flair, "SIZE", len(self.CONTENT))
+        monkeypatch.setattr(flair, "SHA256", hashlib.sha256(self.CONTENT).hexdigest())
+        return asked
+
+    def test_it_is_installed(self, hosted, tmp_path):
+        seen = []
+        flair.download(str(tmp_path / "models"), lambda: False, seen.append, "http://proxy:3128")
+        assert hosted == [("https://models.example/flair/" + flair.MODEL_FILE, "http://proxy:3128")]
+        assert flair.is_installed(str(tmp_path / "models")) and seen[-1] == 100.0
+
+    def test_another_file_is_refused(self, hosted, tmp_path, monkeypatch):
+        monkeypatch.setattr(flair, "SHA256", "0" * 64)
+        with pytest.raises(fk.load("sam_model").ChecksumError):
+            flair.download(str(tmp_path), lambda: False)
+        assert list(tmp_path.iterdir()) == []
+
+    def test_a_cancel_leaves_nothing(self, hosted, tmp_path):
+        with pytest.raises(fk.load("sam_model").Canceled):
+            flair.download(str(tmp_path), lambda: True)
+        assert list(tmp_path.iterdir()) == []
+
+    def test_hosted_nowhere(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(flair, "BASE_URL", "")
+        with pytest.raises(ValueError):
+            flair.download(str(tmp_path / "models"), lambda: False)
+        assert list(tmp_path.iterdir()) == []
+
+    @pytest.mark.parametrize("missing, url, expected", [
+        ("", "https://models.example/", (True, 0)), ("model", "https://models.example/", (False, 125)),
+        ("model", "", (False, 0)), ("runtime", "https://models.example/", (False, 0))])
+    def test_what_the_panel_offers(self, monkeypatch, missing, url, expected):
+        monkeypatch.setattr(detection, "missing_reason", lambda: missing)
+        monkeypatch.setattr(flair, "BASE_URL", url)
+        assert detection.panel_readiness() == expected
+
+    def test_the_address_is_empty_or_an_https_folder(self):
+        assert flair.BASE_URL == "" or (flair.BASE_URL.startswith("https://") and flair.BASE_URL.endswith("/"))

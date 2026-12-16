@@ -331,6 +331,16 @@ def missing_reason() -> str:
     return '' if flair_model.is_installed(model_directory()) else 'model'
 
 
+def panel_readiness() -> Tuple[bool, int]:
+    """Whether the search by class can run, else the size in MB of the model to offer (0: nothing to offer).
+
+    Nothing is offered without onnxruntime, which SAM installs first, nor while the model is hosted nowhere.
+    """
+    from . import flair_model
+    missing = missing_reason()
+    return not missing, flair_model.megabytes() if missing == 'model' and flair_model.BASE_URL else 0
+
+
 def find_detector() -> Optional[Any]:
     """The model, made once its file and onnxruntime are there (opened at its first use); None until then."""
     global _provider

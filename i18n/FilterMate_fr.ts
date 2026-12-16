@@ -8462,6 +8462,14 @@ Activer le serveur MCP ?</translation>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../../adapters/qgis/coverage_layers/class_detection_task.py" line="1"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate : téléchargement du modèle FLAIR</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -17376,6 +17384,30 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <translation>Trouver dans la vue</translation>
     </message>
     <message>
+        <location filename="../../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>Télécharger le modèle FLAIR-HUB maintenant (environ {0} Mo) ?
+
+Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS. Il tourne ensuite en local : rien ne quitte votre ordinateur. Modèle de l'IGN (Etalab 2.0), entraîné sur des orthophotos françaises de 20 cm par pixel.</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1"/>
+        <source>Find by class</source>
+        <translation>Chercher par classe</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>Installer FLAIR ({0} Mo)…</translation>
+    </message>
+    <message>
+        <location filename="../../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>Trouver sans cliquer tous les bâtiments, piscines ou autres classes de la carte visible, avec un modèle de l'IGN téléchargé une fois dans votre profil QGIS ; il tourne ensuite en local, sur le processeur</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1239"/>
         <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
         <translation>Propose tous les objets de cette classe dans la carte visible (3 km² au plus, 1 à 3 minutes par km²) ; des bâtiments qui se touchent forment un seul objet</translation>
@@ -17821,6 +17853,16 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <location filename="../ui/controllers/segmentation_controller.py" line="423"/>
         <source>Download canceled</source>
         <translation>Téléchargement annulé</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/segmentation_controller.py" line="1"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>Modèle FLAIR installé : choisissez une classe, puis Trouver dans la vue</translation>
+    </message>
+    <message>
+        <location filename="../../ui/controllers/segmentation_controller.py" line="1"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>Téléchargement du modèle FLAIR… {0} %</translation>
     </message>
     <message>
         <location filename="../ui/controllers/segmentation_controller.py" line="439"/>

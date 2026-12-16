@@ -122,7 +122,9 @@ pool, impervious or pervious surface, bare soil, water, snow, herbaceous vegetat
 deciduous or coniferous trees, brushwood. The output is a polygon layer in the CRS of the raster, with `object`, `class`,
 `class_code` and `area_m2`. It runs in the background, on the CPU, and changes no layer of the project.
 
-**The model file is not downloaded yet**: it is hosted nowhere. Put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made by
+**The model file is not downloaded yet**: it is hosted nowhere. Everything else is ready: once `flair_model.BASE_URL` holds the HTTPS
+folder of the file, the panel offers *Install FLAIR (125 MB)…*, asks first, checks the SHA-256 and keeps the file in the profile. Until
+then, put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made by
 `scripts/flair_hub_export_onnx.py`) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
 is the one of SAM.
 

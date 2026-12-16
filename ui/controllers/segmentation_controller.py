@@ -38,6 +38,7 @@ class SegmentationController:
         self._task: Any = None  # the window being encoded
         self._search: Any = None  # the similar objects being drawn, or the objects of a class being looked for
         self._download: Any = None
+        self._detector_download: Any = None  # the one of the FLAIR model
         self._generation = 0
         self._previous_tool: Any = None
         # Prompts waiting for the window being encoded: (kind, value, positive, extend).
@@ -460,10 +461,43 @@ class SegmentationController:
         return self.tr("The segmentation model could not be loaded (see the FilterMate log)")
 
     def _refresh_readiness(self) -> None:
-        from ...adapters.qgis.coverage_layers.class_detection import missing_reason
+        from ...adapters.qgis.coverage_layers.class_detection import panel_readiness
         state = self.model_state()
-        self._host._call(self._host._raster_panel, 'set_detection_readiness', state.runtime and not missing_reason())
+        self._host._call(self._host._raster_panel, 'set_detection_readiness', *panel_readiness(), self.downloading_detector())
         self._host._call(self._host._raster_panel, 'set_segmentation_readiness', state.runtime, state.installed, self.downloading(), state.installing_runtime, state.runtime_failed)
+
+    def downloading_detector(self) -> bool:
+        return self._detector_download is not None
+
+    def install_detector(self) -> None:
+        """Download the FLAIR model (the panel asked the user first); one download of it at a time."""
+        if self._detector_download is not None:
+            return
+        from qgis.core import QgsApplication
+        from ...adapters.qgis.coverage_layers.class_detection import model_directory
+        from ...adapters.qgis.coverage_layers.class_detection_task import DetectorDownloadTask
+        task = DetectorDownloadTask(model_directory(), self._detector_downloaded)
+        self._detector_download = task
+        task.progressChanged.connect(self._on_detector_progress)
+        self._on_detector_progress(0)
+        QgsApplication.taskManager().addTask(task)
+        self._refresh_readiness()
+
+    def _on_detector_progress(self, progress: float) -> None:
+        if self._detector_download is not None and not getattr(self._host, '_torn_down', False):
+            self._status(self.tr("Downloading the FLAIR model… {0} %").format(int(progress)))
+
+    def _detector_downloaded(self, task: Any, success: bool) -> None:
+        self._detector_download = None
+        if getattr(self._host, '_torn_down', False):
+            return
+        self._refresh_readiness()
+        if success:
+            self._status(self.tr("FLAIR model installed: choose a class, then Find in the view"))
+        elif task.error:
+            self._status(self.tr("The model could not be downloaded: {0}").format(task.error))
+        else:
+            self._status(self.tr("Download canceled"))
 
     def install_model(self) -> None:
         """Download the model files (the panel asked the user first); one download at a time."""
@@ -500,9 +534,11 @@ class SegmentationController:
 
     def cancel_download(self) -> None:
         """The dock goes away (the callback of the task then returns at once)."""
-        task, self._download = self._download, None
-        if task is not None:
-            self._stop(task)
+        tasks = (self._download, self._detector_download)
+        self._download = self._detector_download = None
+        for task in tasks:
+            if task is not None:
+                self._stop(task)
 
     # === Result ===
 

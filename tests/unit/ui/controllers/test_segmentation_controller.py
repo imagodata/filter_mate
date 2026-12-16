@@ -83,6 +83,8 @@ def ctrl_module(monkeypatch):
     monkeypatch.setitem(sys.modules, segmentation.__name__, segmentation)
     detection = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.class_detection")
     detection.missing_reason = lambda: ''
+    detection.panel_readiness = lambda: detection.readiness
+    detection.readiness = (True, 0)
     detection.find_detector = lambda: "flair"
     detection.model_directory = lambda: "/profile/filtermate/models/flair"
     detection.ground_cell = lambda crs, bounds, context, metres: metres
@@ -97,6 +99,7 @@ def ctrl_module(monkeypatch):
     sys.modules[f"{_PKG}.adapters.qgis.coverage_layers"].flair_model = flair
     searches = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.class_detection_task")
     searches.ClassDetectionTask = FakeDetectionTask
+    searches.DetectorDownloadTask = FakeDownloadTask
     monkeypatch.setitem(sys.modules, searches.__name__, searches)
     segmentation.raster_look = lambda layer, alpha=None: {"alpha": alpha}
     dependencies = types.ModuleType(f"{_PKG}.adapters.qgis.python_dependencies")
@@ -112,7 +115,7 @@ def ctrl_module(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, module)
     spec.loader.exec_module(module)
-    module._segmentation_stub, module._added_tasks = segmentation, added
+    module._segmentation_stub, module._added_tasks, module._detection_stub = segmentation, added, detection
     return module
 
 
@@ -147,6 +150,43 @@ class TestMissingModel:
         ctrl_module._segmentation_stub.state = ModelState(True, False)
         controller.install_model()
         assert "being downloaded" in controller._missing_model_text()
+
+
+class TestInstallDetector:
+    def test_it_goes_to_its_own_folder_once(self, ctrl_module, controller):
+        ctrl_module._detection_stub.readiness = (False, 125)
+        controller.install_detector()
+        controller.install_detector()
+        assert len(ctrl_module._added_tasks) == 1 and controller.downloading_detector() and not controller.downloading()
+        assert FakeDownloadTask.made[0].directory == "/profile/filtermate/models/flair"
+        assert ("set_segmentation_status", "Downloading the FLAIR model… 0 %") in controller._host.calls
+        assert ("set_detection_readiness", False, 125, True) in controller._host.calls
+
+    def test_success_shows_the_search(self, ctrl_module, controller):
+        controller.install_detector()
+        FakeDownloadTask.made[0].progress_slots[0](42.7)
+        assert controller._host.calls[-1] == ("set_segmentation_status", "Downloading the FLAIR model… 42 %")
+        FakeDownloadTask.made[0].finish(True)
+        assert ("set_detection_readiness", True, 0, False) in controller._host.calls
+        assert "choose a class" in controller._host.calls[-1][1]
+
+    def test_a_failure_is_told_and_can_be_tried_again(self, ctrl_module, controller):
+        ctrl_module._detection_stub.readiness = (False, 125)
+        controller.install_detector()
+        FakeDownloadTask.made[0].finish(False, "disk full")
+        assert controller._host.calls[-1] == ("set_segmentation_status", "The model could not be downloaded: disk full")
+        assert ("set_detection_readiness", False, 125, False) in controller._host.calls
+        controller.install_detector()
+        assert len(ctrl_module._added_tasks) == 2
+
+    def test_the_dock_going_away_cancels_both_downloads(self, ctrl_module, controller):
+        controller.install_model()
+        controller.install_detector()
+        canceled = []
+        for task in FakeDownloadTask.made:
+            task.cancel = lambda: canceled.append(True)
+        controller.cancel_download()
+        assert canceled == [True, True] and not controller.downloading() and not controller.downloading_detector()
 
 
 class TestInstallModel:

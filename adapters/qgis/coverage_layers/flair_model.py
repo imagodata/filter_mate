@@ -11,7 +11,7 @@ three deciding ones, buildings of at least 20 m2 found at an IoU of 0.5 with BD 
 """
 import os
 import threading
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 import numpy as np
 
@@ -20,7 +20,8 @@ MODEL_FOLDER = 'flair-hub-rgb-15cl-swintiny-upernet'
 MODEL_FILE = 'flair-hub-rgb-15cl-swintiny-upernet.onnx'
 SIZE = 124890729
 SHA256 = '3d2c0fdc158050ec1ebea8057af76afc4cc0e8c95260e81acd3c353a0c077396'  # pragma: allowlist secret
-# Where the file is downloaded from: '' while it is hosted nowhere (the user puts it in the folder of the model).
+# The HTTPS folder the file is downloaded from, ending with '/': '' while it is hosted nowhere. The panel then offers no
+# download, and the user puts the file in the folder of the model.
 BASE_URL = ''
 
 INPUT_SIZE = 512
@@ -43,6 +44,33 @@ def is_installed(directory: str) -> bool:
     """The model file is there, with the expected size."""
     path = os.path.join(directory, MODEL_FILE)
     return os.path.isfile(path) and os.path.getsize(path) == SIZE
+
+
+def megabytes() -> int:
+    return int(round(SIZE / 1e6))
+
+
+def download(directory: str, is_canceled: Callable[[], bool], progress: Optional[Callable[[float], None]] = None,
+             proxy: Optional[str] = None) -> None:
+    """Fetch the model file into ``directory``; it takes its name there once its SHA-256 matches.
+
+    Raises:
+        ValueError: While the file is hosted nowhere, or for an address that is not HTTPS.
+        ChecksumError: For a file that is not the expected one (``sam_model``).
+        Canceled: When ``is_canceled`` turned true (``sam_model``).
+    """
+    from .sam_model import download_file
+    if not BASE_URL:
+        raise ValueError('the model file is hosted nowhere yet')
+    os.makedirs(directory, exist_ok=True)
+    done = [0]
+
+    def on_bytes(count: int) -> None:
+        done[0] += count
+        if progress is not None:
+            progress(min(100.0, 100.0 * done[0] / SIZE))
+
+    download_file(BASE_URL + MODEL_FILE, os.path.join(directory, MODEL_FILE), SHA256, is_canceled, on_bytes, proxy)
 
 
 def code_of(name: str) -> Optional[int]:

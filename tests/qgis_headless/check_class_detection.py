@@ -247,6 +247,56 @@ class Host:
         pass
 
 
+def check_download(panel):
+    """The FLAIR model downloaded from the panel: asked first, checked, put in the profile (no network here)."""
+    import hashlib
+    import io
+    from qgis.PyQt.QtWidgets import QMessageBox
+    flair = importlib.import_module(PACKAGE + ".adapters.qgis.coverage_layers.flair_model")
+    sam = importlib.import_module(PACKAGE + ".adapters.qgis.coverage_layers.sam_model")
+    detection = importlib.import_module(PACKAGE + ".adapters.qgis.coverage_layers.class_detection")
+    controllers = importlib.import_module(PACKAGE + ".ui.controllers.segmentation_controller")
+    content, folder = b"flair" * 300000, tempfile.mkdtemp(prefix="fm_flair_")
+    kept = [(module, name, getattr(module, name)) for module, name in (
+        (flair, "BASE_URL"), (flair, "SIZE"), (flair, "SHA256"), (sam, "open_url"), (detection, "model_directory"),
+        (detection, "missing_reason"), (QMessageBox, "question"))]
+    asked, answers = [], [QMessageBox.StandardButton.No, QMessageBox.StandardButton.Yes]
+    try:
+        flair.BASE_URL, flair.SIZE, flair.SHA256 = "https://models.example/flair/", len(content), "0" * 64
+        sam.open_url = lambda url, proxy=None, timeout=60.0: io.BytesIO(content)
+        detection.model_directory = lambda: folder
+        detection.missing_reason = lambda: "" if flair.is_installed(folder) else "model"
+        QMessageBox.question = staticmethod(lambda _parent, _title, text: (asked.append(text), answers.pop(0))[1])
+        controller = controllers.SegmentationController(types.SimpleNamespace(
+            _raster_panel=panel, _torn_down=False, _iface=lambda: None,
+            _call=lambda target, method, *args: getattr(target, method)(*args)))
+        controller.model_state = lambda: types.SimpleNamespace(  # SAM is there
+            runtime=True, installed=True, installing_runtime=False, runtime_failed=False)
+        panel.detectorInstallRequested.connect(controller.install_detector)
+        controller._refresh_readiness()
+        button = panel._detection_install_button
+        check("the download is offered with its size", not button.isHidden() and "(2 MB)" in button.text(), button.text())
+        button.click()
+        check("nothing is downloaded after a no", controller._detector_download is None and "models.example" in asked[0])
+        answers.append(QMessageBox.StandardButton.Yes)
+        button.click()
+        check("the button waits", not button.isEnabled())
+        check("the download ends", spin(lambda: controller._detector_download is None))
+        check("another file is refused and told", not os.listdir(folder) and button.isEnabled()
+              and "not the expected file" in panel._segment_status.text(), panel._segment_status.text())
+        flair.SHA256 = hashlib.sha256(content).hexdigest()
+        button.click()
+        check("the second download ends", spin(lambda: controller._detector_download is None))
+        check("the model is in the profile and the search shows", os.listdir(folder) == [flair.MODEL_FILE]
+              and not panel._detection_widget.isHidden() and button.isHidden(), panel._segment_status.text())
+        panel.detectorInstallRequested.disconnect(controller.install_detector)
+    finally:
+        for module, name, value in kept:
+            setattr(module, name, value)
+    panel.set_segmentation_readiness(True, True)
+    panel.set_segmentation_status("")
+
+
 def test_dock(folder):
     layer = make_raster(folder, "dock_ortho")
     QgsProject.instance().addMapLayer(layer)
@@ -271,7 +321,10 @@ def test_dock(folder):
     panel.set_segmentation_readiness(True, True)
     panel._target_buttons[panels.PICK_OBJECT].setChecked(True)
     check("no search by class without its model", panel._detection_widget.isHidden())
+    check("no download offered while the model is hosted nowhere", panel._detection_install_button.isHidden())
+    check_download(panel)
     panel.set_detection_readiness(True)
+    check("no download offered once it is there", panel._detection_install_button.isHidden())
     check("it shows once the model is there", not panel._detection_widget.isHidden() and panel._detection_combo.count() == 15)
     panel._target_buttons[panels.PICK_SIMILAR].setChecked(True)
     check("and not for similar pixels", panel._segment_widget.isHidden() and panel._detection_widget.isHidden())

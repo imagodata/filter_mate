@@ -1157,16 +1157,27 @@ class ModelDownloadTask(QgsTask):
     """
 
     def __init__(self, directory: str, callback: Any) -> None:
-        super().__init__(QCoreApplication.translate('ModelDownloadTask', 'FilterMate: downloading the segmentation model'),
-                         QgsTask.Flag.CanCancel)
+        super().__init__(self._title(), QgsTask.Flag.CanCancel)
         self.directory, self.callback, self.error = directory, callback, ''
         self.proxy = qgis_proxy_url()  # read here, on the main thread
         self.stopped = False  # as SegmentationEmbedTask
 
+    def _title(self) -> str:
+        return QCoreApplication.translate('ModelDownloadTask', 'FilterMate: downloading the segmentation model')
+
+    def _model(self) -> Any:
+        """The module whose ``download`` fetches the files."""
+        from . import sam_model
+        return sam_model
+
+    def _forget(self) -> None:
+        """Drop the model loaded before: the new files are opened at the next use."""
+        forget_provider()
+
     def run(self) -> bool:
         from . import sam_model
         try:
-            sam_model.download(self.directory, lambda: self.stopped or self.isCanceled(), self.setProgress, self.proxy)
+            self._model().download(self.directory, lambda: self.stopped or self.isCanceled(), self.setProgress, self.proxy)
             return True
         except sam_model.Canceled:
             return False
@@ -1175,7 +1186,7 @@ class ModelDownloadTask(QgsTask):
             return False
 
     def finished(self, result: bool) -> None:
-        forget_provider()
+        self._forget()
         callback, self.callback = self.callback, None
         if callback is not None:
             callback(self, bool(result))

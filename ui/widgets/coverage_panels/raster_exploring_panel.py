@@ -748,6 +748,7 @@ class RasterExploringPanel(QWidget):
     segmentModelInstallRequested = pyqtSignal()
     proposalsAcceptRequested = pyqtSignal()  # keep every similar object proposed
     proposalsRejectRequested = pyqtSignal()
+    detectorInstallRequested = pyqtSignal()  # download the FLAIR model (the user agreed)
     classDetectionRequested = pyqtSignal(int)  # find the objects of this class in the visible map (FLAIR)
     segmentRuntimeInstallRequested = pyqtSignal()
     segmentsLayerRequested = pyqtSignal()  # turn the objects drawn by SAM into a polygon layer
@@ -1244,6 +1245,19 @@ class RasterExploringPanel(QWidget):
         detection_row.addWidget(self._detection_button)
         self._detection_widget.setVisible(False)
         segment_layout.addWidget(self._detection_widget)
+        self._detection_megabytes = 0  # of the model that can be downloaded, 0 for nothing to offer
+        self._detection_install_button = QPushButton("", self._segment_widget)
+        self._detection_install_button.setObjectName("pushButton_raster_class_detection_install")
+        self._detection_install_button.setToolTip(self.tr(
+            "Find every building, pool or other class of the visible map without a click, with a model of IGN "
+            "downloaded once into your QGIS profile; it then runs locally, on the CPU"))
+        self._detection_install_button.clicked.connect(self._on_install_detector_clicked)
+        self._detection_install_button.setVisible(False)
+        detection_install_row = QHBoxLayout()
+        detection_install_row.setSpacing(GAP)
+        detection_install_row.addWidget(self._detection_install_button)
+        detection_install_row.addStretch(1)
+        segment_layout.addLayout(detection_install_row)
         segment_row = QHBoxLayout()
         segment_row.setSpacing(GAP)
         self._segment_clear_button = QPushButton(self.tr("Clear"), self._segment_widget)
@@ -2695,6 +2709,7 @@ class RasterExploringPanel(QWidget):
         self._segment_clear_button.setVisible(sam)
         self._segment_layer_button.setVisible(sam)
         self._detection_widget.setVisible(sam and self._detection_ready)
+        self._detection_install_button.setVisible(sam and not self._detection_ready and self._detection_megabytes > 0)
         with _signals_blocked(self._engine_combo):
             self._engine_combo.setCurrentIndex(self._engine_combo.findData(self.object_engine()))
 
@@ -2796,10 +2811,29 @@ class RasterExploringPanel(QWidget):
             self._follow_engine(was_sam)
             self.engineChanged.emit(self.object_engine())
 
-    def set_detection_readiness(self, ready: bool) -> None:
-        """Whether the FLAIR model is there: the search by class shows only then (its file is put there by hand)."""
-        self._detection_ready = bool(ready)
+    def set_detection_readiness(self, ready: bool, megabytes: int = 0, downloading: bool = False) -> None:
+        """Whether the FLAIR model is there: the search by class shows only then.
+
+        Args:
+            megabytes: Size of the model when it can be downloaded: a button offers it; 0 offers nothing.
+        """
+        self._detection_ready, self._detection_megabytes = bool(ready), int(megabytes)
+        self._detection_install_button.setText(self.tr("Install FLAIR ({0} MB)…").format(self._detection_megabytes))
+        self._detection_install_button.setEnabled(not downloading)
         self._refresh_object_widgets()
+
+    def _on_install_detector_clicked(self) -> None:
+        """Nothing is downloaded without this answer."""
+        from urllib.parse import urlsplit
+        from qgis.PyQt.QtWidgets import QMessageBox
+        from ....adapters.qgis.coverage_layers.flair_model import BASE_URL
+        answer = QMessageBox.question(self, self.tr("Find by class"), self.tr(
+            "Download the FLAIR-HUB model now (about {0} MB)?\n\n"
+            "It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: "
+            "nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a "
+            "pixel.").format(self._detection_megabytes, urlsplit(BASE_URL).hostname or BASE_URL))
+        if answer == QMessageBox.StandardButton.Yes:
+            self.detectorInstallRequested.emit()
 
     def set_detection_running(self, running: bool) -> None:
         """One search at a time: the button waits for the end of the one under way."""

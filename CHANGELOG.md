@@ -6,7 +6,7 @@ All notable changes to FilterMate will be documented in this file.
 
 - New Processing algorithm `filtermate:detect_classes`: the buildings, pools, greenhouses or other classes of an orthophoto, found
   without a click by FLAIR-HUB (IGN, 15 classes). It runs in the background and leaves out the sites IGN hides under a mosaic. The
-  model file is not downloaded yet: it is put in the profile by hand. The Agent, the REST API and the MCP servers reach it with
+  model file is hosted nowhere yet: it is put in the profile by hand, and the download from the panel waits for its address. The Agent, the REST API and the MCP servers reach it with
   `detect_objects`, on the visible map or an area of 3 km² at most. In the dock, the PIPETTE group of a raster has *Find in the
   view*: the objects of the class chosen are proposed on the map, to keep or reject.
 - Object detection in a point cloud is finer. A clicked object is read in cells of 0.5 m instead of 1 m when it holds in a

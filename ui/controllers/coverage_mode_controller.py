@@ -1150,6 +1150,8 @@ class CoverageModeController(BaseController):
             if hasattr(raster, 'proposalsAcceptRequested'):
                 raster.proposalsAcceptRequested.connect(lambda: self._segmentation_controller().accept_proposals())
                 raster.proposalsRejectRequested.connect(lambda: self._segmentation_controller().reject_proposals())
+            if hasattr(raster, 'detectorInstallRequested'):
+                raster.detectorInstallRequested.connect(lambda: self._segmentation_controller().install_detector())
             if hasattr(raster, 'classDetectionRequested'):
                 raster.classDetectionRequested.connect(lambda code: self._segmentation_controller().detect_class(code))
             raster.segmentRuntimeInstallRequested.connect(self._on_segment_runtime_install_requested)
@@ -1190,8 +1192,9 @@ class CoverageModeController(BaseController):
             state = model_state()
             downloading = self._segmentation is not None and bool(self._segmentation.downloading())
             self._call(self._raster_panel, 'set_segmentation_readiness', state.runtime, state.installed, downloading, state.installing_runtime, state.runtime_failed)
-            from ...adapters.qgis.coverage_layers.class_detection import missing_reason
-            self._call(self._raster_panel, 'set_detection_readiness', state.runtime and not missing_reason())
+            from ...adapters.qgis.coverage_layers.class_detection import panel_readiness
+            downloading = self._segmentation is not None and bool(self._segmentation.downloading_detector())
+            self._call(self._raster_panel, 'set_detection_readiness', *panel_readiness(), downloading)
             if state.installing_runtime and not self._watching_runtime_install:
                 from ...adapters.qgis import python_dependencies
                 self._watching_runtime_install = True
