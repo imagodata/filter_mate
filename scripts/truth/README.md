@@ -1,0 +1,22 @@
+# Roofs drawn on the image
+
+BD TOPO is a map of the buildings, not an outline of what the orthophoto shows: it cuts rows of houses and lies 1 to 2 m
+off the roofs. This set is the outline seen on BD ORTHO 20 cm (IGN, Etalab 2.0). Written 2026-12-16, before drawing.
+
+**What is drawn.** For each of the 150 buildings of `sam_precision_bench.py`, the crop is centred on the point of the bench.
+The roof that holds the point, seen from above: everything covered in one piece, up to a gap, a step of height marked by a
+shadow, or a clear change of roof. Shadows, walls seen because of the lean, terraces and pools are out. An edge hidden by a
+tree is carried on straight when the hidden part is short; otherwise the visible roof is drawn and the case is marked `tree`.
+
+**What is left out**, with its reason: `blurred` (pixelated by IGN), `no_roof` (no roof under the point), `unclear` (the limit
+cannot be told). Left out before any model is run on this set.
+
+**Who draws.** Claude, by eye, on the crop enlarged, without seeing BD TOPO or the outline of any model. Every outline is
+then laid over the image and corrected by eye. 15 of them are drawn a second time without looking at the first: the median
+IoU between the two drawings is the ceiling under which two variants cannot be told apart. It is not a human reference:
+Simon is to check a sample.
+
+**The reading, fixed now.** Same variants as `sam_precision_bench.py`, at their native cell; click at the pole of the drawn
+roof, box = the bounds of the drawn roof, loose box = each side moved by a uniform draw in -0.5..+1.5 m outwards (seed 0).
+Same rule: on B, median IoU at least 0.02 better than the shipped model and at most 10 % of the roofs losing more than 0.05.
+The variants were already seen on B against BD TOPO: this is a second reading of the same roofs, not a fresh sample.
