@@ -2,7 +2,7 @@
 """Data of the FLAIR land cover bench (scripts/flair_bench.py): 1 km zones of BD ORTHO and their references.
 
 For each zone: the orthophoto read at 0.20 m from the WMS of the IGN Geoplateforme (HR.ORTHOIMAGERY.ORTHOPHOTOS,
-fetched in 4 quarters, PNG, georeferenced here), the BD TOPO buildings (WFS BDTOPO_V3:batiment) and the OSM
+fetched in 25 parts, PNG, georeferenced here), the BD TOPO buildings (WFS BDTOPO_V3:batiment) and the OSM
 swimming pools (Overpass, leisure=swimming_pool), all in EPSG:2154. Outside QGIS (requests, rasterio, pyproj):
 
     .venv/bin/python scripts/flair_bench_data.py OUT_DIR
@@ -25,6 +25,7 @@ ZONES = {  # name: (latitude, longitude) of the centre; set A tunes, set B confi
 }
 SIZE_M = 1000
 CELL = 0.2
+PARTS = 5  # requests a side: a quarter of a zone in one reply was cut short by the service
 AGENT = {'User-Agent': 'FilterMate-bench'}
 
 
@@ -41,20 +42,29 @@ def ortho(box, path):
     from PIL import Image
     from rasterio.transform import from_origin
     x0, y0, x1, y1 = box
-    half = int(SIZE_M / CELL / 2)
-    image = np.zeros((3, 2 * half, 2 * half), dtype=np.uint8)
-    for row in range(2):
-        for col in range(2):
-            qx0 = x0 + col * SIZE_M / 2
-            qy1 = y1 - row * SIZE_M / 2
+    import time
+    side = int(SIZE_M / CELL / PARTS)
+    image = np.zeros((3, PARTS * side, PARTS * side), dtype=np.uint8)
+    step = SIZE_M / PARTS
+    for row in range(PARTS):
+        for col in range(PARTS):
+            qx0 = x0 + col * step
+            qy1 = y1 - row * step
             params = {'SERVICE': 'WMS', 'VERSION': '1.3.0', 'REQUEST': 'GetMap', 'LAYERS': 'HR.ORTHOIMAGERY.ORTHOPHOTOS',
-                      'STYLES': '', 'CRS': 'EPSG:2154', 'BBOX': f'{qx0},{qy1 - SIZE_M / 2},{qx0 + SIZE_M / 2},{qy1}',
-                      'WIDTH': half, 'HEIGHT': half, 'FORMAT': 'image/png'}
-            reply = requests.get('https://data.geopf.fr/wms-r/wms', params=params, headers=AGENT, timeout=180)
-            reply.raise_for_status()
-            quarter = np.asarray(Image.open(io.BytesIO(reply.content)).convert('RGB')).transpose(2, 0, 1)
-            image[:, row * half:(row + 1) * half, col * half:(col + 1) * half] = quarter
-    with rasterio.open(path, 'w', driver='GTiff', width=2 * half, height=2 * half, count=3, dtype='uint8',
+                      'STYLES': '', 'CRS': 'EPSG:2154', 'BBOX': f'{qx0},{qy1 - step},{qx0 + step},{qy1}',
+                      'WIDTH': side, 'HEIGHT': side, 'FORMAT': 'image/png'}
+            for attempt in range(6):
+                try:
+                    reply = requests.get('https://data.geopf.fr/wms-r/wms', params=params, headers=AGENT, timeout=60)
+                    reply.raise_for_status()
+                    part = np.asarray(Image.open(io.BytesIO(reply.content)).convert('RGB')).transpose(2, 0, 1)
+                    break
+                except (requests.RequestException, OSError):
+                    if attempt == 5:
+                        raise
+                    time.sleep(5 * (attempt + 1))
+            image[:, row * side:(row + 1) * side, col * side:(col + 1) * side] = part
+    with rasterio.open(path, 'w', driver='GTiff', width=PARTS * side, height=PARTS * side, count=3, dtype='uint8',
                        crs='EPSG:2154', transform=from_origin(x0, y1, CELL, CELL), compress='deflate') as out:
         out.write(image)
 
@@ -111,8 +121,11 @@ def main(out_dir):
         tif = os.path.join(out_dir, f'{name}_ortho.tif')
         if not os.path.exists(tif):
             ortho(box, tif)
-        count_b = buildings(box, os.path.join(out_dir, f'{name}_buildings.geojson'))
-        count_p = pools(box, os.path.join(out_dir, f'{name}_pools.geojson'))
+        counts = []
+        for kind, read in (('buildings', buildings), ('pools', pools)):
+            path = os.path.join(out_dir, f'{name}_{kind}.geojson')
+            counts.append(len(json.load(open(path))['features']) if os.path.exists(path) else read(box, path))
+        count_b, count_p = counts
         meta[name] = {'bbox': box, 'buildings': count_b, 'pools': count_p}
         print(name, box, 'buildings', count_b, 'pools', count_p, flush=True)
     json.dump(meta, open(os.path.join(out_dir, 'zones.json'), 'w'), indent=1)
