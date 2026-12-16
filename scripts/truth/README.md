@@ -28,3 +28,13 @@ decide). A roof cut by the edge of its crop is `unclear`. The second drawing is 
 outline: 2 pixelated, 5 with nothing but trees, shade or a building site, 15 whose limit cannot be told (old village centre,
 roofs joined). Two drawings of the same roof: median IoU 0.92 (15 roofs, lowest tenth 0.84): that is the ceiling. BD TOPO
 against the drawn roofs: 0.72 on A, 0.57 on B. No figure measured against BD TOPO says how good an outline is.
+
+## The mask shown first at a click (written 2026-12-16, before reading zones B)
+
+On the drawn roofs the click picks a poor mask more often than it lacks a good one. Some fifteen ways to
+choose were compared **on zones A only** (114 clicks, 38 roofs: the centre and two places drawn at random in
+each roof). Kept: the highest sum of *same* (IoU of the mask with the one its own box gives back),
+*stability* and the score of that second pass. On A: median 0.748 -> 0.835, 4 % of the clicks lose more than 0.05.
+
+It is adopted only if, on **all the clicks of zones B**, read once (`roof_click_choice.py`), the median gains at least
+0.02, the mean does not fall, and 10 % of the clicks at most lose more than 0.05. No other rule is tried on B if it fails.
