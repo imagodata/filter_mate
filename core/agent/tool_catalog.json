@@ -3645,7 +3645,7 @@
   {
    "name": "detect_objects",
    "title": "Find the objects of a class on an orthophoto",
-   "description": "Find with FLAIR (IGN), on an orthophoto, every object of some classes of land cover, without an example, as a new layer with class and area_m2. On French orthophotos two buildings in three are right and six in ten are found, touching ones as one object: no census, the user checks. Cars, solar panels and single trees are no class. Returns layer (null: nothing found), objects, by_class, area_km2, hidden_percent (a sensitive site, not read), failed_tiles and seconds. 1 to 3 minutes a km², QGIS stays usable.",
+   "description": "Find with FLAIR (IGN), on an orthophoto, every object of some classes of land cover, without an example, as a new layer with class and area_m2. On French orthophotos two buildings in three are right and six in ten are found, touching ones as one object: no census, the user checks. Cars, solar panels and single trees are no class. Returns layer (null: nothing found), objects, by_class, area_km2, hidden_percent (a sensitive site, not read), failed_tiles, coarse_image (true: unreliable) and seconds. 1 to 3 minutes a km², QGIS stays usable.",
    "read_only": false,
    "destructive": false,
    "idempotent": false,

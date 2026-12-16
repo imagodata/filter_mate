@@ -1245,7 +1245,7 @@ def build_server(client: FilterMateClient) -> Any:
         touching ones as one object: no census, the user checks. Cars, solar panels and single trees are no class.
 
         Returns layer (null: nothing found), objects, by_class, area_km2, hidden_percent (a sensitive site, not read),
-        failed_tiles and seconds. 1 to 3 minutes a km², QGIS stays usable.
+        failed_tiles, coarse_image (true: unreliable) and seconds. 1 to 3 minutes a km², QGIS stays usable.
         """
         return await call("POST", "/objects/detect", _body(
             raster=raster, classes=classes, extent_wkt=extent_wkt, extent_crs=extent_crs, min_area=min_area, name=name),

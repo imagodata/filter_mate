@@ -917,8 +917,10 @@ def open_drawing(source: str, provider_key: str, look: dict) -> Any:
     return _Drawing(pipe, provider)
 
 
-def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any) -> QImage:
+def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any, transparent: bool = False) -> QImage:
     """The window drawn by ``pipe`` (:func:`open_drawing`) over black, as :func:`render_window` draws a layer.
+
+    ``transparent``: over nothing instead, the alpha then tells where the raster has no data.
 
     The read of a service waits in its provider, which runs an event loop: the cancel reaches it
     through the feedback.
@@ -935,7 +937,7 @@ def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any) -> Q
     finally:
         timer.stop()
     image = QImage(window.size, window.size, QImage.Format.Format_ARGB32_Premultiplied)
-    image.fill(QColor(0, 0, 0, 255))
+    image.fill(QColor(0, 0, 0, 0 if transparent else 255))
     if is_canceled():
         return image
     if block is None or block.isEmpty() or feedback.errors():
@@ -948,13 +950,18 @@ def render_drawing(pipe: Any, window: SegmentationWindow, is_canceled: Any) -> Q
 
 def image_to_rgb(image: QImage) -> Any:
     """Copy of the RGB bytes of ``image`` as a height x width x 3 uint8 array."""
+    return image_to_rgba(image)[:, :, :3].copy()
+
+
+def image_to_rgba(image: QImage) -> Any:
+    """Copy of the bytes of ``image`` as a height x width x 4 uint8 array."""
     import numpy as np
     image = image.convertToFormat(QImage.Format.Format_RGBA8888)
     width, height = image.width(), image.height()
     pointer = image.constBits()
     pointer.setsize(image.bytesPerLine() * height)
     pixels = np.frombuffer(pointer, dtype=np.uint8).reshape(height, image.bytesPerLine())
-    return pixels[:, :width * 4].reshape(height, width, 4)[:, :, :3].copy()
+    return pixels[:, :width * 4].reshape(height, width, 4).copy()
 
 
 class SegmentationEmbedTask(QgsTask):

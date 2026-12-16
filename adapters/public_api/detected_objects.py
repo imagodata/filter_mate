@@ -31,7 +31,8 @@ RUNTIME_MISSING = ("onnxruntime is not installed. The user installs it from the 
 # No path here: the folder of the profile holds the name of the user, and this goes to the model of the chat.
 MODEL_MISSING = ("the FLAIR model is not installed, and FilterMate cannot download it yet. The Processing algorithm 'Find "
                  "the buildings, pools or other classes of an orthophoto (FLAIR)' says which file to put in which folder. "
-                 "Tell the user, and do not call this again until they say it is done.")
+                 "Tell the user, do not call this again until they say it is done, and offer what exists already: the buildings "
+                 "of a national map (search_open_data) or of OpenStreetMap (add_osm_features).")
 COLOURS = {
     'building': '232,89,12', 'greenhouse': '190,75,219', 'swimming_pool': '34,184,207', 'impervious_surface': '134,142,150',
     'pervious_surface': '173,181,189', 'bare_soil': '166,124,82', 'water': '28,126,214', 'snow': '116,192,252',
@@ -67,7 +68,7 @@ def detect_objects(raster: str, classes: Sequence[str], extent_wkt: str = '', ex
         name: Name of the layer added; by default the name of the raster followed by the classes.
 
     Returns:
-        ``{layer, objects, by_class, area_km2, hidden_percent, failed_tiles, seconds}``. ``layer`` is None when nothing was
+        ``{layer, objects, by_class, area_km2, hidden_percent, failed_tiles, coarse_image, seconds}``. ``layer`` is None when nothing was
         found (none is added), ``by_class`` gives ``{count, area_m2}`` of each class asked.
 
     Raises:
@@ -145,7 +146,8 @@ def detect_objects(raster: str, classes: Sequence[str], extent_wkt: str = '', ex
     answer: Dict[str, Any] = {
         'layer': None, 'objects': total, 'by_class': by_class, 'area_km2': round(square_km, 3),
         'hidden_percent': round(float(results.get(algorithm.HIDDEN_PERCENT) or 0.0), 1),
-        'failed_tiles': int(results.get(algorithm.FAILED_TILES) or 0), 'seconds': round(time.monotonic() - begin, 1)}
+        'failed_tiles': int(results.get(algorithm.FAILED_TILES) or 0),
+        'coarse_image': bool(results.get(algorithm.COARSE_IMAGE)), 'seconds': round(time.monotonic() - begin, 1)}
     if total:
         try:
             _outlines(layer, names)

@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 HOVER_DELAY_MS = 120
 # The most a search by class reads, as the agent (detected_objects.MAX_AREA_KM2): 1 to 3 minutes a km2 on the CPU.
 DETECTION_MAX_KM2 = 3.0
+# The most objects proposed at once, the largest first: past it a class such as the grass of a town is for Processing.
+MAX_PROPOSALS = 3000
 
 
 class SegmentationController:
@@ -52,6 +54,7 @@ class SegmentationController:
         # Objects found, not yet in the selection: (WKT, WKT of the clicked object they are like, '' for those of a
         # class); kept or rejected by the user.
         self._proposals: List[Tuple[str, str]] = []
+        self._proposal_shapes: dict = {}  # their geometry and its box, by WKT: read once, not at each click
         self._proposal_outline: Any = None
         # The keep / reject decisions on the proposals of the last search, and the features they are sorted by.
         self._sorting: Optional[dict] = None
@@ -688,15 +691,16 @@ class SegmentationController:
             self._status(self.tr("The FLAIR model is missing: put the file {0} in the folder {1}").format(
                 flair_model.MODEL_FILE, class_detection.model_directory()))
             return
-        if layer.crs().isValid() and layer.crs().isGeographic():
-            self._status(self.tr("This raster is in degrees: reproject it in metres first"))
-            return
-        area = self._visible_extent().intersect(layer.extent())
-        if area.isEmpty():
-            self._status(self.tr("The visible map does not cross this raster"))
-            return
-        bounds = (area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum())
         try:
+            if layer.crs().isValid() and layer.crs().isGeographic():
+                self._status(self.tr("This raster is in degrees: reproject it in metres first"))
+                return
+            full = layer.extent()
+            area = self._visible_extent().intersect(full)
+            if area.isEmpty():
+                self._status(self.tr("The visible map does not cross this raster"))
+                return
+            bounds = (area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum())
             unit = class_detection.ground_cell(layer.crs(), bounds, QgsProject.instance().transformContext(), 1.0)
             square_km = area.width() * area.height() / unit ** 2 / 1e6
             if square_km > DETECTION_MAX_KM2:
@@ -704,7 +708,9 @@ class SegmentationController:
                     square_km, DETECTION_MAX_KM2))
                 return
             grid = class_detection.plan_grid(bounds, flair_model.CELL_METRES * unit)
+            cells = class_detection.raster_cells(grid, (full.xMinimum(), full.yMinimum(), full.xMaximum(), full.yMaximum()))
             source, provider_key, native, alpha = self._window_source(layer)
+            look = raster_look(layer, alpha)
         except Exception as exc:  # a raster that went, an area that cannot be measured
             logger.warning(f"[FM5] objects of a class not looked for: {exc}", exc_info=True)
             self._status(self.tr("This raster cannot be read"))
@@ -714,8 +720,8 @@ class SegmentationController:
         self.cancel()
         self._set_proposals([])
         label = class_detection.class_labels()[code]
-        task = ClassDetectionTask(source, provider_key, raster_look(layer, alpha), model, grid, code, unit, native / unit,
-                                  self._detected(self._generation, layer.id(), label), existing=list(panel._segments))
+        task = ClassDetectionTask(source, provider_key, look, model, grid, code, unit, native / unit,
+                                  self._detected(self._generation, layer.id(), label), existing=list(panel._segments), raster=cells)
         self._search = task
         self._running.append(task)
         task.progressChanged.connect(lambda progress: self._on_detection_progress(task, label, progress))
@@ -725,7 +731,7 @@ class SegmentationController:
 
     def _on_detection_progress(self, task: Any, label: str, progress: float) -> None:
         if self._search is task and not getattr(self._host, '_torn_down', False):
-            self._status(self.tr("Looking in the view for: {0}… {1} % (Escape or a click on the map stops it)").format(
+            self._status(self.tr("Looking in the view for: {0}… {1} % (Escape stops it)").format(
                 label, int(progress)))
 
     def _detected(self, generation: int, layer_id: str, label: str) -> Any:
@@ -739,15 +745,21 @@ class SegmentationController:
             if layer is None or layer.id() != layer_id or self._host._raster_panel is None:
                 return
             if not success:
-                if task.error:
-                    self._status(self.tr("The objects could not be looked for: {0}").format(task.error))
+                self._status(self.tr("The objects could not be looked for: {0}").format(task.error) if task.error
+                             else self.tr("Search stopped"))  # from the task manager of QGIS
                 return
             self._sorting = None  # no clicked object to compare them with
             new = [wkt for wkt in task.wkts if self._index(wkt) < 0]
+            found, new = len(new), new[:MAX_PROPOSALS]  # the largest first
             self._set_proposals([(wkt, '') for wkt in new])
             text = (self.tr("{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, "
                             "Escape rejects them all").format(label, len(new)) if new
                     else self.tr("{0}: no new object found in the view").format(label))
+            if found > len(new):
+                text += ". " + self.tr("{0} smaller ones are left out: zoom in, or use the Processing algorithm").format(found - len(new))
+            if task.coarse:
+                text += ". " + self.tr("This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is "
+                                       "hidden. Do not rely on the objects")
             if task.hidden_share > 0:
                 text += ". " + self.tr("{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked "
                                        "for there").format(max(1.0, 100.0 * task.hidden_share))
@@ -767,6 +779,7 @@ class SegmentationController:
         self._proposals = list(proposals)
         self._host._call(self._host._raster_panel, 'set_proposal_count', len(self._proposals))
         if not self._proposals:
+            self._proposal_shapes = {}
             self._sorting = None  # nothing left to sort: the next search starts afresh
             if self._proposal_outline is not None:
                 self._proposal_outline.hide()
@@ -779,8 +792,21 @@ class SegmentationController:
         if self._proposal_outline is None:
             from ...adapters.qgis.coverage_layers.preview_overlay import ObjectOutline
             self._proposal_outline = ObjectOutline(canvas, hover=True)
-        geometries = [QgsGeometry.fromWkt(wkt) for wkt, _reference in self._proposals]
-        self._proposal_outline.show(QgsGeometry.unaryUnion(geometries), layer)
+        # Collected, not merged: the union of thousands held QGIS for seconds at each click (18 s for 6,183, 2026-12-16).
+        self._proposal_outline.show(QgsGeometry.collectGeometry([shape for shape, _box in self._shapes()]), layer)
+
+    def _shapes(self) -> List[Tuple[Any, Any]]:
+        """``(geometry, box)`` of each proposal, in their order."""
+        from qgis.core import QgsGeometry
+        known, shapes = self._proposal_shapes, {}
+        for wkt, _reference in self._proposals:
+            if wkt in known:
+                shapes[wkt] = known[wkt]
+            else:
+                geometry = QgsGeometry.fromWkt(wkt)
+                shapes[wkt] = (geometry, geometry.boundingBox())
+        self._proposal_shapes = shapes
+        return [shapes[wkt] for wkt, _reference in self._proposals]
 
     def _start_sorting(self, task: Any, wkts: List[str]) -> None:
         """The proposals of a search, ready to be sorted by the decisions the user makes on them."""
@@ -816,11 +842,12 @@ class SegmentationController:
         """
         from qgis.core import QgsGeometry, QgsPointXY
         try:
-            where = QgsGeometry.fromPointXY(QgsPointXY(self._transform().transform(point)))
+            spot = QgsPointXY(self._transform().transform(point))
+            where = QgsGeometry.fromPointXY(spot)
         except Exception:  # off the domain of the CRS: not on a proposal
             return False
-        for index, (wkt, reference) in enumerate(self._proposals):
-            if QgsGeometry.fromWkt(wkt).contains(where):
+        for index, ((wkt, reference), (shape, box)) in enumerate(zip(self._proposals, self._shapes())):
+            if box.contains(spot) and shape.contains(where):
                 rest = self._proposals[:index] + self._proposals[index + 1:]
                 if keep:
                     self._accept([(wkt, reference)])

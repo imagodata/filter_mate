@@ -163,6 +163,35 @@ def test_algorithm(folder):
     check("without the model its file is told", not ok and any(".onnx" in item for item in told), told)
 
 
+def test_holes_and_no_data(folder):
+    rows = np.full((1000, 1000), 8, dtype=np.uint8)
+    rows[100:400, 100:400] = 0
+    rows[200:300, 200:300] = 8  # a court of 400 m2
+    rows[230:260, 230:260] = 0  # a shed in it, 36 m2
+    read = detection.ClassRaster(rows, detection.DetectionGrid(0.0, 0.0, 0.2, 1000, 1000))
+    found = detection.class_objects(read, 0, 20.0)
+    check("the court of a building is filled, the shed in it goes", len(found) == 1 and abs(found[0].area() - 3600) < 10,
+          [item.area() for item in found])
+    grass = sorted(item.area() for item in detection.class_objects(read, 8, 20.0))
+    check("the hole of the grass is kept, and the court", len(grass) == 2 and abs(grass[0] - 364) < 10
+          and abs(grass[1] - 36400) < 30, grass)
+    check("canceled, it stops", detection.class_objects(read, 0, 20.0, lambda: True) == [])
+    layer = make_raster(folder, "nodata")
+    path = str(Path(folder) / "void.tif")
+    ds = gdal.GetDriverByName("GTiff").CreateCopy(path, gdal.Open(layer.source()))
+    for band in (1, 2, 3):
+        array = np.maximum(ds.GetRasterBand(band).ReadAsArray(), 1)
+        array[:, 500:] = 0
+        ds.GetRasterBand(band).WriteArray(array)
+        ds.GetRasterBand(band).SetNoDataValue(0)
+    ds = None
+    void = QgsRasterLayer(path, "void", "gdal")
+    ok, _results, found, _told = run(void, CLASSES=[8])
+    limit = void.extent().xMinimum() + 100.0
+    check("no class where there is no data", ok and found and all(item[2].boundingBox().xMaximum() <= limit + 0.3 for item in found),
+          [item[1] for item in found])
+
+
 def test_agent(folder):
     project = QgsProject.instance()
     layer = make_raster(folder, "agent_ortho")
@@ -226,6 +255,17 @@ def test_dock(folder):
     canvas.setDestinationCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
     canvas.setLayers([layer])
     canvas.setExtent(layer.extent())
+    many = controllers.SegmentationController(Host(layer, types.SimpleNamespace(
+        set_proposal_count=lambda _count: None, set_segmentation_status=lambda _text: None), canvas))
+    squares = [f"Polygon (({x} {y}, {x + 8} {y}, {x + 8} {y + 8}, {x} {y + 8}, {x} {y}))"
+               for x in range(600000, 600600, 10) for y in range(6100000, 6100500, 10)]
+    begin = time.time()
+    many._set_proposals([(wkt, "") for wkt in squares])
+    first, begin = time.time() - begin, time.time()
+    many._decide_proposal(QgsGeometry.fromWkt(squares[-1]).centroid().asPoint(), False)
+    check("3,000 proposals, a click does not hold QGIS", many.proposal_count() == 2999 and time.time() - begin < 0.5,
+          f"{first:.2f} s to show, {time.time() - begin:.2f} s a click")
+    many.drop()
     panel = panels.RasterExploringPanel()
     panel.set_summary(adapter.read_raster_summary(layer))
     panel.set_segmentation_readiness(True, True)
@@ -278,6 +318,7 @@ detection.missing_reason = lambda: ""
 detection.find_detector = lambda _model=BrightModel(): _model
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
     test_algorithm(folder)
+    test_holes_and_no_data(folder)
     test_agent(folder)
     test_dock(folder)
 

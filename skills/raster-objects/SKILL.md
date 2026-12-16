@@ -41,6 +41,7 @@ other keys of raster_selection unset. Polygons of your own (WKT, in the CRS of t
   out as one object: never give the number of objects as a number of buildings. Elsewhere or at another resolution,
   say that it was not measured.
 - hidden_percent above 0: that part is a sensitive site hidden by IGN, nothing was looked for there. Say so.
+- coarse_image true: the pixels are too large for the model, or the site is hidden. Say the result cannot be trusted.
 - Cars, solar panels and single trees are no class of it: say it cannot find them.
 
 ## What never to do

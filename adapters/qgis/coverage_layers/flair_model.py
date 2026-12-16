@@ -36,7 +36,7 @@ MAX_THREADS = 4
 
 
 class ModelLoadError(RuntimeError):
-    """onnxruntime refused the model file."""
+    """onnxruntime does not load, or refused the model file: no tile can be read."""
 
 
 def is_installed(directory: str) -> bool:
@@ -69,7 +69,7 @@ class FlairProvider:
             try:
                 import onnxruntime
             except Exception as exc:  # ImportError, or the OSError of a library that does not load
-                raise RuntimeError(f'onnxruntime is installed but cannot be loaded: {exc}') from exc
+                raise ModelLoadError(f'onnxruntime is installed but cannot be loaded: {exc}') from exc
             options = onnxruntime.SessionOptions()
             options.intra_op_num_threads = self._threads
             options.inter_op_num_threads = 1

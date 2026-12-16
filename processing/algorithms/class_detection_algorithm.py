@@ -8,6 +8,7 @@ and changes no layer of the project.
 Author: FilterMate Team
 """
 
+import logging
 import time
 
 from qgis.core import (
@@ -24,6 +25,9 @@ from qgis.core import (
 
 from .common import FilterMateAlgorithm
 from .segmentation_algorithm import _double_field, _multipolygon
+
+
+logger = logging.getLogger(__name__)
 
 
 def _field(name, kind):
@@ -48,6 +52,7 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
     OBJECTS = "OBJECTS"
     HIDDEN_PERCENT = "HIDDEN_PERCENT"
     FAILED_TILES = "FAILED_TILES"
+    COARSE_IMAGE = "COARSE_IMAGE"
 
     def flags(self):
         """Nothing of the project is changed: it may run in the background, the dock stays usable."""
@@ -72,6 +77,7 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
         self.addOutput(QgsProcessingOutputNumber(self.OBJECTS, self.tr("Number of objects")))
         self.addOutput(QgsProcessingOutputNumber(self.HIDDEN_PERCENT, self.tr("Part of the area hidden under a mosaic (%)")))
         self.addOutput(QgsProcessingOutputNumber(self.FAILED_TILES, self.tr("Tiles that could not be read")))
+        self.addOutput(QgsProcessingOutputNumber(self.COARSE_IMAGE, self.tr("Image of plain blocks (1) or not (0)")))
 
     def prepareAlgorithm(self, parameters, context, feedback):
         """What the background needs of the raster, and the model: see ``SegmentFromFeaturesAlgorithm``."""
@@ -86,8 +92,8 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
                 "onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate "
                 "dock, and accept the installation"))
         if missing:
-            raise QgsProcessingException(self.tr("The FLAIR model is missing: put the file {0} in the folder {1}").format(
-                flair_model.MODEL_FILE, class_detection.model_directory()))
+            raise QgsProcessingException(self.tr("The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles").format(
+                flair_model.MODEL_FILE, flair_model.MODEL_FOLDER))  # no full path: the agent may read this message
         self._model = class_detection.find_detector()
         if self._model is None:
             raise QgsProcessingException(self.tr("The FLAIR model cannot be read"))
@@ -104,10 +110,15 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
         except ValueError as exc:
             raise QgsProcessingException(self._area_reason(str(exc), crs))
         full = layer.extent()
+        box = (full.xMinimum(), full.yMinimum(), full.xMaximum(), full.yMaximum())
         native = full.width() / layer.width() / unit if layer.width() > 0 else 0.0  # 0: a service without a size
         self._raster = dict(source=layer.source(), provider=layer.providerType(), crs=crs, look=raster_look(layer),
-                            grid=grid, unit=unit, native=native)
+                            grid=grid, unit=unit, native=native, cells=class_detection.raster_cells(grid, box))
         return True
+
+    def _logged(self):
+        """Never the text of the error: it may hold a path of the profile, and the agent reads these messages."""
+        return self.tr("(the reason is in the FilterMate log)")
 
     def _area_reason(self, reason, crs):
         if crs is not None and crs.isValid() and crs.isGeographic():
@@ -140,33 +151,39 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
 
         def read(x_min, y_max, cell, size):
             window = segmentation.SegmentationWindow(x_min, y_max, cell, size)
-            return segmentation.image_to_rgb(segmentation.render_drawing(pipe, window, feedback.isCanceled))
+            return segmentation.image_to_rgba(segmentation.render_drawing(pipe, window, feedback.isCanceled, True))
 
         begin = time.time()
         try:
             result = class_detection.classify(
                 model, read, grid, flair_model.CELL_METRES, raster['native'] <= class_detection.HIDDEN_MAX_CELL,
-                feedback.isCanceled, lambda done: feedback.setProgress(0.95 * done))
+                feedback.isCanceled, lambda done: feedback.setProgress(0.95 * done), raster['cells'], raster['native'] > 0)
+        except flair_model.ModelLoadError as exc:
+            logger.warning(f"[FM5] FLAIR not loaded: {exc}", exc_info=True)
+            raise QgsProcessingException(self.tr("The FLAIR model cannot be read") + ' ' + self._logged()) from None
         finally:
             read = pipe = None  # noqa: F841 - its provider goes in the thread that made it
         if result.canceled:
             feedback.pushWarning(self.tr("Canceled: no object was drawn"))
             return {self.OUTPUT: sink_id}
         if result.failed == result.tiles:
-            raise QgsProcessingException(self.tr("No tile could be read: {0}").format(result.error))
+            raise QgsProcessingException(self.tr("No tile could be read") + ' ' + self._logged())
         if result.failed:
-            feedback.pushWarning(self.tr("{0} of {1} tile(s) could not be read, nothing was looked for there: {2}").format(
-                result.failed, result.tiles, result.error))
+            feedback.pushWarning(self.tr("{0} of {1} tile(s) could not be read, nothing was looked for there").format(
+                result.failed, result.tiles) + ' ' + self._logged())
         if result.hidden_share > 0:
             feedback.pushWarning(self.tr(
                 "{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there").format(
                     max(1.0, 100.0 * result.hidden_share)))
+        if result.coarse:
+            feedback.pushWarning(self.tr("This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is "
+                                         "hidden. Do not rely on the objects"))
         square, number, counts = raster['unit'] ** 2, 0, []  # map units² in a square metre
         for code in codes:
             if feedback.isCanceled():
                 break
             limit = min(least, class_detection.POOL_MIN_AREA) if flair_model.CLASSES[code] == 'swimming_pool' else least
-            found = class_detection.class_objects(result, code, limit * square)
+            found = class_detection.class_objects(result, code, limit * square, feedback.isCanceled)
             for geometry in found:
                 number += 1
                 feature = QgsFeature(fields)
@@ -178,7 +195,7 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
         feedback.setProgress(100.0)
         feedback.pushInfo(self.tr("{0} object(s) found in {1:.0f} s").format(number, time.time() - begin) + f" ({', '.join(counts)})")
         return {self.OUTPUT: sink_id, self.OBJECTS: number, self.HIDDEN_PERCENT: round(100.0 * result.hidden_share, 1),
-                self.FAILED_TILES: result.failed}
+                self.FAILED_TILES: result.failed, self.COARSE_IMAGE: int(result.coarse)}
 
     def name(self):
         return "detect_classes"

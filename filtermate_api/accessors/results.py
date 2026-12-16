@@ -563,6 +563,8 @@ class DetectResult:
     # Part of the area hidden under a mosaic (a sensitive site), where nothing was looked for.
     hidden_percent: float = 0.0
     failed_tiles: int = 0
+    # Drawn in plain blocks everywhere: pixels too large for the model, or a hidden site.
+    coarse_image: bool = False
     seconds: float = 0.0
 
 

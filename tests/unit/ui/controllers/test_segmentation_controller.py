@@ -46,7 +46,8 @@ class FakeDownloadTask:
 class FakeDetectionTask:
     """ClassDetectionTask: records what it is given, the tests drive its end."""
 
-    def __init__(self, source, provider_key, look, model, grid, code, unit, native, callback, existing=None):
+    def __init__(self, source, provider_key, look, model, grid, code, unit, native, callback, existing=None, raster=None):
+        self.coarse = False
         self.source, self.grid, self.code, self.native, self.callback, self.existing = source, grid, code, native, callback, existing
         self.wkts, self.hidden_share, self.failed, self.tiles, self.error, self.stopped = [], 0.0, 0, 9, '', False
         self.progressChanged = types.SimpleNamespace(connect=lambda slot: setattr(self, "progress", slot))
@@ -86,6 +87,7 @@ def ctrl_module(monkeypatch):
     detection.model_directory = lambda: "/profile/filtermate/models/flair"
     detection.ground_cell = lambda crs, bounds, context, metres: metres
     detection.plan_grid = lambda bounds, cell: (bounds, cell)
+    detection.raster_cells = lambda grid, bounds: bounds
     detection.class_labels = lambda: ["Building", "Greenhouse", "Swimming pool"]
     monkeypatch.setitem(sys.modules, detection.__name__, detection)
     sys.modules[f"{_PKG}.adapters.qgis.coverage_layers"].class_detection = detection
@@ -582,6 +584,18 @@ class TestObjectsOfAClass:
         tasks[-1].error = "no memory"
         tasks[-1].callback(tasks[-1], False)
         assert "no memory" in self._told(controller) and controller._search is None
+        controller.detect_class(0)
+        tasks[-1].callback(tasks[-1], False)  # canceled from the task manager of QGIS
+        assert self._told(controller) == "Search stopped"
+
+    def test_too_many_objects_are_cut_and_told(self, search, ctrl_module, monkeypatch):
+        controller, tasks, shown = search
+        monkeypatch.setattr(ctrl_module, "MAX_PROPOSALS", 2)
+        controller.detect_class(0)
+        tasks[-1].wkts, tasks[-1].coarse = ["A", "B", "C"], True
+        tasks[-1].callback(tasks[-1], True)
+        assert shown[-1] == [("A", ""), ("B", "")]
+        assert "1 smaller ones are left out" in self._told(controller) and "plain blocks" in self._told(controller)
 
     def test_without_the_model_its_file_and_folder_are_told(self, search, monkeypatch):
         controller, tasks, _shown = search

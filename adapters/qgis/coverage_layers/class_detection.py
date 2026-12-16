@@ -38,6 +38,11 @@ HIDDEN_JUMP = 6.0
 HIDDEN_CORE = 6
 # A raster of larger cells drawn in cells of 20 cm is made of plain blocks everywhere: nothing can be told there.
 HIDDEN_MAX_CELL = 0.3
+# A service does not tell the size of its pixels. Plain blocks over more than this part of what was read: an image of
+# large pixels (a satellite one, a tile past its last zoom) as well as a hidden site, so neither is claimed.
+COARSE_SHARE = 0.95
+# Classes whose holes are filled, as the bench did. The others keep theirs: a field does not cover the farm inside it.
+WHOLE_CLASSES = ('building', 'greenhouse', 'swimming_pool')
 
 
 @dataclass(frozen=True)
@@ -94,6 +99,14 @@ def fill_outside(image: Any, row: int, column: int, rows: int, columns: int) -> 
     return np.pad(inside, ((top, height - bottom), (left, width - right), (0, 0)), mode)
 
 
+def raster_cells(grid: DetectionGrid, bounds: Tuple[float, float, float, float]) -> Tuple[int, int, int, int]:
+    """``(first row, first column, row after, column after)`` of the raster in the cells of ``grid``, whole cells only."""
+    xmin, ymin, xmax, ymax = bounds
+    top, left = math.ceil((grid.top - ymax) / grid.cell - 1e-6), math.ceil((xmin - grid.left) / grid.cell - 1e-6)
+    return (top, left, max(top + 1, math.floor((grid.top - ymin) / grid.cell + 1e-6)),
+            max(left + 1, math.floor((xmax - grid.left) / grid.cell + 1e-6)))
+
+
 def plain_share(image: Any, block: int = HIDDEN_BLOCK) -> Tuple[Any, Any]:
     """``(share, mean)`` of each block of an image: plain pixels from 0 to 1, and its mean colour."""
     import numpy as np
@@ -107,7 +120,7 @@ def plain_share(image: Any, block: int = HIDDEN_BLOCK) -> Tuple[Any, Any]:
             pixels[:rows * block, :columns * block].reshape(cut + (3,)).mean(axis=(1, 3)))
 
 
-def hidden_cells(share: Any, mean: Any, block_metres: float) -> Any:
+def hidden_cells(share: Any, mean: Any, block_metres: float, is_canceled: Callable[[], bool] = lambda: False) -> Any:
     """Blocks under a mosaic, from the :func:`plain_share` of the whole run."""
     import numpy as np
     from .geometry_tools import dilate_mask, erode_mask
@@ -120,7 +133,7 @@ def hidden_cells(share: Any, mean: Any, block_metres: float) -> Any:
     cores = erode_mask(plain, HIDDEN_CORE)
     while True:
         seeds = np.argwhere(cores)
-        if not len(seeds):
+        if not len(seeds) or is_canceled():
             return hidden
         patch = flood_fill(plain, [tuple(seeds[0])])
         cores &= ~patch
@@ -139,25 +152,35 @@ class ClassRaster:
     failed: int = 0
     error: str = ''
     hidden_share: float = 0.0
+    coarse: bool = False  # drawn in plain blocks everywhere: large pixels, or a hidden site (COARSE_SHARE)
     canceled: bool = False
 
 
 def classify(model: Any, read: Callable[[float, float, float, int], Any], grid: DetectionGrid, metres: float,
              look_for_hidden: bool = True, is_canceled: Callable[[], bool] = lambda: False,
-             progress: Optional[Callable[[float], None]] = None) -> ClassRaster:
+             progress: Optional[Callable[[float], None]] = None,
+             raster: Optional[Tuple[int, int, int, int]] = None, fine: bool = True) -> ClassRaster:
     """The class of every cell of ``grid``.
 
     Args:
         model: ``input_size`` and ``classify(rgb)`` (:class:`flair_model.FlairProvider`).
-        read: ``(x_min, y_max, cell, size) -> rgb``: the raster drawn in a square of ``size`` pixels.
+        read: ``(x_min, y_max, cell, size) -> rgb or rgba``: the raster drawn in a square of ``size`` pixels. An alpha
+            of 0 is no data: no class there.
         metres: Size of a cell on the ground.
         look_for_hidden: Leave out the mosaics of IGN (:func:`hidden_cells`).
         progress: Told the percentage done after each tile.
+        raster: :func:`raster_cells` when the raster goes past ``grid``: the tiles of the edge then see it.
+        fine: The pixels of the raster are known to be small; False for a service (:data:`COARSE_SHARE`).
+
+    Raises:
+        flair_model.ModelLoadError: The model does not load: no other tile would be read.
     """
+    from .flair_model import ModelLoadError
     import numpy as np
     size = int(model.input_size)
     step, total = size - 2 * MARGIN, grid.count(size)
     result = ClassRaster(np.full((grid.rows, grid.columns), NOT_READ, dtype=np.uint8), grid)
+    top, left, bottom, right = raster or (0, 0, grid.rows, grid.columns)
     block = HIDDEN_BLOCK  # step is a multiple of it: the blocks of two tiles never overlap
     shares = np.zeros((math.ceil(grid.rows / block), math.ceil(grid.columns / block)), dtype=np.float32)
     means = np.zeros(shares.shape + (3,), dtype=np.float32)
@@ -170,15 +193,21 @@ def classify(model: Any, read: Callable[[float, float, float, int], Any], grid: 
             if is_canceled():
                 result.canceled = True
                 return result
-            image = fill_outside(image, row - MARGIN, column - MARGIN, grid.rows, grid.columns)
             height, width = min(step, grid.rows - row), min(step, grid.columns - column)
-            kept = model.classify(image)[MARGIN:MARGIN + height, MARGIN:MARGIN + width]
-            result.classes[row:row + height, column:column + width] = kept
+            inner = slice(MARGIN, MARGIN + step)
+            empty = image[inner, inner, 3] == 0 if image.shape[2] == 4 else np.zeros((step, step), dtype=bool)
+            image = fill_outside(image[:, :, :3], row - MARGIN - top, column - MARGIN - left, bottom - top, right - left)
+            if not empty[:height, :width].all():
+                kept = model.classify(image)[MARGIN:MARGIN + height, MARGIN:MARGIN + width]
+                result.classes[row:row + height, column:column + width] = np.where(empty[:height, :width], NOT_READ, kept)
             if look_for_hidden:
-                share, mean = plain_share(image[MARGIN:MARGIN + step, MARGIN:MARGIN + step])
+                share, mean = plain_share(image[inner, inner])
+                share[empty.reshape(step // block, block, step // block, block).any(axis=(1, 3))] = 0.0
                 r, c = row // block, column // block
                 h, w = min(share.shape[0], shares.shape[0] - r), min(share.shape[1], shares.shape[1] - c)
                 shares[r:r + h, c:c + w], means[r:r + h, c:c + w] = share[:h, :w], mean[:h, :w]
+        except ModelLoadError:
+            raise
         except Exception as exc:  # noqa: BLE001 - told, counted, the next tiles still run
             logger.warning(f"[FM5] a tile could not be classified: {exc}", exc_info=True)
             result.failed += 1
@@ -187,32 +216,48 @@ def classify(model: Any, read: Callable[[float, float, float, int], Any], grid: 
         if progress is not None:
             progress(100.0 * result.tiles / total)
     if look_for_hidden:
-        hidden = hidden_cells(shares, means, block * metres)
-        if hidden.any():
+        hidden = hidden_cells(shares, means, block * metres, is_canceled)
+        result.coarse = not fine and float(hidden.mean()) > COARSE_SHARE
+        if hidden.any() and not result.coarse:
             cells = np.repeat(np.repeat(hidden, block, axis=0), block, axis=1)[:grid.rows, :grid.columns]
             result.hidden_share = float(cells.mean())
             result.classes[cells] = NOT_READ
     return result
 
 
-def class_objects(result: ClassRaster, code: int, least: float) -> List[Any]:
-    """Polygons of the class ``code``, of at least ``least`` (square map units): opened by a cell, holes filled."""
+def class_objects(result: ClassRaster, code: int, least: float, is_canceled: Callable[[], bool] = lambda: False) -> List[Any]:
+    """Polygons of the class ``code``, of at least ``least`` (square map units), opened by a cell.
+
+    The holes of :data:`WHOLE_CLASSES` are filled, those of another class only under ``least``. Incomplete once canceled.
+    """
+    from .flair_model import CLASSES
     from .geometry_tools import make_valid, open_mask, polygonize_mask
     from .raster_adapter import geometry_parts
-    objects = []
+    objects, whole = [], CLASSES.get(code) in WHOLE_CLASSES
     for patch in polygonize_mask(open_mask(result.classes == code, 1), result.grid.geotransform):
-        ringed = patch.removeInteriorRings()
+        if is_canceled():
+            break
+        ringed = patch.removeInteriorRings() if whole else patch.removeInteriorRings(least)
+        if ringed.area() < least:  # most patches are specks: not simplified for nothing
+            continue
         simple = make_valid(ringed.simplify(result.grid.cell * 0.5))
         objects.extend((part, ringed.area() > patch.area()) for part in geometry_parts(simple) if part.area() >= least)
-    return _without_nested(objects)
+    return _without_nested(objects, is_canceled) if whole else [geometry for geometry, _hole in objects]
 
 
-def _without_nested(objects: Sequence[Tuple[Any, bool]]) -> List[Any]:
+def _without_nested(objects: Sequence[Tuple[Any, bool]], is_canceled: Callable[[], bool]) -> List[Any]:
     """The geometries but those inside the filled hole of another: ``(geometry, had a hole)``."""
-    holders = [(geometry, geometry.boundingBox()) for geometry, hole in objects if hole]
-    return [geometry for geometry, _hole in objects
-            if not any(geometry is not other and box.contains(geometry.boundingBox()) and other.contains(geometry)
-                       for other, box in holders)]
+    from qgis.core import QgsSpatialIndex
+    index, inside = QgsSpatialIndex(), set()
+    for number, (geometry, _hole) in enumerate(objects):
+        index.addFeature(number, geometry.boundingBox())
+    for number, (holder, hole) in enumerate(objects):
+        if is_canceled():
+            break
+        if hole:
+            inside.update(other for other in index.intersects(holder.boundingBox())
+                          if other != number and holder.contains(objects[other][0]))
+    return [geometry for number, (geometry, _hole) in enumerate(objects) if number not in inside]
 
 
 def ground_cell(crs: Any, bounds: Tuple[float, float, float, float], transform_context: Any, metres: float) -> float:

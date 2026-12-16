@@ -7,7 +7,7 @@ from qgis.core import QgsTask
 from qgis.PyQt.QtCore import QCoreApplication
 
 from . import class_detection, flair_model
-from .segmentation import SAME_OBJECT_IOU, SegmentationWindow, image_to_rgb, open_drawing, overlap, render_drawing
+from .segmentation import SAME_OBJECT_IOU, SegmentationWindow, image_to_rgba, open_drawing, overlap, render_drawing
 
 logger = logging.getLogger(__name__)
 
@@ -21,21 +21,24 @@ class ClassDetectionTask(QgsTask):
         code: Index of the class (``flair_model.CLASSES``).
         unit: Map units in a metre on the ground.
         native: Pixel of the raster in metres, 0 when unknown (a service).
+        raster: :func:`class_detection.raster_cells` of the raster, read past the area at its edges.
         existing: WKT of the objects already in the panel: not proposed again.
         callback: ``callback(task, success)`` on the main thread; ``task.wkts`` holds the objects (layer CRS),
-            ``task.hidden_share`` the part under a mosaic, ``task.failed`` of ``task.tiles`` the tiles not read,
+            ``task.hidden_share`` the part under a mosaic, ``task.coarse`` an image of plain blocks, ``task.failed`` of ``task.tiles`` the tiles not read,
             ``task.error`` a failure.
     """
 
     def __init__(self, source: str, provider_key: str, look: dict, model: Any, grid: Any, code: int, unit: float,
-                 native: float, callback: Any, existing: Optional[List[str]] = None) -> None:
+                 native: float, callback: Any, existing: Optional[List[str]] = None,
+                 raster: Any = None) -> None:
         super().__init__(QCoreApplication.translate('ClassDetectionTask', 'FilterMate: finding the objects of a class'),
                          QgsTask.Flag.CanCancel)
         self.source, self.provider_key, self.look = source, provider_key, look
         self.model, self.grid, self.code, self.unit, self.native = model, grid, int(code), float(unit), float(native)
         self.callback, self.existing = callback, list(existing or ())
         self.wkts: List[str] = []
-        self.hidden_share, self.failed, self.tiles, self.error = 0.0, 0, 0, ''
+        self.hidden_share, self.coarse, self.failed, self.tiles, self.error = 0.0, False, 0, 0, ''
+        self.raster = raster
         self.stopped = False  # as SegmentationEmbedTask
 
     def _given_up(self) -> bool:
@@ -53,11 +56,13 @@ class ClassDetectionTask(QgsTask):
                 raise RuntimeError('the layer could not be opened')
 
             def read(x_min, y_max, cell, size):
-                return image_to_rgb(render_drawing(pipe, SegmentationWindow(x_min, y_max, cell, size), self._given_up))
+                return image_to_rgba(render_drawing(pipe, SegmentationWindow(x_min, y_max, cell, size), self._given_up, True))
 
             result = class_detection.classify(self.model, read, self.grid, flair_model.CELL_METRES,
-                                              self.native <= class_detection.HIDDEN_MAX_CELL, self._given_up, self.setProgress)
-            self.hidden_share, self.failed, self.tiles = result.hidden_share, result.failed, result.tiles
+                                              self.native <= class_detection.HIDDEN_MAX_CELL, self._given_up, self.setProgress,
+                                              raster=self.raster, fine=self.native > 0)
+            self.hidden_share, self.coarse = result.hidden_share, result.coarse
+            self.failed, self.tiles = result.failed, result.tiles
             if result.canceled:
                 return False
             if result.failed == result.tiles:
@@ -66,14 +71,15 @@ class ClassDetectionTask(QgsTask):
                      else class_detection.MIN_AREA) * self.unit ** 2
             drawn = [(geometry, geometry.boundingBox()) for geometry in map(QgsGeometry.fromWkt, self.existing)
                      if not geometry.isEmpty()]
-            for geometry in class_detection.class_objects(result, self.code, least):
+            objects = class_detection.class_objects(result, self.code, least, self._given_up)
+            for geometry in sorted(objects, key=lambda item: item.area(), reverse=True):
                 if self._given_up():
                     return False
                 box = geometry.boundingBox()
                 if not any(box.intersects(other_box) and overlap(geometry, other) >= SAME_OBJECT_IOU
                            for other, other_box in drawn):
                     self.wkts.append(geometry.asWkt())
-            return True
+            return not self._given_up()
         except Exception as exc:  # the model is third party code: its failure is told, not raised in a task
             self.error = str(exc) or type(exc).__name__
             logger.warning(f"[FM5] objects of a class not found: {exc}", exc_info=True)

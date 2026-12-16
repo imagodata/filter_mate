@@ -142,11 +142,16 @@ In QGIS 4.2.3 for Windows the algorithm gives the same objects within 0.01 of F1
 
 **In the dock.** With the SAM engine and the model file there, the PIPETTE group has a list of classes and *Find in the view*: the
 objects found in the visible map (3 km² at most) are proposals, as those of *Similar objects*: a click keeps one, a right click
-rejects one, Enter keeps them all. Escape, or a click on the map while it searches, stops it.
+rejects one, Enter keeps them all. Escape stops the search, and so does a click that draws an object with SAM. At most 3,000 objects are proposed, the largest first.
+A raster filtered by FilterMate is read from its original source there, as with SAM; Processing and the agent read it filtered.
 
 **Hidden sites.** IGN hides the sensitive sites of its orthophotos under a mosaic, which the model takes for buildings: 44 ha of one
 zone. These areas are found (plain blocks whose colours jump, at least 1 ha) and left out, and the run says which share. On the six
-zones it finds that site and nothing else.
+zones it finds that site and nothing else. A service does not say the size of its pixels: when all of it is made of plain blocks,
+nothing is called hidden, and the run warns that the objects are not reliable. A view that shows only the edge of a site may miss it.
+
+**Holes.** The holes of buildings, greenhouses and pools are filled, as in the measure above. Those of the other classes are kept
+from the least area on. Where the raster has no data there is no class.
 
 ```python
 processing.run("filtermate:detect_classes", {

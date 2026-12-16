@@ -159,6 +159,63 @@ class TestMosaic:
         assert detection.classify(Model(), read, grid, 0.2, look_for_hidden=False).hidden_share == 0.0
 
 
+    def test_a_service_of_large_pixels_is_no_hidden_site(self):
+        rng = np.random.default_rng(5)
+        image = np.repeat(np.repeat(rng.integers(20, 200, (160, 160, 3)).astype(np.uint8), 8, 0), 8, 1)  # 1.6 m
+        grid = detection.DetectionGrid(0.0, 0.0, 0.2, 1280, 1280)
+        read = pixels(image)
+        known = detection.classify(Model(), read, grid, 0.2)
+        assert known.hidden_share > 0.95 and not known.coarse  # pixels known to be small: a site
+        service = detection.classify(Model(), read, grid, 0.2, fine=False)
+        assert service.coarse and service.hidden_share == 0.0 and (service.classes != detection.NOT_READ).all()
+
+
+def pixels(image):
+    """Draws ``image`` (one cell a pixel, its corner at 0, 0), nothing past it."""
+    def read(x_min, y_max, cell, size):
+        column, row = round(x_min / cell), round(-y_max / cell)
+        out = np.zeros((size, size, image.shape[2]), dtype=np.uint8)
+        r0, c0 = max(0, row), max(0, column)
+        part = image[r0:row + size, c0:column + size]
+        out[r0 - row:r0 - row + part.shape[0], c0 - column:c0 - column + part.shape[1]] = part
+        return out
+    return read
+
+
+class TestWhatIsRead:
+    def test_no_class_where_there_is_no_data(self):
+        image = np.full((500, 900, 4), 255, dtype=np.uint8)
+        image[:, :, 0] = 3
+        image[:, 400:] = 0
+        grid, seen = detection.DetectionGrid(0.0, 0.0, 0.2, 900, 500), []
+        model = types.SimpleNamespace(input_size=512, classify=lambda rgb: seen.append(1) or rgb[:, :, 0].copy())
+        result = detection.classify(model, pixels(image), grid, 0.2)
+        assert (result.classes[:, :400] == 3).all() and (result.classes[:, 400:] == detection.NOT_READ).all()
+        assert len(seen) == 4 and result.failed == 0  # a tile without data is not given to the model
+
+    def test_the_edge_of_a_view_sees_the_raster_past_it(self):
+        image = np.random.default_rng(6).integers(0, 15, (900, 900, 3)).astype(np.uint8)
+        grid = detection.DetectionGrid(40.0, -40.0, 0.2, 300, 300)  # cells 200 to 500 of the raster
+        cells = detection.raster_cells(grid, (0.0, -180.0, 180.0, 0.0))
+        assert cells == (-200, -200, 700, 700)
+        seen = []
+        model = types.SimpleNamespace(input_size=512, classify=lambda rgb: seen.append(rgb.copy()) or rgb[:, :, 0].copy())
+        detection.classify(model, pixels(image), grid, 0.2, raster=cells)
+        assert (seen[0] == image[136:648, 136:648]).all()
+
+    def test_a_model_that_does_not_load_stops_the_run(self):
+        calls = []
+
+        def refuse(_rgb):
+            calls.append(1)
+            raise flair.ModelLoadError("no")
+        grid = detection.DetectionGrid(0.0, 0.0, 0.2, 900, 900)
+        with pytest.raises(flair.ModelLoadError):
+            detection.classify(types.SimpleNamespace(input_size=512, classify=refuse),
+                               pixels(np.ones((900, 900, 3), dtype=np.uint8)), grid, 0.2)
+        assert len(calls) == 1
+
+
 class TestModel:
     def test_the_classes_never_trained_never_win(self, monkeypatch):
         logits = np.zeros((1, 19, 4, 4), dtype=np.float32)

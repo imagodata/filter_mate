@@ -285,7 +285,7 @@ class TestDetectClasses:
         algorithm = module.DetectClassesAlgorithm()
         algorithm.initAlgorithm()
         assert set(algorithm.parameters_declared) == {"RASTER", "CLASSES", "EXTENT", "MIN_AREA", "OUTPUT"}
-        assert set(algorithm.outputs_declared) == {"OBJECTS", "HIDDEN_PERCENT", "FAILED_TILES"}
+        assert set(algorithm.outputs_declared) == {"OBJECTS", "HIDDEN_PERCENT", "FAILED_TILES", "COARSE_IMAGE"}
         assert not algorithm.flags() & 4 and algorithm.name() == "detect_classes"
         flair = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.flair_model")
         assert len(algorithm.class_names()) == len(flair.CLASSES)  # the index chosen is the class of the model
