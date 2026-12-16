@@ -7,6 +7,7 @@ stubbed with contract-shaped frozen dataclasses so this suite does not
 depend on the real domain module. Layers are plain Python fakes.
 """
 import importlib.util
+import json
 import logging
 import math
 import os
@@ -109,26 +110,28 @@ class _AttributeCollection:
 
 
 class _Stats:
-    def __init__(self, classes=None, available=None, minimums=None, maximums=None, sampled=0,
-                 classes_raises=False, available_raises=False, range_raises=False):
+    """``QgsPointCloudStatistics``: ``classesOf`` lists the codes, their counts are in the JSON only."""
+
+    def __init__(self, classes=None, minimums=None, maximums=None, sampled=0,
+                 classes_raises=False, json_raises=False, range_raises=False):
         self._classes = classes
-        self._available = available
         self._min = minimums or {}
         self._max = maximums or {}
         self._sampled = sampled
         self._classes_raises = classes_raises
-        self._available_raises = available_raises
+        self._json_raises = json_raises
         self._range_raises = range_raises
 
     def classesOf(self, attribute):
         if self._classes_raises:
             raise RuntimeError("stats not ready")
-        return dict(self._classes or {})
+        return list(self._classes or {}) if attribute == "Classification" else []
 
-    def availableClasses(self, attribute):
-        if self._available_raises:
-            raise RuntimeError("stats not ready")
-        return list(self._available or [])
+    def toStatisticsJson(self):
+        if self._json_raises:
+            raise RuntimeError("no json")
+        counts = {str(code): count for code, count in (self._classes or {}).items()}
+        return json.dumps({"sampled-points": self._sampled, "stats": {"Classification": {"class-count": counts}}}).encode()
 
     def minimum(self, attribute):
         if self._range_raises:
@@ -236,33 +239,36 @@ class TestReadSummaryBasics:
 
 class TestReadSummaryClasses:
     def test_classes_of_sorted_by_code_with_counts(self):
-        stats = _Stats(classes={6: 50, 2: 100, 1: 3})
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
+        stats = _Stats(classes={6: 50, 2: 100, 1: 3}, sampled=153)
+        summary = adapter.read_point_cloud_summary(_Layer(stats=stats, point_count=153))
         assert summary.classes == ((1, 3), (2, 100), (6, 50))
         assert summary.class_codes == (1, 2, 6)
         assert summary.statistics_available is True
 
-    def test_available_classes_fallback_with_unknown_counts(self):
-        stats = _Stats(classes={}, available=[6, 2, 2])
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
-        assert summary.classes == ((2, -1), (6, -1))
-        assert summary.statistics_available is True
+    def test_the_counts_of_a_sample_are_not_those_of_the_cloud(self):
+        stats = _Stats(classes={2: 255_296, 6: 69_969, 7: 1}, sampled=992_531)
+        summary = adapter.read_point_cloud_summary(_Layer(stats=stats, point_count=7_401_804))
+        assert summary.classes == ((2, -1), (6, -1), (7, -1))
 
-    def test_classes_of_raising_falls_back(self):
-        stats = _Stats(classes_raises=True, available=[2])
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
-        assert summary.classes == ((2, -1),)
+    def test_a_cloud_read_whole_keeps_its_counts(self):
+        stats = _Stats(classes={2: 3000, 6: 1000}, sampled=5000)
+        assert adapter.read_point_cloud_summary(_Layer(stats=stats, point_count=5000)).classes == ((2, 3000), (6, 1000))
 
-    def test_both_class_accessors_raising_gives_empty(self):
-        stats = _Stats(classes_raises=True, available_raises=True)
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
+    def test_codes_without_their_counts(self):
+        stats = _Stats(classes={6: 50, 2: 100}, sampled=10, json_raises=True)
+        assert adapter.read_point_cloud_summary(_Layer(stats=stats)).classes == ((2, -1), (6, -1))
+
+    def test_statistics_not_computed_yet(self):
+        summary = adapter.read_point_cloud_summary(_Layer(stats=_Stats(classes={}, sampled=1_000_000)))
+        assert summary.classes == ()
+
+    def test_class_statistics_raising_gives_empty(self):
+        summary = adapter.read_point_cloud_summary(_Layer(stats=_Stats(classes_raises=True)))
         assert summary.classes == ()
         assert summary.statistics_available is False
 
-    def test_float_codes_and_garbage_entries(self):
-        stats = _Stats(classes={2.0: 10.0, "x": 5, -1: 7, 6: None})
-        summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
-        assert summary.classes == ((2, 10), (6, -1))
+    def test_another_attribute_counted_by_value(self):
+        assert adapter.class_counts(_Layer(stats=_Stats(classes={2: 1})), "Intensity") == {}
 
     def test_stats_without_class_accessors(self):
         summary = adapter.read_point_cloud_summary(_Layer(stats=types.SimpleNamespace(sampledPointsCount=lambda: 10)))
@@ -317,10 +323,10 @@ class TestReadSummaryRanges:
         assert summary.range_of("Z") == _AttributeSummary("Z", None, None)
 
     def test_stats_without_range_accessors(self):
-        stats = types.SimpleNamespace(classesOf=lambda a: {2: 1})
+        stats = types.SimpleNamespace(classesOf=lambda a: [2])
         summary = adapter.read_point_cloud_summary(_Layer(stats=stats))
         assert summary.range_of("Z") == _AttributeSummary("Z", None, None)
-        assert summary.classes == ((2, 1),)
+        assert summary.classes == ((2, -1),)
 
     def test_no_ranges_without_stats_object(self):
         summary = adapter.read_point_cloud_summary(_Layer(stats_raises=True))

@@ -234,6 +234,11 @@ All notable changes to FilterMate will be documented in this file.
   (`filtermate_core/domain/filter_options.py`).
 - A temporary layer that has a spatial index, as some Processing algorithms make them, is drawn on the left of the line
   in Compare, and the copy the Agent makes of it is drawn too. Up to QGIS 3.44 both stayed empty.
+- QGIS 3.44 no longer closes when a point cloud is chosen while QGIS still computes its statistics. In QGIS 3.28, the
+  point cloud panel of EXPLORING now takes them once they are ready.
+- The point cloud panel lists the classes the cloud holds, with their number of points when QGIS read the whole cloud
+  (it reads a sample of a large one, where a class of a few points may be missed). It listed the standard classes
+  whatever the cloud held; the classes of the LiDAR HD of the IGN, 64 to 67, were missing.
 
 ## [5.1.5] - 2026-12-07
 

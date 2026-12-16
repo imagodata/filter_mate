@@ -22,6 +22,7 @@ import logging
 import math
 from collections import OrderedDict
 from contextlib import contextmanager
+from functools import partial
 from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from .base_controller import BaseController
@@ -183,9 +184,8 @@ class CoverageModeController(BaseController):
         self._raster_surface_task: Any = None
         self._raster_sample_users: Dict[str, int] = {}
         self._retired_raster_samples: set = set()
-        self._stats_watched: set = set()  # point cloud layer ids whose statistics signal is connected
-        # layer id -> (layer, slot) of those connections: disconnected at teardown (2026-10-17)
-        self._stats_slots: Dict[str, Tuple[Any, Any]] = {}
+        # point cloud layer id -> StatisticsWatch of its statistics: stopped at teardown (2026-10-17)
+        self._stats_watches: Dict[str, Any] = {}
         self._button_slots: List[Tuple[Any, Any]] = []
         # Vector sources: one entry per vector filter run, with the cross operation it recorded (if any).
         self._linked_runs: Dict[str, List[_LinkedRun]] = {}
@@ -280,8 +280,7 @@ class CoverageModeController(BaseController):
         self._detected = None
         self._pc_footprints.clear()
         self._pc_reader = None
-        self._stats_watched.clear()  # the same ids come back with new layers when the project is opened again
-        self._stats_slots.clear()  # their layers are gone
+        self._disconnect_point_cloud_statistics()  # the same ids come back with new layers when it is opened again
         self._schedule_cache_tidy()
 
     def _on_layers_removed(self, layer_ids) -> None:
@@ -293,8 +292,7 @@ class CoverageModeController(BaseController):
             self._linked_runs.pop(layer_id, None)
             self._linked_redo.pop(layer_id, None)
             self._panel_states.pop(layer_id, None)
-            self._stats_watched.discard(layer_id)
-            self._stats_slots.pop(layer_id, None)
+            self._forget_statistics(layer_id)
         for key in [key for key in self._pc_footprints if key[0] in layer_ids]:
             del self._pc_footprints[key]
         self._schedule_cache_tidy()  # runs once the layers are gone
@@ -1982,24 +1980,21 @@ class CoverageModeController(BaseController):
     def _watch_point_cloud_statistics(self, layer: Any) -> None:
         """Refresh the panel when QGIS finishes the statistics of the layer (computed in the background
         after loading: until then only some attributes, often Z alone, have a range)."""
-        signal = getattr(layer, 'statisticsCalculationStateChanged', None)
-        if signal is None or layer.id() in self._stats_watched:
-            return
         layer_id = layer.id()
-        slot = lambda *_args, lid=layer_id: self._on_point_cloud_statistics(lid)  # noqa: E731
-        signal.connect(slot)
-        self._stats_watched.add(layer_id)
-        self._stats_slots[layer_id] = (layer, slot)
+        if getattr(layer, 'statisticsCalculationStateChanged', None) is None or layer_id in self._stats_watches:
+            return
+        from ...adapters.qgis.point_cloud_layer_adapter import StatisticsWatch
+        self._stats_watches[layer_id] = StatisticsWatch(layer, partial(self._on_point_cloud_statistics, layer_id))
+
+    def _forget_statistics(self, layer_id: str) -> None:
+        watch = self._stats_watches.pop(layer_id, None)
+        if watch is not None:
+            watch.stop()
 
     def _disconnect_point_cloud_statistics(self) -> None:
         """Teardown: the point cloud layers outlive the controller; their statistics signal must not call it."""
-        for layer, slot in list(self._stats_slots.values()):
-            try:
-                layer.statisticsCalculationStateChanged.disconnect(slot)
-            except (TypeError, RuntimeError, AttributeError):  # not connected / layer deleted
-                pass
-        self._stats_slots.clear()
-        self._stats_watched.clear()
+        for layer_id in list(self._stats_watches):
+            self._forget_statistics(layer_id)
 
     def _on_point_cloud_statistics(self, layer_id: str) -> None:
         try:
