@@ -9,6 +9,10 @@ All notable changes to FilterMate will be documented in this file.
   model file is hosted nowhere yet: it is put in the profile by hand, and the download from the panel waits for its address. The Agent, the REST API and the MCP servers reach it with
   `detect_objects`, on the visible map or an area of 3 km² at most. In the dock, the PIPETTE group of a raster has *Find in the
   view*: the objects of the class chosen are proposed on the map, to keep or reject.
+- New Processing algorithm `filtermate:terrain_buildings_trees`: the terrain and the heights as rasters of 0.5 m, one polygon per
+  building and per tree, from a LiDAR file. The classes of the file are used when it has them; without classes the
+  ground, the roofs and the crowns are found by their shape. No model and nothing to install: the PDAL shipped with QGIS reads the
+  file. Measured on five tiles of LiDAR HD (`docs/SEGMENTATION.md`).
 - Object detection in a point cloud is finer. A clicked object is read in cells of 0.5 m instead of 1 m when it holds in a
   window of 64 m. *Similar objects* counts the points of a class with the PDAL shipped with QGIS, in cells of 0.5 m instead of
   2 m or 1 m, for a local file without a filter. A sparse cloud (under 8 points a square metre), a remote or a filtered one

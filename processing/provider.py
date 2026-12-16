@@ -68,11 +68,13 @@ class FilterMateProcessingProvider(QgsProcessingProvider):
         """
         from .algorithms.class_detection_algorithm import DetectClassesAlgorithm
         from .algorithms.ndvi_algorithm import NdviAlgorithm
+        from .algorithms.point_cloud_terrain_algorithm import TerrainBuildingsTreesAlgorithm
 
         for algorithm in (BatchFilterAlgorithm(), CrossFilterAlgorithm(), CrossFilterFromRasterAlgorithm(),
                           CrossFilterFromPointCloudAlgorithm(), CrossFilterFromGeometryAlgorithm(),
                           FilterPointCloudAlgorithm(), ClearFiltersAlgorithm(), ApplyFavoriteAlgorithm(),
-                          ExportFilteredLayersAlgorithm(), SegmentFromFeaturesAlgorithm(), DetectClassesAlgorithm(), NdviAlgorithm()):
+                          ExportFilteredLayersAlgorithm(), SegmentFromFeaturesAlgorithm(), DetectClassesAlgorithm(), NdviAlgorithm(),
+                          TerrainBuildingsTreesAlgorithm()):
             self.addAlgorithm(algorithm)
         registry = QgsApplication.processingRegistry()
         if registry.providerById(self.id()) is not None:

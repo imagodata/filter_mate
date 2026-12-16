@@ -66,6 +66,7 @@ SOURCES = \
     ../processing/algorithms/layer_operations_algorithms.py \
     ../processing/algorithms/ndvi_algorithm.py \
     ../processing/algorithms/class_detection_algorithm.py \
+    ../processing/algorithms/point_cloud_terrain_algorithm.py \
     ../processing/algorithms/segmentation_algorithm.py \
     ../ui/controllers/favorites_extension_bridge.py \
     ../ui/controllers/favorites_menu_builder.py \

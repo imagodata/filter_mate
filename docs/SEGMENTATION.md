@@ -160,6 +160,45 @@ processing.run("filtermate:detect_classes", {
     "RASTER": ortho, "CLASSES": [0, 2], "EXTENT": None, "MIN_AREA": 20, "OUTPUT": "memory:"})
 ```
 
+## Terrain, buildings and trees of a point cloud, without a model
+
+*Terrain, buildings and trees of a point cloud* (`filtermate:terrain_buildings_trees`) reads a LAS, LAZ, COPC or EPT file with the
+PDAL shipped with QGIS, and writes what is asked of these four:
+
+| Output | Content |
+|---|---|
+| `TERRAIN` | altitude of the terrain, raster of 0.5 m |
+| `HEIGHTS` | height of the highest point above the terrain, raster of 0.5 m (not written unless asked) |
+| `BUILDINGS` | one polygon per block: `building`, `area_m2`, `height_m` (the middle height, an antenna does not count) |
+| `TREES` | one polygon per crown: `tree`, `crown_m2`, `height_m`, `crown_diameter_m` |
+
+The classes are used when the points of the area read have them; otherwise the ground, the roofs and the crowns are found by their shape,
+after a second read of the file. `WAY` forces one or the other. The log says which outputs were found without classes: in an area without
+a building of the class 6, the buildings are looked for by their shape.
+
+Measured 2026-12-16 on five tiles of 1 km² of LiDAR HD, with a rule written before the run (`scripts/lidar_chain/README.md`):
+
+| | With the classes of IGN | Without any class |
+|---|---|---|
+| Terrain against the one of IGN, median error | 2 to 4 cm | 2 to 5 cm |
+| Buildings of at least 20 m² at an IoU of 0.5 with BD TOPO, F1 (three tiles) | 0.73 | 0.72 |
+| Trees of Lyon of at least 5 m, F1 (two tiles) | 0.85 and 0.92 | 0.85 and 0.91 |
+
+**Limits.** Without classes, the terrain is several metres off under some very large halls (8 % of a tile with shopping and industrial
+halls): their roof is taken for ground, the hall is then missing from the buildings, and what stands on the roof may come out as trees.
+Crowns were checked in streets and parks, not in woods, where they merge more. Touching buildings come out as one. A cloud made
+from photographs is refused when its points have no return number; written as laser points, it is read, with a warning. The coordinates
+and the heights must be in true metres (Web Mercator is refused). One run takes 4 km² at most, and 60 million points at most without
+classes: PDAL takes 5.5 GB of memory then, and QGIS up to 3 GB after it. The cells are on the multiples of 0.5 m; those of the MNT of IGN
+are half a cell away. PDAL 2.4 or later is needed. The filter of the layer is not used: every point of the file is read.
+
+```python
+processing.run("filtermate:terrain_buildings_trees", {
+    "CLOUD": cloud, "WAY": 0, "EXTENT": None, "TERRAIN": "terrain.tif", "BUILDINGS": "buildings.gpkg", "TREES": "trees.gpkg"})
+```
+
+The Agent finds it (`find_algorithms`) and runs it (`run_algorithm`) like any algorithm of Processing; give it an extent in a large cloud.
+
 ## With the agent
 
 The AGENT section, the REST API and the MCP servers reach these objects too (`docs/AUTOMATION.md`):

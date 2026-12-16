@@ -119,7 +119,7 @@ def _qgis_core(with_variant_output=True):
     core.QgsProcessingParameterDefinition = types.SimpleNamespace(FlagAdvanced=2)
     for name in ("Boolean", "Enum", "MultipleLayers", "String", "Band", "Distance", "Extent", "Geometry",
                  "RasterLayer", "VectorLayer", "PointCloudLayer", "Crs", "FolderDestination", "Expression",
-                 "FeatureSource", "FeatureSink"):
+                 "FeatureSource", "FeatureSink", "RasterDestination"):
         setattr(core, f"QgsProcessingParameter{name}", type(name, (_Parameter,), {}))
     core.QgsProcessingOutputMultipleLayers = type("OutputMultipleLayers", (_Parameter,), {})
     core.QgsProcessingOutputNumber = type("OutputNumber", (_Parameter,), {})
@@ -289,6 +289,31 @@ class TestDetectClasses:
         assert not algorithm.flags() & 4 and algorithm.name() == "detect_classes"
         flair = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.flair_model")
         assert len(algorithm.class_names()) == len(flair.CLASSES)  # the index chosen is the class of the model
+
+
+class TestTerrainBuildingsTrees:
+    def _algorithm(self, load):
+        load()
+        module = importlib.import_module(f"{_PKG}.processing.algorithms.point_cloud_terrain_algorithm")
+        algorithm = module.TerrainBuildingsTreesAlgorithm()
+        algorithm.initAlgorithm()
+        return algorithm
+
+    def test_declared_in_the_background(self, load):
+        algorithm = self._algorithm(load)
+        assert set(algorithm.parameters_declared) == {"CLOUD", "WAY", "EXTENT", "MIN_BUILDING", "MIN_TREE", "TERRAIN", "HEIGHTS",
+                                                      "BUILDINGS", "TREES"}
+        assert set(algorithm.outputs_declared) == {"BUILDING_COUNT", "TREE_COUNT", "CLASSES_USED"}
+        assert not algorithm.flags() & 4 and algorithm.name() == "terrain_buildings_trees"
+        chain = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.point_cloud_chain")
+        assert (chain.AUTO, chain.FROM_CLASSES, chain.WITHOUT_CLASSES) == (0, 1, 2)  # the order of the choices of WAY
+
+    def test_every_reason_has_its_sentence_and_no_path(self, load):
+        algorithm = self._algorithm(load)
+        chain = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.point_cloud_chain")
+        for reason in ("area", "too_large", "too_many_points", "format", "empty", "no_ground", "pdal", "timeout"):
+            said = algorithm._said(chain.ChainError(reason, "/home/someone/tile.laz"))
+            assert said and "someone" not in said
 
 
 class TestQgisProcessExit:

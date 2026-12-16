@@ -44,6 +44,7 @@ Shared rules:
 | `filtermate:export_filtered_layers` | writes each layer as filtered now: GPKG / GeoJSON / SHP / FlatGeobuf / CSV / KML / XLSX / GeoParquet (the last three where GDAL has the driver), COG / GeoTIFF, LAZ / COPC / LAS / GPKG / CSV | `LAYERS`, `VECTOR_FORMAT`, `RASTER_FORMAT`, `POINT_CLOUD_FORMAT`, `CRS`, `OUTPUT_FOLDER` | `OUTPUT_FILES`, `OUTPUT_FOLDER` |
 | `filtermate:segment_from_features` | SAM draws on a raster one object per point or polygon of a guide layer (runs in the background, changes no layer) | `RASTER`, `FEATURES` | `OUTPUT` (polygons, `sam_score`, `sam_iou`) |
 | `filtermate:detect_classes` | FLAIR finds the buildings, pools, greenhouses... of an orthophoto, without a click (runs in the background, changes no layer; the model file is put in the profile by hand) | `RASTER`, `CLASSES`, `EXTENT`, `MIN_AREA` | `OUTPUT` (polygons, `class`, `class_code`, `area_m2`) |
+| `filtermate:terrain_buildings_trees` | the terrain, the heights, the buildings and the trees of a LiDAR cloud, without a model (runs in the background, changes no layer) | `CLOUD`, `WAY` (0 the classes when the file has them, 1 the classes only, 2 without them), `EXTENT`, `MIN_BUILDING`, `MIN_TREE` | `TERRAIN`, `HEIGHTS` (rasters of 0.5 m), `BUILDINGS`, `TREES` (polygons), `BUILDING_COUNT`, `TREE_COUNT`, `CLASSES_USED` |
 | `filtermate:batch_filter` | one expression on several vector layers (4.8) | `INPUT_LAYERS`, `EXPRESSION` | counts |
 
 Target parameters, shared by the four cross filters: `TARGETS` (any kind), `PREDICATES` (indexes of `Intersect`,
