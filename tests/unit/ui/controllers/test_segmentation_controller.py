@@ -43,6 +43,18 @@ class FakeDownloadTask:
         self.callback(self, success)
 
 
+class FakeDetectionTask:
+    """ClassDetectionTask: records what it is given, the tests drive its end."""
+
+    def __init__(self, source, provider_key, look, model, grid, code, unit, native, callback, existing=None):
+        self.source, self.grid, self.code, self.native, self.callback, self.existing = source, grid, code, native, callback, existing
+        self.wkts, self.hidden_share, self.failed, self.tiles, self.error, self.stopped = [], 0.0, 0, 9, '', False
+        self.progressChanged = types.SimpleNamespace(connect=lambda slot: setattr(self, "progress", slot))
+
+    def cancel(self):
+        self.stopped = True
+
+
 class Host:
     def __init__(self):
         self._raster_panel = object()
@@ -68,6 +80,23 @@ def ctrl_module(monkeypatch):
     segmentation.model_directory = lambda: "/profile/filtermate/models/sam"
     segmentation.ModelDownloadTask = FakeDownloadTask
     monkeypatch.setitem(sys.modules, segmentation.__name__, segmentation)
+    detection = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.class_detection")
+    detection.missing_reason = lambda: ''
+    detection.find_detector = lambda: "flair"
+    detection.model_directory = lambda: "/profile/filtermate/models/flair"
+    detection.ground_cell = lambda crs, bounds, context, metres: metres
+    detection.plan_grid = lambda bounds, cell: (bounds, cell)
+    detection.class_labels = lambda: ["Building", "Greenhouse", "Swimming pool"]
+    monkeypatch.setitem(sys.modules, detection.__name__, detection)
+    sys.modules[f"{_PKG}.adapters.qgis.coverage_layers"].class_detection = detection
+    flair = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.flair_model")
+    flair.MODEL_FILE, flair.CELL_METRES = "flair.onnx", 0.2
+    monkeypatch.setitem(sys.modules, flair.__name__, flair)
+    sys.modules[f"{_PKG}.adapters.qgis.coverage_layers"].flair_model = flair
+    searches = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.class_detection_task")
+    searches.ClassDetectionTask = FakeDetectionTask
+    monkeypatch.setitem(sys.modules, searches.__name__, searches)
+    segmentation.raster_look = lambda layer, alpha=None: {"alpha": alpha}
     dependencies = types.ModuleType(f"{_PKG}.adapters.qgis.python_dependencies")
     dependencies.manual_command = lambda: "python -m pip install --upgrade --target /profile/py312 onnxruntime"
     monkeypatch.setitem(sys.modules, dependencies.__name__, dependencies)
@@ -449,3 +478,113 @@ class TestQueuedTasks:
             task.stopped = True
             assert task.run() is False
         assert opened == []
+
+
+class _Box:
+    def __init__(self, x_min, y_min, x_max, y_max):
+        self.sides = (x_min, y_min, x_max, y_max)
+
+    xMinimum = lambda self: self.sides[0]  # noqa: E731
+    yMinimum = lambda self: self.sides[1]  # noqa: E731
+    xMaximum = lambda self: self.sides[2]  # noqa: E731
+    yMaximum = lambda self: self.sides[3]  # noqa: E731
+    width = lambda self: self.sides[2] - self.sides[0]  # noqa: E731
+    height = lambda self: self.sides[3] - self.sides[1]  # noqa: E731
+    isEmpty = lambda self: self.width() <= 0 or self.height() <= 0  # noqa: E731
+
+    def intersect(self, other):
+        low, high = max, min
+        return _Box(low(self.sides[0], other.sides[0]), low(self.sides[1], other.sides[1]),
+                    high(self.sides[2], other.sides[2]), high(self.sides[3], other.sides[3]))
+
+
+class _DetectionPanel:
+    def __init__(self):
+        self._segments, self.running = ["OLD"], []
+
+    def set_detection_running(self, running):
+        self.running.append(running)
+
+    def index_of_segment(self, wkt):
+        return self._segments.index(wkt) if wkt in self._segments else -1
+
+    def add_segments(self, wkts):
+        self._segments.extend(wkts)
+        return len(wkts)
+
+    def remove_segment_wkts(self, wkts):
+        kept = [wkt for wkt in self._segments if wkt not in wkts]
+        removed, self._segments = len(self._segments) - len(kept), kept
+        return removed
+
+
+class TestObjectsOfAClass:
+    @pytest.fixture
+    def search(self, ctrl_module, controller, monkeypatch):
+        host = controller._host
+        host._raster_panel = _DetectionPanel()
+        crs = types.SimpleNamespace(isValid=lambda: True, isGeographic=lambda: False)
+        host._active_layer = types.SimpleNamespace(id=lambda: "R1", crs=lambda: crs, extent=lambda: _Box(0, 0, 5000, 5000))
+        controller.view = _Box(0, 0, 1000, 1000)
+        controller._visible_extent = lambda: controller.view
+        controller._window_source = lambda layer: ("ortho.tif", "gdal", 0.2, None)
+        controller.on_map = lambda: True
+        shown = []
+        controller._set_proposals = lambda proposals: (shown.append(list(proposals)),
+                                                       setattr(controller, "_proposals", list(proposals)))
+        monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", types.SimpleNamespace(
+            instance=lambda: types.SimpleNamespace(transformContext=lambda: None)), raising=False)
+        return controller, ctrl_module._added_tasks, shown
+
+    @staticmethod
+    def _told(controller):
+        return [call[1] for call in controller._host.calls if call[0] == "set_segmentation_status"][-1]
+
+    def test_the_objects_found_are_proposed_then_kept_and_removed_together(self, search):
+        controller, tasks, shown = search
+        controller.detect_class(2)
+        task = tasks[-1]
+        assert (task.source, task.code, task.native, task.existing) == ("ortho.tif", 2, 0.2, ["OLD"])
+        assert controller._host._raster_panel.running[-1] is True and "Swimming pool… 0 %" in self._told(controller)
+        task.wkts, task.hidden_share, task.failed = ["A", "B", "OLD"], 0.44, 1
+        task.callback(task, True)
+        assert shown[-1] == [("A", ""), ("B", "")] and controller._host._raster_panel.running[-1] is False
+        told = self._told(controller)
+        assert "2 objects proposed" in told and "44 % of the view is hidden" in told and "1 of 9 tiles" in told
+        controller.accept_proposals()
+        assert controller._host._raster_panel._segments == ["OLD", "A", "B"] and self._told(controller) == "2 objects kept"
+        controller.clear()
+        assert controller._host._raster_panel._segments == ["OLD"]
+
+    def test_escape_stops_it(self, search):
+        controller, tasks, shown = search
+        controller.detect_class(0)
+        task = tasks[-1]
+        controller.clear()
+        assert task.stopped and controller._host._raster_panel.running[-1] is False
+        task.wkts = ["A"]
+        before = len(shown)
+        task.callback(task, True)
+        assert len(shown) == before  # its answer comes too late
+
+    def test_a_view_too_large_or_off_the_raster(self, search):
+        controller, tasks, _shown = search
+        controller.view = _Box(0, 0, 3000, 2000)
+        controller.detect_class(0)
+        assert "6.0 km²" in self._told(controller) and tasks == []
+        controller.view = _Box(9000, 0, 9100, 100)
+        controller.detect_class(0)
+        assert "does not cross" in self._told(controller) and tasks == []
+
+    def test_a_failure_is_told(self, search):
+        controller, tasks, shown = search
+        controller.detect_class(0)
+        tasks[-1].error = "no memory"
+        tasks[-1].callback(tasks[-1], False)
+        assert "no memory" in self._told(controller) and controller._search is None
+
+    def test_without_the_model_its_file_and_folder_are_told(self, search, monkeypatch):
+        controller, tasks, _shown = search
+        monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.coverage_layers.class_detection"], "find_detector", lambda: None)
+        controller.detect_class(0)
+        assert "flair.onnx" in self._told(controller) and "/models/flair" in self._told(controller) and tasks == []

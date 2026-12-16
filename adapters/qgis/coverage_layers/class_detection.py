@@ -242,6 +242,28 @@ def _metres() -> Any:
     return units.Meters if units is not None else QgsUnitTypes.DistanceUnit.DistanceMeters
 
 
+def class_labels() -> List[str]:
+    """The classes in the order of the model, as the user reads them."""
+    from qgis.PyQt.QtCore import QCoreApplication
+    return [
+        QCoreApplication.translate('ClassDetection', 'Building'),
+        QCoreApplication.translate('ClassDetection', 'Greenhouse'),
+        QCoreApplication.translate('ClassDetection', 'Swimming pool'),
+        QCoreApplication.translate('ClassDetection', 'Impervious surface'),
+        QCoreApplication.translate('ClassDetection', 'Pervious surface'),
+        QCoreApplication.translate('ClassDetection', 'Bare soil'),
+        QCoreApplication.translate('ClassDetection', 'Water'),
+        QCoreApplication.translate('ClassDetection', 'Snow'),
+        QCoreApplication.translate('ClassDetection', 'Herbaceous vegetation'),
+        QCoreApplication.translate('ClassDetection', 'Agricultural land'),
+        QCoreApplication.translate('ClassDetection', 'Plowed land'),
+        QCoreApplication.translate('ClassDetection', 'Vineyard'),
+        QCoreApplication.translate('ClassDetection', 'Deciduous trees'),
+        QCoreApplication.translate('ClassDetection', 'Coniferous trees'),
+        QCoreApplication.translate('ClassDetection', 'Brushwood'),
+    ]
+
+
 # === The model at hand ===
 
 _provider: Any = None

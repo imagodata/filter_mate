@@ -55,10 +55,8 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
 
     def class_names(self):
         """The classes in the order of the model, as the user reads them."""
-        return [self.tr("Building"), self.tr("Greenhouse"), self.tr("Swimming pool"), self.tr("Impervious surface"),
-                self.tr("Pervious surface"), self.tr("Bare soil"), self.tr("Water"), self.tr("Snow"),
-                self.tr("Herbaceous vegetation"), self.tr("Agricultural land"), self.tr("Plowed land"),
-                self.tr("Vineyard"), self.tr("Deciduous trees"), self.tr("Coniferous trees"), self.tr("Brushwood")]
+        from ...adapters.qgis.coverage_layers.class_detection import class_labels
+        return class_labels()
 
     def initAlgorithm(self, config=None):
         self.addParameter(QgsProcessingParameterRasterLayer(self.RASTER, self.tr("Orthophoto (about 20 cm a pixel)")))

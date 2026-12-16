@@ -114,7 +114,7 @@ processing.run("filtermate:segment_from_features", {
     "RASTER": ortho, "FEATURES": footprints, "OUTPUT": "memory:"})
 ```
 
-## Classes of an orthophoto, without a click (Processing)
+## Classes of an orthophoto, without a click
 
 *Find the buildings, pools or other classes of an orthophoto (FLAIR)* (`filtermate:detect_classes`) reads a raster, or an
 extent of it, with FLAIR-HUB (IGN, Etalab 2.0) and draws the objects of the classes asked: building, greenhouse, swimming
@@ -139,6 +139,10 @@ Measured 2026-12-16 (`scripts/flair_weights_bench.py`, rule written before the r
 | Time for 1 km², 4 threads | 40 s | 59 s |
 
 In QGIS 4.2.3 for Windows the algorithm gives the same objects within 0.01 of F1 on two of these zones, in 76 and 158 s for 1 km².
+
+**In the dock.** With the SAM engine and the model file there, the PIPETTE group has a list of classes and *Find in the view*: the
+objects found in the visible map (3 km² at most) are proposals, as those of *Similar objects*: a click keeps one, a right click
+rejects one, Enter keeps them all. Escape, or a click on the map while it searches, stops it.
 
 **Hidden sites.** IGN hides the sensitive sites of its orthophotos under a mosaic, which the model takes for buildings: 44 ha of one
 zone. These areas are found (plain blocks whose colours jump, at least 1 ha) and left out, and the run says which share. On the six
