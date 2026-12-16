@@ -122,6 +122,7 @@ def _qgis_core(with_variant_output=True):
                  "FeatureSource", "FeatureSink"):
         setattr(core, f"QgsProcessingParameter{name}", type(name, (_Parameter,), {}))
     core.QgsProcessingOutputMultipleLayers = type("OutputMultipleLayers", (_Parameter,), {})
+    core.QgsProcessingOutputNumber = type("OutputNumber", (_Parameter,), {})
     core.QgsProcessingProvider = type("QgsProcessingProvider", (), {})
     core.QgsProcessingModelAlgorithm = type("QgsProcessingModelAlgorithm", (), {})
     core.QgsApplication = types.SimpleNamespace()
@@ -284,6 +285,7 @@ class TestDetectClasses:
         algorithm = module.DetectClassesAlgorithm()
         algorithm.initAlgorithm()
         assert set(algorithm.parameters_declared) == {"RASTER", "CLASSES", "EXTENT", "MIN_AREA", "OUTPUT"}
+        assert set(algorithm.outputs_declared) == {"OBJECTS", "HIDDEN_PERCENT", "FAILED_TILES"}
         assert not algorithm.flags() & 4 and algorithm.name() == "detect_classes"
         flair = importlib.import_module(f"{_PKG}.adapters.qgis.coverage_layers.flair_model")
         assert len(algorithm.class_names()) == len(flair.CLASSES)  # the index chosen is the class of the model

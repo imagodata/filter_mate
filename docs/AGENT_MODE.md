@@ -1117,6 +1117,10 @@ It covers most countries, not all: China, Russia, Iran and North Korea are left 
   `use_dock_object` the accessor reads the objects of the dock on the main thread and every one of them is an
   example: peaks and appearance take the best cosine over the examples, the area and shape bounds run over all of
   them (2026-11-13: the last one alone, a small pool, found nothing anywhere; see `docs/SEGMENTATION.md`).
+- `detect_objects` (`adapters/public_api/detected_objects.py`, `POST /objects/detect`) runs `filtermate:detect_classes` in a
+  background task, as `run_algorithm` does: Stop cancels it between two tiles, changes from elsewhere are refused
+  meanwhile. 3 km² at most in a call, so that the slowest measure (158 s a km²) ends before the 600 s the MCP client
+  waits. The answer counts each class and gives the part hidden under a mosaic. The model missing: no path is told.
 - `render_window` waits for the rendering without user input when it runs on the main thread: a click during the run
   must not start another tool.
 - SAM missing: the tool says how the user installs it. The agent cannot install it, on purpose (pip and a download
@@ -1718,7 +1722,7 @@ Measured on 2026-11-14 (QGIS 3.44, times in the tools):
     FILTERMATE_AGENT_API_KEY=... python scripts/agent_eval.py --live \
         --provider anthropic --model claude-haiku-5-5                    # real model, costs money
 
-354 cases in French and English (54 shared, 195 with the skills, 71 of the modes and permissions, 34 of coverage; 354
+356 cases in French and English (54 shared, 197 with the skills, 71 of the modes and permissions, 34 of coverage; 356
 run), on a simulated project with attribute, spatial, raster, LiDAR,
 open data, export and read-only requests, and one attribute value holding a prompt injection. A case is scored on the
 filters finally applied. It is what decides whether a model, in particular a local one, is good enough to offer.

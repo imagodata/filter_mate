@@ -627,6 +627,11 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
             name=args["name"]))
         return {key: value for key, value in answer.items() if value is not None}
 
+    def detect_objects(args: Dict[str, Any]) -> Dict[str, Any]:
+        return asdict(accessor.detect_objects(
+            args["raster"], args["classes"], extent_wkt=args["extent_wkt"], extent_crs=args["extent_crs"],
+            min_area=args["min_area"], name=args["name"]))
+
     def add_layer(args: Dict[str, Any]) -> Dict[str, Any]:
         problem = source_problem(args["source"], allow_remote_sources)
         if problem:
@@ -778,6 +783,7 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         "add_population": add_population,
         "add_osm_features": add_osm_features,
         "segment_objects": segment_objects, "similar_objects": similar_objects,
+        "detect_objects": detect_objects,
         "layer_options": layer_options, "set_layer_options": set_layer_options, "set_exploring": set_exploring,
         "export_options": export_options,
         "set_export_options": set_export_options,

@@ -3643,6 +3643,79 @@
    }
   },
   {
+   "name": "detect_objects",
+   "title": "Find the objects of a class on an orthophoto",
+   "description": "Find with FLAIR (IGN), on an orthophoto, every object of some classes of land cover, without an example, as a new layer with class and area_m2. On French orthophotos two buildings in three are right and six in ten are found, touching ones as one object: no census, the user checks. Cars, solar panels and single trees are no class. Returns layer (null: nothing found), objects, by_class, area_km2, hidden_percent (a sensitive site, not read), failed_tiles and seconds. 1 to 3 minutes a km², QGIS stays usable.",
+   "read_only": false,
+   "destructive": false,
+   "idempotent": false,
+   "open_world": false,
+   "input_schema": {
+    "properties": {
+     "raster": {
+      "description": "An orthophoto of about 20 cm a pixel",
+      "maxLength": 1000,
+      "minLength": 1,
+      "type": "string"
+     },
+     "classes": {
+      "items": {
+       "enum": [
+        "building",
+        "greenhouse",
+        "swimming_pool",
+        "impervious_surface",
+        "pervious_surface",
+        "bare_soil",
+        "water",
+        "snow",
+        "herbaceous_vegetation",
+        "agricultural_land",
+        "plowed_land",
+        "vineyard",
+        "deciduous",
+        "coniferous",
+        "brushwood"
+       ],
+       "type": "string"
+      },
+      "maxItems": 15,
+      "minItems": 1,
+      "type": "array"
+     },
+     "extent_wkt": {
+      "default": "",
+      "description": "Area read, 3 km² at most (map_context's extent_wkt, its canvas_crs as extent_crs); empty: the map",
+      "maxLength": 100000,
+      "type": "string"
+     },
+     "extent_crs": {
+      "default": "",
+      "description": "Empty: the raster's",
+      "maxLength": 64,
+      "type": "string"
+     },
+     "min_area": {
+      "default": 20.0,
+      "description": "Least area in m² (pools: 8 at most)",
+      "maximum": 1000000,
+      "minimum": 0,
+      "type": "number"
+     },
+     "name": {
+      "default": "",
+      "maxLength": 200,
+      "type": "string"
+     }
+    },
+    "required": [
+     "raster",
+     "classes"
+    ],
+    "type": "object"
+   }
+  },
+  {
    "name": "add_layer",
    "title": "Add a layer",
    "description": "Add a layer to the open project from a local file or a public https URL. Typical use after search_open_data: pick a geojson or gpkg resource url and add it, then filter it like any other layer. A remote file is read where it is when its server gives parts of it (GeoPackage, GeoTIFF, zip); any other is copied to QGIS' temporary folder until the user saves it (512 MB and 3 minutes at most). When it cannot be added the error says why: try another resource of the dataset, or a service layer. Returns the layer summary (layer_id, name, layer_kind, provider_type, crs_authid, feature_count).",

@@ -659,6 +659,21 @@ class SimulatedProject:
                     "sam_score": {"median": 0.93, "minimum": 0.61},
                     "sam_iou": {"median": 0.81, "minimum": 0.12, "below_half": 2}}
 
+        def detect_objects(args):
+            raster, image = self._layer(args["raster"])
+            if image["kind"] != "raster":
+                raise ToolFailure(f"'{raster}' is not a raster layer")
+            name = args.get("name") or f"{raster} ({', '.join(args['classes'])})"
+            added = {"id": f"detected_{len(self.layers)}", "kind": "vector", "geometry": "MultiPolygon",
+                     "count": 14 * len(args["classes"]),
+                     "fields": {"object": [1, 14], "class": list(args["classes"]), "area_m2": [9.0, 240.0]}}
+            self.layers[name] = added
+            self.by_ref[name] = self.by_ref[added["id"]] = name
+            return {"layer": {"layer_id": added["id"], "name": name, "layer_kind": "vector", "provider_type": "ogr",
+                              "crs_authid": "EPSG:2154", "feature_count": added["count"]},
+                    "objects": added["count"], "by_class": {item: {"count": 14, "area_m2": 900.0} for item in args["classes"]},
+                    "area_km2": 0.6, "hidden_percent": 0.0, "failed_tiles": 0, "seconds": 48.0}
+
         def similar_objects(args):
             raster, image = self._layer(args["raster"])
             if image["kind"] != "raster":
@@ -813,6 +828,7 @@ class SimulatedProject:
             "export_layers": export_layers, "map_context": map_context, "zoom_to": zoom_to,
             "select_features": select_features, "set_layers_visibility": operation, "add_layer": add_layer,
             "segment_objects": segment_objects, "similar_objects": similar_objects,
+            "detect_objects": detect_objects,
             "remove_layers": operation, "search_open_data": search_open_data,
             'search_data_sources': lambda args: {
                 'provider': 'scripted web search', 'query': args['query'],

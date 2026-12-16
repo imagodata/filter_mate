@@ -1578,6 +1578,66 @@
   ],
   "type": "object"
  },
+ "detect_objects": {
+  "properties": {
+   "classes": {
+    "items": {
+     "enum": [
+      "building",
+      "greenhouse",
+      "swimming_pool",
+      "impervious_surface",
+      "pervious_surface",
+      "bare_soil",
+      "water",
+      "snow",
+      "herbaceous_vegetation",
+      "agricultural_land",
+      "plowed_land",
+      "vineyard",
+      "deciduous",
+      "coniferous",
+      "brushwood"
+     ],
+     "type": "string"
+    },
+    "maxItems": 15,
+    "minItems": 1,
+    "type": "array"
+   },
+   "extent_crs": {
+    "default": "",
+    "maxLength": 64,
+    "type": "string"
+   },
+   "extent_wkt": {
+    "default": "",
+    "maxLength": 100000,
+    "type": "string"
+   },
+   "min_area": {
+    "default": 20.0,
+    "maximum": 1000000,
+    "minimum": 0,
+    "type": "number"
+   },
+   "name": {
+    "default": "",
+    "maxLength": 200,
+    "type": "string"
+   },
+   "raster": {
+    "maxLength": 1000,
+    "minLength": 1,
+    "type": "string"
+   }
+  },
+  "required": [
+   "raster",
+   "classes"
+  ],
+  "type": "object"
+ },
  "diagnose_performance": {
   "additionalProperties": false,
   "properties": {},

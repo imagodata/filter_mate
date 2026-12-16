@@ -14,6 +14,7 @@ from qgis.core import (
     QgsProcessing,
     QgsProcessingAlgorithm,
     QgsProcessingException,
+    QgsProcessingOutputNumber,
     QgsProcessingParameterEnum,
     QgsProcessingParameterExtent,
     QgsProcessingParameterFeatureSink,
@@ -44,6 +45,9 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
     EXTENT = "EXTENT"
     MIN_AREA = "MIN_AREA"
     OUTPUT = "OUTPUT"
+    OBJECTS = "OBJECTS"
+    HIDDEN_PERCENT = "HIDDEN_PERCENT"
+    FAILED_TILES = "FAILED_TILES"
 
     def flags(self):
         """Nothing of the project is changed: it may run in the background, the dock stays usable."""
@@ -67,6 +71,9 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
             type=QgsProcessingParameterNumber.Type.Double, defaultValue=20.0, minValue=0.0))
         self.addParameter(QgsProcessingParameterFeatureSink(
             self.OUTPUT, self.tr("Objects found"), QgsProcessing.SourceType.TypeVectorPolygon))
+        self.addOutput(QgsProcessingOutputNumber(self.OBJECTS, self.tr("Number of objects")))
+        self.addOutput(QgsProcessingOutputNumber(self.HIDDEN_PERCENT, self.tr("Part of the area hidden under a mosaic (%)")))
+        self.addOutput(QgsProcessingOutputNumber(self.FAILED_TILES, self.tr("Tiles that could not be read")))
 
     def prepareAlgorithm(self, parameters, context, feedback):
         """What the background needs of the raster, and the model: see ``SegmentFromFeaturesAlgorithm``."""
@@ -172,7 +179,8 @@ class DetectClassesAlgorithm(FilterMateAlgorithm):
             counts.append(f"{self.class_names()[code]}: {len(found)}")
         feedback.setProgress(100.0)
         feedback.pushInfo(self.tr("{0} object(s) found in {1:.0f} s").format(number, time.time() - begin) + f" ({', '.join(counts)})")
-        return {self.OUTPUT: sink_id}
+        return {self.OUTPUT: sink_id, self.OBJECTS: number, self.HIDDEN_PERCENT: round(100.0 * result.hidden_share, 1),
+                self.FAILED_TILES: result.failed}
 
     def name(self):
         return "detect_classes"

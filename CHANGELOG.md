@@ -6,7 +6,8 @@ All notable changes to FilterMate will be documented in this file.
 
 - New Processing algorithm `filtermate:detect_classes`: the buildings, pools, greenhouses or other classes of an orthophoto, found
   without a click by FLAIR-HUB (IGN, 15 classes). It runs in the background and leaves out the sites IGN hides under a mosaic. The
-  model file is not downloaded yet: it is put in the profile by hand.
+  model file is not downloaded yet: it is put in the profile by hand. The Agent, the REST API and the MCP servers reach it with
+  `detect_objects`, on the visible map or an area of 3 km² at most.
 - Object detection in a point cloud is finer. A clicked object is read in cells of 0.5 m instead of 1 m when it holds in a
   window of 64 m. *Similar objects* counts the points of a class with the PDAL shipped with QGIS, in cells of 0.5 m instead of
   2 m or 1 m, for a local file without a filter. A sparse cloud (under 8 points a square metre), a remote or a filtered one

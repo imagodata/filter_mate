@@ -304,6 +304,10 @@ RULES: Tuple[Rule, ...] = (
        not_words=r"\b(?:execute\w*|lance\w*|run|fai\w* tourner) (?:(?:ce|le|mon|this|the|my) )?scripts?\b"),
     _r("objects", r"\b(?:sam\b|segment\w*|ressemblent|look like|similar|similaire\w*|redessine\w*|toits? qui)", "segment_objects similar_objects",
        skill="raster-objects", needs="raster"),
+    _r("detect", r"\b(?:detect\w*|reper\w*|trouv\w*|extrai\w*|cartographi\w*|compte\w*|find|extract|locate|count|map)\b.{0,60}"
+       r"\b(?:batiments?|toits?|piscines?|serres?|vignes?|buildings?|roofs?|(?:swimming )?pools?|greenhouses?|vineyards?)\b.{0,60}"
+       r"\b(?:ortho\w*|images? aeriennes?|photos? aeriennes?|aerial (?:image|photo)\w*|raster)", "detect_objects",
+       skill="raster-objects", needs="raster", not_words=r"\b(?:ressembl\w*|look like|similar|similaire\w*|selectionne\w*|selected)\b"),
     # --- FilterMate itself and QGIS
     _r("settings", r"\b(?:reglages?|parametres?|settings?|preferences?|theme sombre|dark theme|langue de l'interface|interface language|"
        r"cache des requetes|query cache|timeout|l'interface de filtermate|filtermate'?s? interface)\b|\bfiltermate\b.{0,40}\b(?:theme|langue|language|cache|timeout)|"

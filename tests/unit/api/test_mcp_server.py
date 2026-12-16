@@ -32,7 +32,7 @@ EXPECTED_TOOLS = {
     "create_layout", "export_layout", "set_project_crs", "add_field", "join_layers", "group_layers", "rename_layer", "map_theme",
     "bookmark",
     "zoom_to", "select_features", "set_layers_visibility", "add_layer", "remove_layers", "search_open_data",
-    "add_service_layer", "add_basemap", "find_place", "search_imagery", "segment_objects", "similar_objects",
+    "add_service_layer", "add_basemap", "find_place", "search_imagery", "segment_objects", "similar_objects", "detect_objects",
     "add_elevation", "contour_lines", "duplicate_layer", "add_osm_features", "add_population", "local_copy",
     "set_exploring", "layer_options", "set_layer_options", "export_options", "set_export_options",
     "describe_layout", "set_atlas", "edit_layout", "suggest_crs", "make_cartogram", "set_form", "relations",
@@ -231,6 +231,16 @@ def test_similar_objects(mcp, fake_api):
     assert (request["method"], request["path"]) == ("POST", "/objects/similar")
     assert request["body"] == {"raster": "ortho", "example_layer": "", "use_dock_object": True, "extent_wkt": "",
                                "extent_crs": "", "same_shape": True, "name": ""}
+
+
+def test_detect_objects(mcp, fake_api):
+    fake_api.respond("POST", "/objects/detect", {"layer": None, "objects": 0, "by_class": {}, "area_km2": 0.4})
+    assert not is_error(mcp.call("detect_objects", {"raster": "ortho", "classes": ["building"]}))
+    request = last(fake_api)
+    assert (request["method"], request["path"]) == ("POST", "/objects/detect")
+    assert request["body"] == {"raster": "ortho", "classes": ["building"], "extent_wkt": "", "extent_crs": "",
+                               "min_area": 20.0, "name": ""}
+    assert is_error(mcp.call("detect_objects", {"raster": "ortho", "classes": ["car"]}))
 
 
 def test_geometry_filter(mcp, fake_api):

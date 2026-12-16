@@ -80,6 +80,7 @@ SUMMARIES = {
     "contour_lines": "Contours from elevation",
     "segment_objects": "SAM: objects guide features point at",
     "similar_objects": "SAM: objects like an example",
+    "detect_objects": "Buildings, pools... of an orthophoto",
     # layers from elsewhere
     "add_layer": "Add a file or public https URL",
     "remove_layers": "Remove layers",

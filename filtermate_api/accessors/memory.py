@@ -48,6 +48,7 @@ from .results import (
     SegmentResult,
     SelectionResult,
     SimilarResult,
+    DetectResult,
     StyleResult,
     ViewState,
 )
@@ -436,6 +437,20 @@ class InMemoryAccessor:
                                     "provider_type": "ogr", "crs_authid": summary.crs_authid, "feature_count": 3},
                              objects=3, examined=12, windows=1, windows_planned=1,
                              examples={"count": 1, "sam_score": {"median": 0.9, "minimum": 0.9}})
+
+    def detect_objects(self, raster: str, classes: List[str], extent_wkt: str = "", extent_crs: str = "",
+                       min_area: float = 20.0, name: str = "") -> DetectResult:
+        image = self._find(raster)
+        if image is None or image.layer_kind != "raster":
+            raise FilterRejected(f"raster layer {raster!r} not found")
+        count = 3 * len(classes)
+        summary = LayerSummary(layer_id=f"L{len(self.layers) + 1}", name=name or f"{image.name} ({', '.join(classes)})",
+                               provider_type="ogr", feature_count=count, geometry_type="MultiPolygon",
+                               crs_authid=image.crs_authid)
+        self.layers.append(summary)
+        return DetectResult(layer={"layer_id": summary.layer_id, "name": summary.name, "layer_kind": "vector",
+                                   "provider_type": "ogr", "crs_authid": summary.crs_authid, "feature_count": count},
+                            objects=count, by_class={item: {"count": 3, "area_m2": 360.0} for item in classes}, area_km2=0.5)
 
     def zoom_to(self, layer: Optional[str] = None, extent_wkt: Optional[str] = None, crs: Optional[str] = None,
                 selected_only: bool = False) -> ViewState:

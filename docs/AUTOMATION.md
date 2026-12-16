@@ -186,6 +186,12 @@ with `appearance` and `area_m2`; the answer gives `layer` (null when nothing was
 `windows`, `windows_planned`, `stopped_early`, `seconds`, `examples` and `appearance`. Measured on buildings of a 25 cm
 orthophoto: about half of what it finds is right, and it finds about a fifth of what is there (`docs/SEGMENTATION.md`).
 
+`POST /objects/detect` (`detect_objects`) finds on `raster` the objects of `classes` (`building`, `swimming_pool`, `greenhouse`,
+`vineyard`... the 15 of FLAIR) with no example: `extent_wkt` and `extent_crs` (default: the visible map, 3 km² at most), `min_area` in
+m² (20; the pools 8 at most) and `name`. The answer gives `layer` (null when nothing was found), `objects`, `by_class` (`count`,
+`area_m2`), `area_km2`, `hidden_percent` (a site IGN hides, not read), `failed_tiles` and `seconds`. It runs in the background, 1 to
+3 minutes a km²; the MCP client waits 600 s. The model file is put in the profile by hand (`docs/SEGMENTATION.md`).
+
 `point_cloud_criteria`: an expression string, or `classes`, `z_min`, `z_max`, `intensity_min`,
 `intensity_max`, `return_number`, `expression`.
 
@@ -409,6 +415,7 @@ One tool per REST endpoint. Layers are designated by id or name (list them with 
 | `search_open_data` | `GET /open-data/search` | datasets of an allowed open data platform, with their geo resources |
 | `segment_objects` | `POST /objects/segment` | SAM draws on a raster the objects that the points or polygons of a guide layer point at, as a new layer |
 | `similar_objects` | `POST /objects/similar` | SAM finds on a raster the objects that look like an example (a selected feature, or the objects drawn in the dock), as a new layer to check |
+| `detect_objects` | `POST /objects/detect` | FLAIR finds the buildings, pools, greenhouses... of an orthophoto (3 km² at most), as a new layer to check |
 
 The tools carry MCP annotations: the four readers are `readOnlyHint`; no filter tool is destructive (a filter changes
 what a layer shows, never its data, and `clear_filters` reverts it); `export_layers` is the only one flagged

@@ -552,6 +552,21 @@ class SimilarResult:
 
 
 @dataclass(frozen=True)
+class DetectResult:
+    """Objects of a class found by FLAIR on an orthophoto and added to the project as a polygon layer."""
+    # Summary of the layer added; None when nothing was found (no layer added).
+    layer: Optional[Dict[str, Any]] = None
+    objects: int = 0
+    # {class: {"count", "area_m2"}} of each class asked.
+    by_class: Dict[str, Any] = field(default_factory=dict)
+    area_km2: float = 0.0
+    # Part of the area hidden under a mosaic (a sensitive site), where nothing was looked for.
+    hidden_percent: float = 0.0
+    failed_tiles: int = 0
+    seconds: float = 0.0
+
+
+@dataclass(frozen=True)
 class OpenDataResult:
     """Datasets an open data platform answered with; each has id, title, publisher, description, page, resources."""
     platform: str

@@ -1,6 +1,6 @@
 ---
 name: filtermate-raster-objects
-description: "Objects on a raster and SAM through the MCP server of the FilterMate QGIS plugin: SAM objects, similar objects. Use when the user asks for it in QGIS with FilterMate."
+description: "Objects on a raster, SAM and FLAIR through the MCP server of the FilterMate QGIS plugin: SAM objects, similar objects, buildings or pools of an orthophoto. Use when the user asks for it in QGIS with FilterMate."
 ---
 
 <!-- Generated from skills/raster-objects/SKILL.md by scripts/export_agent_skills.py: do not edit by hand. -->
@@ -26,6 +26,18 @@ other keys of raster_selection unset. Polygons of your own (WKT, in the CRS of t
   use_dock_object the objects drawn in the dock, each an example) in an area. About half of what it finds is right and it misses
   most: tell the user to check the layer, never present it as a count.
 - When SAM is not installed, tell the user to install it from the PIPETTE group of the dock.
+
+## FLAIR, objects by class
+
+- detect_objects finds every building, swimming pool, greenhouse, vineyard... of an orthophoto, without an example. Use
+  it when the user names a kind of object and shows none; similar_objects when they show one; segment_objects when
+  a layer already says where they are.
+- It reads 3 km² at most in a call, the visible map by default, and takes 1 to 3 minutes a km²: tell the user first.
+- Two buildings in three are right and six in ten are found, on French orthophotos of 20 cm. Touching buildings come
+  out as one object: never give the number of objects as a number of buildings. Elsewhere or at another resolution,
+  say that it was not measured.
+- hidden_percent above 0: that part is a sensitive site hidden by IGN, nothing was looked for there. Say so.
+- Cars, solar panels and single trees are no class of it: say it cannot find them.
 
 ## What never to do
 

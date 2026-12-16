@@ -177,6 +177,9 @@ The AGENT section, the REST API and the MCP servers reach these objects too (`do
   bright roof kept beside them; lowering the thresholds to 0.6 and 0.75 found no more pools and kept three times
   as many roofs, so the thresholds stayed.
 
+- **By class.** `detect_objects` runs `filtermate:detect_classes` on the area given or the visible map, 3 km² at most in one
+  call, and adds the objects as a layer, one colour a class. It runs in the background: QGIS stays usable, Stop ends it.
+
 SAM holds QGIS while it draws (about 2 s for each window of 1024 pixels): the run stops between two windows past 20 s
 and says how far it went, and other changes from the API are refused meanwhile. Only the objects that select in the
 dock are listed: with the colour engine, the objects SAM drew wait in the panel and are not offered. Undo of the turn

@@ -11,7 +11,7 @@ from ...accessors import (
     ContourResult, ElevationResult, LocalCopyResult, OsmResult, PopulationResult,
     AddedServiceLayer, Bookmarks, FieldAdded, FilterRejected, JoinAdded, LayerRename, LayerSummary, LayerTreeChange,
     MapThemes, OpenDataResult, OperationResult, PlacesResult, ProjectCrs, SegmentResult, SelectionResult,
-    SimilarResult, ViewState,
+    DetectResult, SimilarResult, ViewState,
 )
 from ...export_root import ExportRootError, resolve_exported_file
 from ...source_gate import open_data_refusal
@@ -649,6 +649,38 @@ def similar_objects(payload: SimilarObjectsBody, request: Request) -> SimilarRes
             payload.raster, example_layer=payload.example_layer, use_dock_object=payload.use_dock_object,
             extent_wkt=payload.extent_wkt, extent_crs=payload.extent_crs, same_shape=payload.same_shape,
             name=payload.name)
+    except FilterRejected as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
+
+
+# The names of adapters/qgis/coverage_layers/flair_model.CLASSES (tests/api/test_agent_objects.py compares them).
+DetectableClass = Literal[
+    "building", "greenhouse", "swimming_pool", "impervious_surface", "pervious_surface", "bare_soil", "water",
+    "snow", "herbaceous_vegetation", "agricultural_land", "plowed_land", "vineyard", "deciduous", "coniferous",
+    "brushwood"]
+
+
+class DetectObjectsBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    raster: str = Field(..., min_length=1, max_length=_MAX_NAME, description="Raster layer id or name: an orthophoto of about 20 cm")
+    classes: List[DetectableClass] = Field(..., min_length=1, max_length=15, description="Classes of land cover looked for")
+    extent_wkt: str = Field(default="", max_length=100_000, description="Area read as WKT, 3 km² at most (default: the visible map)")
+    extent_crs: str = Field(default="", max_length=64, description="CRS of extent_wkt, e.g. EPSG:2154 (default: the raster's)")
+    min_area: float = Field(default=20.0, ge=0, le=1_000_000, description="Least area of an object in m² (pools: 8 at most)")
+    name: str = Field(default="", max_length=200, description="Name of the layer added")
+
+
+@router.post("/objects/detect", response_model=DetectResult)
+def detect_objects(payload: DetectObjectsBody, request: Request) -> DetectResult:
+    """FLAIR finds on an orthophoto the objects of some classes, added to the project as a polygon layer.
+
+    In the background, QGIS stays usable: 1 to 3 minutes a km². Other changes are refused meanwhile.
+    """
+    try:
+        return _accessor(request).detect_objects(
+            payload.raster, payload.classes, extent_wkt=payload.extent_wkt, extent_crs=payload.extent_crs,
+            min_area=payload.min_area, name=payload.name)
     except FilterRejected as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from None
 
