@@ -204,17 +204,25 @@ TOP_ORDER_KEY = "FilterMate/sections/top_order"  # the order the chips of each r
 BOTTOM_ORDER_KEY = "FilterMate/sections/bottom_order"
 
 
-STACKED = "stacked"  # APP.DOCKWIDGET.SECTION_HEADERS: the headers one above the other; "rail" (default): the rails
+# APP.DOCKWIDGET.SECTION_HEADERS, how the sections are listed: one row of tabs, a tab for each duo of panels (the
+# default, ui/layout/duo_view.py); a rail of chips for each stack, as until 5.1.5; the headers one above the other.
+TABS, RAILS, STACKED = "rail", "rails", "stacked"
 
 
-def headers_stacked(config_data: Any) -> bool:
-    """``APP.DOCKWIDGET.SECTION_HEADERS`` is ``stacked``; the rails when it is absent or anything else."""
+def headers_mode(config_data: Any) -> str:
+    """The value of ``APP.DOCKWIDGET.SECTION_HEADERS``; the row of tabs when it is absent or anything else."""
     try:
         node = config_data["APP"]["DOCKWIDGET"]["SECTION_HEADERS"]
     except (KeyError, TypeError):
-        return False
+        return TABS
     value = node.get("value") if isinstance(node, dict) else node
-    return isinstance(value, str) and value.strip().lower() == STACKED
+    value = value.strip().lower() if isinstance(value, str) else ""
+    return value if value in (RAILS, STACKED) else TABS
+
+
+def headers_stacked(config_data: Any) -> bool:
+    """``APP.DOCKWIDGET.SECTION_HEADERS`` is ``stacked``."""
+    return headers_mode(config_data) == STACKED
 
 
 def _saved_order(key: str) -> Any:
@@ -315,6 +323,7 @@ class DockSections(QObject):
         # (APP.DOCKWIDGET.SECTION_HEADERS = stacked, set_stacked): the same sections, shown, open and apart as the
         # rails say; hidden otherwise, their objects stay (other code reads their icon labels).
         self._stacked = False
+        self.view = None  # the row of tabs and the line of each half (ui/layout/duo_view.py), made below
         self._watched = set()  # the headers of the tool box whose clicks are followed
         self._current_before_press = -1
         self.exploring_header = SectionHeader("exploring", EXPLORING_TITLE, self.top)
@@ -378,6 +387,10 @@ class DockSections(QObject):
         if holder is not None:
             holder.insertWidget(holder.indexOf(self._toolbox), self.bottom_rail)
             holder.setSpacing(STACK_GAP)
+        from .duo_view import DuoView
+        self.view = DuoView(self, self._toolbox.parentWidget())
+        if holder is not None:
+            holder.insertWidget(holder.indexOf(self._toolbox), self.view.lower_line)
         self.bottom_rail.chosen.connect(self._on_bottom_chip)
         self.bottom_rail.reordered.connect(lambda _order: self._save_orders())
         self.bottom_rail.dropped_in.connect(lambda key, index: self._on_dropped_in(key, index, "bottom"))
@@ -386,14 +399,16 @@ class DockSections(QObject):
         from ..widgets.section_rail import parse_order
         present = [key for key in BOTTOM_KEYS if key in self._pages]
         self.bottom_rail.set_sections(parse_order(_saved_order(BOTTOM_ORDER_KEY), present))
-        dock._fm_rails = [self.top_rail, self.bottom_rail]  # their icons follow the theme (update_section_icons)
+        # Their icons follow the theme (update_section_icons)
+        dock._fm_rails = [self.top_rail, self.bottom_rail, self.view.row]
         self._refresh_headers()
         self._toolbox.currentChanged.connect(self._on_bottom_changed)
         self._splitter.splitterMoved.connect(self._on_handle_moved)
         self._splitter.installEventFilter(self)
         self._open_top("exploring")
         self.refresh_rails()
-        self.set_stacked(headers_stacked(getattr(dock, "CONFIG_DATA", None)))
+        self._mode = RAILS
+        self.set_headers(headers_mode(getattr(dock, "CONFIG_DATA", None)))
 
     def _dark(self) -> bool:
         return bool(getattr(getattr(self._dock, "_icon_manager", None), "is_dark_mode", False))
@@ -439,9 +454,10 @@ class DockSections(QObject):
     def _may_fold_top(self) -> bool:
         """What is open above may be folded: EXPLORING is in its own panel, or a custom panel is open below (which
         does without it), and a section is open below to take the room: the last open section of the dock stays
-        open. Above a section of FilterMate, with EXPLORING in the dock, one section stays open."""
+        open. Above a section of FilterMate, with EXPLORING in the dock, one section stays open; with the row of
+        tabs, the line of the half folded stays to open it again."""
         below = self.bottom_key()
-        return below is not None and ("exploring" in self.detached or self._is_custom(below))
+        return below is not None and ("exploring" in self.detached or self._is_custom(below) or self._has_tabs())
 
     @staticmethod
     def _is_custom(key: Optional[str]) -> bool:
@@ -489,8 +505,11 @@ class DockSections(QObject):
         above = key in TOP_KEYS
         others = [name for name in (BOTTOM_KEYS if above else TOP_KEYS) if name in self._pages]
         shown = next((name for name in others if self._open_in_stack(name)), None)
+        if self._has_tabs() and shown == "agent":
+            return  # it stays above whatever opens below: its button, its cross or a tab puts the panels back
         wanted = duos.beside(key, shown, self._mates, {name for name in self._pages if self._is_custom(name)},
-                             {name for name in others if name not in self.detached and self.section_shown(name)})
+                             {name for name in others if name not in self.detached and self.section_shown(name)},
+                             alone=("exporting", "configuration") if self._has_tabs() else ())
         if wanted in (duos.KEEP, shown):
             return
         if above:
@@ -563,31 +582,63 @@ class DockSections(QObject):
     def stacked(self) -> bool:
         return self._stacked
 
+    @property
+    def headers(self) -> str:
+        """How the sections are listed: ``rail`` (the row of tabs), ``rails`` or ``stacked``."""
+        return self._mode
+
+    def _has_tabs(self) -> bool:
+        return self.view is not None and self.view.on
+
     def set_stacked(self, stacked: bool) -> bool:
-        """List the sections by headers stacked one above the other (``APP.DOCKWIDGET.SECTION_HEADERS`` =
-        ``stacked``) or by a rail of chips per stack, the default. The sections shown, the open ones and those in
-        their own panel stay as they are; the order dragged along a rail is the one of the rails only. True when
-        it changed."""
-        stacked = bool(stacked)
-        if stacked == self._stacked:
+        return self.set_headers(STACKED if stacked else TABS)
+
+    def set_headers(self, mode: str) -> bool:
+        """List the sections by one row of tabs (``APP.DOCKWIDGET.SECTION_HEADERS`` = ``rail``, the default), a rail
+        of chips for each stack (``rails``) or headers one above the other (``stacked``). The sections shown, the
+        open ones and those in their own panel stay as they are; the order is the one of the rails and the tabs
+        only. True when it changed."""
+        if mode == self._mode:
             return False
-        self._stacked = stacked
+        had_tabs = self._has_tabs()
+        self._mode, self._stacked = mode, mode == STACKED
         try:
+            self.view.set_on(mode == TABS)
             self._lay_top()
             self._place_trailer()
-            self.bottom_rail.setVisible(not stacked)
+            self.bottom_rail.setVisible(mode == RAILS)
             self.refresh_rails()
+            for page in self._pages.values():  # the rows of a custom panel stand at its top with the row of tabs
+                lay_out = getattr(page, "apply_row_layout", None)
+                if callable(lay_out):
+                    lay_out()
+            if had_tabs:
+                self._leave_tabs()
         except RuntimeError:  # the dock went away
             pass
         return True
 
+    def _leave_tabs(self) -> None:
+        """The rules of the two rails hold again: one section of FilterMate stays open above (EXPORTING had the whole
+        dock), and AGENT does not stand over FILTERING."""
+        below = self.bottom_key()
+        if self._open_in_stack("agent"):
+            if below == "filtering":
+                self.open_top("agent")
+        elif not any(self._open_in_stack(key) for key in self._pages if key in TOP_KEYS) and not self._is_custom(below):
+            self._open_top("exploring")
+
     def _place_trailer(self) -> None:
-        """The label that says where the requests of AGENT go: at the right of the rail, or of the header of AGENT
-        when the headers are stacked (hidden with the rail, it showed nowhere)."""
+        """The label that says where the requests of AGENT go: at the right of the rail, on the line of AGENT with
+        the row of tabs, or in its header when the headers are stacked (hidden with the rail, it showed nowhere)."""
         label, header = getattr(self, "_agent_trailer", None), self._headers.get("agent")
         if label is None or header is None:
             return
-        if self._stacked:
+        if self._has_tabs():
+            row = self.view.upper_line.row
+            row.insertWidget(1, label)
+            self.view.agent_label = label
+        elif self._stacked:
             row = header.layout()
             if row is None:
                 row = QHBoxLayout(header)
@@ -604,7 +655,7 @@ class DockSections(QObject):
         """The upper stack in order: the rail then the pages, or each header above its page. A page in its own
         panel is not in the stack."""
         layout = self._top_layout
-        wanted = [(self.top_rail, 0)]
+        wanted = [(self.top_rail, 0), (self.view.row, 0), (self.view.upper_line, 0)]
         for key in TOP_KEYS:
             header, page = self._headers.get(key), self._pages.get(key)
             if header is not None and self._stacked:
@@ -618,6 +669,8 @@ class DockSections(QObject):
                 layout.addWidget(widget, stretch)
             except RuntimeError:
                 continue
+        layout.removeWidget(self.view.band)
+        layout.addWidget(self.view.band)  # over the splitter, under what is open
         if not self._stacked:
             for header in self._headers.values():
                 try:
@@ -625,7 +678,7 @@ class DockSections(QObject):
                         layout.removeWidget(header)
                 except RuntimeError:
                     continue
-        self.top_rail.setVisible(not self._stacked)
+        self.top_rail.setVisible(self._mode == RAILS)
 
     def _top_widget(self, key: str) -> Optional[QWidget]:
         """What the upper stack lays out for ``key``: the scroll area of a custom page, or the page itself."""
@@ -1104,7 +1157,8 @@ class DockSections(QObject):
         if any(current is self._pages.get(key) for key in self.detached):
             return  # a section in its own panel: that panel comes forward (section_panels.py), the stacks stay
         if (self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)
-                and "exploring" not in self.detached and not self.is_open("exploring")):
+                and "exploring" not in self.detached and not self.is_open("exploring")
+                and not (self._has_tabs() and self._open_in_stack("agent"))):
             # FILTERING works on what EXPLORING selects. In its own panel EXPLORING stays where the user put it
             # (it may be behind a tab on purpose), and AGENT stays open beside FILTERING.
             self._open_top("exploring")
@@ -1213,12 +1267,16 @@ class DockSections(QObject):
         """A stack with nothing open keeps its rail only, and the other one takes the room. The lower stack with no
         chip left (its sections are turned off, or in their own panels) goes altogether."""
         try:
+            if self._has_tabs():
+                self.view.refresh()
             top_open = any(self._open_in_stack(key) for key in self._pages if key in TOP_KEYS)
-            self.top.setVisible(any(key not in self.detached for key in self._pages if key in TOP_KEYS))
+            # With the row of tabs the stack stays for it, whatever it shows below.
+            self.top.setVisible(self._has_tabs()
+                                or any(key not in self.detached for key in self._pages if key in TOP_KEYS))
             self.top.setMaximumHeight(QWIDGETSIZE_MAX if top_open else self._headers_height())
             bottom = self._splitter.widget(1) if self._splitter.count() > 1 else None
             if bottom is not None:
-                bottom.setVisible(bool(self.bottom_rail.shown_sections()))
+                bottom.setVisible(bool(self.view.below if self._has_tabs() else self.bottom_rail.shown_sections()))
                 nothing = self._toolbox.currentWidget() is self._nothing
                 if nothing:
                     if self._bottom_limits is None:  # what the dimension managers set: given back when a section opens
@@ -1263,6 +1321,8 @@ class DockSections(QObject):
                                        self._bottom_limits[1] if most == self._bottom_held[1] else most)
             else:
                 self._bottom_limits = None
+            if self._toolbox.minimumHeight() == getattr(self, "_toolbox_held", None):
+                self._restore_toolbox_minimum()  # no manager set it: it is still the one lowered for a custom panel
             self._toolbox_minimum = None
             self.refresh_rails()
         except RuntimeError:  # the dock went away
@@ -1282,7 +1342,7 @@ class DockSections(QObject):
             if not nothing and self._is_custom(self.bottom_key()):
                 least = max(0, self._splitter.widget(1).minimumHeight() - self.chrome_height(False))
                 if least < self._toolbox.minimumHeight():
-                    self._toolbox_minimum = self._toolbox.minimumHeight()
+                    self._toolbox_minimum, self._toolbox_held = self._toolbox.minimumHeight(), least
                     self._toolbox.setMinimumHeight(least)
             return
         self._toolbox.setVisible(True)
@@ -1296,7 +1356,8 @@ class DockSections(QObject):
             height = sum(header.maximumHeight() for header in shown) + spacing * len(shown)
             if margins is not None:
                 height += margins.top() + margins.bottom()
-            self._toolbox.setMinimumHeight(min(self._toolbox_minimum, height))
+            self._toolbox_held = min(self._toolbox_minimum, height)
+            self._toolbox.setMinimumHeight(self._toolbox_held)
         else:
             self._restore_toolbox_minimum()
 
@@ -1409,12 +1470,17 @@ class DockSections(QObject):
             spacing = self._toolbox.layout().spacing() if self._toolbox.layout() is not None else 0
             height = len(buttons) * SECTION_TAB_HEIGHT + max(0, spacing) * len(buttons)
             widget = self._toolbox
+        elif self._has_tabs():
+            height = self.view.lower_height()
+            widget = self.view.lower_line.parentWidget()
         else:
             height = self.bottom_rail.height()
             widget = self.bottom_rail.parentWidget()
         return height + self._margins_within(widget, bottom)
 
     def _headers_height(self) -> int:
+        if self._has_tabs():
+            return self.view.upper_height(STACK_GAP)
         if not self._stacked:
             return self.top_rail.height()
         headers = [header for header in self._headers.values() if not header.isHidden()]
@@ -1477,7 +1543,7 @@ def apply_section_options(dock: Any) -> list:
     if changed:
         _follow_sections(dock)
     try:
-        if sections.set_stacked(headers_stacked(config_data)):
+        if sections.set_headers(headers_mode(config_data)):
             changed.append("headers")  # listed another way: nothing left the dock nor came back
             manager = getattr(dock, "_action_bar_manager", None)
             if manager is not None:

@@ -321,6 +321,12 @@
     border-color: {fm_group_border};
 }
 
+/* The charts draw their words in the colour of their text: that of the plugin theme, whatever the one of QGIS. */
+#dockWidgetContents QWidget#widget_agent_chart,
+#dockWidgetContents QWidget#widget_agent_range_histogram {
+    color: {fm_text};
+}
+
 /* Layer card of the raster / point cloud panels. */
 #dockWidgetContents QLabel#label_exploring_coverage_layer {
     background-color: {fm_header};
@@ -798,6 +804,120 @@
     color: {fm_text_muted};
     padding: 0px 4px 0px 0px;
 }
+/* The row of tabs (ui/widgets/duo_tabs.py): one for each duo of panels, the open one filled. */
+#dockWidgetContents QPushButton#pushButton_rail_section[fm_tab="true"] {
+    background-color: {fm_field};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-height: 30px;  /* 32 px with the borders */
+    max-height: 30px;
+    padding: 0px 8px 0px 8px;
+}
+#dockWidgetContents QPushButton#pushButton_rail_section[fm_tab="true"]:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_rail_section[fm_tab="true"]:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
+#dockWidgetContents QPushButton#pushButton_duo_list,
+#dockWidgetContents QPushButton#pushButton_duo_create {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    text-align: center;
+}
+#dockWidgetContents QPushButton#pushButton_duo_create {
+    font-size: 16px;
+}
+#dockWidgetContents QPushButton#pushButton_duo_list:hover,
+#dockWidgetContents QPushButton#pushButton_duo_create:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton#pushButton_duo_list:pressed,
+#dockWidgetContents QPushButton#pushButton_duo_create:pressed {
+    background-color: {fm_active};
+}
+/* The line above each half (ui/widgets/half_header.py). */
+#dockWidgetContents QLabel#label_half_title {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+    font-weight: 600;
+    padding: 0px 0px 0px 2px;
+}
+#dockWidgetContents QPushButton[fm_half="true"] {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 22px;
+    max-width: 22px;
+    min-height: 22px;
+    max-height: 22px;
+}
+#dockWidgetContents QPushButton[fm_half="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_half="true"]:checked,
+#dockWidgetContents QPushButton[fm_half="true"]:pressed {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
+/* The criteria of the duo, over the splitter (ui/widgets/criteria_band.py). */
+#dockWidgetContents QFrame#frame_criteria_band {
+    background-color: {fm_strip_vector_bg};
+    border: 1px solid {fm_strip_vector_border};
+    border-radius: 4px;
+}
+#dockWidgetContents QFrame#frame_criteria_band QLabel {
+    background: transparent;
+    border: none;
+    color: {fm_text};
+    padding: 0px;
+}
+#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_figures {
+    font-weight: 600;
+}
+#dockWidgetContents QFrame#frame_criteria_band QLabel#label_criteria_figures[fm_quiet="true"] {
+    color: {fm_text_muted};
+    font-weight: normal;
+}
+#dockWidgetContents QPushButton[fm_criterion="true"] {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_active_border};
+    border-radius: 10px;
+    padding: 0px 8px 0px 8px;
+    margin: 0px;
+    min-height: 18px;  /* 20 px with the borders */
+    max-height: 18px;
+    font-weight: normal;
+    text-align: left;
+}
+#dockWidgetContents QPushButton[fm_criterion="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_criterion="true"]:disabled {
+    color: {fm_text_disabled};
+}
+#dockWidgetContents QPushButton#pushButton_criteria_clear {
+    background-color: transparent;
+    border-color: transparent;
+    color: {fm_strip_vector_text};
+    padding: 0px 4px 0px 4px;
+}
+#dockWidgetContents QPushButton#pushButton_criteria_clear:hover {
+    text-decoration: underline;
+}
 /* The section headers are QToolBox buttons (not QToolButton), styled by ::tab above.
    A QToolButton rule here would hit the tool buttons inside the sections. */
 
@@ -821,6 +941,23 @@
 #dockWidgetContents #frame_actions QPushButton:pressed,
 #dockWidgetContents #frame_actions QPushButton:checked {
     background-color: {fm_active};
+}
+/* With the row of tabs, the button that serves is written and in colour (ui/layout/main_action.py). */
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"] {
+    background-color: {fm_accent};
+    color: {fm_accent_text};
+    border: none;
+    border-radius: 4px;
+    font-weight: 600;
+    padding: 0px 10px 0px 10px;
+}
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"]:hover,
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"]:pressed {
+    background-color: {fm_strip_vector_text};
+}
+#dockWidgetContents #frame_actions QPushButton[fm_main="on"]:disabled {
+    background-color: {fm_group_border};
+    color: {fm_text_disabled};
 }
 
 /* --- Splitter and scroll bars ------------------------------------------- */

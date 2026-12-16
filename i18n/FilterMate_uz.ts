@@ -9916,6 +9916,86 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Balandlikni taqsimlash uchun torting · Ikki marta bosish: ikkala panelni moslash</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>Ko‘rish + filtrlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>Barcha panellar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>{title} ni yig‘ish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>{title} ni ochish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>{title} parametrlari</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>Panellar ustida</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>Butun dokda</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>Panellarga qaytish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>Bu panellardagi barcha tanlovlarni bekor qilish</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>Olib tashlash: {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>Hech narsa tanlanmagan: hammasi ko‘rsatilmoqda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>Tanlangan: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>Ko‘rsatilgan: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>Filtr</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>Eksport</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>Tozalash</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>“{title}” bilan birga ochiladi</translation>
@@ -20179,6 +20259,26 @@ onnxruntime PyPI'dan pip orqali olinadi, model huggingface.co/{1} manzilidan, ha
         <translation>Chiplar lentasi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>Bitta qator yorliqlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>Odatiy holat: yorliq birga ishlaydigan ikkita panelni ochadi, tutqichning har tomonida bittadan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>Panelning yuqori qismi uchun bitta qator va pastki qismi uchun bitta qator; chipni bosish uning bo‘limini ochadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>Odatiy holat: bitta panel, unda yorliqni bosish ikkita bo‘limni ochadi.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>The default: one row per stack, where a click on a chip opens its section and a chip is dragged to another place.</source>
         <translation>Odatiy holat: har bir stek uchun bitta qator, unda chipni bosish uning bo'limini ochadi, chipni esa boshqa joyga sudrab o'tkazish mumkin.</translation>
@@ -21391,6 +21491,11 @@ Papka: {6}</translation>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>Panelda ikkita stek bor, har birida o'z bo'limlarini sanab beradigan lenta bor: tepada AGENT va EXPLORING, pastda FILTERING, EXPORTING va CONFIGURATION. Bo'limni ochish uchun lentadagi chipni bosing, bo'limlar tartibini o'zgartirish uchun chipni lenta bo'ylab sudrang.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>Yuqoridagi bitta qator hammasini ochadi: avval AGENT, so‘ng birga ishlaydigan har bir panel juftligi uchun yorliq, EXPORTING, barcha panellar ro‘yxati va yangisini yaratish tugmasi. Yorliq o‘zining ikkita panelini ochadi, tutqichning har tomonida bittadan; har birining ustidagi qatorda uning nomi, menyusi va uni yig‘adigan strelka bor.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

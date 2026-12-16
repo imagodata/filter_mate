@@ -129,6 +129,12 @@ ICON_BODIES: Dict[str, str] = {
             '<circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>'
             '<circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>',
     'up': '<path d="M12 20V4M5 11l7-7 7 7"/>',
+    'fold': '<path d="M5 9l7 7 7-7"/>',
+    'unfold': '<path d="M9 5l7 7-7 7"/>',
+    'close': '<path d="M6 6l12 12M18 6L6 18"/>',
+    'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
+    'half_above': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M8 8h8"/>',
+    'half_whole': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     'down': '<path d="M12 4v16M5 13l7 7 7-7"/>',
     'done': '<path d="M4 12l5 5L20 6"/>',
     'zone': '<rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="2.5 2"/><path d="M8 19V5"/><path d="M3 10h18"/>',

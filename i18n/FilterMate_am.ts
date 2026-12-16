@@ -9916,6 +9916,86 @@ Turn the MCP server on?</source>
         <translation>ከፍታውን ለመከፋፈል ይጎትቱ · ሁለቴ ጠቅ ማድረግ፦ ሁለቱን ፓነሎች ያመጣጥናል</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>አስስ + አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>ሁሉም ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>{title}ን እጠፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>{title}ን ክፈት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>የ{title} አማራጮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>ከፓነሎቹ በላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>በሙሉ መትከያው ላይ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>ወደ ፓነሎቹ ተመለስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>የእነዚህን ፓነሎች ምርጫዎች ሁሉ መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>አስወግድ፦ {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>ምንም አልተመረጠም፦ ሁሉም ይታያል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>የተመረጡ፦ {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>የሚታዩ፦ {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>ላክ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>አጽዳ</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>ከ«{title}» ጋር ይከፈታል</translation>
@@ -20179,6 +20259,26 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <translation>የቺፖች ረድፍ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>አንድ የትሮች ረድፍ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>ነባሪው፦ አንድ ትር አብረው የሚሄዱ ሁለት ፓነሎችን ይከፍታል፣ በእጀታው በእያንዳንዱ ጎን አንድ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>ለፓነሉ የላይኛው ክፍል አንድ ረድፍ፣ ለታችኛው ክፍል አንድ ረድፍ፤ በቺፕ ላይ ጠቅ ማድረግ ክፍሉን ይከፍታል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>ነባሪው፦ አንድ ፓነል፣ በትር ላይ ጠቅ ማድረግ ሁለት ክፍሎችን የሚከፍትበት።</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>The default: one row per stack, where a click on a chip opens its section and a chip is dragged to another place.</source>
         <translation>ነባሪው፦ ለእያንዳንዱ ክምር አንድ ረድፍ፣ በቺፕ ላይ ጠቅ ማድረግ ክፍሉን የሚከፍትበትና ቺፕ ወደ ሌላ ቦታ የሚጎተትበት።</translation>
@@ -21391,6 +21491,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>ፓነሉ ሁለት ክምሮች አሉት፣ እያንዳንዳቸው ክፍሎቻቸውን የሚዘረዝር ረድፍ አላቸው፦ AGENT እና EXPLORING ከላይ፣ FILTERING፣ EXPORTING እና CONFIGURATION ከታች። ክፍሉን ለመክፈት በረድፍ ላይ ያለውን ቺፕ ጠቅ ያድርጉ፣ ክፍሎቹን በሌላ ቅደም ተከተል ለማስቀመጥ ቺፑን በረድፉ ላይ ይጎትቱት።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>ከላይ ያለው አንድ ረድፍ ሁሉንም ይከፍታል፦ መጀመሪያ AGENT፣ ከዚያ አብረው ለሚሄዱ ለእያንዳንዱ የፓነል ጥንድ አንድ ትር፣ EXPORTING፣ የሁሉም ፓነሎች ዝርዝር እና አዲስ ለመፍጠር አዝራር። አንድ ትር ሁለቱን ፓነሎቹን ይከፍታል፣ በእጀታው በእያንዳንዱ ጎን አንድ፤ ከእያንዳንዱ በላይ ያለው መስመር ስሙን፣ ምናሌውን እና የሚያጥፈውን ቀስት ይዟል።</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

@@ -568,7 +568,7 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
 - Where it goes: the panel `module` names (id or title); without one, the custom panel open in the dock
   (`ModulesController.active_id`); without one open, a new panel named after the layer of the widget that applies
   each choice by itself (`auto`). The answer says which panel (`note`), the panel and the widget made. The limits of
-  the panels hold: 8 panels, 12 widgets each, one filtering widget per field of a layer in a panel; the layout being
+  the panels hold: 12 widgets each, one filtering widget per field of a layer in a panel; the layout being
   edited refuses the call.
 - `remove_widget` takes a scoped id (`m1.w1`); an id without its panel is refused. The filter a widget applied stays on
   its layer until its panel filters again (or Unfilter).
@@ -583,15 +583,15 @@ none; the strip of widgets under the conversation, its dashboard, is gone). A wi
 - A project of 5.1 kept the dashboard in `FilterMateAgent/widgets`: opened, it becomes one custom panel that applies by
   itself, named after the layer of its widgets (else « Dashboard »), holding what they applied as it is on the layers
   (`adapters/modules/dashboard.py`, `core/modules/dashboard.py`); the old entry goes once the panel is saved, the
-  project is then marked modified. A project that holds 8 panels already keeps the entry, as it was, and says so in the
-  log. A turn of the session that changed the dashboard before the update undoes without it (its effect passed over).
+  project is then marked modified. A project that has no room for one more panel keeps the entry, as it was, and says so
+  in the log. A turn of the session that changed the dashboard before the update undoes without it (its effect passed over).
 
 ## Custom project tabs
 
-Use the **+** button beside the lower section chips to create a named tab, without an AI provider. Configure its
+Use the **+** button at the end of the row of tabs to create a named tab, without an AI provider. Configure its
 first widget before saving, or start with a copy of an existing tab, its icon and its position in the upper or lower stack.
 The widget and the tab are saved together: cancelling or invalid settings create no empty panel.
-The project can hold eight tabs, each with up to twelve widgets. They are saved with the QGIS project.
+The project can hold as many tabs as it needs, each with up to twelve widgets. They are saved with the QGIS project.
 
 Each tab uses the same left-hand button rail as FILTERING, aligned with its controls, and shares the dock's
 original **Filter / Undo / Redo / Unfilter / Compare** buttons. Their placement and dimensions follow the
@@ -600,11 +600,10 @@ tab those buttons serve; no copies are created. Ctrl+Z, Ctrl+Y, the history and 
 Rows use the existing fit/fill setting, and the section header names the tab once.
 Their button sizes and icons follow the current panel display profile, including detached panels.
 Drag a row by its rail button or title to move its controls and button together. Drop it between rows to reorder
-them, into another panel to transfer it, or onto another tab's chip. Holding over a chip opens that tab.
+them, into another panel to transfer it, or onto another tab. Holding over a tab opens it.
 These moves save the layout and prepared values without filtering; applied conditions remain owned by their
 original tab until Filter or Unfilter is used. A destination that is full or already filters the same field refuses the move.
-Drag a custom tab's chip between the upper and lower rails or outside the dock to create a panel. A detached
-custom panel keeps its chip visible so it can be moved or grouped again.
+Drag a custom tab outside the dock to create a panel of QGIS.
 **Configure** in the tab's context menu reveals the controls to add, edit, move up or down,
 and remove widgets. A widget can be a numeric range, checked field values, a spatial list, a statistic or a
 chart. The widget editor lists the project's vector layers and their actual fields. For spatial lists,

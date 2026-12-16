@@ -19,7 +19,7 @@ def both_ways(pairs: Mapping[str, str]) -> Dict[str, str]:
 
 
 def beside(key: str, shown: Optional[str], mates: Mapping[str, str], custom: Collection[str],
-           present: Collection[str]) -> Optional[str]:
+           present: Collection[str], alone: Collection[str] = ()) -> Optional[str]:
     """What the other stack shows once ``key`` has just opened in its own.
 
     Args:
@@ -28,19 +28,22 @@ def beside(key: str, shown: Optional[str], mates: Mapping[str, str], custom: Col
         mates: The duos of the custom panels, both ways.
         custom: The custom panels of the dock.
         present: The sections the other stack can open (neither turned off, nor in a panel of their own).
+        alone: The sections that take the dock (EXPORTING and CONFIGURATION, with one tab for each duo).
 
     Returns:
         The section to open there, None to fold that stack, ``KEEP`` to leave it as it is.
     """
+    if key in alone:
+        return None
     if key == EXPLORING:
-        # EXPORTING and CONFIGURATION stay: they are used with EXPLORING above them.
-        return FILTERING if FILTERING in present and (shown is None or shown in custom) else KEEP
+        # EXPORTING and CONFIGURATION stay: they are used with EXPLORING above them, unless they take the dock.
+        return FILTERING if FILTERING in present and (shown is None or shown in custom or shown in alone) else KEEP
     if key == FILTERING:
         return EXPLORING if EXPLORING in present else KEEP
     if key in custom:
         if mates.get(key) in present:
             return mates[key]
-        return None if shown in NATIVE else KEEP
+        return None if shown in NATIVE or shown in alone else KEEP
     if key != AGENT and shown is None and EXPLORING in present:
         return EXPLORING  # above EXPORTING or CONFIGURATION, as always
     return KEEP
@@ -93,7 +96,7 @@ def clicks(stacks: Mapping[str, Sequence[int]], groups: Groups, redo: bool, newe
         stacks: The operations of each panel, the one taken first last.
         newest: The newest operation still applied (``redo``): one undone before it is not taken (``redone``).
     """
-    left = {name: [step for step in stack if step > newest or not redo] for name, stack in stacks.items()}
+    left = {name: list(stack) for name, stack in stacks.items() if stack and (stack[-1] > newest or not redo)}
     count = 0
     while any(left.values()):
         tops = {name: stack[-1] for name, stack in left.items() if stack}

@@ -225,7 +225,7 @@ def test_the_layout_is_never_a_setting(values):
 def test_the_rails_are_ticked_and_the_headers_stacked_are_a_choice(values):
     headers = [ask for ask in wizard.step_questions(wizard.LAYOUT, values, wizard.ProjectFacts(), wizard.Answers())
                if ask.key == "headers"][0]
-    assert [choice.key for choice in headers.choices] == ["rail", "stacked"] and not headers.multi
+    assert [choice.key for choice in headers.choices] == ["rail", "rails", "stacked"] and not headers.multi
     assert [choice.key for choice in headers.choices if choice.selected] == ["rail"]
     answers = wizard.Answers()
     answers.record(wizard.LAYOUT, {"headers": ["stacked"], "action_bar": ["bottom"]})

@@ -106,6 +106,12 @@ SOURCES = \
     ../ui/controllers/property_controller.py \
     ../ui/layout/dock_chrome.py \
     ../ui/layout/stack_room.py \
+    ../ui/layout/duo_view.py \
+    ../ui/layout/main_action.py \
+    ../ui/controllers/panel_criteria.py \
+    ../ui/widgets/duo_tabs.py \
+    ../ui/widgets/half_header.py \
+    ../ui/widgets/criteria_band.py \
     ../ui/layout/section_panels.py \
     ../ui/layout/panels_window.py \
     ../ui/layout/panels_zones.py \

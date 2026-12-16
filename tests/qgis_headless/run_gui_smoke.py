@@ -320,12 +320,14 @@ def s_open_plugin():
             config['APP']['DOCKWIDGET']['ACTION_BAR_POSITION']['value'] = os.environ['FM_ACTION_BAR']
             with open(path, 'w', encoding='utf-8') as stream:
                 json.dump(config, stream, indent=2)
-    if os.environ.get('FM_HEADERS'):  # the dock opens with the sections listed this way, as saved before
+    # The dock opens with the sections listed this way, as saved before: the two rails, which this recipe was written
+    # for; FM_HEADERS=rail for the row of tabs, the default of the plugin (its own recipe: check_panel_tabs.py).
+    if os.environ.get('FM_HEADERS', 'rails') != 'rail':
         for name in ('config.default.json', 'config.json'):
             path = os.path.join(plugins, PACKAGE, 'config', name)
             with open(path, encoding='utf-8') as stream:
                 config = json.load(stream)
-            config['APP']['DOCKWIDGET']['SECTION_HEADERS']['value'] = os.environ['FM_HEADERS']
+            config['APP']['DOCKWIDGET']['SECTION_HEADERS']['value'] = os.environ.get('FM_HEADERS', 'rails')
             with open(path, 'w', encoding='utf-8') as stream:
                 json.dump(config, stream, indent=2)
     if os.environ.get('FM_TOOLS_HIDDEN'):  # the dock opens with these buttons of the vector rail hidden, as saved before
@@ -4688,7 +4690,7 @@ def s_headers_stacked():
 def s_headers_stacked_check():
     d = dock()
     sections, toolbox = d._fm_sections, d.toolBox_tabTools
-    check('headers: the rails are the default, with no header', HEADERS['rails'] and HEADERS['value'] == 'rail',
+    check('headers: with the rails, no header', HEADERS['rails'] and HEADERS['value'] == 'rails',
           f"rails={HEADERS['rails']} value={HEADERS['value']!r}")
     check('headers: stacked, a header per section and no rail', sections.stacked
           and not sections.top_rail.isVisible() and not sections.bottom_rail.isVisible()
@@ -4787,7 +4789,7 @@ def s_headers_off_check():
           toolbox_headers() == ['filtering', 'exporting', 'configuration'] and top_headers() == expected_top()
           and order == sorted(order) and min(order) >= 0 and sections.is_open('exploring'),
           f"top={top_headers()} order={order}")
-    apply_settings({'APP.DOCKWIDGET.SECTION_HEADERS': 'rail'})
+    apply_settings({'APP.DOCKWIDGET.SECTION_HEADERS': 'rails'})
     return waits(0.6)
 
 
@@ -5593,7 +5595,7 @@ LINK_STEPS = [s_link_begin, s_link_custom, s_link_custom_check, s_link_checked_c
 
 SWITCH = {}
 SWITCH_SETTINGS = {
-    'APP.DOCKWIDGET.SECTION_HEADERS': ('rail', 'stacked'),
+    'APP.DOCKWIDGET.SECTION_HEADERS': ('rail', 'rails', 'stacked'),
     'APP.DOCKWIDGET.SECTION_HEIGHT': ('fill', 'fit'),
     'APP.DOCKWIDGET.ACTION_BAR_POSITION': ('bottom', 'top', 'left', 'right', 'sections'),
     'APP.DOCKWIDGET.ACTION_BAR_VERTICAL_ALIGNMENT': ('top', 'bottom'),
@@ -5638,12 +5640,29 @@ def switch_way_in(key):
     panel = panels.panel(key)
     if panel is not None:
         return panel.rail.chip(key) if len(panel.members) > 1 else panel
+    if sections.headers == 'rail':  # the tab that opens it with its mate, else its button, else the list
+        row = sections.view.row
+        tab = next((entry.key for entry in sections.view.listed() if key in (entry.top, entry.bottom)), key)
+        chip = row.chip(tab)
+        listed = chip is not None and any(action.objectName() == 'action_duo_' + tab
+                                          for action in row.more_menu().actions())
+        return row._more if listed and chip.isHidden() else chip
     if sections.stacked:
         if key in sections._headers:
             return sections._headers[key]
         title = d.toolBox_tabTools.itemText(d.toolBox_tabTools.indexOf(switch_pages()[key]))
         return next((button for button in sections._bottom_headers() if button.text() == title), None)
     return (sections.top_rail if key in sections._headers else sections.bottom_rail).chip(key)
+
+
+def switch_click(key):
+    """A click on what opens ``key`` in the dock; in the list of the row of tabs, on its line."""
+    way, view = switch_way_in(key), dock()._fm_sections.view
+    if way is not view.row._more:
+        way.click()
+        return
+    tab = next((entry.key for entry in view.listed() if key in (entry.top, entry.bottom)), key)
+    next(action for action in view.row.more_menu().actions() if action.objectName() == 'action_duo_' + tab).trigger()
 
 
 def switch_problems():
@@ -5685,16 +5704,16 @@ def switch_problems():
     for key in present:
         way = switch_way_in(key)
         if way is None or (way is not host_of[key] and not way.isVisibleTo(host_of[key])):
-            found.append(f"no chip nor header to open {key} ({'stacked' if sections.stacked else 'rail'})")
+            found.append(f"no chip nor header to open {key} ({sections.headers})")
     # What is open.
     above = [key for key in ('agent', 'exploring') if key in in_dock]
     open_above = [key for key in above if sections._open_in_stack(key)]
-    if len(open_above) > 1 or ('exploring' in in_dock and len(open_above) != 1):
+    tabs, below = sections.headers == 'rail', sections.bottom_key()
+    if len(open_above) > 1 or ('exploring' in in_dock and len(open_above) != 1 and not tabs):
         found.append(f"{open_above} open above, of {above}")
-    below = sections.bottom_key()
     if below is not None and (below not in in_dock or not sections.section_shown(below)):
         found.append(f"the lower stack shows {below}, which is not in the dock")
-    if ('exploring' in in_dock and below == 'filtering' and sections._open_in_stack('agent')):
+    if 'exploring' in in_dock and below == 'filtering' and sections._open_in_stack('agent') and not tabs:
         found.append('AGENT and FILTERING open together in the dock, EXPLORING folded')
     if in_dock and not open_above and below is None:
         found.append(f"nothing is open in the dock, which holds {in_dock}")
@@ -5711,17 +5730,29 @@ def switch_problems():
             continue
         panel = panels.panel(owner)
         is_open = panel.current() == owner if panel is not None else below == owner
-        if is_open and not action_button(name).isVisibleTo(panel or d):
+        if tabs and panel is None and below == 'exporting' and open_above == ['agent']:
+            is_open = is_open and owner == 'filtering'  # AGENT over EXPORTING: the bar says Filter
+        if is_open and not (action_button(name).isVisibleTo(panel or d) and action_button(name).width() > 0):
             found.append(f"{owner} is open and shows no {name} button (bar {d._action_bar_manager.get_position()})")
+    if tabs:
+        view = sections.view
+        said = [line.key() for line, key in ((view.upper_line, view.above), (view.lower_line, view.below)) if key
+                and line.isVisibleTo(d)]
+        if not set(open_above + ([below] if below else [])) <= set(said):
+            found.append(f"{open_above} and {below} are open, their lines say {said}")
+        if not view.row.isVisibleTo(d) or sections.top_rail.isVisibleTo(d) or sections.bottom_rail.isVisibleTo(d):
+            found.append('the row of tabs is not alone to list the sections')
+        if 'agent' in in_dock and not view.row.chip('agent').isVisibleTo(d):
+            found.append('the row has no button for AGENT')
     # The chooser of the current layer.
     combo, mirror = d.comboBox_filtering_current_layer, explo_mirror()
     mirror_shown = mirror is not None and not mirror.isHidden()
     if not sections.section_shown('filtering'):
         if mirror_shown or not d.frame_exploring.isAncestorOf(combo) or combo.isHidden():
             found.append('FILTERING is off and its chooser of the current layer is not at the top of EXPLORING')
-    elif mirror_shown == sections.together() or not d.FILTERING.isAncestorOf(combo):
+    elif mirror_shown == (sections.together() and below == 'filtering') or not d.FILTERING.isAncestorOf(combo):
         found.append(f"the second chooser is {'shown' if mirror_shown else 'hidden'} with EXPLORING and FILTERING "
-                     f"{'both in the dock' if sections.together() else 'separated'}")
+                     f"{'both in the dock' if sections.together() else 'separated'}, {below} open below")
     # Room: an open section is not squeezed to nothing, the dock has its minimum when its sections are in it.
     lower = d.splitter_main.widget(1)
     if below is None and d.isVisible() and not d.visibleRegion().isEmpty() and lower.isVisibleTo(d):
@@ -5755,7 +5786,7 @@ def switch_print():
     buttons = sorted((b for b in bar.findChildren(QPushButton) if b.isVisible()), key=lambda b: (b.y(), b.x()))
     return {
         'apart': d._fm_panels.detached(), 'saved': QSettings().value(DETACHED_KEY) or '',
-        'stacked': sections.stacked, 'position': d._action_bar_manager.get_position(),
+        'stacked': sections.headers, 'position': d._action_bar_manager.get_position(),
         'top chips': [key for key in sections.top_rail.shown_sections() if sections.top_rail.chip(key).isVisibleTo(d)],
         'bottom chips': [key for key in sections.bottom_rail.shown_sections()
                          if sections.bottom_rail.chip(key).isVisibleTo(d)],
@@ -5851,11 +5882,11 @@ def switch_moves():
         return f"the panel of {list(panel.members)} {'floating' if panel.isFloating() else 'docked'}"
 
     def open_above(rng):
-        keys = [key for key in sections._pages if key not in sections.detached]
+        keys = [key for key in sections._pages if key not in sections.detached and sections.section_shown(key)]
         if not keys:
             return None
         key = rng.choice(keys)
-        switch_way_in(key).click()
+        switch_click(key)
         return f"click on {key} above"
 
     def open_below(rng):
@@ -5864,6 +5895,9 @@ def switch_moves():
         if not keys:
             return None
         key = rng.choice(keys)
+        if sections.headers == 'rail':
+            switch_click(key)
+            return f"click on {key} below"
         way = switch_way_in(key)
         if sections.stacked:  # QToolBox opens the page of a header itself; the dock then folds the open one
             way.pressed.emit()
@@ -6065,7 +6099,8 @@ def s_switch_stack_back():
     page = sections._pages['agent']
     roomy = settles(lambda: sections._open_in_stack('agent') and page.height() > 80)
     check('switch: AGENT merged back to an upper stack that was hidden opens with room, nothing open below',
-          hidden and roomy, f"hidden before={hidden} AGENT {page.height()} px, splitter {d.splitter_main.sizes()} "
+          (hidden or sections.headers == 'rail') and roomy,  # the stack stays for the row of tabs
+          f"hidden before={hidden} AGENT {page.height()} px, splitter {d.splitter_main.sizes()} "
           f"of {d.splitter_main.height()}")
     leave_welcome()
     return waits(0.3)

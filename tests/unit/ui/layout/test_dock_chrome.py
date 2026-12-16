@@ -88,14 +88,14 @@ def _sections(share=0.35, sizes=(246, 487)):
     """EXPLORING open above FILTERING, the lower stack with the minimum of the compact profile."""
     nothing, filtering = object(), object()
     top, bottom = _Stack(), _Stack(minimum=150)
-    toolbox = types.SimpleNamespace(current=filtering, currentWidget=lambda: toolbox.current)
+    toolbox = types.SimpleNamespace(current=filtering, currentWidget=lambda: toolbox.current, minimumHeight=lambda: 0)
     sections = types.SimpleNamespace(
         top=top, detached=set(), _pages={"exploring": object()}, _share=share, _left=None,
         _bottom_limits=None, _bottom_held=None, _toolbox_minimum=None,
         _splitter=_Splitter([top, bottom], sizes), _toolbox=toolbox, _nothing=nothing, filtering=filtering,
         bottom_rail=types.SimpleNamespace(shown_sections=lambda: ["filtering", "exporting"]),
         _open_in_stack=lambda key: True, _headers_height=lambda: RAIL, _bottom_headers_height=lambda bottom: RAIL,
-        _hold_toolbox=lambda nothing: None,
+        _hold_toolbox=lambda nothing: None, _has_tabs=lambda: False,
         room=types.SimpleNamespace(sizes=lambda: None, moved=lambda sizes: False))  # no custom panel open
     for name in ("_fit", "_room", "_share_room", "_both_open", "_on_handle_moved", "dimensions_applied", "eventFilter"):
         setattr(sections, name, types.MethodType(getattr(chrome.DockSections, name), sections))
@@ -239,3 +239,19 @@ def test_unfilter_stays_with_filtering_turned_off():
     """Without FILTERING, Unfilter chooses its layers itself (the bubble): only Filter goes with the section."""
     assert chrome.SECTION_ACTIONS["filtering"] == ("pushButton_action_filter",)
     assert "pushButton_action_unfilter" not in sum(chrome.SECTION_ACTIONS.values(), ())
+
+
+@pytest.mark.parametrize("above, below, opened", [
+    (None, "exporting", "exploring"), (None, None, "exploring"), (None, "filtering", "exploring"),
+    (None, "module_m1", None), ("exploring", "exporting", None), ("agent", "filtering", "agent"),
+    ("agent", "exporting", None),
+])
+def test_out_of_the_row_of_tabs_a_section_stays_open_above_as_the_rails_want(monkeypatch, above, below, opened):
+    """Headers stacked while EXPORTING had the whole dock: the upper stack stayed empty (16/12/2026, random walk)."""
+    asked = []
+    sections = types.SimpleNamespace(
+        _pages=dict.fromkeys(("agent", "exploring", "filtering", "exporting")), bottom_key=lambda: below,
+        _open_in_stack=lambda key: key == above, _is_custom=lambda key: str(key).startswith("module_"),
+        open_top=asked.append, _open_top=asked.append)
+    chrome.DockSections._leave_tabs(sections)
+    assert asked == ([opened] if opened else [])

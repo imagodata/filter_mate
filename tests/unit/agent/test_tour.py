@@ -17,6 +17,12 @@ def test_every_section_then_the_panels_then_the_buttons():
     assert _keys(facts, tour.LINK) == ["detach_all", "setup", "connect"]
 
 
+def test_the_row_of_tabs_is_told_and_its_halves_have_a_header():
+    facts = tour.DockFacts(tabs=True, panels=True, can_move=True)
+    assert _keys(facts, tour.TEXT) == ["intro", "tabs", "exploring", "filtering", "exporting", "agent",
+                                       "configuration", "panels_headers", "groups_headers", "buttons"]
+
+
 def test_the_links_follow_what_was_just_said():
     told = tour.steps(tour.DockFacts(rail=True, panels=True, can_move=True))
     assert told[told.index((tour.TEXT, "groups")) + 1] == (tour.LINK, "detach_all")

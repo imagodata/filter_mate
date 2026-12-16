@@ -23,7 +23,7 @@ widgets by id (m1.w3): read them first, never guess an id.
   without scrolling: past that, split the panel rather than stack more.
 - Reading order, from the top: what chooses (lists of zones, values, ranges), then the numbers, then the charts.
 - layout rows keeps the order of the widgets; layout groups puts the widgets of each layer together, for a panel of
-  several layers. place top or bottom says where its chip sits. Titles short (24 characters at most), in the words
+  several layers. place top or bottom says on which side of the splitter it opens. Titles short (24 characters at most), in the words
   of the user. set_module changes the layout, the place and the title.
 
 ## Panels that work together
@@ -50,12 +50,12 @@ and charts of the others follow. A split loses nothing, as long as:
 4. A panel of six widgets or fewer fits a dock: say so, and offer the order or layout groups instead. Split it only
    with the parts the user gives.
 5. Then one sentence: which panel holds what now. The filters already set stay on the layers until each panel
-   filters again; the split is undone with the turn. At most 8 panels in a project.
+   filters again; the split is undone with the turn.
 
 ## What only the user does
 
-- Two panels side by side: the user opens one in a QGIS panel of its own, with a right-click on its chip, then
+- Two panels side by side: the user opens one in a QGIS panel of its own, with a right-click on its tab, then
   Open … in its own panel. No tool does it: say how, never claim you did it.
 - A widget to another panel that already exists: the user edits the layout (the pencil) and drags it there. Never
   remove a widget and make it again to move it: its choices would be lost.
-- The menu of the chip of a long panel offers the same split (Split into panels…).
+- The menu of a long panel (the button in the line above it) offers the same split (Split into panels…).

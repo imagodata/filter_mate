@@ -1,0 +1,110 @@
+# -*- coding: utf-8 -*-
+"""What the band over the splitter says of the panels, and what its crosses take back (ui/layout/duo_view.py)."""
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict, List, Sequence
+
+from qgis.PyQt.QtCore import QCoreApplication
+
+from ...core.modules import model
+from ...core.modules.apply_plan import settings
+from ...core.modules.criteria import Criterion, criteria, without_choice
+
+logger = logging.getLogger("FilterMate.Modules")
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("DockChrome", text)
+
+
+class PanelCriteria:
+    """Reads the panels of a ``ModulesController`` as they show: their rows, with the bars their charts show."""
+
+    def __init__(self, panels: Any) -> None:
+        self._panels = panels
+
+    def _shown(self) -> Dict[str, Dict[str, Any]]:
+        panels = self._panels
+        return {module["id"]: panels._picked(module, panels.tab(module["id"])) for module in panels.modules()
+                if panels.tab(module["id"]) is not None}
+
+    def every(self) -> Dict[str, List[Criterion]]:
+        """``{section key: its criteria}``, for every panel."""
+        return {model.section_key(name): criteria(module) for name, module in self._shown().items()}
+
+    def is_busy(self) -> bool:
+        panels = self._panels
+        return panels._feedback is not None or panels._duos.running
+
+    def figures(self, keys: Sequence[str]) -> str:
+        """What the criteria of the panels ``keys`` keep: the features they select while they wait for Filter, then
+        those their layers still show. "" when no layer tells."""
+        panels = self._panels
+        shown = {model.section_key(name): module for name, module in self._shown().items()}
+        modules = [shown[key] for key in keys if key in shown]
+        waiting = any(module.get("applied_settings", settings(dict(module, rows=[]))) != settings(module)
+                      for module in modules)
+        layers = {}
+        for module in modules:
+            for layer_id in module.get("applied") or ():
+                layers.setdefault(layer_id, panels._project.mapLayer(layer_id))
+        said = []
+        if waiting:
+            for module in modules:
+                held = {criterion.row_id for criterion in criteria(module)}
+                for row in module["rows"]:
+                    layer = panels._project.mapLayer(row.get("layer_id", "")) if row["id"] in held else None
+                    if layer is not None:
+                        layers.setdefault(layer.id(), layer)
+            said = self._counted(layers.values(), "selectedFeatureCount", least=1)
+            if said:
+                return _tr("Selected: {layers}").format(layers=" · ".join(said))
+        said = self._counted([layers[key] for module in modules for key in module.get("applied") or ()], "featureCount")
+        return _tr("Shown: {layers}").format(layers=" · ".join(said)) if said else ""
+
+    @staticmethod
+    def _counted(layers: Any, how: str, least: int = 0) -> List[str]:
+        from ..widgets.row_controls import number_text
+        said: Dict[str, str] = {}
+        for layer in layers:
+            try:
+                count = getattr(layer, how)() if layer is not None and layer.isValid() else -1
+                if layer is not None and count >= least:  # a service that does not know says -1
+                    said[layer.id()] = f"{number_text(count)} {layer.name()}"
+            except (AttributeError, RuntimeError, TypeError):
+                logger.debug("A layer of a panel was not counted", exc_info=True)
+        return list(said.values())
+
+    # --- taken back -----------------------------------------------------------------------
+
+    def drop(self, key: str, row_id: str) -> None:
+        """The cross of a criterion: its widget chooses nothing, as if the user had emptied it there. In a panel that
+        waits for Filter, the selection follows; in one that applies by itself, its filter."""
+        panels = self._panels
+        if self.is_busy() or panels._closed:
+            return
+        name = next((module["id"] for module in panels.modules() if model.section_key(module["id"]) == key), None)
+        tab = panels.tab(name) if name is not None else None
+        if tab is None:
+            return
+        tab.flush()
+        module = next((item for item in panels.modules() if item["id"] == name), None)
+        row = without_choice(module, row_id) if module is not None else None
+        if row is None:
+            return
+        if row.get("kind") == "chart":
+            control = tab.control(row_id)
+            if getattr(control, "picked", None) is not None:
+                control.clear_pick()
+                control.picked_changed.emit(None)  # as a second click on its bar
+        else:
+            panels._row_changed(panels._generation, tab, row)
+        panels.refresh_status()
+
+    def clear(self, key: str) -> None:
+        """« Clear »: « Reset all » of the panel and of its mate, one step of Undo."""
+        panels = self._panels
+        name = next((module["id"] for module in panels.modules() if model.section_key(module["id"]) == key), None)
+        if name is not None and not self.is_busy():
+            panels.act(name, "reset")

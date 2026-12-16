@@ -23,7 +23,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 RAIL_CHIP = "pushButton_rail_section"  # the chips of ui/widgets/section_rail.py: sized by their rail, not here
-RAIL_ACTIONS = ("pushButton_module_create", "pushButton_rail_more")  # the actions beside the chips: the height of their rail
+# The actions beside the chips: the height of their rail
+RAIL_ACTIONS = ("pushButton_module_create", "pushButton_rail_more", "pushButton_duo_list", "pushButton_duo_create")
+HALF_BUTTONS = "pushButton_half_"  # those of the line above each half (ui/widgets/half_header.py): its height
 
 
 class ButtonStyler(StylerBase):
@@ -255,7 +257,8 @@ class ButtonStyler(StylerBase):
         minimum height of a standard button made the layout button twice as high as the float and close
         buttons beside it, and the creation button higher than its rail.
         """
-        if button.objectName() == RAIL_CHIP or button.objectName() in RAIL_ACTIONS:
+        if (button.objectName() == RAIL_CHIP or button.objectName() in RAIL_ACTIONS
+                or button.objectName().startswith(HALF_BUTTONS)):
             return True
         bar = getattr(self.dockwidget, "_fm_title_bar", None)
         try:

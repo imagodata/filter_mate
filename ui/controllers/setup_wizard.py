@@ -73,9 +73,9 @@ def _questions() -> Dict[str, str]:
     }
 
 
-def _labels(facts: wizard.ProjectFacts, stacked: bool = False) -> Dict[str, Dict[str, tuple]]:
-    """Per question, per choice: (label, description). ``stacked``: the panel lists its sections by headers, not
-    by rails, which the words of the default layout follow."""
+def _labels(facts: wizard.ProjectFacts, listed: str = "rail") -> Dict[str, Dict[str, tuple]]:
+    """Per question, per choice: (label, description). ``listed``: how the panel lists its sections (``HEADERS``),
+    which the words of the default layout follow."""
 
     def in_project(count: int) -> str:
         return _tr("{} in this project").format(count) if count else ""
@@ -112,8 +112,10 @@ def _labels(facts: wizard.ProjectFacts, stacked: bool = False) -> Dict[str, Dict
         "language": {"auto": (_tr("As QGIS"), "")},
         "panels": {
             wizard.IN_DOCK: (_tr("All in the FilterMate panel"),
-                             _tr("A click on a header opens its section.") if stacked
-                             else _tr("The default: one panel, where a click in a rail opens a section.")),
+                             _tr("A click on a header opens its section.") if listed == "stacked"
+                             else _tr("The default: one panel, where a click in a rail opens a section.")
+                             if listed == "rails"
+                             else _tr("The default: one panel, where a click on a tab opens two sections.")),
             wizard.IN_PANELS: (_tr("In panels of QGIS"),
                                _tr("AGENT in its own panel, FILTERING, EXPORTING and CONFIGURATION together in "
                                    "another one, beside the map or floating; EXPLORING stays in FilterMate. Drag the "
@@ -122,8 +124,10 @@ def _labels(facts: wizard.ProjectFacts, stacked: bool = False) -> Dict[str, Dict
             wizard.AS_NOW: (_tr("As they are now"), _tr("Some sections are in their own panel.")),
         },
         "headers": {
-            "rail": (_tr("A rail of chips"), _tr("The default: one row per stack, where a click on a chip opens "
-                                                 "its section and a chip is dragged to another place.")),
+            "rail": (_tr("One row of tabs"), _tr("The default: a tab opens two panels that go together, one on "
+                                                 "each side of the handle.")),
+            "rails": (_tr("A rail of chips"), _tr("One row for the top of the panel and one for the bottom; a click "
+                                                  "on a chip opens its section.")),
             "stacked": (_tr("Headers, one above the other"), _tr("The name of each section on its own line.")),
         },
         "height": {
@@ -280,7 +284,7 @@ class SetupWizard:
         asks = wizard.step_questions(step, self._values, self._facts, self._answers)
         sections = getattr(getattr(self._chat, "_parent_widget", None), "_fm_sections", None)
         headers, texts = _headers(), _questions()
-        labels = _labels(self._facts, bool(getattr(sections, "stacked", False)))
+        labels = _labels(self._facts, str(getattr(sections, "headers", "") or "rail"))
         questions, keys_by_label = [], []
         for ask in asks:
             words = labels.get(ask.key, {})

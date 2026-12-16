@@ -96,3 +96,39 @@ def test_what_the_layer_already_holds_is_not_selected_again(selection, monkeypat
 def test_a_layer_of_too_many_features_is_left_alone(selection):
     assert selection.too_many(Layer(features=selection.MAX_FEATURES + 1))
     assert not selection.too_many(Layer(features=selection.MAX_FEATURES))
+
+
+def spatial_panel(**more):
+    """A panel whose one row picks a zone of the layer L, to filter another layer."""
+    row = dict(id="m1.w1", kind="spatial", layer_id="L", title="Zones", on=True)
+    return dict(model.make_module([], "Zones"), rows=[row], **more)
+
+
+@pytest.fixture
+def spatial(selection, monkeypatch):
+    """A spatial filter that chooses zone 3, whatever its other settings say."""
+    monkeypatch.setattr(selection, "chooses", lambda row: True)
+    monkeypatch.setattr(selection, "choice_expression", lambda row: '"id" = 3')
+    return selection
+
+
+def test_the_zone_of_a_spatial_filter_is_selected_until_it_is_filtered(spatial):
+    made = spatial_panel()
+    assert spatial.waiting(made, Layer()) == ['"id" = 3']
+    made["applied"], made["applied_settings"] = {"T": {"print": "p", "conditions": [], "base": ""}}, settings(made)
+    assert spatial.waiting(made, Layer()) == []
+
+
+def test_a_zone_that_leaves_its_layer_whole_is_shown_apart(spatial):
+    made = spatial_panel()
+    made["rows"][0]["filter_source"] = False
+    assert spatial.waiting(made, Layer()) == [], "never crossed with the choices that filter the layer"
+    assert spatial.waiting(made, Layer(), pointed=True) == ['"id" = 3']
+    made["rows"][0]["filter_source"] = True
+    assert spatial.waiting(made, Layer(), pointed=True) == []
+
+
+def test_a_count_the_provider_does_not_know_is_too_many(selection):
+    assert selection.too_many(Layer(features=-1)) and not selection.too_many(Layer(features=0))
+    assert selection.too_many(Layer(features=selection.MAX_FEATURES + 1))
+    assert not selection.too_many(Layer(features=selection.MAX_FEATURES))

@@ -97,7 +97,9 @@ class PanelRoom(QObject):
         kind = event.type()
         if kind in (QEvent.Type.Resize, QEvent.Type.Show) or (kind == QEvent.Type.LayoutRequest
                                                               and watched is self._page):
-            if kind != QEvent.Type.LayoutRequest and watched is not self._page:
-                self._rounds = 0  # another height to share: the page itself is resized by each pass
+            if watched is not self._page and (kind == QEvent.Type.Show or (
+                    kind == QEvent.Type.Resize and event.size().height() != event.oldSize().height())):
+                self._rounds = 0  # another height to share; the page is resized by each pass, and a scroll bar that
+                # comes or goes changes the width only
             self._timer.start()
         return False

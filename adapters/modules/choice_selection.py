@@ -18,12 +18,14 @@ from .result_zoom import choice_expression
 MAX_FEATURES = 300000
 
 
-def waiting(module, layer):
+def waiting(module, layer, pointed=False):
     """What the lists, the ranges and the spatial filters of a panel ask of ``layer`` and its Filter has not done.
 
     Args:
         module: The panel, its rows found in their layers (``ModuleTab.widgets``).
         layer: A layer of the project.
+        pointed: The choices of the spatial filters that leave ``layer`` as it is (``filter_source`` false) instead:
+            Filter keeps all its features, so they are shown while nothing else is asked of it, and never crossed.
 
     Returns:
         QGIS expressions, to cross; none for a panel that applies each choice by itself, nor for what the layer
@@ -37,11 +39,14 @@ def waiting(module, layer):
     standing = state is not None and runner._carried(layer, state)
     if standing:
         held = set(runner._parts(state.get("conditions")))
-    done = standing and module.get("applied_settings") == settings(module)
+    # A spatial filter is done when its panel filtered just this, whatever the other panels added to its source since
+    done = bool(module.get("applied")) and module.get("applied_settings") == settings(module)
     found = []
     for row in module["rows"]:
         kind = kinds.get(row.get("kind"))
         if kind is None or row.get("layer_id") != layer_id or not row.get("on", True) or row["kind"] == CHART:
+            continue
+        if pointed != (kind.role == kinds.SPATIAL and not row.get("filter_source", True)):
             continue
         if kind.role == kinds.SPATIAL:
             expression = "" if done or not chooses(row) else choice_expression(row)
@@ -58,5 +63,6 @@ def waiting(module, layer):
 
 
 def too_many(layer):
-    """Whether a list, a range or a zone leaves the selection of ``layer`` alone (``MAX_FEATURES``)."""
-    return layer.featureCount() > MAX_FEATURES
+    """Whether a list, a range or a zone selects nothing in ``layer`` (``MAX_FEATURES``, or a count its provider does
+    not know)."""
+    return not 0 <= layer.featureCount() <= MAX_FEATURES

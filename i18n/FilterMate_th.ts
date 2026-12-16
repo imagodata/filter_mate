@@ -9916,6 +9916,86 @@ Turn the MCP server on?</source>
         <translation>ลากเพื่อแบ่งความสูง · ดับเบิลคลิก: ปรับทั้งสองแผงให้พอดี</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>สำรวจ + กรอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>แผงทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>พับ {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>เปิด {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>ตัวเลือกของ {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>เหนือแผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>เต็มทั้งด็อก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>กลับไปที่แผง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>ยกเลิกตัวเลือกทั้งหมดของแผงเหล่านี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>นำออก: {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>ไม่ได้เลือกอะไร: แสดงทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>ที่เลือก: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>ที่แสดง: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>กรอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>ส่งออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>ล้าง</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>เปิดพร้อมกับ “{title}”</translation>
@@ -20179,6 +20259,26 @@ onnxruntime มาจาก PyPI ด้วย pip ส่วนโมเดลม
         <translation>แถบชิป</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>แท็บหนึ่งแถว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>ค่าเริ่มต้น: แท็บหนึ่งเปิดสองแผงที่ใช้คู่กัน ข้างละหนึ่งแผงของที่จับ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>หนึ่งแถวสำหรับส่วนบนของแผงและหนึ่งแถวสำหรับส่วนล่าง คลิกชิปเพื่อเปิดส่วนของชิปนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>ค่าเริ่มต้น: มีแผงเดียว และการคลิกแท็บจะเปิดสองส่วน</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>The default: one row per stack, where a click on a chip opens its section and a chip is dragged to another place.</source>
         <translation>ค่าเริ่มต้น: หนึ่งแถวต่อสแต็ก คลิกชิปเพื่อเปิดส่วนของชิปนั้น และลากชิปไปไว้ที่อื่นได้</translation>
@@ -21391,6 +21491,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>แผงมีสองสแต็ก แต่ละสแต็กมีแถบที่แสดงรายการส่วนของตน ได้แก่ AGENT และ EXPLORING ด้านบน และ FILTERING, EXPORTING และ CONFIGURATION ด้านล่าง คลิกชิปบนแถบเพื่อเปิดส่วนของชิปนั้น และลากชิปไปตามแถบเพื่อเรียงลำดับส่วนใหม่</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>แถวเดียวด้านบนเปิดได้ทุกอย่าง: AGENT ก่อน ตามด้วยแท็บสำหรับแผงแต่ละคู่ที่ใช้ร่วมกัน EXPORTING รายการแผงทั้งหมด และปุ่มสำหรับสร้างแผงใหม่ แท็บหนึ่งเปิดสองแผงของมัน ข้างละหนึ่งแผงของที่จับ บรรทัดเหนือแต่ละแผงมีชื่อ เมนู และลูกศรสำหรับพับแผงนั้น</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

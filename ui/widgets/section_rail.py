@@ -413,8 +413,11 @@ def _rail_class():
 
         # --- the chips ------------------------------------------------------------------
 
+        def _new_chip(self) -> Any:
+            return QPushButton(self)
+
         def _make_chip(self, key: str) -> Any:
-            chip = QPushButton(self)
+            chip = self._new_chip()
             chip.setObjectName(CHIP_NAME)
             chip.setProperty("fm_section", key)
             chip.setCheckable(True)
@@ -630,10 +633,15 @@ def _rail_class():
 _SECTION_RAIL = None
 
 
-def make_rail(parent: Any = None, accepts: Optional[Callable[[str], bool]] = None,
-              dark: Optional[Callable[[], bool]] = None, icons: Any = None) -> Any:
-    """A rail of sections (the class is made once, when Qt is there)."""
+def rail_class() -> Any:
+    """The class of the rails, for the row of tabs that extends it (ui/widgets/duo_tabs.py)."""
     global _SECTION_RAIL
     if _SECTION_RAIL is None:
         _SECTION_RAIL = _rail_class()
-    return _SECTION_RAIL(parent, accepts, dark, icons)
+    return _SECTION_RAIL
+
+
+def make_rail(parent: Any = None, accepts: Optional[Callable[[str], bool]] = None,
+              dark: Optional[Callable[[], bool]] = None, icons: Any = None) -> Any:
+    """A rail of sections (the class is made once, when Qt is there)."""
+    return rail_class()(parent, accepts, dark, icons)

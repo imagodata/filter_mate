@@ -5,8 +5,10 @@ alone in a panel of 460 px. Now each pair has the place its two panels ask for (
 they hold, and a handle dragged is kept for that pair, in this project. A double click on the handle gives the place
 back to the panels.
 
-EXPLORING, AGENT and CONFIGURATION with FILTERING or EXPORTING keep the share of the display profile, or the one the
-handle was left at (asked on 19/11/2026: as in 5.1.1); a double click places the handle by what they hold too.
+With the row of tabs, EXPLORING and FILTERING are placed by what they hold too (the mockup of 16/12/2026), until the
+handle is dragged: that share is then kept, and a double click places it by what they hold again. With the two rails,
+or the headers stacked, they keep the share of the display profile or the one the handle was left at (asked on
+19/11/2026: as in 5.1.1), unless the handle is double-clicked.
 
 The handle does not follow what happens in the panels: it is placed when two panels open, when a widget comes or goes,
 when a group folds above, and when the dock is resized. For a few seconds after the two panels open, their widgets read
@@ -32,6 +34,10 @@ MOST_PROJECTS = 40  # the projects whose pairs are kept, the last ones used
 FOLLOWED = 5.0  # seconds
 SURE = 0.4  # seconds after a change the user asked for in a panel: the place it needs is given at once
 PAUSE = 60  # ms: several widgets that read their layer move the handle once
+SCROLL_BAR = 8  # px (mockup.qss): a page given its height to the pixel kept a bar because it had one
+EXPLORING_GROUPS = ("mGroupBox_exploring_single_selection", "mGroupBox_exploring_multiple_selection",
+                    "mGroupBox_exploring_custom_selection")
+WRITE = 400  # ms after the last move of the handle: the settings are written once for a drag
 
 Pair = Tuple[str, str]
 
@@ -60,8 +66,15 @@ class StackRoom(QObject):
         super().__init__(sections)
         self._sections, self._splitter = sections, sections._splitter
         self._unsaved: Dict[str, float] = {}  # the pairs of a project never saved
+        self._stored: Optional[Dict[str, Dict[str, float]]] = None  # the settings, read once
+        self._writer = QTimer(self)
+        self._writer.setSingleShot(True)
+        self._writer.setInterval(WRITE)
+        self._writer.timeout.connect(self._write)
+        self._touched: Dict[str, Dict[str, float]] = {}  # the projects whose pairs changed since they were written
         self._placed: Optional[Tuple[Pair, int, int]] = None  # (the pair, the room, the height above) as last placed
-        self._natives_fit = str(QSettings().value(NATIVE_KEY, "")).lower() in ("true", "1")
+        fits = str(QSettings().value(NATIVE_KEY, "")).lower()
+        self._natives_fit = None if fits not in ("true", "1", "false", "0") else fits in ("true", "1")
         self._pages = []  # followed, until ``_until``
         self._until = self._sure = 0.0
         self._timer = QTimer(self)
@@ -69,6 +82,7 @@ class StackRoom(QObject):
         self._timer.setInterval(PAUSE)
         self._timer.timeout.connect(self._again)
         self._handle = None
+        self._groups_watched = False
 
     # --- the pair, and who places it ------------------------------------------------------------------------------
 
@@ -85,21 +99,61 @@ class StackRoom(QObject):
 
     def kept(self, pair: Pair) -> Optional[float]:
         """The share the user left the handle at, with this pair open; None: placed by the panels."""
+        return self._pairs().get("|".join(pair))
+
+    def _pairs(self) -> Dict[str, float]:
+        """The pairs of the project open; those made before it was first saved are its own from then on."""
         project = _project_key()
-        pairs = _read().get(project, {}) if project else self._unsaved
-        return pairs.get("|".join(pair))
+        if not project:
+            return self._unsaved
+        if self._stored is None:
+            self._stored = _read()
+        pairs = self._stored.setdefault(project, {})
+        if self._unsaved:
+            pairs.update(self._unsaved)
+            self._unsaved = {}
+            self._touch(project)
+        return pairs
 
     def _keep(self, pair: Pair, share: Optional[float]) -> None:
-        project, name = _project_key(), "|".join(pair)
-        stored = _read()
-        pairs = stored.pop(project, {}) if project else self._unsaved
-        pairs.pop(name, None)
-        if share is not None:
+        pairs, name = self._pairs(), "|".join(pair)
+        if share is None:
+            pairs.pop(name, None)
+        else:
             pairs[name] = round(share, 4)
+        self._touch(_project_key())
+
+    def _touch(self, project: str) -> None:
         if project:
+            self._touched[project] = self._stored[project]
+            self._writer.start()
+
+    def _write(self) -> None:
+        """The pairs changed, in the settings as they are now: another QGIS may have written its own meanwhile."""
+        self._writer.stop()
+        stored, touched, self._touched = _read(), self._touched, {}
+        for project, pairs in touched.items():
+            stored.pop(project, None)
             if pairs:
                 stored[project] = pairs  # last: the project used last
+        if touched:
             QSettings().setValue(KEPT_KEY, json.dumps(dict(list(stored.items())[-MOST_PROJECTS:])))
+
+    def project_changed(self) -> None:
+        """Another project: its panels may have the ids of those of the last one, never their places."""
+        self._write()
+        self._unsaved, self._stored, self._placed = {}, None, None
+        self._release()
+
+    def forget(self, keys: Any) -> None:
+        """The panels ``keys`` were deleted: one made later may take their id, not their place."""
+        gone, pairs = set(keys), self._pairs()
+        for name in [name for name in pairs if gone & set(name.split("|"))]:
+            del pairs[name]
+            self._touch(_project_key())
+
+    def _fits_natives(self) -> bool:
+        return self._sections._has_tabs() if self._natives_fit is None else self._natives_fit
 
     # --- the place of the handle ----------------------------------------------------------------------------------
 
@@ -120,7 +174,7 @@ class StackRoom(QObject):
                 self._release()
                 self._placed = None
                 return [round(share * room), room - round(share * room)]
-        elif not self._natives_fit:
+        elif not self._fits_natives():
             self._release()
             self._placed = None
             return None
@@ -145,7 +199,33 @@ class StackRoom(QObject):
         least = stack.minimumHeight() or stack.minimumSizeHint().height()
         if key == "agent":
             least = max(least, round(AGENT_PART * room))
-        return Need(wanted=height + chrome, least=least, more=more() if callable(more) else 0, elastic=key in ELASTIC)
+        elif not callable(natural) and key not in ELASTIC:
+            height += SCROLL_BAR
+        return Need(wanted=height + chrome, least=least, more=more() if callable(more) else 0,
+                    elastic=self._elastic(key))
+
+    def _elastic(self, key: str) -> bool:
+        """The section uses any height. EXPLORING does while its list of features is open, or with a raster or a point
+        cloud; with one feature or an expression, what is left is for FILTERING too."""
+        if key == "exploring" and self._sections._has_tabs():
+            group = getattr(self._sections._dock, EXPLORING_GROUPS[1], None)
+            if group is not None and not group.isHidden():
+                return not group.isCollapsed()
+        return key in ELASTIC
+
+    def _watch_groups(self) -> None:
+        """A group of EXPLORING opened or folded: the handle goes where the sections ask for it then."""
+        if self._groups_watched:
+            return
+        self._groups_watched = True
+        for name in EXPLORING_GROUPS:
+            signal = getattr(getattr(self._sections._dock, name, None), "collapsedStateChanged", None)
+            if signal is not None:
+                signal.connect(self._group_folded)
+
+    def _group_folded(self, _collapsed: bool = False) -> None:
+        if self._sections._has_tabs():
+            self.changed("exploring", True)
 
     def moved(self, sizes: list) -> bool:
         """The user dragged the handle: kept for the pair. False: it is the share of the dock that is kept."""
@@ -204,6 +284,7 @@ class StackRoom(QObject):
 
     def _follow(self, pair: Pair) -> None:
         self._release()
+        self._watch_groups()
         self._until = time.monotonic() + FOLLOWED
         self._pages = [self._sections._pages[key] for key in pair]
         for page in self._pages:

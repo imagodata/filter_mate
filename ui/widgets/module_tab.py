@@ -243,11 +243,11 @@ class ModuleTab(QWidget):
         return {key: _copy(view[1].picked) for key, view in self._views.items()
                 if self._rows.get(key, {}).get("kind") == "chart" and getattr(view[1], "picked", None) is not None}
 
-    def waiting(self, layer):
+    def waiting(self, layer, pointed=False):
         """What the lists, the ranges and the spatial filters of the panel ask of ``layer`` while they wait for Filter
         (``choice_selection.waiting``): what the map selects with the choices of its charts."""
         from ...adapters.modules.choice_selection import waiting
-        return waiting(dict(self._module, rows=self.widgets()), layer)
+        return waiting(dict(self._module, rows=self.widgets()), layer, pointed)
 
     def clear_picks(self, layer_id, *, scope=None):
         """A selection made elsewhere takes back the choices of the charts of ``layer_id`` that wait for Filtrer; a
@@ -408,9 +408,11 @@ class ModuleTab(QWidget):
         self._body_layout.setStretch(self._body_layout.count() - 1, 1 if not fill or self._nothing_shown else 0)
 
     def apply_row_layout(self, mode=None, force=False):
-        from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, row_items, section_height
+        from ..layout.mockup_layout import ROW_GAP, SECTION_FILL, SECTION_FIT, row_items, section_height
         dock = getattr(self._icons, "dockwidget", None)
         mode = mode or section_height(getattr(dock, "CONFIG_DATA", None))
+        if getattr(getattr(dock, "_fm_sections", None), "headers", None) == "rail":
+            mode = SECTION_FIT  # with the row of tabs, the widgets stand at the top and what is left is under them
         if not force and mode == self._row_layout_mode:
             return
         self._row_layout_mode = mode

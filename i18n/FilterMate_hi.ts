@@ -9916,6 +9916,86 @@ MCP सर्वर चालू करें?</translation>
         <translation>ऊँचाई बाँटने के लिए खींचें · डबल-क्लिक: दोनों पैनल को फ़िट करें</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>खोजें + फ़िल्टर करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>सभी पैनल</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>{title} को समेटें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>{title} खोलें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>{title} के विकल्प</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>पैनलों के ऊपर</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>पूरे डॉक पर</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>पैनलों पर वापस जाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>इन पैनलों के सभी चुनाव वापस लें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>हटाएँ: {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>कुछ नहीं चुना गया: सब कुछ दिखाया जा रहा है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>चयनित: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>दिखाए गए: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>फ़िल्टर</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>निर्यात</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>साफ़ करें</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>“{title}” के साथ खुलता है</translation>
@@ -20179,6 +20259,26 @@ onnxruntime, pip के साथ PyPI से आता है, मॉडल hug
         <translation>चिप की एक पट्टी</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>टैब की एक पंक्ति</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>डिफ़ॉल्ट: एक टैब साथ चलने वाले दो पैनल खोलता है, हैंडल के दोनों ओर एक-एक।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>पैनल के ऊपरी भाग के लिए एक पंक्ति और निचले भाग के लिए एक; किसी चिप पर क्लिक करने से उसका अनुभाग खुलता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>डिफ़ॉल्ट: एक पैनल, जहाँ किसी टैब पर क्लिक करने से दो अनुभाग खुलते हैं।</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>The default: one row per stack, where a click on a chip opens its section and a chip is dragged to another place.</source>
         <translation>डिफ़ॉल्ट: हर स्टैक के लिए एक पंक्ति, जहाँ किसी चिप पर क्लिक करने से उसका अनुभाग खुलता है और चिप को दूसरी जगह खींचा जाता है।</translation>
@@ -21391,6 +21491,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>पैनल में दो स्टैक हैं, हर एक में एक पट्टी है जो उसके अनुभागों की सूची दिखाती है: ऊपर AGENT और EXPLORING, नीचे FILTERING, EXPORTING और CONFIGURATION। किसी अनुभाग को खोलने के लिए पट्टी के उसके चिप पर क्लिक करें, अनुभागों को दूसरे क्रम में रखने के लिए चिप को पट्टी के साथ खींचें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>सबसे ऊपर की एक पंक्ति सब कुछ खोलती है: पहले AGENT, फिर साथ चलने वाले पैनलों की हर जोड़ी के लिए एक टैब, EXPORTING, सभी पैनलों की सूची और नया पैनल बनाने का बटन। एक टैब अपने दो पैनल खोलता है, हैंडल के दोनों ओर एक-एक; हर पैनल के ऊपर की पंक्ति में उसका नाम, उसका मेन्यू और उसे समेटने वाला तीर होता है।</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

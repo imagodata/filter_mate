@@ -41,6 +41,7 @@ QWIDGETSIZE_MAX = 16777215
 
 _SPLITTER_SHEET = (
     "QSplitter::handle:vertical {{ margin: 0px 30px; background-color: transparent; image: url({grip}); }}"
+    "QSplitter::handle:vertical:disabled {{ image: none; }}"  # nothing to share: one half only is open
     "QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed"
     " {{ background-color: transparent; image: url({hover}); }}"
 )

@@ -1076,3 +1076,40 @@ def test_a_task_under_way_is_said_before_the_refusal(api):
     world.cross["filtermate_module:m1"] = ([step_on(500, "after", "roads")], [])
     world.history._busy = lambda: "A filter is running."
     assert took_back(world, api) is False and world.messages[-1] == ("warning", "A filter is running.")
+
+
+# --- AGENT open over custom panels (the row of tabs): both are in view, one history ------------------------------
+
+def step(number):
+    return types.SimpleNamespace(op_id=number, timestamp=number, changes=(), description=f"step {number}", steps=(),
+                                 effects=())
+
+
+@pytest.fixture
+def over_panels(api):
+    """``focus(undo, redo, agent_undo, agent_redo)``: what Undo and Redo take, AGENT open over a duo of panels."""
+    with_agent = _functions("ui/controllers/history_controller.py", "HistoryController", ("_with_agent_in_view",),
+                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, replace=replace)["_with_agent_in_view"]
+
+    def focus(undo=(), redo=(), agent_undo=(), agent_redo=()):
+        own = UndoFocus(KIND_VECTOR, tuple(map(step, undo)), tuple(map(step, redo)), len(undo), len(redo), "A · B")
+        agent = UndoFocus(KIND_AGENT, tuple(map(step, agent_undo)), tuple(map(step, agent_redo)), len(agent_undo),
+                          len(agent_redo))
+        found = with_agent(types.SimpleNamespace(_agent_focus=lambda: agent), own)
+        return ((found.history_of(True), [operation.op_id for operation in found.undo]),
+                (found.history_of(False), [operation.op_id for operation in found.redo]))
+    return focus
+
+
+@pytest.mark.parametrize("steps, undo, redo", [
+    (dict(undo=(4, 5), agent_undo=(3,)), (KIND_VECTOR, [4, 5]), (KIND_VECTOR, [])),
+    (dict(undo=(4, 5), agent_undo=(6,)), (KIND_AGENT, [6]), (KIND_VECTOR, [])),
+    (dict(agent_undo=(6,)), (KIND_AGENT, [6]), (KIND_VECTOR, [])),
+    (dict(undo=(4,)), (KIND_VECTOR, [4]), (KIND_VECTOR, [])),
+    (dict(undo=(4,), redo=(5,), agent_redo=(6,)), (KIND_VECTOR, [4]), (KIND_VECTOR, [5])),
+    (dict(undo=(4,), redo=(6,), agent_redo=(5,)), (KIND_VECTOR, [4]), (KIND_AGENT, [5])),
+    (dict(undo=(4,), agent_redo=(5,)), (KIND_VECTOR, [4]), (KIND_AGENT, [5])),
+    (dict(undo=(6,), agent_redo=(5,)), (KIND_VECTOR, [6]), (KIND_VECTOR, [])),
+])
+def test_under_the_agent_undo_takes_the_newest_change_and_redo_the_first_one_undone(over_panels, steps, undo, redo):
+    assert over_panels(**steps) == (undo, redo)

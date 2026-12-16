@@ -9916,6 +9916,86 @@ Turn the MCP server on?</source>
         <translation>Σύρετε για να μοιράσετε το ύψος · Διπλό κλικ: προσαρμογή των δύο πάνελ</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="113"/>
+        <source>Explore + filter</source>
+        <translation>Εξερεύνηση + φίλτρο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="96"/>
+        <source>Every panel</source>
+        <translation>Όλα τα πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Fold {title}</source>
+        <translation>Σύμπτυξη {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="79"/>
+        <source>Open {title}</source>
+        <translation>Άνοιγμα {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="81"/>
+        <source>Options of {title}</source>
+        <translation>Επιλογές για {title}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="82"/>
+        <source>Above the panels</source>
+        <translation>Πάνω από τα πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="83"/>
+        <source>On the whole dock</source>
+        <translation>Σε ολόκληρο το dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/half_header.py" line="84"/>
+        <source>Back to the panels</source>
+        <translation>Επιστροφή στα πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="44"/>
+        <source>Take back every choice of these panels</source>
+        <translation>Αναίρεση όλων των επιλογών αυτών των πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="95"/>
+        <source>Take back: {criterion}</source>
+        <translation>Αφαίρεση: {criterion}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="75"/>
+        <source>Nothing chosen: everything is shown</source>
+        <translation>Καμία επιλογή: εμφανίζονται όλα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
+        <source>Selected: {layers}</source>
+        <translation>Επιλεγμένα: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
+        <source>Shown: {layers}</source>
+        <translation>Εμφανίζονται: {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="2"/>
+        <source>Filter</source>
+        <translation>Φίλτρο</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/main_action.py" line="5"/>
+        <source>Export</source>
+        <translation>Εξαγωγή</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="40"/>
+        <source>Clear</source>
+        <translation>Εκκαθάριση</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/dock_chrome.py" line="460"/>
         <source>Opens with “{title}”</source>
         <translation>Ανοίγει με το «{title}»</translation>
@@ -20179,6 +20259,26 @@ onnxruntime comes from PyPI with pip, the model from huggingface.co/{1}, each fi
         <translation>Μια ράγα από τσιπ</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>One row of tabs</source>
+        <translation>Μία σειρά καρτελών</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="127"/>
+        <source>The default: a tab opens two panels that go together, one on each side of the handle.</source>
+        <translation>Η προεπιλογή: μια καρτέλα ανοίγει δύο πίνακες που πηγαίνουν μαζί, έναν σε κάθε πλευρά της λαβής.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="129"/>
+        <source>One row for the top of the panel and one for the bottom; a click on a chip opens its section.</source>
+        <translation>Μία σειρά για το πάνω μέρος του πίνακα και μία για το κάτω· ένα κλικ σε ένα τσιπ ανοίγει την ενότητά του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/setup_wizard.py" line="116"/>
+        <source>The default: one panel, where a click on a tab opens two sections.</source>
+        <translation>Η προεπιλογή: ένας πίνακας, όπου ένα κλικ σε μια καρτέλα ανοίγει δύο ενότητες.</translation>
+    </message>
+    <message>
         <location filename="../../ui/controllers/setup_wizard.py" line="107"/>
         <source>The default: one row per stack, where a click on a chip opens its section and a chip is dragged to another place.</source>
         <translation>Η προεπιλογή: μία σειρά ανά στοίβα, όπου ένα κλικ σε ένα τσιπ ανοίγει την ενότητά του και ένα τσιπ σύρεται σε άλλη θέση.</translation>
@@ -21391,6 +21491,11 @@ Folder: {6}</source>
         <location filename="../../ui/controllers/welcome_tour.py" line="33"/>
         <source>The panel has two stacks, each with a rail that lists its sections: AGENT and EXPLORING at the top, FILTERING, EXPORTING and CONFIGURATION below. Click a chip of a rail to open its section, drag it along the rail to put the sections in another order.</source>
         <translation>Ο πίνακας έχει δύο στοίβες, καθεμία με μια ράγα που απαριθμεί τις ενότητές της: το AGENT και το EXPLORING στο πάνω μέρος, το FILTERING, το EXPORTING και το CONFIGURATION από κάτω. Κάντε κλικ σε ένα τσιπ μιας ράγας για να ανοίξει η ενότητά του και σύρετέ το κατά μήκος της ράγας για να βάλετε τις ενότητες σε άλλη σειρά.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/welcome_tour.py" line="36"/>
+        <source>One row at the top opens everything: AGENT first, then a tab for each pair of panels that go together, EXPORTING, the list of all the panels and a button to create one. A tab opens its two panels, one on each side of the handle; the line above each one has its name, its menu and an arrow that folds it.</source>
+        <translation>Μία σειρά στο πάνω μέρος ανοίγει τα πάντα: πρώτα το AGENT, μετά μια καρτέλα για κάθε ζεύγος πινάκων που πηγαίνουν μαζί, το EXPORTING, η λίστα όλων των πινάκων και ένα κουμπί για τη δημιουργία ενός. Μια καρτέλα ανοίγει τους δύο πίνακές της, έναν σε κάθε πλευρά της λαβής· η γραμμή πάνω από τον καθένα έχει το όνομά του, το μενού του και ένα βέλος που τον συμπτύσσει.</translation>
     </message>
     <message>
         <location filename="../../ui/controllers/welcome_tour.py" line="49"/>

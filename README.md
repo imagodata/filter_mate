@@ -45,11 +45,11 @@ exports from a typed or dictated request, with the model you choose.
 
 ## ✨ New in 5.1.5
 
-- **Custom panels.** Create project panels from the **+** of the rail, without an AI provider: give a title, start
+- **Custom panels.** Create project panels from the **+** of the row of tabs, without an AI provider: give a title, start
   with FILTERING-style rows, EXPLORING-style groups or a copy of a panel, and pick an icon. Add range, values,
   spatial-list, statistic and chart widgets. A choice selects on the map, **Filter** filters by it (or at once, with
-  *Apply automatically*). Panels open in pairs, one on each side of the splitter, which finds its place from what
-  they hold; they share the dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and can
+  *Apply automatically*). Panels open in pairs, a tab for each pair, one panel on each side of the splitter, which
+  finds its place from what they hold; a band says what the pair chooses; they share the dock's Filter, Undo, Redo, Unfilter and Compare buttons, travel with the project and can
   be detached; the agent can create and fill them too.
 - **Panel editing by drag.** The layout button of the title bar, or **Ctrl+Shift+E**, edits the panel in use and
   leaves the others live. Rows, rail buttons and EXPLORING tools move by their drag handles, their context menus or
@@ -76,7 +76,8 @@ See [the 5.1.5 release notes](CHANGELOG.md#515---2026-12-07) and [the agent docu
 ## ⚙️ How it works
 
 The panel has five sections in two stacks, one section open at a time in each: 🤖 AGENT and 🧭 EXPLORING above the
-splitter handle, 🔍 FILTERING, 📦 EXPORTING and 🔧 CONFIGURATION below.
+splitter handle, 🔍 FILTERING, 📦 EXPORTING and 🔧 CONFIGURATION below. One row of tabs opens them: AGENT, EXPLORING with
+FILTERING, then your own panels two by two.
 
 | Section | What you do there |
 |---|---|
@@ -155,8 +156,8 @@ the original source back, and project files are always saved with the original s
 - ⚙️ **Automation**: ten Processing algorithms and four ready-made models, `qgis_process`, a Python API for scripts and
   other plugins, an optional REST API, and two MCP servers for AI assistants: one built into the plugin, one over stdio
   ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
-- 🪟 **Sections as panels of QGIS**: a rail lists the sections of the panel (or headers, one above the other, if you
-  prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its chip
+- 🪟 **Sections as panels of QGIS**: one row of tabs lists the sections of the panel (or a rail of chips for each
+  stack, or headers one above the other, if you prefer). Any section leaves the panel for a panel of QGIS, alone or grouped with others, by a right-click on its tab
   or by dragging it, and comes back the same way; QGIS puts each panel back where you left it. EXPLORING in its own
   panel shows its own list to choose the current layer. The buttons can sit under each section, and FILTERING or
   EXPORTING can be turned off. Nothing moves unless you ask.

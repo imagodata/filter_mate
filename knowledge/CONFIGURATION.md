@@ -99,9 +99,13 @@ config.json
 ### Section Headers
 - **Key:** `APP.DOCKWIDGET.SECTION_HEADERS`
 - **Default:** `rail`
-- **Choices:** `rail`, `stacked`
-- `rail`: each stack lists its sections in one row of chips; a click on a chip opens its section, a chip is dragged
-  along its rail to put the sections in another order (kept for the next time)
+- **Choices:** `rail`, `rails`, `stacked`
+- `rail`: one row of tabs at the top of the panel: AGENT, a tab for each pair of panels that open together (EXPLORING
+  and FILTERING, then the custom panels), EXPORTING, the list of all the panels and the button that creates one. A tab
+  opens its two panels, one on each side of the handle; a line above each one has its name, its menu and an arrow that
+  folds it. Over the handle, a band names what is chosen in the custom panels
+- `rails`: each stack lists its sections in one row of chips, as until 5.1.5; a click on a chip opens its section, a
+  chip is dragged along its rail to put the sections in another order (kept for the next time)
 - `stacked`: the name of each section on its own line, one above the other; the order is the usual one
 - Applied at once. The right-click menu of a section (its own panel, group, merge) is on its chip or on its header
 

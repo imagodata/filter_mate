@@ -111,6 +111,8 @@ def main():
     profile_config.parent.mkdir(parents=True, exist_ok=True)
     config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
     config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = False
+    # The two rails: the chips this recipe clicks. The row of tabs has its own (check_panel_tabs.py).
+    config["APP"]["DOCKWIDGET"]["SECTION_HEADERS"]["value"] = "rails"
     profile_config.write_text(json.dumps(config), encoding="utf-8")
     sys.path.insert(0, str(SOURCE))
     qgis.utils.plugin_paths.insert(0, str(SOURCE))

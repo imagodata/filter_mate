@@ -2469,7 +2469,10 @@ class SectionPanels:
             return
         sections = self._sections()
         if holder is not self._dock and sections is not None and not self._restoring:
-            sections.pair(state)  # chosen in the rail of its panel: the one it makes a duo with comes too
+            try:
+                sections.pair(state)  # chosen in the rail of its panel: the one it makes a duo with comes too
+            except RuntimeError:  # the dock or the panel went away
+                return
         self._resize_soon([holder])
 
     # --- merged when put together ---------------------------------------------------

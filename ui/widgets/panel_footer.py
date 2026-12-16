@@ -124,7 +124,7 @@ class PanelFooter(QWidget):
         row.setSpacing(gap)
         row.addWidget(self.status, 1)
         self._button = None
-        self._quiet, self._floats = False, True
+        self._quiet, self._floats, self._elsewhere = False, True, False
         self.hide()
         page.installEventFilter(self)
         self.room.installEventFilter(self)
@@ -137,10 +137,16 @@ class PanelFooter(QWidget):
         """What it says is true of the panel at rest (« Applies automatically »): under the last row, over none."""
         self._quiet = bool(quiet)
 
+    def set_elsewhere(self, elsewhere):
+        """The band over the splitter says what the panel chooses and takes it back: not twice (ui/layout/duo_view.py)."""
+        if bool(elsewhere) != self._elsewhere:
+            self._elsewhere = bool(elsewhere)
+            self.refresh()
+
     def refresh(self):
         """Shown while it has something to show, as tall as that needs."""
         offers = self._button is not None and not self._button.isHidden()
-        shown = offers or not self.status.isHidden()
+        shown = (offers or not self.status.isHidden()) and not self._elsewhere
         self._floats = offers or not self._quiet
         self.setVisible(shown)
         self.room.setVisible(shown)

@@ -839,7 +839,8 @@ def adjust_checks(scope):
     shot("12_zones_adjusted.png")
     holder.resize(600, 720)
     settle(800)
-    check("narrow, columns: every chart as high as in the dock", not zones.active and chart.offered == 0)
+    check("narrow, columns: no chart keeps the height of its tile, its panel shares what it has left",
+          not zones.active and chart.offered <= 96, chart.offered)
     holder.resize(1280, 720)
     settle(1000)
     check("wide again: what the user set is back", zones.active and holder.adjustments == kept

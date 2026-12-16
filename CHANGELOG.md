@@ -10,8 +10,21 @@ All notable changes to FilterMate will be documented in this file.
   pairs.
 - EXPLORING and FILTERING open together, whichever is clicked. Beside a custom panel, which brings its own zoom and
   its own filters, they fold: the panel takes the room. EXPORTING and CONFIGURATION stay open.
-- A project can hold as many custom panels as it needs (the limit of eight is gone). The tabs a side has no room for
-  are under a "»" button at the end of its rail, and the tab of the open panel always stays in view.
+- One row of tabs at the top of the dock replaces the two rows of chips. AGENT is its first button and never leaves
+  it; then a tab for each pair of panels, with the number of criteria chosen in it; EXPORTING; the list of all the
+  panels; and "+" to create one. A tab opens its two panels, one on each side of the splitter. The line above each
+  one has its name, its menu and an arrow that folds it.
+- AGENT opens above the lower panel of the pair, or on the whole dock (two buttons in its line), and its cross gives
+  the panels back. Filter still applies the criteria of the pair, and Undo takes the newest change, of the Agent or
+  of the panels.
+- A band above the splitter says what the two panels of a pair choose, each criterion with a cross that takes it
+  back, "Clear" for all of them, and how many features they select, then show.
+- The bar says what it does: Filter is written at the left, Export takes its place while EXPORTING is open, and the
+  other buttons stand at the right. A bar on a side keeps its icons.
+- The two rows of chips are still there: "Section headers" in CONFIGURATION, or the question of the setup. With them,
+  EXPLORING and FILTERING share the height as before.
+- A project can hold as many custom panels as it needs (the limit of eight is gone). The tabs without room are in the
+  list, and the open one always stays in view.
 - In a new custom panel, a choice selects on the map and Filter filters. Ticking a value, moving a bound or picking
   in a list selects the features it would keep, across the two panels of a pair; Filter then filters by them. This
   holds for a panel made in the dock and for one the Agent makes. "Apply automatically", in the menu of the panel,

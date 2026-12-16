@@ -13,6 +13,7 @@ from ...core.modules import duos, model
 from ...core.modules.apply_plan import settings
 from ...core.modules.spatial import chooses
 
+WAIT_MS, MOST_WAITS = 100, 50  # for the task of the first pass to leave the list of QGIS, before the second one
 MOST_GROUPS = 50  # the steps made together that are kept: as many as the history of a panel (CrossOperationHistory)
 
 
@@ -39,6 +40,13 @@ class DuoActions(QObject):
         places = {module["id"]: module["place"] for module in (modules or self._panels.modules())}
         return sorted(pair, key=lambda name: places.get(name) != "top")
 
+    def acting(self, module_id, modules=None):
+        """The panels a button of the bar acts on: the panel it serves and its mate, unless one of them is edited."""
+        key, editing = model.section_key, self._panels._panel_editing
+        if editing(key(module_id)):
+            return [module_id]
+        return [name for name in self.of(module_id, modules) if name == module_id or not editing(key(name))]
+
     @property
     def running(self):
         return self._series is not None or self._acting
@@ -58,15 +66,15 @@ class DuoActions(QObject):
     def operations(self, module_id):
         """The operations Undo, and Redo, of the bar take for the panel ``module_id`` and its mate, in that order."""
         from ...adapters.modules import runner
-        undo, redo = self.steps(self.of(module_id))
+        undo, redo = self.steps(self.acting(module_id))
         return tuple(runner.steps(name)[0] for name in undo), tuple(runner.steps(name)[1] for name in redo)
 
     def clicks(self, module_id):
         """How many times Undo, and Redo, can be clicked from here."""
         from ...adapters.modules import runner
-        names = self.of(module_id)
-        stacks = {name: runner.stacks(name) for name in names}
-        return (duos.clicks({name: [op.op_id for op in found[0]] for name, found in stacks.items()}, self._groups, False),
+        stacks = {name: runner.stacks(name) for name in self.acting(module_id)}
+        return (duos.clicks({name: [op.op_id for op in found[0]] for name, found in stacks.items()}, self._groups,
+                            False),
                 duos.clicks({name: [op.op_id for op in found[1]] for name, found in stacks.items()}, self._groups, True,
                             max((op.op_id for found in stacks.values() for op in found[0]), default=0)))
 
@@ -75,9 +83,8 @@ class DuoActions(QObject):
     def act(self, module_id, command):
         """``command`` of the bar, for the panel it serves and the one it opens with."""
         panels = self._panels
-        key = model.section_key
-        names = [name for name in self.of(module_id) if name == module_id or not panels._panel_editing(key(name))]
-        if len(names) < 2 or panels._panel_editing(key(module_id)):
+        names = self.acting(module_id)
+        if len(names) < 2:
             return panels.run(module_id, command)
         if self.running or panels._feedback is not None or panels._confirming is not None:
             return None
@@ -85,9 +92,9 @@ class DuoActions(QObject):
             panels.tab(name).flush()
         if command == "filter":
             return self._filter(names, module_id)
-        if command == "unfilter":
+        if command in ("unfilter", "reset"):
             held = {module["id"]: module for module in panels.modules()}
-            names = self._latest_first([name for name in names if held[name].get("applied")])
+            names = self._latest_first([name for name in names if held[name].get("applied") or command == "reset"])
         else:
             undo, redo = self.steps(names)
             names = redo if command == "redo" else undo
@@ -96,13 +103,14 @@ class DuoActions(QObject):
             for name in names:
                 before = self._last(name)
                 result = panels.run(name, command)
-                if command == "unfilter" and self._last(name) not in (None, before):
+                if command in ("unfilter", "reset") and self._last(name) not in (None, before):
                     made[name] = self._last(name)
                 if result is None or result.error:
                     break  # it says why: the other one stays as it is
         finally:
             self._acting = False
         self._together(made)
+        panels.show_waiting(names)
         panels.refresh_status()
         return None
 
@@ -135,7 +143,7 @@ class DuoActions(QObject):
         # A spatial filter takes its targets over: first, the conditions of the other panel are added to it.
         wanted.sort(key=lambda name: not any(row.get("kind") == "spatial" and row.get("on", True) and chooses(row)
                                              for row in held[name]["rows"]))
-        self._series = dict(left=wanted, ran=[], made={}, mark=None,
+        self._series = dict(left=wanted, ran=[], made={}, mark=None, noted=False, waits=0,
                             standing=[name for name in names if states[name] == "applied"])
         self._advance()
 
@@ -145,14 +153,18 @@ class DuoActions(QObject):
         return done != settings(panels._picked(module, panels.tab(module["id"])))
 
     def over(self, canceled=False):
-        """The operation of a panel, or its question on large targets, is over: the next one of the series."""
+        """The operation of a panel, or its question on large targets, is over: the next one of the series.
+
+        Args:
+            canceled: Canceled, refused or failed: the other panel does not filter alone, the panel says why.
+        """
         if self._series is None:
             return
+        self._note()
         if canceled:
-            self._note()
             self._end()
         else:
-            self._timer.start()
+            self._timer.start(0)
 
     def forget(self):
         """The panels are those of another project, or go with the dock."""
@@ -160,9 +172,11 @@ class DuoActions(QObject):
         self._series, self._groups = None, []
 
     def _note(self):
-        """What the last pass of the series made: its step, undone with the others."""
+        """What the last pass of the series made: its step, undone with the others. Once for each pass: when it is
+        over, since a pass the panel asks by itself may follow before the next one of the series."""
         series = self._series
-        if series["ran"]:
+        if series["ran"] and not series["noted"]:
+            series["noted"] = True
             name = series["ran"][-1]
             if self._last(name) not in (None, series["mark"]):
                 series["made"][name] = self._last(name)
@@ -182,11 +196,15 @@ class DuoActions(QObject):
                 series["left"] = self._dropped(series)
             if not series["left"]:
                 break
+            if series["ran"] and panels._filtering_busy() and series["waits"] < MOST_WAITS:
+                series["waits"] += 1
+                self._timer.start(WAIT_MS)  # refused now, the pass would leave the duo half filtered
+                return
             name = series["left"].pop(0)
             if panels.tab(name) is None or panels._panel_editing(model.section_key(name)):
                 continue
             series["ran"].append(name)
-            series["mark"] = self._last(name)
+            series["mark"], series["noted"] = self._last(name), False
             panels.run(name, "filter")
             if self._series is not series:
                 return  # canceled meanwhile
@@ -204,4 +222,5 @@ class DuoActions(QObject):
         made, self._series = self._series["made"], None
         self._timer.stop()
         self._together(made)
+        self._panels.show_waiting(list(made))
         self._panels.refresh_status()

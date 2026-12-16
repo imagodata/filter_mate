@@ -173,7 +173,7 @@ class WidgetsDriver(QObject):
         from ...adapters.modules.choice_selection import too_many
         from ...core.modules.chart_picks import selection_expression
         try:
-            chosen, charts, asked = [], [], []
+            chosen, charts, asked, pointed = [], [], [], []
             for name in self._together(host_id):
                 host = self._hosts[name]
                 picks = host.picks()
@@ -188,8 +188,11 @@ class WidgetsDriver(QObject):
                 waiting = getattr(host, "waiting", None)
                 if callable(waiting) and layer is not None:
                     asked += waiting(layer)
+                    pointed += waiting(layer, pointed=True)
+            if not asked and not charts:
+                asked = pointed
             if asked and too_many(layer):
-                return
+                asked = []  # the bars clicked select alone, as before; without any, no selection of other choices stays
             expression = " AND ".join(part for part in (
                 selection_expression(charts, lambda expression: expression, chart_selection.quote_value),
                 *(f"({condition})" for condition in asked)) if part)
@@ -216,7 +219,7 @@ class WidgetsDriver(QObject):
         from ...adapters.modules import chart_selection
         for layer_id in list(self._last_selected):
             layer = self._layers.get(layer_id)
-            if layer is not None and self._selected_by(layer, [host_id]):
+            if layer is not None and self._selected_by(layer, self._together(host_id)):
                 self._select_chart(layer, "", host_id, chart_selection.select)
 
     @staticmethod

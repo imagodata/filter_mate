@@ -170,5 +170,7 @@ def test_the_steps_of_one_click_count_once():
     together = [{"m1": 4, "m2": 5}, {"m1": 7, "m2": 8}]
     assert duos.clicks({"m1": [4, 7], "m2": [5, 6, 8]}, together, False) == 3
     assert duos.clicks({"m1": [7, 4], "m2": [8, 5]}, together, True) == 2
-    assert duos.clicks({"m1": [7, 4], "m2": []}, together, True, newest=6) == 1  # 4 was undone before 6 was made
+    assert duos.clicks({"m1": [7, 4], "m2": []}, together, True, newest=6) == 0  # 4 was undone before 6 was made,
+    assert duos.redone({"m1": 4}, {"m2": 6}, together) == []  # and Redo takes the operations in their order only
+    assert duos.clicks({"m1": [7], "m2": []}, together, True, newest=6) == 1
     assert duos.clicks({}, together, False) == 0

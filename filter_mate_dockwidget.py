@@ -7544,8 +7544,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         """AGENT is open in the dock: Undo and Redo of the action bar, and Ctrl+Z / Ctrl+Y, walk the steps of the
         agent. Not while AGENT or FILTERING is in its own panel (ui/layout/section_panels.py): they show side by
         side then, Undo and Redo sit with FILTERING and keep walking its history; the steps of the agent are undone
-        from its own history. Nor while FILTERING is open under AGENT, which EXPLORING in its own panel allows
-        (in the dock, AGENT open folds FILTERING): the buttons are those of the section they sit with."""
+        from its own history. Nor while FILTERING is open under AGENT, which EXPLORING in its own panel allows, and the
+        row of tabs (ui/layout/duo_view.py): the buttons are those of the section they sit with."""
         modules = getattr(self, '_fm_modules', None)
         owns = getattr(modules, 'owns_actions', None)
         if callable(owns) and owns() is True:
@@ -7556,7 +7556,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 or _apart(sections, 'agent', 'filtering')
                 or not bool(getattr(sections, 'is_open', lambda _key: False)('agent'))):
             return False
-        beside = _apart(sections, 'exploring') and getattr(sections, 'bottom_key', lambda: None)() == 'filtering'
+        tabs = getattr(getattr(sections, 'view', None), 'on', False) is True
+        beside = ((tabs or _apart(sections, 'exploring'))
+                  and getattr(sections, 'bottom_key', lambda: None)() == 'filtering')
         return not beside
 
     def agent_turn_may_follow(self) -> bool:
