@@ -328,8 +328,9 @@ def main():
     check("in its session, the menu of the chip ends the session and moves the chip",
           names[:2] == ["action_section_edit_done", "action_section_edit_discard"] and "action_section_move" in names,
           names)
-    check("the menu of the chip no longer renames, copies, configures or deletes the panel",
-          not [name for name in names if name.rsplit("_", 1)[-1] in ("rename", "duplicate", "configure", "delete")]
+    check("the menu of the chip deletes the panel, and no longer renames, copies or configures it",
+          "action_section_delete" in names
+          and not [name for name in names if name.rsplit("_", 1)[-1] in ("rename", "duplicate", "configure")]
           and not menu_actions(chip_menu).get("action_section_layout_rows"), names)
     chip_menu.deleteLater()
 

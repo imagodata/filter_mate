@@ -9676,9 +9676,9 @@ def s_modules():
 
     menu = panels.build_menu(key, d)
     names = [a.objectName() for a in menu.actions() if a.objectName()]
-    check('modules: the menu of its chip separates, moves and edits it, nothing else',
-          'action_section_edit_layout' in names and 'action_section_move' in names
-          and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'delete', 'duplicate', 'configure')]
+    check('modules: the menu of its chip separates, moves, deletes and edits it, nothing else',
+          'action_section_edit_layout' in names and 'action_section_move' in names and 'action_section_delete' in names
+          and not [n for n in names if n.split('action_section_')[-1] in ('rename', 'duplicate', 'configure')]
           and not menu.findChild(type(menu.menuAction()), 'action_section_layout_rows'), str(names))
     menu.deleteLater()
     session_command(key, 'rename')

@@ -23,7 +23,7 @@ from .section_registry import KeysView, REGISTRY, Section
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPointF, QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QPainter, QPen, QPolygonF
 from qgis.PyQt.QtWidgets import (
-    QAbstractButton, QComboBox, QDockWidget, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QAbstractButton, QComboBox, QDockWidget, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 logger = logging.getLogger("FilterMate")
@@ -320,6 +320,10 @@ class DockSections(QObject):
         self._pages.update({key: getattr(dock, key.upper()) for key in BOTTOM_KEYS
                             if getattr(dock, key.upper(), None) is not None})
         self._headers = {"exploring": self.exploring_header}
+        # A custom page in the upper stack, in a scroll area of its own, as the tool box puts each page below in one.
+        # Laid out bare, a panel of many widgets made the stack as tall as all of them: the lower stack went out of
+        # the dock and the last rows were cut at its bottom. EXPLORING and AGENT scroll inside themselves.
+        self._areas = {}
         self._wire_top_header("exploring", self.exploring_header)
         # The keys of the sections shown in their own panel (ui/layout/section_panels.py), of either stack: out of
         # the rules of the stacks. Asked to open, a section apart has ``raise_detached`` bring its panel forward.
@@ -523,7 +527,7 @@ class DockSections(QObject):
             if header is not None and self._stacked:
                 wanted.append((header, 0))
             if page is not None and key not in self.detached:
-                wanted.append((page, 1))
+                wanted.append((self._top_widget(key), 1))
         for widget, stretch in wanted:  # each one out then back at the end: a widget that went away is left out,
             try:                        # the others still get their place
                 if layout.indexOf(widget) >= 0:
@@ -540,12 +544,54 @@ class DockSections(QObject):
                     continue
         self.top_rail.setVisible(not self._stacked)
 
+    def _top_widget(self, key: str) -> Optional[QWidget]:
+        """What the upper stack lays out for ``key``: the scroll area of a custom page, or the page itself."""
+        area = self._areas.get(key)
+        return area if area is not None else self._pages.get(key)
+
+    def _wrap_top(self, key: str, page: QWidget) -> None:
+        """A custom page of the upper stack scrolls in an area of its own when the stack is shorter than it."""
+        area = QScrollArea(self.top)
+        area.setObjectName("scrollArea_section_top")
+        area.setProperty("fm_section", key)
+        area.setWidgetResizable(True)
+        area.setFrameShape(QFrame.Shape.NoFrame)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        area.setWidget(page)
+        area.hide()
+        self._areas[key] = area
+
+    def _seat_top(self, key: str) -> None:
+        """The page of ``key`` in its scroll area again (it was away in its own panel)."""
+        area, page = self._areas.get(key), self._pages.get(key)
+        if area is not None and page is not None and area.widget() is not page:
+            area.setWidget(page)
+
+    def release_top(self, key: str) -> Optional[QWidget]:
+        """The page of ``key`` out of the upper stack, for its own panel: still a child of the stack until it goes,
+        and out of its scroll area (left there, the area would take it back and delete it)."""
+        page = self._pages.get(key)
+        holder = self._top_widget(key)
+        if holder is not None and self._top_layout.indexOf(holder) >= 0:
+            self._top_layout.removeWidget(holder)
+        area = self._areas.get(key)
+        if area is not None:
+            if area.widget() is page:
+                area.takeWidget()
+                page.setParent(self.top)
+            area.hide()
+        return page
+
     def place_top(self, key: str) -> None:
         """The page of ``key`` is back from its own panel: at its place in the upper stack, folded."""
+        self._seat_top(key)
         self._lay_top()
         page = self._pages.get(key)
         if page is not None:
             page.hide()
+        area = self._areas.get(key)
+        if area is not None:
+            area.hide()
         filtering_open = self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)
         if key == "exploring" and filtering_open:
             # While it was away AGENT and FILTERING could be open together. Back in the dock, FILTERING works on
@@ -709,6 +755,8 @@ class DockSections(QObject):
             manager = getattr(self._dock, "_icon_manager", None)
             if section.custom and manager is not None:
                 manager.set_button_icon(header, section.icon)
+            if section.custom:
+                self._wrap_top(section.key, page)
             self._lay_top()
             page.hide()
             rail, keys, settings_key = self.top_rail, TOP_KEYS, TOP_ORDER_KEY
@@ -745,7 +793,10 @@ class DockSections(QObject):
                     area.takeWidget()
                 self._toolbox.removeItem(self._toolbox.indexOf(page))
             else:
-                self._top_layout.removeWidget(page)
+                self.release_top(key)
+                area = self._areas.pop(key, None)
+                if area is not None:
+                    area.deleteLater()
             page.hide()
             page.setParent(self._dock)
             self._pages.pop(key, None)
@@ -898,6 +949,9 @@ class DockSections(QObject):
             if name not in TOP_KEYS or name in self.detached:
                 continue
             page.setVisible(name == key)
+            area = self._areas.get(name)
+            if area is not None:
+                area.setVisible(name == key)
         self.top_rail.set_current(key)
         self._refresh_headers()
         manager = getattr(self._dock, "_action_bar_manager", None)

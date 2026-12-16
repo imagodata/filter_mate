@@ -40,7 +40,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QPoint, QRect, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QScrollArea, QWidget
+from qgis.PyQt.QtWidgets import QAbstractSpinBox, QApplication, QComboBox, QPushButton, QScrollArea, QWidget
 import qgis.utils
 
 faulthandler.enable()
@@ -639,6 +639,72 @@ def main():
     check("with its footer in view, a panel at rest is not laid out again and again", counted.number < 20,
           f"{counted.number} layout requests in 1.5 s")
     tab().set_status("", False)
+
+    # --- in the upper stack -------------------------------------------------------------------------
+    # Laid out bare there, the panel made the stack as tall as its eleven widgets: the lower stack left the dock and
+    # its last rows were cut (16/12/2026, a dashboard of three charts and lists moved to the top).
+    modules.move(panel, "top")
+    sections.open_section(key)
+    rest(1500)
+    splitter = dock.splitter_main
+    lower = splitter.widget(1)
+
+    def in_dock(widget):
+        return widget.isVisible() and widget.mapTo(dock, QPoint(0, widget.height())).y() <= dock.height() + 1
+
+    dock.grab().save(str(SHOTS / "top_stack.png"))
+    check("moved to the top, the panel scrolls in its stack", area_of(tab()) is not None
+          and sections.top.isAncestorOf(area_of(tab())) and bar().maximum() > 0,
+          f"{area_of(tab())}, {bar().maximum()}")
+    check("the stack below stays in the dock, its chips in view", in_dock(lower) and in_dock(sections.bottom_rail)
+          and sections.top.height() + lower.height() <= splitter.height(),
+          f"top {sections.top.height()} + below {lower.height()} in {splitter.height()}")
+    go("bottom")
+    check("its last widget is reached", seen(holder("Mean")), top("Mean"))
+    choose("action_section_detach")
+    check("in a panel of its own, it leaves the stack and scrolls there", key in sections.detached
+          and area_of(tab()) is not None and not sections.top.isAncestorOf(tab()) and bar().maximum() > 0,
+          area_of(tab()))
+    choose("action_section_attach")
+    sections.open_section(key)
+    rest()
+    check("back in the upper stack, it scrolls there again", sections.top.isAncestorOf(area_of(tab()) or tab())
+          and area_of(tab()) is sections._areas.get(key) and tab().isVisible() and bar().maximum() > 0,
+          f"ours {area_of(tab()) is sections._areas.get(key)}, shown {tab().isVisible()}, {bar().maximum()}, "
+          f"detached {key in sections.detached}")
+    dock.grab().save(str(SHOTS / "top_stack_back.png"))
+    sections.open_section("exploring")
+    rest()
+    check("another section opened above, the panel and its area fold", not tab().isVisible()
+          and not sections._areas[key].isVisible())
+    modules.move(panel, "bottom")
+    sections.open_section(key)
+    rest(1500)
+    check("back below, it scrolls in the tool box and its area above is gone", key not in sections._areas
+          and sections.top.isAncestorOf(tab()) is False and bar().maximum() > 0, area_of(tab()))
+
+    # --- deleted from the right click on its chip, one panel alone ----------------------------------------
+    other = modules.create("Small", widget=dict(kind="stat", aggregate="count", title="Count", layer=layer.id()))
+    rest(1500)
+    if editor.editing:
+        editor.finish()
+        rest()
+    menu = panels.build_menu(key, dock)
+    names = [action.objectName() for action in menu.actions() if action.objectName()]
+    check("the right click on the chip of a panel deletes it", "action_section_delete" in names, names)
+    next(action for action in menu.actions() if action.objectName() == "action_section_delete").trigger()
+    menu.deleteLater()
+    settle(400)
+    asked = modules._menus[-1] if modules._menus else None
+    check("after asking first", asked is not None and asked.isVisible())
+    if asked is not None:
+        asked.findChild(QPushButton, "pushButton_module_confirm").click()
+    rest(1500)
+    left = [module["id"] for module in modules.modules()]
+    check("that panel alone goes, its chip with it", panel not in left and other in left
+          and key not in sections.bottom_rail.sections() and key not in sections.top_rail.sections()
+          and model.section_key(other) in sections.bottom_rail.sections() + sections.top_rail.sections(), left)
+    check("its filter goes with it", layer.subsetString() == "", layer.subsetString())
     check("no Python error", not ERRORS, ERRORS[:1])
 
 

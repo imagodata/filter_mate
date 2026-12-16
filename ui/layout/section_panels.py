@@ -45,6 +45,13 @@ logger = logging.getLogger("FilterMate")
 
 DETACHABLE = KeysView()
 BOTTOM = KeysView("bottom")  # the sections of the lower stack: they go together
+
+
+def scrolls(key: str) -> bool:
+    """A section scrolls in a panel of its own as it does in the dock: those of the lower stack (the tool box gave
+    them a scroll area), and a custom panel wherever it comes from. EXPLORING and AGENT scroll inside themselves."""
+    section = REGISTRY.get(key)
+    return key in BOTTOM or bool(section is not None and section.custom)
 STAYS = "exploring"  # the section "every section out" leaves in the dock, and the first to come back to an empty one
 TITLES = FieldView("title")
 SETTINGS_KEY = "FilterMate/panels/detached"
@@ -836,7 +843,7 @@ class SectionPanels:
             if page is None:
                 self._forget(panel)
                 return False
-            panel.add(key, page, key in BOTTOM)
+            panel.add(key, page, scrolls(key))
             self._home[key] = panel
             panel.kept_name = named if named != key else None
             panel.retitle()
@@ -870,7 +877,7 @@ class SectionPanels:
                 page = source.take(key)
             if page is None:
                 return False
-            panel.add(key, page, key in BOTTOM, index)
+            panel.add(key, page, scrolls(key), index)
             self._home[key] = panel
             panel.retitle()
             self._unpin(key, panel)
@@ -1043,7 +1050,7 @@ class SectionPanels:
             panel = self._new_panel(window)
             self._unhost(key)
             page = source.take(key)
-            panel.add(key, page, key in BOTTOM)
+            panel.add(key, page, scrolls(key))
             self._home[key] = panel
             panel.retitle()
             self._unpin(key, panel)
@@ -1557,7 +1564,7 @@ class SectionPanels:
         if page is None:
             return None
         was_open = sections.is_open(key)
-        sections._top_layout.removeWidget(page)
+        sections.release_top(key)
         sections.detached.add(key)
         if was_open and "exploring" not in sections.detached:
             sections.open_top("exploring")  # in its own panel, EXPLORING stays where the user put it
@@ -2901,6 +2908,11 @@ class SectionPanels:
                 copies = editor is None or editor.editing
                 commands += ["rename", "duplicate", "delete"] if copies else ["rename", "delete"]
                 entries += [(command, key) for command in commands[1:]]
+            elif modules is not None:
+                # Deleting a panel is one right click away, as moving it (16/12/2026): only in the menu of the bar
+                # of its session, it was not found. Asked to confirm, as from that bar.
+                commands.append("delete")
+                entries.append(("delete", key))
             if modules is not None and modules.split_proposal(key[len("module_"):]) is not None:
                 # A panel of many widgets: the split proposed for it, asked before it is made.
                 commands.append("split")

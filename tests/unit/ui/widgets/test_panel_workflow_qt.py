@@ -568,13 +568,13 @@ def _chip_menu(dock, key):
 
 def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout", "action_section_move"]
+    placed = ["action_section_move", "action_section_delete"]  # deleted from its chip too, not only from its bar
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
     assert editor.begin_panel("module_m1")
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard",
-                                             "action_section_move"]
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + placed
     editor.finish()
     assert editor.begin_panel("filtering")  # the session of another panel: this one can still have its own
-    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout", "action_section_move"]
+    assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
 
 
 def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(layout_editor, monkeypatch):
