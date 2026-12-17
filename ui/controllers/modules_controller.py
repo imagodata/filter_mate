@@ -204,10 +204,25 @@ class ModulesController(QObject):
         return (*self._duos.operations(module_id), *self._duos.clicks(module_id),
                 " · ".join(titles.get(name, name) for name in names))
 
+    def served_titles(self):
+        """The titles of the panels a button of the bar acts on, the upper one first; none for a section."""
+        module_id = self.active_id()
+        if module_id is None:
+            return []
+        modules = self.modules()
+        titles = {module["id"]: module["title"] for module in modules}
+        return [titles[name] for name in self._duos.acting(module_id, modules) if titles.get(name)]
+
     @staticmethod
     def can_filter(module):
         return bool(module.get("applied")) or any(
             row.get("kind") in ("range", "values", "spatial", "chart", MAP_CHOICE) for row in module["rows"])
+
+    def halves_changed(self):
+        """The panels that work together are others (``DuoActions.mates``): another one shows above or below, the two
+        halves of the dock chosen separately."""
+        if not self._closed and not self._loading:
+            self._driver.set_mates(self._duos.mates())
 
     def section_opened(self, key):
         if self._closed or self._loading:
@@ -569,7 +584,7 @@ class ModulesController(QObject):
                 self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
         sections.set_duos(pairs)  # each chip names the other panel: known now, under the titles of now
-        self._driver.set_mates(duos.both_ways(pairs))
+        self._driver.set_mates(self._duos.mates(modules))
         self._order(modules)
         self._say_splits(modules)
         self.update_actions()
@@ -828,6 +843,15 @@ class ModulesController(QObject):
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
 
+    def _take_bar(self, tab):
+        """The user chooses in ``tab`` while the bar serves the section of FilterMate in the other half of the dock
+        (each half chosen separately): Filter is for this choice. A click in a chart does not take the focus, which
+        tells it otherwise (``_focus_changed``)."""
+        if self._active is None and self._view is not None and self._view.apart:
+            host = tab.host_id()
+            if host in self._view.showing() and self._dock._fm_sections.is_open(host):
+                self.section_opened(host)
+
     def _row_changed(self, generation, tab, row, ask=True):
         """Save a row its tab changed; for a panel that applies by itself, a choice that changes what it writes asks
         for its pass (``_auto_apply``).
@@ -842,6 +866,7 @@ class ModulesController(QObject):
         result = getattr(self, "_saving_result", False) or self._drawing
         if not result:
             self._take_map()
+            self._take_bar(tab)
         if self._feedback is not None and not result and before is not None and before.get("auto"):
             # A panel that applies by itself loses no choice to an operation under way: the row is saved when it is
             # over (with its result, ``_apply_report``), the last value of each row only, and its pass follows.
@@ -897,6 +922,7 @@ class ModulesController(QObject):
                 or self._tabs.get(tab.module_id()) is not tab):
             return
         self._take_map()
+        self._take_bar(tab)
         module_id = tab.module_id()
         module = next((item for item in self.modules() if item["id"] == module_id), None)
         row = next((item for item in (module or {}).get("rows", ()) if item["id"] == row_id), None)

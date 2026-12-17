@@ -1,0 +1,499 @@
+"""The two halves of the dock chosen separately, in the complete plugin, run by QGIS with --code.
+
+Same harness as check_panel_tabs.py (a disposable --profiles-path, FM_LAYOUT_GUI_WORK, FM_LAYOUT_GUI_SOURCE).
+
+What it holds:
+
+- the chain stands on the handle of the splitter as soon as the dock has a panel of widgets; closed, a tab opens both
+  halves;
+- open, each half has its row of tabs: a panel above that works on a layer, a panel below that works on another one,
+  and each is changed without the other;
+- the bar serves both: one Filter, one Undo; the band says what both choose; a choice of one is not taken back by the
+  other one;
+- EXPLORING stands above a panel of widgets, and a panel of widgets above FILTERING, which then has its own layer;
+- AGENT, EXPORTING and back; a half folds and opens; a tab goes from one half to the other;
+- closed again, the panel above brings the one it goes with; what was chosen is kept for the next session.
+"""
+import faulthandler
+import json
+import os
+from pathlib import Path
+import sys
+import time
+import traceback
+
+from qgis.core import (
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
+)
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
+from qgis.PyQt.QtTest import QTest
+import qgis.utils
+
+faulthandler.enable()
+faulthandler.dump_traceback_later(45, repeat=True)
+sys.dont_write_bytecode = True
+WORK = Path(os.environ["FM_LAYOUT_GUI_WORK"])
+SOURCE = Path(os.environ["FM_LAYOUT_GUI_SOURCE"])
+SHOTS = WORK / "shots"
+RESULTS, ERRORS = [], []
+START = time.monotonic()
+
+
+def save_report():
+    report = {"qgis": Qgis.QGIS_VERSION, "scope": "the two halves of the dock chosen separately",
+              "results": RESULTS, "exceptions": ERRORS, "elapsed_seconds": round(time.monotonic() - START, 2)}
+    (WORK / "results.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def check(label, condition, detail=""):
+    RESULTS.append({"label": label, "passed": bool(condition), "detail": str(detail)[:800]})
+    with (WORK / "checks.log").open("a", encoding="utf-8") as stream:
+        stream.write(f"{'PASS' if condition else 'FAIL'} {label}" + (f": {str(detail)[:800]}" if not condition else "")
+                     + "\n")
+    save_report()
+    return bool(condition)
+
+
+def require(label, condition, detail=""):
+    if not check(label, condition, detail):
+        raise RuntimeError(label)
+
+
+def exception(kind, value, tb, *_args, **_kwargs):
+    ERRORS.append("".join(traceback.format_exception(kind, value, tb)))
+    save_report()
+
+
+def until(condition, seconds=60):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        QCoreApplication.processEvents()
+        if condition():
+            return True
+        QTest.qWait(50)
+    return False
+
+
+def idle():
+    return not [task for task in QgsApplication.taskManager().activeTasks()
+                if task.description().startswith("FilterMate")]
+
+
+def settle(wait=150):
+    QTest.qWait(wait)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    QCoreApplication.processEvents()
+
+
+def places(name, kinds):
+    """A GeoPackage of 48 points: a type (the names of ``kinds``, 24, 12, 8 and 4 of each), stars 1 to 48."""
+    memory = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer&field=type:string(20)&field=stars:integer", name,
+                            "memory")
+    features, number = [], 0
+    for kind, count in zip(kinds, (24, 12, 8, 4)):
+        for _index in range(count):
+            number += 1
+            item = QgsFeature(memory.fields())
+            item.setAttributes([number, kind, number])
+            item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + number, 6860000)))
+            features.append(item)
+    memory.dataProvider().addFeatures(features)
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
+    path = str(WORK / f"{name}.gpkg")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    layer = QgsVectorLayer(path, name, "ogr")
+    assert layer.isValid(), layer.error().message()
+    return layer
+
+
+def main():
+    require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    settings = QSettings()
+    settings.setValue("FilterMate/discord_welcome_dismissed", True)
+    settings.setValue("FilterMate/whats_new_seen", 99)
+    settings.setValue("FilterMate/agent/starter_sources_offered", "1")
+    profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
+    profile_config.parent.mkdir(parents=True, exist_ok=True)
+    config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
+    config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = True
+    if os.environ.get("FM_DARK") == "1":
+        config["APP"]["DOCKWIDGET"]["COLORS"]["ACTIVE_THEME"]["value"] = "dark"
+    profile_config.write_text(json.dumps(config), encoding="utf-8")
+    sys.path.insert(0, str(SOURCE))
+    qgis.utils.plugin_paths.insert(0, str(SOURCE))
+    qgis.utils.showException = exception
+    sys.excepthook = exception
+    project = QgsProject.instance()
+    shops, trees = places("shops", ("cafe", "bar", "museum", "atm")), places("trees", ("oak", "pine", "elm", "ash"))
+    project.addMapLayers([shops, trees])
+    qgis.utils.updateAvailablePlugins()
+    require("complete plugin loads", qgis.utils.loadPlugin("filter_mate") and qgis.utils.startPlugin("filter_mate"))
+    plugin = qgis.utils.plugins["filter_mate"]
+    plugin.run()
+    require("complete dock initializes", until(lambda: plugin.app is not None and plugin.app.dockwidget is not None
+                                                 and plugin.app.dockwidget.widgets_initialized and idle()))
+    dock = plugin.app.dockwidget
+    QTest.qWait(2500)
+    modules, sections = dock._fm_modules, dock._fm_sections
+    from filter_mate.adapters.modules import store
+    from filter_mate.core.modules import model
+    view, chain, handle = sections.view, sections.view.chain, dock.splitter_main.handle(1)
+    driver = modules._driver
+
+    def shown():
+        """(open above, open below) in the dock, as the user sees them."""
+        above = [key for key in sections.top_rail.sections() if sections._open_in_stack(key)]
+        return (above[0] if above else None), sections.bottom_key()
+
+    def click(key, row=None):
+        """The button of ``key`` in the row that lists it, or its entry in the list when it has no room there."""
+        row = row or (view.lower_row if view.lower_row.isVisible() and view.lower_row.chip(key) is not None
+                      else view.row)
+        chip = row.chip(key)
+        if chip is not None and not chip.isHidden():
+            QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
+        else:
+            menu = row.more_menu()
+            next(action for action in menu.actions() if action.objectName() == "action_duo_" + key).trigger()
+            menu.deleteLater()
+        settle(400)
+        agent = view.row.chip("agent")
+        check(f"AGENT is there after {key}", agent.isVisible() and agent.x() <= 1)
+
+    def pull():
+        QTest.mouseClick(chain, Qt.MouseButton.LeftButton)
+        settle(500)
+
+    def lines():
+        return tuple(line.key() if line.isVisible() else None for line in (view.upper_line, view.lower_line))
+
+    def tabs(row):
+        return [key for key in row.shown_sections() if row._is_tab(key)]
+
+    def whole(name):
+        """Nothing overlaps, nothing is cut: what stands in each half is in it, one under the other."""
+        stacks = []
+        for stack, widgets in ((sections.top, (view.row, view.upper_line, view.band, view.slot)),
+                               (dock.splitter_main.widget(1), (view.lower_row, view.lower_line, sections._toolbox))):
+            boxes = sorted(((widget.mapTo(stack, QPoint(0, 0)).y(), widget.height()) for widget in widgets
+                            if widget.isVisible()))
+            stacks.append((stack.height(), boxes))
+            check(f"{name}: one under the other", all(y + height <= after for (y, height), (after, _next)
+                                                      in zip(boxes, boxes[1:]))
+                  and (not boxes or boxes[-1][0] + boxes[-1][1] <= stack.height()), stacks)
+
+    def grip():
+        """The width and the height of what is drawn at the middle of the handle."""
+        picture, ratio = handle.grab().toImage(), dock.devicePixelRatioF()
+        ground = picture.pixelColor(int(32 * ratio), 1).name()
+        drawn = [(x, y) for x in range(picture.width()) for y in range(picture.height())
+                 if int(60 * ratio) < x < picture.width() - int(60 * ratio)
+                 and picture.pixelColor(x, y).name() != ground]
+        spans = [max(values) - min(values) + 1 for values in zip(*drawn)] if drawn else [0, 0]
+        return [round(span / ratio) for span in spans]
+
+    def shot(name):
+        settle(300)
+        dock.grab().save(str(SHOTS / name))
+
+    qgis.utils.iface.mainWindow().resize(1580, 960)
+    settle(600)
+    bar = {name: getattr(dock, button) for name, button in
+           dict(filter="pushButton_action_filter", undo="pushButton_action_undo_filter",
+                unfilter="pushButton_action_unfilter").items()}
+
+    def press(name):
+        QTest.mouseClick(bar[name], Qt.MouseButton.LeftButton)
+        settle(200)
+        until(lambda: idle() and not modules._duos.running, 30)
+        settle(700)
+
+    def control(panel, kind):
+        rows = next(module for module in store.read_modules(project) if module["id"] == panel)["rows"]
+        return modules.tab(panel).control(next(row["id"] for row in rows if row["kind"] == kind))
+
+    def tick(panel, *names):
+        """The list of ``panel``, ``names`` alone ticked."""
+        listed = control(panel, "values")
+        for index in range(listed.values.count()):
+            item = listed.values.item(index)
+            item.setCheckState(Qt.CheckState.Checked if item.text() in names else Qt.CheckState.Unchecked)
+        listed.flush()
+        settle(800)
+
+    # --- nothing to part --------------------------------------------------------------------------------------------
+    check("no chain without a panel of widgets", not chain.isVisible() and handle.height() <= 8,
+          (chain.isVisible(), handle.height()))
+    before = handle.height()
+
+    # --- two duos, the chain closed ---------------------------------------------------------------------------------
+    ids = {}
+    for name, place, layer, mate in (("Shop types", "bottom", shops, ""), ("Shops", "top", shops, "Shop types"),
+                                     ("Tree species", "bottom", trees, ""), ("Trees", "top", trees, "Tree species")):
+        kind = dict(kind="values", layer=layer.id(), field="type", title="Types") if place == "bottom" else dict(
+            kind="stat", layer=layer.id(), aggregate="count", title="Count")
+        ids[name] = modules.create(name, place=place, mate=ids.get(mate, ""), widget=kind)
+        modules.save_widget(ids[name], dict(kind="range", layer=layer.id(), field="stars", title="Stars")
+                            if place == "top" else dict(kind="chart", layer=layer.id(), field="type", shape="bars",
+                                                        title="Bars"))
+    shop_types, the_shops, species, the_trees = (model.section_key(ids[name]) for name in
+                                                 ("Shop types", "Shops", "Tree species", "Trees"))
+    settle(800)
+    click(the_shops)
+    check("the chain is on the handle, at its right", chain.isVisible() and chain.isChecked()
+          and handle.height() == 26 and chain.geometry().right() <= chain.parentWidget().width()
+          and chain.geometry().top() == handle.mapTo(chain.parentWidget(), QPoint(0, 1)).y()
+          and chain.geometry().right() == handle.mapTo(chain.parentWidget(), handle.rect().topRight()).x(),
+          (chain.geometry(), handle.geometry()))
+    check("closed, a tab opens both halves, and there is one row", shown() == (the_shops, shop_types)
+          and not view.lower_row.isVisible(), shown())
+    check("the grip keeps its size", 38 <= grip()[0] <= 42 and 2 <= grip()[1] <= 4, grip())
+    whole("closed")
+    shot("01_closed.png")
+
+    # --- open: a panel above on a layer, a panel below on another one -----------------------------------------------
+    pull()
+    check("the chain opens, what shows stays", view.apart and not chain.isChecked()
+          and shown() == (the_shops, shop_types), (view.apart, shown()))
+    check("each half has its row", tabs(view.row) == ["exploring", the_shops, the_trees]
+          and tabs(view.lower_row) == ["filtering", shop_types, species] and view.lower_row.isVisible(),
+          (tabs(view.row), tabs(view.lower_row)))
+    check("the list and « + » are in the first one only", view.row._create.isVisible()
+          and not view.lower_row._create.isVisible() and not view.lower_row._more.isVisible())
+    whole("open")
+    shot("02_open.png")
+    click(species)
+    check("below, another panel: the one above stays", shown() == (the_shops, species), shown())
+    check("the tab of each half is checked", view.row.chip(the_shops).isChecked()
+          and view.lower_row.chip(species).isChecked() and not view.lower_row.chip(shop_types).isChecked())
+    check("the two that show work together, not those of a duo of which one is hidden",
+          driver._mates.get(the_shops) == species and shop_types not in driver._mates, driver._mates)
+    ranged = control(ids["Shops"], "range")
+    ranged.low.setValue(40)
+    ranged.flush()
+    settle(800)
+    tick(ids["Tree species"], "oak")
+    check("each chooses on its own layer", shops.selectedFeatureCount() == 9 and trees.selectedFeatureCount() == 24,
+          (shops.selectedFeatureCount(), trees.selectedFeatureCount()))
+    check("the band says both", len(view.band.criteria()) == 2 and "9 shops" in view.band.figures.text()
+          and "24 trees" in view.band.figures.text(), (view.band.criteria(), view.band.figures.text()))
+    check("each tab has its number", view.row.chip(the_shops).count() == 1
+          and view.lower_row.chip(species).count() == 1)
+    margin = modules.tab(ids["Shops"]).actions.buttons
+    check("the margin of the panel above is about its own layer", "shops" in margin["pick"].toolTip()
+          and [layer.name() for layer in modules._margin.layers(ids["Shops"])] == ["shops"],
+          (margin["pick"].toolTip(), [layer.name() for layer in modules._margin.layers(ids["Shops"])]))
+    shot("03_two_layers.png")
+    tip = dock._action_tips.text_for("pushButton_action_filter")
+    check("Filter names both", "Shops" in tip and "Tree species" in tip, tip)
+    press("filter")
+    check("one Filter for both", shops.featureCount() == 9 and trees.featureCount() == 24,
+          (shops.featureCount(), trees.featureCount(), modules.tab(ids["Shops"]).status(),
+           modules.tab(ids["Tree species"]).status()))
+    press("undo")
+    check("one Undo for both", shops.subsetString() == "" and trees.subsetString() == "",
+          (shops.subsetString(), trees.subsetString()))
+    press("filter")
+    click(the_trees)
+    check("above, another panel: the one below stays, and they are a duo", shown() == (the_trees, species)
+          and driver._mates.get(the_trees) == species, (shown(), driver._mates))
+    check("the shops stay filtered, their panel hidden", shops.featureCount() == 9, shops.featureCount())
+    press("unfilter")
+    check("Unfilter acts on the panels that show", trees.subsetString() == "" and shops.subsetString() != "",
+          (shops.subsetString(), trees.subsetString()))
+    click(the_shops)
+    press("unfilter")
+    check("and on the shops once their panel shows", shops.subsetString() == "", shops.subsetString())
+
+    # --- a half folds -----------------------------------------------------------------------------------------------
+    click(the_shops)
+    check("a click on the open tab folds its half", shown() == (None, species) and view.lower_row.isVisible(), shown())
+    check("no grip with one half open", grip() == [0, 0], grip())
+    whole("folded above")
+    shot("04_folded_above.png")
+    check("the bar still serves both", bar["filter"].isEnabled() and len(view.band.criteria()) == 2,
+          (bar["filter"].isEnabled(), view.band.criteria()))
+    click(species)
+    check("not the last one open", shown() == (None, species), shown())
+    click(the_shops)
+    click(species)
+    check("the lower half folds to its row", shown() == (the_shops, None) and view.lower_row.isVisible(), shown())
+    whole("folded below")
+    shot("05_folded_below.png")
+    click(species)
+    check("and opens again", shown() == (the_shops, species), shown())
+
+    # --- with EXPLORING or FILTERING --------------------------------------------------------------------------------
+    click("exploring")
+    check("EXPLORING above a panel of widgets", shown() == ("exploring", species) and lines() == ("exploring", None),
+          (shown(), lines()))
+    check("its line names it, and leaves its room in the row to the panels", view.row.chip("exploring").isChecked()
+          and view.row.chip("exploring").width() == 32 and view.row.chip(the_shops).isVisible(),
+          [view.row.chip(key).geometry() for key in tabs(view.row)])
+    check("the bar serves the panel", modules.active_id() == ids["Tree species"], modules.active_id())
+    whole("EXPLORING above a panel")
+    shot("06_exploring_panel.png")
+    click(the_shops)
+    click("filtering")
+    check("a panel of widgets above FILTERING", shown() == (the_shops, "filtering") and lines() == (None, "filtering"),
+          (shown(), lines()))
+    source = dock.comboBox_filtering_current_layer
+    check("FILTERING has its layer, the band of the choice of EXPLORING is away", source.isVisible()
+          and sections._pages["filtering"].isAncestorOf(source) and not view.slot.isVisible(),
+          (source.isVisible(), view.slot.isVisible()))
+    check("the bar serves FILTERING", modules.active_id() is None, modules.active_id())
+    whole("a panel above FILTERING")
+    shot("07_panel_filtering.png")
+    ranged.low.setValue(20)
+    ranged.flush()
+    settle(800)
+    check("a choice in the panel gives it the bar", modules.active_id() == ids["Shops"], modules.active_id())
+    press("filter")
+    check("its Filter is the one of the panel", shops.featureCount() == 29 and trees.subsetString() == "",
+          (shops.featureCount(), trees.subsetString()))
+    press("unfilter")
+    click("exploring")
+    check("EXPLORING and FILTERING are together again", shown() == ("exploring", "filtering")
+          and lines() == ("exploring", "filtering") and sections._pages["exploring"].isAncestorOf(source)
+          and view.slot.isVisible(), (shown(), lines(), view.slot.isVisible()))
+    whole("EXPLORING above FILTERING")
+    shot("08_native.png")
+
+    # --- AGENT, EXPORTING -------------------------------------------------------------------------------------------
+    click(the_shops)
+    click(species)
+    click("agent")
+    check("AGENT takes the upper half only", shown() == ("agent", species) and view.lower_row.isVisible(), shown())
+    shot("09_agent.png")
+    click("agent")
+    check("its button gives the panel back", shown() == (the_shops, species), shown())
+    click("agent")
+    QTest.mouseClick(view.upper_line.whole, Qt.MouseButton.LeftButton)
+    settle(500)
+    check("or it takes the dock", shown() == ("agent", None) and not view.lower_row.isVisible()
+          and not chain.isVisible(), (shown(), view.lower_row.isVisible(), chain.isVisible()))
+    QTest.mouseClick(view.upper_line.close_button, Qt.MouseButton.LeftButton)
+    settle(500)
+    check("and gives both halves back", shown() == (the_shops, species), shown())
+    click("exporting")
+    check("EXPORTING takes the dock", shown() == (None, "exporting") and not view.lower_row.isVisible()
+          and not chain.isVisible() and handle.height() == before, (shown(), chain.isVisible(), handle.height()))
+    check("no tab is cut to three dots", not [chip.text() for chip in view.row._chips.values() if chip.isVisible()
+                                              and chip.text() == "…"], view.row.chip(the_shops).text())
+    whole("EXPORTING")
+    shot("10_exporting.png")
+    click("exporting")
+    check("a second click gives both halves back", shown() == (the_shops, species) and chain.isVisible(), shown())
+    click("exporting")
+    click(the_trees)
+    check("a tab too, with the other half as it was", shown() == (the_trees, species), shown())
+    click("exporting")
+    sections.open_section(shop_types)
+    settle(500)
+    check("and a panel opened below by other code", shown() == (the_trees, shop_types), shown())
+
+    # --- from one half to the other ---------------------------------------------------------------------------------
+    row = view.lower_row
+    row.drop(the_trees, row.chip(shop_types).geometry().center().x() - 4, view.row)
+    settle(900)
+    check("a tab dropped on the other row changes halves, at its place",
+          tabs(view.row) == ["exploring", the_shops] and tabs(view.lower_row) == [
+              "filtering", the_trees, shop_types, species], (tabs(view.row), tabs(view.lower_row)))
+    check("the project keeps it", next(module for module in store.read_modules(project)
+                                       if module["id"] == ids["Trees"])["place"] == "bottom")
+    shot("11_moved.png")
+    row = view.row
+    row.drop(the_trees, row.width(), view.lower_row)
+    settle(900)
+    check("and comes back", tabs(view.row) == ["exploring", the_shops, the_trees], tabs(view.row))
+    row = view.lower_row
+    row.drop(species, row.chip(shop_types).geometry().center().x() - 4, row)
+    settle(600)
+    check("along its row, it changes places", tabs(view.lower_row) == ["filtering", species, shop_types],
+          tabs(view.lower_row))
+
+    # --- a narrow dock, many panels ---------------------------------------------------------------------------------
+    for number in range(10):
+        modules.create(f"Panel of widgets {number}", place="top" if number % 2 else "bottom",
+                       widget=dict(kind="stat", layer=shops.id(), aggregate="count", title="Count"))
+    settle(600)
+    click(the_shops)
+    click(species)
+    qgis.utils.iface.mainWindow().resizeDocks([dock], [300], Qt.Orientation.Horizontal)
+    settle(600)
+    for name, row in (("above", view.row), ("below", view.lower_row)):
+        inside = [chip for chip in row._chips.values() if chip.isVisible()] + [
+            button for button in (row._more, row._create) if button.isVisible()]
+        check(f"narrow, nothing of the row {name} is cut", all(row.rect().contains(chip.geometry()) for chip in inside)
+              and row._more.isVisible(), (row.width(), [chip.geometry() for chip in inside]))
+        menu = row.more_menu()
+        names = [action.objectName() for action in menu.actions()]
+        check(f"the list {name} names its panels", len([item for item in names if "module_" in item]) == len(
+            [key for key in tabs(row) if key.startswith("module_")]), names)
+        check(f"the chain is in the list {name}" if name == "above" else "and only there",
+              ("action_duo_chain" in names) == (name == "above"), names)
+        menu.deleteLater()
+    shot("12_narrow.png")
+
+    # --- closed again -----------------------------------------------------------------------------------------------
+    modules.set_mate(ids["Shops"], ids["Shop types"])
+    settle(600)
+    click(the_shops)
+    if shown()[0] != the_shops:
+        click(the_shops)
+    click(species)
+    if shown()[1] != species:
+        click(species)
+    check("ready to close", shown() == (the_shops, species), shown())
+    check("the settings keep it", str(QSettings().value("FilterMate/panels_apart")).lower() == "true")
+    pull()
+    check("closed, the panel above brings the one it goes with", shown() == (the_shops, shop_types)
+          and chain.isChecked() and not view.lower_row.isVisible(), (shown(), chain.isChecked()))
+    check("the duos of the project work together again", driver._mates.get(the_shops) == shop_types, driver._mates)
+    click("exploring")
+    check("and EXPLORING opens with FILTERING", shown() == ("exploring", "filtering"), shown())
+    shot("13_closed_again.png")
+    menu = view.row.more_menu()
+    next(action for action in menu.actions() if action.objectName() == "action_duo_chain").trigger()
+    menu.deleteLater()
+    settle(500)
+    check("the list opens it too", view.apart and shown() == ("exploring", "filtering"), shown())
+    sections.set_headers("rails")
+    settle(500)
+    check("with the two rails, no chain and no second row", not chain.isVisible() and not view.lower_row.isVisible()
+          and handle.height() == before, (chain.isVisible(), handle.height()))
+    sections.set_headers("rail")
+    settle(500)
+    check("back to the tabs, as it was left", view.apart and chain.isVisible() and view.lower_row.isVisible())
+    for module in store.read_modules(project):
+        modules.delete(module["id"])
+    until(lambda: idle() and not store.read_modules(project), 30)
+    settle(900)
+    check("the last panel gone, EXPLORING and FILTERING are as ever", shown() == ("exploring", "filtering")
+          and not chain.isVisible() and not view.lower_row.isVisible() and lines() == ("exploring", "filtering"),
+          (shown(), chain.isVisible(), lines()))
+    check("no exception", not ERRORS, ERRORS[:2])
+
+
+def run():
+    try:
+        main()
+    except Exception:
+        exception(*sys.exc_info())
+        check("recipe completed", False, ERRORS[-1])
+    save_report()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0 if RESULTS and all(item["passed"] for item in RESULTS) and not ERRORS else 1)
+
+
+def watchdog():
+    check("watchdog", False, "The recipe exceeded five minutes")
+    os._exit(2)
+
+
+QTimer.singleShot(5 * 60 * 1000, watchdog)
+QTimer.singleShot(0, run)

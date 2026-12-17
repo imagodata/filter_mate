@@ -14,7 +14,8 @@
 * Between them, the splitter handle goes from one stack held to its headers and its smallest open section to the
   other: no cap on either stack (EXPLORING stopped at 700 px, the tool box at 650 px).
 * Opening a section opens what goes with it in the other stack (core/modules/duos.py): EXPLORING and FILTERING open
-  together, a custom panel opens with the one it makes a duo with, and alone it folds EXPLORING or FILTERING.
+  together, a custom panel opens with the one it makes a duo with, and alone it folds EXPLORING or FILTERING. The
+  chain of the handle opens for who wants to choose each stack separately (``DuoView.apart``): then none of these.
 """
 from __future__ import annotations
 
@@ -392,7 +393,8 @@ class DockSections(QObject):
         from .duo_view import DuoView
         self.view = DuoView(self, self._toolbox.parentWidget())
         if holder is not None:
-            holder.insertWidget(holder.indexOf(self._toolbox), self.view.lower_line)
+            for widget in (self.view.lower_row, self.view.lower_line):
+                holder.insertWidget(holder.indexOf(self._toolbox), widget)
         self.bottom_rail.chosen.connect(self._on_bottom_chip)
         self.bottom_rail.reordered.connect(lambda _order: self._save_orders())
         self.bottom_rail.dropped_in.connect(lambda key, index: self._on_dropped_in(key, index, "bottom"))
@@ -402,7 +404,7 @@ class DockSections(QObject):
         present = [key for key in BOTTOM_KEYS if key in self._pages]
         self.bottom_rail.set_sections(parse_order(_saved_order(BOTTOM_ORDER_KEY), present))
         # Their icons follow the theme (update_section_icons)
-        dock._fm_rails = [self.top_rail, self.bottom_rail, self.view.row]
+        dock._fm_rails = [self.top_rail, self.bottom_rail, self.view.lower_row, self.view.row]
         self._refresh_headers()
         self._toolbox.currentChanged.connect(self._on_bottom_changed)
         self._splitter.splitterMoved.connect(self._on_handle_moved)
@@ -501,6 +503,10 @@ class DockSections(QObject):
             return
         self._pairing = True
         try:
+            if self._apart():
+                if key not in self.detached:
+                    self.view.beside(key)
+                return
             if key not in self.detached:
                 self._open_beside(key)
             self._bring_mate(key)
@@ -553,8 +559,22 @@ class DockSections(QObject):
 
     def together(self) -> bool:
         """EXPLORING and FILTERING are in the same panel: both in the dock. Apart (one of them in its own panel
-        of QGIS), EXPLORING needs a chooser of the current layer of its own: the one of FILTERING is elsewhere."""
-        return "exploring" not in self.detached and "filtering" not in self.detached
+        of QGIS, or with another panel in the other half), EXPLORING needs a chooser of the current layer of its own:
+        the one of FILTERING is elsewhere."""
+        return ("exploring" not in self.detached and "filtering" not in self.detached
+                and not (self._apart() and self.view.parted()))
+
+    def _apart(self) -> bool:
+        """Each stack is chosen separately."""
+        return self.view is not None and self.view.apart
+
+    def halves_changed(self) -> None:
+        """The panels that show above and below, chosen separately, are others (``DuoView``), or no longer chosen so:
+        EXPLORING and FILTERING share their fields or not, and the custom panels that show work together."""
+        self._refresh_native()
+        modules = getattr(self._dock, "_fm_modules", None)
+        if modules is not None:
+            modules.halves_changed()
 
     def _place_layer_mirror(self) -> None:
         """A second chooser at the top of EXPLORING while FILTERING is elsewhere or folded
@@ -1110,7 +1130,7 @@ class DockSections(QObject):
                 else:
                     self.raise_detached(key)
             return
-        if (key == "agent" and "exploring" not in self.detached
+        if (key == "agent" and "exploring" not in self.detached and not self._apart()
                 and self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)):
             # FILTERING works on EXPLORING, which AGENT folds. Not with EXPLORING in its own panel: it stays in view.
             self._toolbox.setCurrentWidget(self._nothing)
@@ -1187,7 +1207,7 @@ class DockSections(QObject):
         if any(current is self._pages.get(key) for key in self.detached):
             return  # a section in its own panel: that panel comes forward (section_panels.py), the stacks stay
         if (self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)
-                and "exploring" not in self.detached and not self.is_open("exploring")
+                and "exploring" not in self.detached and not self.is_open("exploring") and not self._apart()
                 and not (self._has_tabs() and self._open_in_stack("agent"))):
             # FILTERING works on what EXPLORING selects. In its own panel EXPLORING stays where the user put it
             # (it may be behind a tab on purpose), and AGENT stays open beside FILTERING.
@@ -1313,7 +1333,8 @@ class DockSections(QObject):
             self.top.setMaximumHeight(QWIDGETSIZE_MAX if top_open else self._headers_height())
             bottom = self._splitter.widget(1) if self._splitter.count() > 1 else None
             if bottom is not None:
-                bottom.setVisible(bool(self.view.below if self._has_tabs() else self.bottom_rail.shown_sections()))
+                bottom.setVisible(bool(self.view.keeps_below if self._has_tabs()
+                                       else self.bottom_rail.shown_sections()))
                 nothing = self._toolbox.currentWidget() is self._nothing
                 if nothing:
                     if self._bottom_limits is None:  # what the dimension managers set: given back when a section opens
@@ -1508,7 +1529,7 @@ class DockSections(QObject):
             height = len(buttons) * SECTION_TAB_HEIGHT + max(0, spacing) * len(buttons)
             widget = self._toolbox
         elif self._has_tabs():
-            height = self.view.lower_height()
+            height = self.view.lower_height(STACK_GAP)
             widget = self.view.lower_line.parentWidget()
         else:
             height = self.bottom_rail.height()

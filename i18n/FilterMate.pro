@@ -116,6 +116,7 @@ SOURCES = \
     ../ui/controllers/panel_actions.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
+    ../ui/widgets/chain_button.py \
     ../ui/widgets/half_header.py \
     ../ui/widgets/criteria_band.py \
     ../ui/layout/section_panels.py \

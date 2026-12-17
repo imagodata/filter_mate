@@ -1,4 +1,5 @@
-"""The action bar serves the two panels of a duo as one (ModulesController).
+"""The action bar serves the two panels of a duo as one (ModulesController), and the two that show when each half of
+the dock is chosen separately.
 
 They work on the same choice, one exploring above, one filtering below, and the bar is there once: Filter applies what
 waits in either, Unfilter takes back what both applied, and Undo and Redo walk their steps as one history, the two
@@ -31,14 +32,29 @@ class DuoActions(QObject):
 
     # --- the panels that act together -----------------------------------------------------------------------------
 
+    def mates(self, modules=None):
+        """``{section: section}`` both ways: the panels that work together now. The duos of the project; with the two
+        halves of the dock chosen separately, the two panels that show (``DuoView.working``)."""
+        pairs = model.duos(self._panels.modules() if modules is None else modules)
+        mates = duos.both_ways({model.section_key(upper): model.section_key(lower) for upper, lower in pairs.items()})
+        view = getattr(self._panels, "_view", None)
+        return mates if view is None else view.working(mates)
+
     def of(self, module_id, modules=None):
-        """``module_id`` and the panel it makes a duo with, the upper one first; ``module_id`` alone without one."""
-        mate = model.mate(self._panels.modules() if modules is None else modules, module_id)
+        """``module_id`` and the panel it works with, the upper one first; ``module_id`` alone without one."""
+        modules = self._panels.modules() if modules is None else modules
+        mate = self.mates(modules).get(model.section_key(module_id), "")[len("module_"):]
         if not mate or self._panels.tab(mate) is None:
             return [module_id]
-        pair = [module_id, mate]
-        places = {module["id"]: module["place"] for module in (modules or self._panels.modules())}
-        return sorted(pair, key=lambda name: places.get(name) != "top")
+        places = {module["id"]: module["place"] for module in modules}
+        return sorted([module_id, mate], key=lambda name: places.get(name) != "top")
+
+    def duo(self, module_id):
+        """``module_id`` and its mate, while they work together: what the buttons of the margin act on. Two panels
+        that only show at the same time keep to their own layers there."""
+        modules = self._panels.modules()
+        names = self.of(module_id, modules)
+        return names if model.mate(modules, module_id) in names else [module_id]
 
     def acting(self, module_id, modules=None):
         """The panels a button of the bar acts on: the panel it serves and its mate, unless one of them is edited."""

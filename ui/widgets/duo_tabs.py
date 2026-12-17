@@ -1,9 +1,12 @@
 # -*- coding: utf-8 -*-
-"""The one row at the top of the dock: AGENT, a tab for each duo of panels, EXPORTING, the list of them all and « + ».
+"""The row at the top of the dock: AGENT, a tab for each duo of panels, EXPORTING, the list of them all and « + ».
 
 It is a rail of sections (ui/widgets/section_rail.py) whose chips stand for what opens together (core/modules/tabs.py):
 they are dragged, dropped on and right-clicked in the same way. AGENT, EXPORTING and the two buttons keep their place
 whatever the number of panels; the tabs share the room between them, and the list names those without any.
+
+With the two halves of the dock chosen separately, it lists the panels above, and a second row, over the lower half,
+those below (``serve_half``): its tabs only, and the list when some of them have no room.
 """
 from __future__ import annotations
 
@@ -86,6 +89,9 @@ def _tabs_class():
             self._names: Dict[str, Tuple[str, str]] = {}
             self._resting = ""
             self._counts: Dict[str, int] = {}
+            self._below = False  # the row of the lower half
+            self._halved = False  # each half is chosen separately: EXPLORING and FILTERING have their own icons
+            self._chain: Any = None  # (whether the halves open together, what parts them or puts them together)
             super().__init__(*args, **options)
             self.setObjectName("widget_duo_tabs")
             self.setFixedHeight(ROW_HEIGHT)
@@ -103,13 +109,24 @@ def _tabs_class():
             self.on_theme: Any = None  # called once its icons took the colours of another theme
             self._create.clicked.connect(self._on_create)
 
+        def serve_half(self) -> None:
+            """The row of the lower half: « + » and the list of them all stay in the row at the top."""
+            self._below = True
+            self._create.hide()
+
+        def set_chain(self, linked: Any, part: Any) -> None:
+            """The list says whether the two halves open together, and changes it. ``linked``: called, None while
+            there is nothing to part."""
+            self._chain = (linked, part)
+
         # --- what it lists --------------------------------------------------------------
 
         def set_tabs(self, keys: Sequence[str], names: Mapping[str, Tuple[str, str]], current: Optional[str],
-                     counts: Mapping[str, int], resting: str = "") -> None:
+                     counts: Mapping[str, int], resting: str = "", halved: bool = False) -> None:
             """``keys``: the sections that stand for each button, AGENT first, EXPORTING and CONFIGURATION last.
             ``names``: ``{key: (name, what it opens)}`` of the tabs. ``counts``: their criteria. ``resting``: the tab
-            to come back to when none is open."""
+            to come back to when none is open. ``halved``: the tabs of one half, chosen separately."""
+            redrawn, self._halved = halved != self._halved, halved
             self._resting = resting
             self._names, self._counts = dict(names), dict(counts)
             self._hidden = set()
@@ -120,6 +137,8 @@ def _tabs_class():
             else:
                 for key in self._order:
                     self._name(key)
+                if redrawn:
+                    self._draw_icons(bool(self._dark()))
                 self.set_current(current)
 
         def set_counts(self, counts: Mapping[str, int]) -> None:
@@ -154,7 +173,7 @@ def _tabs_class():
             section = REGISTRY.get(key)
             if section is not None and section.custom:
                 return  # its name tells a custom panel: most of them have the same icon
-            if key in self._names:
+            if key in self._names and not self._halved:
                 from ..styles.mockup_design import render_icon
                 icon = render_icon("filter", dark)  # the duo of FilterMate: it filters by what it explores
                 if icon is not None:
@@ -205,25 +224,10 @@ def _tabs_class():
                 self._chips[key].setText(text)
                 widths[key] = self._chips[key].name_width(text) + 22 if text else SQUARE
             room = self.width() if self._measured else 10 ** 6
-            room -= sum(widths.values()) + GAP * len(fixed) + 2 * (SQUARE + GAP)
-            shown: Dict[str, int] = {}
-            # The open tab, or the one to come back to from AGENT: named first. The duo of FilterMate is an icon
-            # beside it, always there as AGENT is; the others follow while they have room.
-            opened = self._current if self._current in tabs else self._resting if self._resting in tabs else None
-            if opened and opened != self._current and self._is_native(opened) and self._wanted(opened) > room:
-                opened = None  # its icon says more than its name cut
-            natives = [key for key in tabs if self._is_native(key) and key != opened]
-            if opened is not None:
-                shown[opened] = max(NAME_LEAST, min(self._wanted(opened), room - len(natives) * (SQUARE + GAP)))
-                room -= shown[opened] + GAP
-            for key in tabs:
-                if key == opened:
-                    continue
-                wanted = SQUARE if key in natives and (opened is not None or key == self._resting) else min(self._wanted(key), NAME_MOST)
-                if wanted > room:
-                    break  # the first ones, without a hole: the others are in the list, in the same order
-                shown[key] = wanted
-                room -= wanted + GAP
+            room -= sum(widths.values()) + GAP * len(fixed) + (0 if self._below else 2 * (SQUARE + GAP))
+            shown, opened = self._share(tabs, room)
+            if self._below and len(shown) < len(tabs):
+                shown, opened = self._share(tabs, room - SQUARE - GAP)  # the list names the others
             self._over = [key for key in tabs if key not in shown]
             for key, chip in self._chips.items():
                 inside = key in shown or key in fixed
@@ -238,7 +242,42 @@ def _tabs_class():
                     chip.hide()  # said, also of a new one: the layout shows those nobody hid
                 elif chip.isHidden():
                     chip.show()
-            self._more.setVisible(True)
+            self._more.setVisible(bool(self._over) or not self._below)
+
+        def _share(self, tabs: Sequence[str], room: int) -> Tuple[Dict[str, int], Optional[str]]:
+            """The tabs that have a place in ``room`` with their width, and the one named first. Each half chosen
+            separately, the open section of FilterMate, whose line has its name, gives its own up to the others."""
+            shown, opened = self._placed(tabs, room)
+            if self._halved and len(shown) < len(tabs) and opened is not None and self._is_native(opened):
+                shown, opened = self._placed(tabs, room, named=False)
+            return shown, opened
+
+        def _placed(self, tabs: Sequence[str], room: int,
+                    named: bool = True) -> Tuple[Dict[str, int], Optional[str]]:
+            shown: Dict[str, int] = {}
+            # The open tab, or the one to come back to from AGENT: named first. The duo of FilterMate is an icon
+            # beside it, always there as AGENT is; the others follow while they have room.
+            opened = self._current if self._current in tabs else self._resting if self._resting in tabs else None
+            if opened and self._is_native(opened) and (not named or opened != self._current
+                                                       and self._wanted(opened) > room):
+                opened = None  # its icon says more than its name cut
+            natives = [key for key in tabs if self._is_native(key) and key != opened]
+            if opened and opened != self._current and room - len(natives) * (SQUARE + GAP) < min(
+                    self._wanted(opened), NAME_LEAST + (BADGE + 5 if self._counts.get(opened) else 0)):
+                opened = None  # beside EXPORTING: its place is in the list, rather than « … »
+            if opened is not None:
+                shown[opened] = max(NAME_LEAST, min(self._wanted(opened), room - len(natives) * (SQUARE + GAP)))
+                room -= shown[opened] + GAP
+            for key in tabs:
+                if key == opened:
+                    continue
+                alone = key in natives and (opened is not None or not named or key == self._resting)
+                wanted = SQUARE if alone else min(self._wanted(key), NAME_MOST)
+                if wanted > room:
+                    break  # the first ones, without a hole: the others are in the list, in the same order
+                shown[key] = wanted
+                room -= wanted + GAP
+            return shown, opened
 
         def _wanted(self, key: str) -> int:
             chip = self._chips[key]
@@ -253,7 +292,7 @@ def _tabs_class():
 
         def minimumSizeHint(self) -> Any:  # noqa: N802 - Qt name
             """The buttons that stay, and the open tab with its name cut: a narrow dock keeps them."""
-            fixed = len(self._fixed_shown()) + 2
+            fixed = len(self._fixed_shown()) + (1 if self._below else 2)
             return QSize(fixed * (SQUARE + GAP) + NAME_LEAST, ROW_HEIGHT)
 
         def sizeHint(self) -> Any:  # noqa: N802 - Qt name
@@ -297,6 +336,14 @@ def _tabs_class():
                 action = menu.addAction(self._chips[key].icon(), REGISTRY.get(key).title)
                 action.setObjectName("action_duo_" + key)
                 action.triggered.connect(lambda _checked=False, chosen=key: self._on_clicked(chosen))
+            linked = self._chain[0]() if self._chain is not None else None
+            if linked is not None:
+                menu.addSeparator()
+                action = menu.addAction(_tr("Open the upper and the lower panels together"))
+                action.setObjectName("action_duo_chain")
+                action.setCheckable(True)
+                action.setChecked(linked)
+                action.triggered.connect(lambda checked=False: self._chain[1](not checked))
             return menu
 
         def _show_more(self) -> None:

@@ -299,3 +299,100 @@ def test_the_project_is_read_once_to_say_every_panel_and_again_after(duo, monkey
     assert len(reads) == 1 and duo.ctrl._read_once is None
     duo.ctrl.modules()
     assert len(reads) == 2
+
+
+# --- each half of the dock chosen separately ------------------------------------------------------------------------
+
+@pytest.fixture
+def apart(duo, monkeypatch):
+    """m1 and m3 above, m2 below, a duo with m1; ``apart.show(above, below)``: the panels that show."""
+    ctrl, duo.states["m3"] = duo.ctrl, "none"
+    modules = model.with_module(ctrl.modules(), model.copy_module(ctrl.modules(), "m1", "Third"))
+    ctrl.save(model.changed_module(modules, "m3", place="top"))
+    view_module = importlib.import_module(PKG + ".ui.layout.duo_view")
+
+    class View:
+        apart, shown = True, ("", "")
+        _sections = types.SimpleNamespace(detached=set(), _is_custom=lambda key: str(key).startswith("module_"))
+        working = view_module.DuoView.working
+
+        def showing(self):
+            return self.shown
+
+        def served(self):
+            return [key for key in self.shown if key.startswith("module_")]
+
+        def said(self):
+            return []
+
+        def under_agent(self):
+            return False
+
+        def update_criteria(self):
+            pass
+    ctrl._view = duo.view = View()
+    ctrl._dock._fm_sections.is_open = lambda key: key in duo.view.shown
+    told = []
+    monkeypatch.setattr(ctrl._driver, "set_mates", told.append, raising=False)
+    duo.told = told
+
+    def show(above, below):
+        duo.view.shown = (above, below)
+        ctrl.halves_changed()
+    duo.show = show
+    show("module_m1", "module_m2")
+    yield duo
+    ctrl._view = None
+
+
+def test_the_two_panels_that_show_work_together_whatever_the_project_says(apart):
+    duos = apart.ctrl._duos
+    assert duos.of("m2") == ["m1", "m2"] and duos.duo("m2") == ["m1", "m2"]
+    apart.show("module_m3", "module_m2")
+    assert duos.of("m2") == duos.of("m3") == duos.acting("m3") == ["m3", "m2"]
+    assert duos.of("m1") == ["m1"]  # its mate shows with another one
+    assert duos.duo("m3") == ["m3"] and duos.duo("m2") == ["m2"], "each margin keeps to the layers of its panel"
+    assert apart.told[-1] == {"module_m3": "module_m2", "module_m2": "module_m3"}, "their choices are crossed"
+
+
+def test_a_panel_beside_a_section_of_filtermate_works_alone(apart):
+    for pair in (("exploring", "module_m2"), ("", "module_m2")):
+        apart.show(*pair)
+        assert apart.ctrl._duos.of("m2") == ["m2"]
+    apart.show("module_m1", "filtering")
+    assert apart.ctrl._duos.of("m1") == ["m1"]
+
+
+def test_one_filter_and_one_undo_for_the_two_panels_that_show(apart):
+    apart.show("module_m3", "module_m2")
+    choose(apart, "m3", 3)
+    choose(apart, "m2", 5)
+    apart.ran.clear()
+    apart.ctrl.act("m2", "filter")
+    assert sorted(apart.ran) == [("m2", "filter"), ("m3", "filter")]
+    apart.ran.clear()
+    apart.ctrl.act("m3", "undo")
+    assert sorted(apart.ran) == [("m2", "undo"), ("m3", "undo")]
+
+
+def test_a_choice_gives_its_panel_the_bar_that_served_filtering(apart):
+    apart.show("module_m1", "filtering")
+    apart.ctrl.section_opened("filtering")
+    assert apart.ctrl.active_id() is None
+    choose(apart, "m1", 4)
+    assert apart.ctrl.active_id() == "m1"
+
+
+def test_the_bar_names_the_panels_it_acts_on(apart):
+    apart.show("module_m3", "module_m2")
+    apart.ctrl.section_opened("module_m2")
+    titles = {module["id"]: module["title"] for module in apart.ctrl.modules()}
+    assert apart.ctrl.served_titles() == [titles["m3"], titles["m2"]]
+    apart.ctrl.section_opened("filtering")
+    assert apart.ctrl.served_titles() == []
+
+
+def test_a_mate_in_its_own_panel_stays_one(apart):
+    apart.view._sections.detached.add("module_m1")
+    apart.show("module_m3", "module_m2")
+    assert apart.ctrl._duos.of("m1") == ["m1", "m2"] and apart.ctrl._duos.of("m3") == ["m3"]

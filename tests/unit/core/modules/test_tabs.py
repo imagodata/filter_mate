@@ -65,3 +65,18 @@ def test_a_duo_has_the_name_of_its_upper_panel_and_says_what_it_opens():
     assert named["module_m1"] == ("Places", "Places + Quality")
     assert named["module_m3"] == ("Ages", "Ages")
     assert tabs.labels(listed(bottom=[]), titles, "Explore + filter")["exploring"][0] == "EXPLORING"
+
+
+def test_chosen_separately_each_half_has_a_tab_for_each_of_its_panels():
+    above, below = tabs.apart(TOP, BOTTOM, CUSTOM)
+    assert above == [Tab("exploring", "exploring", ""), Tab("module_m1", "module_m1", ""),
+                     Tab("module_m4", "module_m4", "")]
+    assert below == [Tab("filtering", "", "filtering"), Tab("module_m2", "", "module_m2"),
+                     Tab("module_m3", "", "module_m3")]
+    assert tabs.apart(["module_m1", "exploring"], ["exporting"], CUSTOM) == (above[:2], [])
+
+
+def test_a_tab_moved_in_its_half_leaves_the_other_half():
+    above, below = tabs.apart(TOP, BOTTOM, CUSTOM)
+    assert tabs.moved(above, "module_m4", 0) == ["module_m4", "module_m1"]
+    assert tabs.moved(below, "module_m2", 1) == ["module_m3", "module_m2"]

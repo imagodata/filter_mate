@@ -16,6 +16,10 @@ All notable changes to FilterMate will be documented in this file.
   FILTERING each have a line with their name, their menu and an arrow that folds them; a custom panel shows its line
   while it is folded only. A right-click on a tab gives the menus of both its panels, and a tab dragged out of the
   dock takes both.
+- The upper and the lower panels can be different, not only the two of a pair. The chain between them opens them
+  together, or lets each half keep its own: a second row of tabs then chooses the lower panel, so that one panel works
+  on some layers above while another works on others below. Filter, Unfilter, Undo and Redo serve the two panels shown,
+  and the choices both make on one layer are crossed. The list of all the panels has the same switch.
 - AGENT opens above the lower panel of the pair, or on the whole dock (two buttons in its line), and its cross gives
   the panels back. Filter still applies the criteria of the pair, and Undo takes the newest change, of the Agent or
   of the panels.

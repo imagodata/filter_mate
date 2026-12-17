@@ -132,6 +132,9 @@ ICON_BODIES: Dict[str, str] = {
     'fold': '<path d="M5 9l7 7 7-7"/>',
     'unfold': '<path d="M9 5l7 7-7 7"/>',
     'close': '<path d="M6 6l12 12M18 6L6 18"/>',
+    'chain': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 '
+             '5.7 5.7l1-1"/>',
+    'unchain': '<path d="M12 17.7l-1 1a4 4 0 0 1-5.7-5.7l3-3"/><path d="M12 6.3l1-1a4 4 0 0 1 5.7 5.7l-3 3"/>',
     'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
     # What a layer holds, beside its name in the card of a widget
     'layer_polygon': '<path d="M5 6l12-2 3 12-11 4z"/>',

@@ -24,7 +24,7 @@ def row():
     module = importlib.import_module(PKG + ".ui.widgets.duo_tabs")
     made, keys = [], []
 
-    def make(width, names, current=None, counts=None, resting="", native=True):
+    def make(width, names, current=None, counts=None, resting="", native=True, halved=False, below=False):
         for number, name in enumerate(names):
             key = f"module_t{number}"
             registry.REGISTRY.add(registry.Section(key, name, "filter_multi.png", "top", True))
@@ -34,19 +34,36 @@ def row():
         if native:
             labels["exploring"] = ("Explore + filter", "EXPLORING + FILTERING")
         bar = module.make_tabs()
+        if below:
+            bar.serve_half()
         made.append(bar)
         bar.resize(width, module.ROW_HEIGHT)
         bar.show()
-        bar.set_tabs(module.fixed_order(("agent", "exporting", "configuration"), tabs), labels, current, counts or {},
-                     resting)
+        fixed = () if below else ("agent", "exporting", "configuration")
+        bar.set_tabs(module.fixed_order(fixed, tabs), labels, current, counts or {}, resting, halved=halved)
         settled()
         return bar
     yield make
     for bar in made:
+        bar.setParent(None)  # out of the widget of ``narrowed``
         bar.close()
         bar.deleteLater()
     for key in keys:
         registry.REGISTRY.remove(key)
+
+
+def narrowed(bar, width):
+    """``bar`` at ``width`` in a widget around it, as in the dock: a window keeps the width of what it holds."""
+    around = QtWidgets.QWidget()
+    around.resize(width, bar.height())
+    bar.setParent(around)
+    bar.setMinimumSize(0, 0)  # the one its layout gave the window it was
+    bar.setGeometry(0, 0, width, bar.height())
+    around.show()
+    bar.show()
+    bar.around = around  # as long as the row
+    settled()
+    return around
 
 
 def seen(bar):
@@ -158,6 +175,45 @@ def test_a_narrow_dock_is_not_widened_by_the_number_of_panels(row):
     finally:
         for number in range(1, 20):
             registry.REGISTRY.remove(f"module_more{number}")
+
+
+def test_the_row_of_the_lower_half_has_its_tabs_only_and_the_list_when_some_have_no_room(row):
+    bar = row(360, ["Number one", "Two"], current="module_t1", halved=True, below=True)
+    assert seen(bar) == ["exploring", "module_t0", "module_t1"]
+    assert not bar._create.isVisible() and not bar._more.isVisible() and bar.chip("module_t1").text() == "Two"
+    around = narrowed(bar, bar.minimumSizeHint().width())
+    assert bar._more.isVisible() and bar.overflow() and bar.chip("module_t1").isVisible()
+    assert bar._more.geometry().right() < around.width()
+
+
+def test_the_open_section_of_filtermate_gives_its_name_up_to_the_panels_when_each_half_is_chosen_separately(row):
+    bar = row(600, ["One", "Two"], current="exploring", halved=True)
+    assert bar.chip("exploring").text() == "Explore + filter"
+    around = narrowed(bar, 260)
+    assert around.isVisible() and bar.chip("exploring").text() == "" and bar.chip("exploring").isChecked()
+    assert bar.chip("module_t0").isVisible()
+
+
+def test_the_tab_to_come_back_to_is_in_the_list_rather_than_cut_to_three_dots(row):
+    bar = row(300, ["Places to see"], current="exporting", counts={"module_t0": 1}, resting="module_t0")
+    assert "module_t0" in bar.overflow() and bar.chip("exporting").isChecked()
+
+
+def test_the_list_says_whether_the_two_halves_open_together_and_changes_it(row):
+    bar, asked, linked = row(360, ["One"]), [], [None]
+
+    def entry():
+        return next((action for action in bar.more_menu().actions() if action.objectName() == "action_duo_chain"), None)
+    assert entry() is None  # no dock around it
+    bar.set_chain(lambda: linked[0], asked.append)
+    assert entry() is None  # nothing to part
+    linked[0] = True
+    assert entry().isChecked()
+    entry().trigger()
+    linked[0] = False
+    assert not entry().isChecked()
+    entry().trigger()
+    assert asked == [True, False]  # parted, then together again
 
 
 # --- the line of a half -------------------------------------------------------------------------------------------

@@ -1030,6 +1030,25 @@
     background-color: {fm_active};
     border-color: {fm_active_border};
 }
+/* The chain of the splitter (ui/widgets/chain_button.py): closed, the two halves of the dock open together. */
+#dockWidgetContents QPushButton[fm_chain="true"] {
+    background-color: {fm_field};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 24px;  /* 26 x 22 px with the borders */
+    max-width: 24px;
+    min-height: 20px;
+    max-height: 20px;
+}
+#dockWidgetContents QPushButton[fm_chain="true"]:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QPushButton[fm_chain="true"]:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
 /* What can be done on the map, in the margin of the upper panel (ui/widgets/action_margin.py). */
 #dockWidgetContents QWidget#widget_module_actions {
     background: transparent;

@@ -50,6 +50,15 @@ def tabs(top: Iterable[str], bottom: Iterable[str], mates: Mapping[str, str], cu
     return found
 
 
+def apart(top: Iterable[str], bottom: Iterable[str], custom: Collection[str]) -> Tuple[List[Tab], List[Tab]]:
+    """The tabs above and those below once the two halves are chosen separately (the chain of the splitter is open):
+    a tab for each panel of a half, the duo of FilterMate cut in two."""
+    return ([Tab(key, key, "") for key in sorted(top, key=lambda key: key != EXPLORING)
+             if key == EXPLORING or key in custom],
+            [Tab(key, "", key) for key in sorted(bottom, key=lambda key: key != FILTERING)
+             if key == FILTERING or key in custom])
+
+
 def current(listed: Sequence[Tab], top: Optional[str], bottom: Optional[str], last: str = "") -> Optional[Tab]:
     """The tab that is open: the one that holds what the stacks show; the last one opened when two of them do, else
     the one of the upper section."""

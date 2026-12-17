@@ -33,8 +33,13 @@ def names_text(names: Iterable[str]) -> str:
     return ", ".join(names[:NAMES_SHOWN]) + (", …" if len(names) > NAMES_SHOWN else "")
 
 
-def filter_tip(panel: Optional[str] = None, source: str = "", targets: Iterable[str] = ()) -> str:
-    """What Filter acts on: a custom panel, or the source layer of FILTERING and the layers it filters."""
+def filter_tip(panel: Optional[str] = None, source: str = "", targets: Iterable[str] = (),
+               panels: Iterable[str] = ()) -> str:
+    """What Filter acts on: a custom panel, two ``panels``, or the source layer of FILTERING and the layers it
+    filters."""
+    panels = list(panels)
+    if len(panels) > 1:
+        return _tr("Filter the panels {}").format(names_text(panels))
     if panel is not None:
         return _tr("Filter the panel {}").format(panel)
     if not source:
@@ -46,9 +51,13 @@ def filter_tip(panel: Optional[str] = None, source: str = "", targets: Iterable[
     return _tr("Filter {}").format(source)
 
 
-def unfilter_tip(panel: Optional[str] = None, mode: Optional[UnfilterMode] = None, names: Iterable[str] = ()) -> str:
-    """What Unfilter does: a custom panel; FILTERING's task on the source and the layers it unfilters (LEGACY); the
+def unfilter_tip(panel: Optional[str] = None, mode: Optional[UnfilterMode] = None, names: Iterable[str] = (),
+                 panels: Iterable[str] = ()) -> str:
+    """What Unfilter does: a custom panel, or two ``panels``; FILTERING's task on the source and the layers it unfilters (LEGACY); the
     one filtered layer (DIRECT); the menu of the filtered layers (MENU); "" when nothing is filtered."""
+    panels = list(panels)
+    if len(panels) > 1:
+        return _tr("Remove the filters of the panels {}").format(names_text(panels))
     if panel is not None:
         return _tr("Remove the filter of the panel {}").format(panel)
     if mode is UnfilterMode.LEGACY:
@@ -140,7 +149,9 @@ class ActionTips(QObject):
         if panel is not None:
             if not panel:
                 return ""
-            return filter_tip(panel=panel) if name == FILTER_BUTTON else unfilter_tip(panel=panel)
+            served = getattr(self._dock._fm_modules, "served_titles", list)()  # both, when they act as one
+            tip = filter_tip if name == FILTER_BUTTON else unfilter_tip
+            return tip(panel=panel, panels=served)
         source = getattr(self._dock, "current_layer", None)
         if source is None or self._infos(source.id()).get("layer_provider_type") in COVERAGE_PROVIDERS:
             return ""

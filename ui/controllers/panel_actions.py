@@ -96,7 +96,7 @@ class PanelActions(QObject):
     # --- the layers of a duo ------------------------------------------------------------
 
     def _tabs(self, module_id: str) -> List[Any]:
-        return [tab for tab in map(self._panels.tab, self._panels._duos.of(module_id)) if tab is not None]
+        return [tab for tab in map(self._panels.tab, self._panels._duos.duo(module_id)) if tab is not None]
 
     def shown(self, module_id: str) -> List[Any]:
         """The layers drawn on the map that the widgets of the duo read, those its spatial filters start from first."""
@@ -181,7 +181,7 @@ class PanelActions(QObject):
                 # Not by the command of the menu, that edits the layout of the panel. Up, neither panel of the duo
                 # moves the map any more: the lower one may have been told to from its menu.
                 modules = panels.modules()
-                for name in [module_id] if on else panels._duos.of(module_id):
+                for name in [module_id] if on else panels._duos.duo(module_id):
                     modules = model.changed_module(modules, name, zoom=on)
                 panels.save(modules)
                 if on:
@@ -276,7 +276,7 @@ class PanelActions(QObject):
         module_id = self._tool[0]
         # Either panel may hold what is chosen (``_start_of``): edited, it would take it as a part of its session
         if panels.tab(module_id) is None or not self._is_on() or any(
-                panels._panel_editing(model.section_key(name)) for name in panels._duos.of(module_id)):
+                panels._panel_editing(model.section_key(name)) for name in panels._duos.duo(module_id)):
             return ""
         return module_id if any(layer.id() == layer_id for layer in self.layers(module_id)) else ""
 
@@ -372,7 +372,7 @@ class PanelActions(QObject):
             self._follow_timer.start()
 
     def follows(self, module_id: str) -> bool:
-        names = self._panels._duos.of(module_id)
+        names = self._panels._duos.duo(module_id)
         return any(module.get("zoom") for module in self._panels.modules() if module["id"] in names)
 
     def _go(self) -> None:
@@ -390,7 +390,7 @@ class PanelActions(QObject):
         picked = self._picked(layers)
         if picked:
             return picked
-        names = self._panels._duos.of(module_id)
+        names = self._panels._duos.duo(module_id)
         applied = {layer_id for module in self._panels.modules() if module["id"] in names
                    for layer_id in module.get("applied") or ()}
         return [layer for layer in layers if layer.id() in applied and layer.subsetString()]

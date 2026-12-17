@@ -39,11 +39,14 @@ BAND = SPACING['fm_band']      # section header / collapsed group height
 DOCK_MARGIN = 2                # dockWidgetContents layout margin, part of EDGE
 QWIDGETSIZE_MAX = 16777215
 
+# A background keeps the size of the grip in a handle of any height; an image is stretched to it (26 px with the chain).
+# No grip on a handle turned off: one half only is open, there is nothing to share.
 _SPLITTER_SHEET = (
-    "QSplitter::handle:vertical {{ margin: 0px 30px; background-color: transparent; image: url({grip}); }}"
-    "QSplitter::handle:vertical:disabled {{ image: none; }}"  # nothing to share: one half only is open
-    "QSplitter::handle:vertical:hover, QSplitter::handle:vertical:pressed"
-    " {{ background-color: transparent; image: url({hover}); }}"
+    "QSplitter::handle:vertical {{ margin: 0px 30px; background-color: transparent; image: none; }}"
+    "QSplitter::handle:vertical:enabled {{ background-image: url({grip}); background-repeat: no-repeat;"
+    " background-position: center; }}"
+    "QSplitter::handle:vertical:enabled:hover, QSplitter::handle:vertical:enabled:pressed"
+    " {{ background-image: url({hover}); }}"
 )
 
 
@@ -1151,6 +1154,16 @@ def _crs_row_gap(dw: Any) -> None:
             layout.takeAt(index)  # QGIS puts 3 px between them, on top of the spacing
 
 
+def set_handle_height(splitter: Any, height: int) -> None:
+    """The handle ``height`` px high, what the style sheets add around it included."""
+    handle = splitter.handle(1) if splitter.count() > 1 else None
+    for width in range(height, 1, -1):
+        splitter.setHandleWidth(width)
+        if handle is None or handle.sizeHint().height() <= height:
+            return
+    splitter.setHandleWidth(height)  # could not be measured: keep a handle one can grab
+
+
 def harmonize_spacing(dw: Any) -> bool:
     """One spacing scale for the whole dock (see the module docstring); field heights are in mockup.qss.
 
@@ -1174,13 +1187,7 @@ def harmonize_spacing(dw: Any) -> bool:
         # dock-wide handle colours of default.qss / mockup.qss.
         splitter.setStyleSheet(_SPLITTER_SHEET.format(grip=_style_file('splitter_grip.svg'),
                                                       hover=_style_file('splitter_grip_hover.svg')))
-        handle = splitter.handle(1) if splitter.count() > 1 else None
-        for width in range(BLOCK, 1, -1):
-            splitter.setHandleWidth(width)
-            if handle is None or handle.sizeHint().height() <= BLOCK:
-                break
-        else:
-            splitter.setHandleWidth(BLOCK)  # could not be measured: keep a handle one can grab
+        set_handle_height(splitter, BLOCK)  # 24 px where the chain stands on it (``DuoView.refresh``, after this)
     # EXPLORING: rail on the dock edge, groups one gap beside it, no stacked margins.
     _set_layout(getattr(dw, 'verticalLayout_main_content', None), (0, 0, 0, 0), GAP)
     if getattr(dw, '_fm_rail_packer', None) is not None:

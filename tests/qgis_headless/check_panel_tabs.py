@@ -242,7 +242,8 @@ def main():
           and {(box.width(), box.height()) for box in tops} == {(32, 32)}, tops)
     band_free("widget_filtering_keys")
     check("Filter is written at the left of the bar", bar["filter"].text() != "" and bar["filter"].x() < 20
-          and bar["export"].width() == 0 and bar["undo"].x() > bar["filter"].geometry().right() + 20,
+          and bar["export"].width() == 0 and bar["undo"].x() > bar["filter"].geometry().right() + 8
+          and bar["unfilter"].geometry().right() >= dock.frame_actions.width() - 16,
           (bar["filter"].text(), bar["filter"].geometry(), bar["export"].geometry(), bar["undo"].geometry()))
     shot("01_native.png")
 
@@ -510,7 +511,7 @@ def main():
           and view.row.chip(last).text() != "", view.row.chip(last).text())
     menu = view.row.more_menu()
     listed = [action.objectName() for action in menu.actions() if action.objectName()]
-    check("every panel is in the list", len(listed) == len(view.listed()) + 1, listed)
+    check("every panel is in the list, with CONFIGURATION and the chain", len(listed) == len(view.listed()) + 2, listed)
     menu.deleteLater()
     shot("14_many.png")
     window = qgis.utils.iface.mainWindow()
