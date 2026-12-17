@@ -360,9 +360,7 @@ class FilteringCards(QObject):
         self.options.body.addWidget(self.source_centroid)
         self.lines = {}
         for name, text in ((ENDS, _tr("Buffer ends")), (SEGMENTS, _tr("Buffer segments")),
-                           (BY_EXPRESSION, _tr("Distance by an expression")), ("coverage", _tr("Covered at least")),
-                           (SOURCE_OPERATOR, _tr("On the source layer")),
-                           (OTHERS_OPERATOR, _tr("On the other layers"))):
+                           (BY_EXPRESSION, _tr("Distance by an expression")), ("coverage", _tr("Covered at least"))):
             self.lines[name] = OptionLine(text, self.options)
             self.options.body.addWidget(self.lines[name])
         self.lines["coverage"].hide()
@@ -374,8 +372,7 @@ class FilteringCards(QObject):
         self.live = [relation, LiveFields(buffer_key, [self._of(DISTANCE)],
                                           lambda _field: self._of(BY_EXPRESSION).isActive(), relation)]
         self.live_options = [LiveFields(buffer_key, [self._of(ENDS), self._of(SEGMENTS), self._of(BY_EXPRESSION)],
-                                        first=relation),
-                             LiveFields(self._of(COMBINE_KEY), [self._of(SOURCE_OPERATOR), self._of(OTHERS_OPERATOR)])]
+                                        first=relation)]
         for name in (TARGETS_KEY, COMBINE_KEY, RELATION_KEY, BUFFER_KEY):
             self._of(name).toggled.connect(self._changed)
         self._of(TARGETS_KEY).clicked.connect(lambda on=False: self._target_checked() if on else None)
@@ -424,7 +421,7 @@ class FilteringCards(QObject):
         return True
 
     def _borrow_options(self) -> None:
-        for name in (ENDS, SEGMENTS, BY_EXPRESSION, SOURCE_OPERATOR, OTHERS_OPERATOR):
+        for name in (ENDS, SEGMENTS, BY_EXPRESSION):
             field = self._of(name)
             self._options_loan.take(field, self.lines[name].layout())
             if name != BY_EXPRESSION:
@@ -522,7 +519,8 @@ class FilteringCards(QObject):
         return False
 
     def way(self) -> str:
-        """The word that says the key and the two operators; "" when the two sides differ."""
+        """The word that says the key and the two operators; "" when the two sides differ: set before in the rows of the
+        form or by a script, they stay as they are until a word is chosen."""
         if not self._of(COMBINE_KEY).isChecked():
             return "replace"
         source, others = self._of(SOURCE_OPERATOR).currentIndex(), self._of(OTHERS_OPERATOR).currentIndex()
@@ -559,7 +557,8 @@ class FilteringCards(QObject):
                 "refine": _tr("Keeps what passes both filters."),
                 "add": _tr("Keeps what passes one or the other."),
                 "exclude": _tr("Takes this choice away from what is shown.")}.get(
-                    key, _tr("The source layer and the others are combined in two ways: see the options."))
+                    key, _tr("The source layer and the others are combined in two ways. Choose a word to "
+                             "combine them alike."))
 
     def _changed(self, *_args: Any) -> None:
         if not self.on:

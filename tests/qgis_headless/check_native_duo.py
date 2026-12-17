@@ -206,7 +206,24 @@ def steps(dock, layers, click, shot, view):
     announced = found()
     cards.options.setCollapsed(False)
     settle(400)
+    operators = (dock.comboBox_filtering_source_layer_combine_operator,
+                 dock.comboBox_filtering_other_layers_combine_operator)
+    check("no AND, OR nor NOT in the options: the four words say it",
+          not any(field.isVisible() or cards.options.isAncestorOf(field) for field in operators))
+    check("the list of the layers to filter stays", cards.field.isVisible() and cards.field.names() == ["Arbres", "Lieux"],
+          cards.field.names())
     shot("03_options.png")
+    press(cards.ways.button("add"))
+    operators[0].setCurrentIndex(0)  # two sides set apart before, when the form showed them
+    settle(300)
+    check("two sides set apart: no word is said, and nothing is changed", cards.ways.current() == ""
+          and [field.currentIndex() for field in operators] == [0, 2] and "two ways" in cards.said.text(),
+          (cards.ways.current(), cards.said.text()))
+    press(cards.ways.button("refine"))
+    check("a word sets them alike", cards.way() == "refine" and [field.currentIndex() for field in operators] == [0, 0])
+    press(cards.ways.button("replace"))
+    until(lambda: len(counts._found) == 2, 15)
+    settle(600)
     cards.options.setCollapsed(True)
     press(dock.pushButton_action_filter)
     until(lambda: places.subsetString() and trees.subsetString() and idle(), 60)
@@ -214,7 +231,21 @@ def steps(dock, layers, click, shot, view):
     check("Filter keeps what was announced", announced == {places.id(): places.featureCount(),
                                                            trees.id(): trees.featureCount()}, (announced, shown()))
     shot("04_filtered.png")
+    offered = dock._unfilter_menu.choice()
+    check("Unfilter acts on the active layer", offered[0].name == "ACTIVE" and offered[1] == [quarters.name()], offered)
     press(dock.pushButton_action_unfilter)
+    until(lambda: not quarters.subsetString() and idle(), 60)
+    settle(800)
+    check("it alone is free", not quarters.subsetString() and places.subsetString() and trees.subsetString(), shown())
+    offered = dock._unfilter_menu.choice()
+    check("the active layer is not filtered: Unfilter asks which of the others", offered[0].name == "MENU"
+          and set(offered[1]) == {places.name(), trees.name()}, offered)
+    dock._unfilter_menu._unfilter([trees.id()], None, whole=True)  # one ticked in the bubble
+    until(lambda: not trees.subsetString() and idle(), 60)
+    settle(800)
+    check("the one ticked is free, the other is not", not trees.subsetString() and places.subsetString() != "",
+          (places.subsetString(), trees.subsetString()))
+    dock._unfilter_menu._unfilter([places.id(), trees.id()], None, whole=True)
     until(lambda: not places.subsetString() and not trees.subsetString() and idle(), 60)
     settle(800)
     check("and everything is back", shown() == (57, 65), shown())
