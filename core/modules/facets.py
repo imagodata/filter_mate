@@ -40,6 +40,13 @@ class Follow(NamedTuple):
     values: Tuple[Any, ...]
 
 
+def in_order(value: Any) -> Tuple[int, Any]:
+    """What sorts values of any kind: the numbers, then the texts whatever their case, then nothing."""
+    if value is None or value != value:
+        return 2, ""
+    return (0, value) if isinstance(value, (bool, int, float)) else (1, str(value).casefold())
+
+
 def _as_key(value: Any) -> Any:
     """A key as both sides of a link may hold it: 12 and 12.0 are one key, True and 1 too."""
     if isinstance(value, (bool, float)) and float(value).is_integer():
@@ -59,6 +66,19 @@ def holding(column: Column, values: Iterable[Any]) -> Set[int]:
         return found
     wanted = {str(value) for value in wanted}
     return {feature for feature, value in column.items() if value is not None and str(_as_key(value)) in wanted}
+
+
+def grouped(parents: Column, children: Column, left: Optional[Ids] = None) -> Dict[int, List[int]]:
+    """``{parent: its children among left}`` (None: all of them), by the key both columns hold."""
+    texts = [next((isinstance(value, str) for value in column.values() if value is not None), None)
+             for column in (parents, children)]
+    as_key = _as_key if texts[0] == texts[1] else lambda value: str(_as_key(value))
+    by_key: Dict[Any, List[int]] = {}
+    for child, value in children.items():
+        if value is not None and (left is None or child in left):
+            by_key.setdefault(as_key(value), []).append(child)
+    return {parent: by_key[as_key(value)] for parent, value in parents.items()
+            if value is not None and as_key(value) in by_key}
 
 
 def ancestors(links: Sequence[Link], layer_id: str) -> Set[str]:

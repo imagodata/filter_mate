@@ -76,6 +76,19 @@ class PanelFacets:
             self._held[names] = self._read([modules[key] for key in names if key in modules])
         return self._held[names]
 
+    def alone(self, row: dict) -> Optional[Reading]:
+        """The layers of one widget as they show now, whatever the panels choose: for a widget that lists features, where
+        ``of`` says nothing (a spatial filter). None when its layer cannot be read."""
+        panels = self._panels
+        try:
+            found = read([Panel("", [row], {}, {})], lambda key: agent_widgets.widget_layer({"layer_id": key}),
+                         lambda layers: links.between(layers, panels._project), self._tables, panels._driver.stamp,
+                         self._written, lambda _row: False)
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            logger.debug("A layer was not read for its widget", exc_info=True)
+            return None
+        return found if found is not None and found.counts(row) else None
+
     def known(self, host_id: str) -> Optional[Reading]:
         """What ``of`` found last for the panel shown as ``host_id``, without reading anything; None for nothing."""
         return next((reading for names, reading in self._held.items()

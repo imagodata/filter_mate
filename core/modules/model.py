@@ -9,7 +9,7 @@ import json
 import re
 from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
-from . import kinds
+from . import choosers, kinds
 from .cross import fingerprint
 from .map_choice import MAP_CHOICE
 from .spatial import CUSTOM
@@ -76,6 +76,21 @@ class ModuleError(ValueError):
 def widget_rows(rows: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The rows a panel shows as widgets: all but the choices made on the map (``kinds.Kind.hidden``)."""
     return [row for row in rows if not kinds.hidden(row.get("kind"))]
+
+
+def shared_cards(rows: Sequence[Dict[str, Any]]) -> List[Tuple[str, List[str]]]:
+    """``[(name of the card, [row ids])]``: the widgets that stand in one card, one after the other in the panel
+    (``card`` of a row: « Choose » and its two lists, « In figures » and its four numbers)."""
+    found: List[Tuple[str, List[str]]] = []
+    last = ""
+    for row in rows:
+        card = row.get("card") or ""
+        if card and card == last:
+            found[-1][1].append(row["id"])
+        elif card:
+            found.append((card, [row["id"]]))
+        last = card
+    return found
 
 
 def _copy(value):
@@ -198,6 +213,9 @@ def _row(value, module_id):
         cleaned["collapsed"] = True
     if isinstance(value.get("show_title"), bool):
         cleaned["show_title"] = value["show_title"]  # a row stored without it shows its name, as before 08/12/2026
+    card = value.get("card")
+    if isinstance(card, str) and card.strip() and not kinds.hidden(name):
+        cleaned["card"] = card.strip()[:MAX_ROW_TITLE]
     return _copy(cleaned)
 
 
@@ -485,8 +503,8 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 
 
 # What the control of a row changes outside an editing session (its choice), and what only shows the row.
-_CHOICE_KEYS = ("on", "low", "high", "chosen")
-_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon")
+_CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset")
+_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines")
 
 
 def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
@@ -511,7 +529,7 @@ def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict
 
 def neutral(module: Dict[str, Any]) -> Dict[str, Any]:
     """A copy of ``module`` whose rows choose nothing (« Reset all »): every value of a list ticked (none ticked keeps
-    no feature), a range over the whole field, no feature of a spatial filter, no bar of a chart.
+    no feature), a range over the whole field, no feature of a spatial filter, no bar of a chart, no period.
 
     Only the choices change: what shows a row, a row turned off, the expression of a custom spatial choice (part of
     the definition of its row, as for ``with_choices``) and a row of an unknown kind stay as they are.
@@ -532,6 +550,12 @@ def _choose_nothing(row: Dict[str, Any]) -> None:
         row["chosen"] = []
     elif name == "chart":
         row.pop("applied_pick", None)
+    elif name in choosers.CHOOSE_ONE:
+        row["chosen"] = []
+        row.pop("name", None)
+    elif name == choosers.PERIOD:
+        row.update(low=None, high=None)
+        row.pop("preset", None)
 
 
 def keyed(rows: Sequence[Dict[str, Any]]) -> FrozenSet[str]:

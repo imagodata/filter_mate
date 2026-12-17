@@ -174,7 +174,7 @@ def run(driver, suffix):
 
     def compare(when, found, chosen=(), kinds_=(), least=0, status_=()):
         kept, _seen = expected(chosen, kinds_, least, status_)
-        check(f"{tag} {when}: the places left and all of them", found.figure(UP, count) == (len(kept), 60),
+        check(f"{tag} {when}: the places left and all of them", found.figure(UP, count)[:2] == (len(kept), 60),
               (found.figure(UP, count), len(kept)))
         mean_now = sum(item["stars"] for item in kept) / len(kept) if kept else None
         got = found.figure(UP, mean)[0]
@@ -292,7 +292,7 @@ def run(driver, suffix):
         places.deleteFeature(next(places.getFeatures()).id())
         places.commitChanges()
         panels._driver.changes += 1
-        check(f"{tag}: an edit is read", reading().figure(UP, count) == (59, 59), reading().figure(UP, count))
+        check(f"{tag}: an edit is read", reading().figure(UP, count)[:2] == (59, 59), reading().figure(UP, count))
     check(f"{tag}: the keys a filter can hold", most_keys(places) == (20000 if driver in ("GPKG", "SQLite") else 2000))
 
 

@@ -32,16 +32,19 @@ def _load():
         model = importlib.import_module(f"{_PKG}.core.agent.widgets")
         kinds = importlib.import_module(f"{_PKG}.core.modules.kinds")
         catalog = importlib.import_module(f"{_PKG}.core.agent.tool_catalog")
+        facet_rows = importlib.import_module(f"{_PKG}.core.modules.facet_rows")
+        compare = importlib.import_module(f"{_PKG}.ui.widgets.compare_control")
     finally:
         for name, previous in saved.items():
             if previous is None:
                 sys.modules.pop(name, None)
             else:
                 sys.modules[name] = previous
-    return app, controls, model, kinds, catalog
+    return app, controls, model, kinds, catalog, facet_rows, compare
 
 
-_APP, controls, model, kinds, catalog = _load()
+_APP, controls, model, kinds, catalog, facet_rows, compare = _load()
+Figure = facet_rows.Figure
 
 
 @pytest.fixture(autouse=True)
@@ -196,17 +199,79 @@ class TestNumberBoxOfARaster:
 def test_a_figure_stands_beside_that_of_the_whole_layer_once_something_is_chosen():
     def told(**widget):
         control = controls.build(model.make([], "stat", "L", "places", **widget), None)
-        control.set_figure(24, 36)
+        control.set_figure(Figure(24, 36))
         return control
     assert told().value.text() == "24 of 36"
     assert told(aggregate="sum", field="n").value.text() == "24 of 36"
     assert told(aggregate="mean", field="n").value.text() == "24 all: 36"
     assert told().value._parts() == ("24", "of 36")  # the first one large, the other small
     control = told()
-    control.set_figure(36, 36)  # nothing chosen: nothing beside it
+    control.set_figure(Figure(36, 36))  # nothing chosen: nothing beside it
     assert control.value.text() == "36"
-    control.set_figure(None, 36)  # an average of no place
+    control.set_figure(Figure(None, 36))  # an average of no place
     assert control.value.text().endswith("of 36") and "None" not in control.value.text()
+
+
+@pytest.mark.parametrize("part, text", [(0.188, "19\u00a0%"), (0.0, "0\u00a0%"), (1.0, "100\u00a0%"),
+                                        (0.004, "<\u00a01\u00a0%"), (0.9999, "99\u00a0%"), (None, "—")])
+def test_a_share_is_a_percentage_that_never_reads_as_none_when_there_are_some(part, text):
+    assert controls.percent_text(part) == text
+
+
+def figure_row(field="", **args):
+    """A figure only the panels have: the dashboard of the agent keeps its five aggregates."""
+    return kinds.get("stat").make(dict(id="m1.w1", kind="stat", layer_id="L", layer_name="visits", field=field,
+                                       title=""), **args)
+
+
+def test_a_share_says_how_many_there_are_and_their_percentage():
+    row = figure_row(aggregate="share", field="status", among=["To do", "Again"])
+    control = controls.build(row, None)
+    control.set_figure(Figure(16, 4200, 0.188, 0.35, 0, 1))
+    assert control.value._parts() == ("16", "19\u00a0%")
+    control.set_figure(Figure(420, 420, 0.35, 0.35, 0, 1))  # nothing chosen: a share is said all the same
+    assert control.value.text() == "420 35\u00a0%"
+
+
+def test_a_figure_says_its_name_under_it_in_a_card_of_several():
+    control = controls.build(model.make([], "stat", "L", "places"), None)
+    assert control.name is None and control.set_name("")  # alone in its card, the title says it
+    assert control.set_name("Places") and control.name.text() == "Places" and not control.name.isHidden()
+    layout = control.layout()
+    assert layout.indexOf(control.name) == layout.indexOf(control.value) + 1
+    control.set_name("")
+    assert control.name.isHidden()
+
+
+def test_a_comparison_stands_on_a_line_with_a_mark_for_the_whole_layer():
+    row = figure_row(aggregate="mean", field="stars", look="compare")
+    control = controls.build(row, None)
+    assert isinstance(control, compare.CompareControl)
+    assert control.set_name("Average rating") and control.name.text() == "Average rating"
+    control.set_figure(Figure(3.8, 3.4, low=0.5, high=6.5))
+    assert control.value._parts() == ("3.8", "all: 3.4")
+    assert control.line.share == pytest.approx(0.55) and control.line.whole == pytest.approx(2.9 / 6)
+    control.set_figure(Figure(3.4, 3.4, low=0.5, high=6.5))  # nothing chosen: the dot is on the mark
+    assert control.value.text() == "3.4" and control.line.share == control.line.whole
+    control.set_figure(Figure(None, 3.4, low=0.5, high=6.5))
+    assert control.line.share is None and control.line.whole is not None
+    control.set_value("12")  # read alone: nothing to compare
+    assert control.line.share is None and control.line.whole is None
+
+
+def test_a_share_is_compared_by_its_percentage():
+    row = figure_row(aggregate="share", field="s", among=["To do"], look="compare")
+    control = controls.build(row, None)
+    control.set_figure(Figure(16, 4200, 0.188, 0.35, 0, 1))
+    assert control.value.text() == "19\u00a0% all: 35\u00a0%"
+    assert (control.line.share, control.line.whole) == pytest.approx((0.188, 0.35))
+
+
+def test_the_dot_stays_whole_at_the_ends_of_the_line():
+    line = compare.CompareLine()
+    line.resize(200, 16)
+    assert line.at(0) == compare.DOT / 2 and line.at(1) == 200 - compare.DOT / 2
+    assert line.at(-3) == line.at(0) and line.at(9) == line.at(1)
 
 
 def test_a_list_says_how_many_places_each_value_still_gives():

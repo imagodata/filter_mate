@@ -17,7 +17,8 @@ from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
-from ...core.modules.widget_types import EXTENT, SELECTION, SUMMARY
+from ...core.modules import choosers
+from ...core.modules.widget_types import EXTENT, PER, SELECTION, SUMMARY
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -544,7 +545,9 @@ class WidgetsDriver(QObject):
             for row in self._rows(host):
                 if self._hosts.get(host_id) is not host:
                     break
-                if reading is not None and reading.counts(row):
+                if row["kind"] in choosers.CHOOSERS:
+                    self._show_chooser(host, row, reading)
+                elif reading is not None and reading.counts(row):
                     self._show_left(host_id, host, row, reading, selections)
                 elif row["kind"] in (STAT, CHART):
                     scope = row.get("scope", SELECTION)
@@ -616,7 +619,8 @@ class WidgetsDriver(QObject):
             if kind == CHART:
                 shown = reading.bars(panel, row)
             else:
-                shown, whole = reading.figure(panel, row)
+                figure = reading.figure(panel, row)
+                shown = figure.value
             layer = self._layers.get(row["layer_id"])
             by_hand = layer is not None and not self._selected_by(layer, self._together(host_id))
             selected = self._selected_summary(row, shown if kind == CHART else None, selections) if by_hand else None
@@ -626,10 +630,10 @@ class WidgetsDriver(QObject):
                 host.set_bars(row["id"], shown)
                 self._bars_shown[(host_id, row["id"])] = shown
                 colors = self._bar_colors(row, shown)
-            elif selected is not None and not selected["limited"]:
+            elif selected is not None and not selected["limited"] and selected["value"] is not None:
                 host.set_value(row["id"], number_text(selected["value"]) + " / " + number_text(shown))
             else:
-                host.set_figure(row["id"], shown, whole)
+                host.set_figure(row["id"], figure)
             host.set_selection(row["id"], selected["counts"] if selected is not None else None,
                                QCoreApplication.translate("AgentWidgets", "Selection is too large to display.")
                                if selected is not None and selected["limited"] else "")
@@ -643,6 +647,35 @@ class WidgetsDriver(QObject):
             colors = [known.get(value) for value in values]
         if kind != STAT and self._hosts.get(host_id) is host:  # the read of a colour may have closed the panel
             host.set_colors(row["id"], colors)
+
+    def _show_chooser(self, host, row, reading):
+        """What a widget that chooses one feature, or shows it, can give: as the choices of its duo leave its layer,
+        else as the layer shows now (a panel with a spatial filter)."""
+        layer, show = agent_widgets.widget_layer(row), getattr(host, "show_read", None)
+        if layer is None or not callable(show):
+            return
+        panel = host.module_id()
+        if reading is None or not reading.counts(row):
+            reading, panel = self.facets.alone(row) if self.facets is not None else None, ""
+        if reading is None:
+            show(row["id"], "set_unread", QCoreApplication.translate(
+                "AgentWidgets", "This layer has too many features to list them."))
+            return
+        if row["kind"] == choosers.PICK:
+            show(row["id"], "set_options", reading.options(panel, row))
+            return
+        if row["kind"] == choosers.PERIOD:
+            show(row["id"], "set_dates", reading.dates(panel, row))
+            return
+        from ...adapters.modules.chooser_rows import field_words
+        words = field_words(layer, (row["field"], *row["fields"]))
+        if row["kind"] == choosers.RESULTS:
+            show(row["id"], "set_results", reading.results(panel, row), words, reading.shown(panel, row))
+            return
+        related = row.get("related")
+        other = agent_widgets.widget_layer({"layer_id": related["layer_id"]}) if related else None
+        show(row["id"], "set_record", reading.record(panel, row), words,
+             field_words(other, related["fields"]) if other is not None else {})
 
     def refresh_colors(self):
         """The colours alone, after a change of the symbols of a layer: those of the bars its charts already show
@@ -794,8 +827,8 @@ class WidgetsDriver(QObject):
 
     @staticmethod
     def _cacheable_summary(layer, row, labels=True):
-        if row["kind"] == STAT and row.get("aggregate") == "count":
-            return True
+        if row["kind"] == STAT and row.get("aggregate") in ("count", PER):
+            return row["aggregate"] == "count"  # the other layer of a ratio changes without a word of this one
         if row.get("data_expression"):
             return False
         try:
@@ -820,8 +853,8 @@ class WidgetsDriver(QObject):
         layout = tuple((bar.get("value"), bool(bar.get("others")), bar.get("low"), bar.get("high"), bar["count"])
                        for bar in total) if row["kind"] == CHART and total is not None else None
         layer_id = layer.id()
-        return (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
-                layer.subsetString() or "", self._summary_changes.get(layer_id, 0),
+        return (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), tuple(row.get("among") or ()),
+                row.get("mode", ""), layer.subsetString() or "", self._summary_changes.get(layer_id, 0),
                 self._selection_changes.get(layer_id, 0), layout)
 
     def _selected_summary(self, row, total, used):
@@ -865,8 +898,8 @@ class WidgetsDriver(QObject):
         # Joined/virtual values may change through another layer or expression context without a signal here.
         if not self._cacheable_summary(layer, row):
             return read(row, **options)
-        key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), row.get("mode", ""),
-               row.get("label_expression", ""), subset, self._summary_changes.get(layer_id, 0))
+        key = (layer_id, row["kind"], row.get("field", ""), row.get("aggregate", ""), tuple(row.get("among") or ()),
+               row.get("mode", ""), row.get("label_expression", ""), subset, self._summary_changes.get(layer_id, 0))
         if extent is not None:
             key += (extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum())
         used.add(key)

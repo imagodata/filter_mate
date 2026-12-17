@@ -476,7 +476,9 @@ class Zones(QWidget):
         owners = {}
         for tab in self._tabs():
             for row_id, view in tab._views.items():
-                owners[view[3]] = (tab, row_id)
+                owners[view[3]] = [(tab, row_id)]
+            for card in tab.cards.cards():
+                owners[card] = [(tab, row_id) for row_id in tab.cards.rows_of(card)]
         plan = []
         for key in self.window.members:
             values = getattr(self.window.page(key), "_values", None)
@@ -490,7 +492,7 @@ class Zones(QWidget):
                 found = owners.get(widget)
                 if found is None:
                     return None
-                rows.append(found)
+                rows.extend(found)
             plan.append((key, rows))
         return plan
 
@@ -683,6 +685,7 @@ class Zones(QWidget):
             self._syncing = False
 
     def _borrow(self, owner: Any, row_id: str, member: str, zone: str) -> None:
+        owner.cards.part_of([row_id])  # its own control, out of a card of several
         view = owner._views.get(row_id)
         if view is None or view[3].layout().indexOf(view[1]) < 0:
             return  # its settings are open in its group (a form): it stays there

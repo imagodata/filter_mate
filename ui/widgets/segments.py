@@ -3,7 +3,7 @@
 already set."""
 from __future__ import annotations
 
-from typing import Any, List, Sequence, Tuple
+from typing import Any, List, Mapping, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QEvent, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QFont, QFontMetrics
@@ -93,6 +93,23 @@ class Segments(QFrame):
         for name, button in self._buttons.items():
             button.setChecked(name == key)
         self._group.setExclusive(True)
+
+    def set_pressed(self, keys: Sequence[str]) -> None:
+        """Several of them, without a signal: more than one value of a short list."""
+        self._group.setExclusive(len(keys) == 1)
+        for name, button in self._buttons.items():
+            button.setChecked(name in keys)
+
+    def set_words(self, words: Mapping[str, str]) -> None:
+        """Other words for some of them: the same values, counted again."""
+        changed = {key: word for key, word in words.items() if key in self._buttons and self._words[key] != word}
+        for key, word in changed.items():
+            self._words[key] = word
+            self._buttons[key].setToolTip(word)
+            self._buttons[key].setAccessibleName(word)
+            self._buttons[key].setText(word.replace("&", "&&"))
+        if changed:
+            self._share()
 
     def set_order(self, order: Sequence[str]) -> None:
         row = self.layout()

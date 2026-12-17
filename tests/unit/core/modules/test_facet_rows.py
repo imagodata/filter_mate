@@ -93,3 +93,27 @@ def test_the_figures():
     assert facet_rows.aggregate("min", [3, 1], 2) == 1 and facet_rows.aggregate("max", [3, 1], 2) == 3
     assert facet_rows.aggregate("mean", [None], 1) is None
     assert facet_rows.value_counts(["a", "b", "a", None], ["a", "c", None]) == [2, 0, 1]
+
+
+def test_a_figure_beside_that_of_the_whole_layer():
+    mean = dict(kind="stat", field="f", aggregate="mean")
+    assert facet_rows.figure(mean, [3, 4], [1, 3, 4, 8], (2, 4)) == facet_rows.Figure(3.5, 4, low=1, high=8)
+    assert facet_rows.figure(mean, [], [1, 3], (0, 2)).value is None
+    count = dict(kind="stat", aggregate="count")
+    assert facet_rows.figure(count, (), (), (2, 4)) == facet_rows.Figure(2, 4, low=0, high=4)
+
+
+def test_the_share_of_some_values():
+    share = dict(kind="stat", field="status", aggregate="share", among=["todo", "again"])
+    found = facet_rows.figure(share, ["todo", "done"], ["todo", "done", "again", None], (2, 4))
+    assert found == facet_rows.Figure(1, 2, 0.5, 0.5, 0, 1)
+    assert facet_rows.figure(share, [], ["todo"], (0, 1))[:4] == (0, 1, None, 1)  # no visit: no share of them
+    assert facet_rows.column_of(share) == (False, "status")
+
+
+def test_how_many_for_each_feature_of_another_layer():
+    per = dict(kind="stat", aggregate="per", per=dict(layer_id="P", layer_name="places"))
+    found = facet_rows.figure(per, (), (), (86, 12000), (20, 3000))
+    assert found == facet_rows.Figure(4.3, 4, low=0, high=8)
+    assert facet_rows.figure(per, (), (), (0, 12000), (0, 3000)).value is None
+    assert facet_rows.column_of(per) is None

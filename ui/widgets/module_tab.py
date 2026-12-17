@@ -4,7 +4,7 @@ from qgis.PyQt.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
-from ...core.modules import kinds, model
+from ...core.modules import choosers, kinds, model
 from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
@@ -15,6 +15,7 @@ from .panel_room import PanelRoom
 from .row_card import RowCard, layer_icon, layer_name
 from .scroll_anchor import ScrollAnchor
 from .scroll_cues import cue_area
+from .shared_card import SharedCards
 from .wheel_guard import guard_input_wheel
 
 KEYS_NAME = "widget_module_keys"
@@ -41,6 +42,14 @@ def _same_chart(row, shown):
     return row.get("kind") == "chart" and shown is not None and criteria(row) == criteria(shown)
 
 
+def _takes(control, row, shown):
+    """Whether ``control`` can show ``row`` as it is, another choice alone changed (``take_row``): a line clicked in
+    the results changes the card beside them, Undo a list, and neither is built again."""
+    def definition(item):
+        return {key: value for key, value in item.items() if key not in model._CHOICE_KEYS + ("collapsed",)}
+    return callable(getattr(control, "take_row", None)) and shown is not None and definition(row) == definition(shown)
+
+
 def shows_only(row) -> bool:
     """Whether the widget of a row only shows figures: a card that folds, in either layout."""
     return kinds.shows_only(row.get("kind"))
@@ -55,6 +64,7 @@ class ModuleTab(QWidget):
     row_dropped = pyqtSignal(object, str, int)
     picks_changed = pyqtSignal(str)
     reset_asked = pyqtSignal()
+    feature_asked = pyqtSignal(str, object, str)  # a line of the results: its row, the key and the name; None for none
     need_changed = pyqtSignal(bool)  # its widgets are others, or one of its groups was folded (True) by the user
 
     def __init__(self, module, icons, parent=None):
@@ -184,6 +194,7 @@ class ModuleTab(QWidget):
         self._anchor = ScrollAnchor(self, self._held_rows, self._covered, self._rows_elsewhere)
         self._anchor.watch(body)
         self._anchor.watch(self.values)
+        self.cards = SharedCards(self)
         self._room = PanelRoom(self, self._shown_controls, lambda: self._editing() or self._rows_elsewhere())
         self.set_module(module)
         self._configure()
@@ -301,6 +312,9 @@ class ModuleTab(QWidget):
         """What shows, as the panel is now: edited or not, with rows or none."""
         editor = getattr(self, "_layout_editor", None)
         editing = self._editing()
+        apart = editing or self._rows_elsewhere() or model.layout_of(self._module) != "groups"
+        if apart and self.cards.part():
+            self.apply_row_layout(force=True)
         for view in self._views.values():
             tools = view[3].findChild(QWidget, "widget_module_row_tools")
             if tools is not None:
@@ -309,6 +323,8 @@ class ModuleTab(QWidget):
                     button.setVisible(editor is None or any("_" + name + "_" in button.objectName()
                                                            for name in ("fold", "edit", "remove")))
         self._style_rows(editing)
+        if not apart and self.cards.join():
+            self.apply_row_layout(force=True)
         # No button, no margin: a panel of charts and lists takes the whole width (``model.keyed``). A session may
         # have put a row of FILTERING here, with its button.
         self.keys.setVisible(any(not button.isHidden() for button in self.keys.findChildren(
@@ -384,8 +400,10 @@ class ModuleTab(QWidget):
             available = self.layer_resolver is None or layer is not None
             holder.setEnabled(available or (row_editing and row_id in self._forms))
             control.setEnabled(not row_editing and available and bool(row.get("on", True)))
-            control.setVisible(not collapsed and row_id not in self._forms)
-            error.setVisible(not collapsed and bool(error.text()))
+            # In a card it shares with others, the widget is folded with them (``SharedCards``)
+            folded = collapsed and self.cards.of(row_id) is None
+            control.setVisible(not folded and row_id not in self._forms)
+            error.setVisible(not folded and bool(error.text()))
             holder.style().unpolish(holder)
             holder.style().polish(holder)
             if arrow is not None:
@@ -441,8 +459,15 @@ class ModuleTab(QWidget):
 
     def _shown_controls(self):
         """The controls of its rows that show: not those folded in their group, nor the rows edited or elsewhere."""
-        return [view[1] for view in self._views.values()
-                if view[3].parentWidget() is self.values and not view[3].isHidden() and not view[1].isHidden()]
+        shown = []
+        for row_id, (_button, control, _error, holder) in self._views.items():
+            card = self.cards.of(row_id)
+            if card is not None:
+                if not card.body.isHidden():
+                    shown.append(control)
+            elif holder.parentWidget() is self.values and not holder.isHidden() and not control.isHidden():
+                shown.append(control)
+        return shown
 
     def natural_height(self):
         """The height that shows the whole panel, whatever its lists and its charts were given beyond their need."""
@@ -498,7 +523,7 @@ class ModuleTab(QWidget):
         while page is not None and not isinstance(page, ModuleTab):
             page = page.parentWidget()
         if page is not None:
-            page._anchor.hold(holder.objectName())
+            page._anchor.hold((self.cards.of(row_id) or holder).objectName())
 
     def _show_cause(self):
         """Bring into view the row what the panel says is about."""
@@ -689,6 +714,12 @@ class ModuleTab(QWidget):
         updated = dict(row, on=current.get("on", True), icon=current.get("icon", model.DEFAULT_ICON))
         if current.get("collapsed"):
             updated["collapsed"] = True
+        if updated.get("chosen") != current.get("chosen"):
+            # Another district chosen: the place chosen under it in the same card is not of that one
+            for under in choosers.under(updated, [self._rows[key] for key in self._row_order if key in self._rows]):
+                if under["chosen"]:
+                    self._emit_row(choosers.choose(under))
+                    self.control(under["id"]).take_row(self._rows[under["id"]])
         self._emit_row(updated)
 
     def _row_editing(self, row_id):
@@ -816,6 +847,9 @@ class ModuleTab(QWidget):
             if hasattr(control, "picked_changed"):
                 control.chart.set_picked(row.get("applied_pick"))  # the choice Filtrer applied, shown as chosen
                 control.picked_changed.connect(lambda _picked, key=row_id: self.picks_changed.emit(key))
+            if hasattr(control, "asked"):
+                control.asked.connect(lambda chosen, name, key=row_id: self.feature_asked.emit(key, chosen, name))
+                control.sorted.connect(lambda value, key=row_id: self._changed(key, value))
             if hasattr(control, "validity_changed"):
                 control.validity_changed.connect(lambda _valid: self.validity_changed.emit())
         button.toggled.connect(lambda on, key=row_id: self._toggled(key, on))
@@ -879,12 +913,19 @@ class ModuleTab(QWidget):
 
     def _place_widgets(self, rows):
         wanted = {row["id"]: row for row in rows}
-        for row_id in list(self._views):
-            control = self.control(row_id)
-            incoming = wanted.get(row_id)
-            if incoming is None or (incoming != self._rows.get(row_id) and incoming != getattr(control, "applied", None)
-                                    and not _same_chart(incoming, self._rows.get(row_id))):
-                self._drop_view(row_id)
+        dropped = []
+        for row_id in self._views:
+            incoming, control = wanted.get(row_id), self.control(row_id)
+            if incoming is None:
+                dropped.append(row_id)
+            elif _takes(control, incoming, self._rows.get(row_id)):
+                control.take_row(incoming)
+            elif (incoming != self._rows.get(row_id) and incoming != getattr(control, "applied", None)
+                    and not _same_chart(incoming, self._rows.get(row_id))):
+                dropped.append(row_id)
+        self.cards.part_of(dropped)  # a control goes with its own card
+        for row_id in dropped:
+            self._drop_view(row_id)
         self._rows = _copy(wanted)
         # Spacers of the old order belong to the aligner; remove them before rebuilding that order.
         while self._keys.count():
@@ -970,15 +1011,22 @@ class ModuleTab(QWidget):
         if row_id in self._views and hasattr(self.control(row_id), "set_value"):
             self.control(row_id).set_value(value)
 
-    def set_figure(self, row_id, value, whole):
-        """The number of a widget on what the other choices leave, and on its whole layer."""
+    def set_figure(self, row_id, figure):
+        """The number of a widget on what the other choices leave, and on its whole layer (``facet_rows.Figure``)."""
         if row_id in self._views and hasattr(self.control(row_id), "set_figure"):
-            self.control(row_id).set_figure(value, whole)
+            self.control(row_id).set_figure(figure)
 
     def set_counts(self, row_id, counts):
         """How many features each value of a list still gives, in their order."""
         if row_id in self._views and hasattr(self.control(row_id), "set_counts"):
             self.control(row_id).set_counts(counts)
+
+    def show_read(self, row_id, method, *values):
+        """What the host read for a widget that chooses one feature or shows it (``set_options``, ``set_dates``,
+        ``set_record``, ``set_results``, or ``set_unread``)."""
+        if row_id in self._views and hasattr(self.control(row_id), method):
+            getattr(self.control(row_id), method)(*values)
+            self._aligner.reset()
 
     def set_bars(self, row_id, bars):
         if row_id in self._views and hasattr(self.control(row_id), "set_bars"):

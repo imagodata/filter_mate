@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 from collections import OrderedDict
 from functools import lru_cache
+from types import MappingProxyType
 from typing import Any, Callable, Dict, FrozenSet, Hashable, Iterable, List, Mapping, NamedTuple, Optional, Sequence, \
     Tuple
 
@@ -18,9 +19,10 @@ from qgis.core import (
 )
 
 from ...core.agent.widgets import conjuncts, recomposed
-from ...core.modules import facet_rows, kinds
+from ...core.modules import facet_rows, kinds, periods
+from ...core.modules.choosers import CARDS, PICK, RECORD, RELATED, RESULTS, TITLE, same_choice, under
 from ...core.modules.facet_rows import Column
-from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, crossed, subject_of
+from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, crossed, grouped, in_order, subject_of
 from ...core.modules.selection_summary import selected_counts
 from ...core.agent.widgets import category_bars, histogram_bars, label_bars, read_range
 from ..agent import agent_widgets
@@ -29,6 +31,7 @@ logger = logging.getLogger("FilterMate.Modules")
 
 Key = Tuple[str, str]  # (panel, widget)
 MOST_TABLES = 12
+MOST_LINKED = 3  # the features linked to the one a card shows, told one by one
 # Their features keep their ids in a copy of the layer; elsewhere an id may be given as the features are met.
 _STEADY = ("ogr", "spatialite", "memory")
 _STEADY_KEYS = ("int2", "int4", "serial", "smallint", "integer")
@@ -235,6 +238,45 @@ def _copy_of(layer, base: str) -> Optional[QgsVectorLayer]:
         return None
 
 
+class Dates(NamedTuple):
+    """The bars of a period, what is left in each, and how many are older than the first one."""
+
+    spans: periods.Spans
+    counts: List[int]
+    older: int
+
+
+class Record(NamedTuple):
+    """The feature a card shows.
+
+    Attributes:
+        values: ``[(field, value)]``.
+        place, count: Where it is among the features left (None: not among them), and how many they are.
+        before, after: ``(key, name)`` of the ones beside it; None at an end.
+        linked: What is told of the features linked to it, the last ones first.
+        linked_count, among: How many of them there are, how many have one of the values asked for; None: not told.
+    """
+
+    key: Any
+    title: Any
+    subtitle: Any
+    values: List[Tuple[str, Any]]
+    place: Optional[int]
+    count: int
+    before: Optional[Tuple[Any, Any]]
+    after: Optional[Tuple[Any, Any]]
+    linked: List[List[Any]]
+    linked_count: Optional[int]
+    among: Optional[int]
+
+
+class Results(NamedTuple):
+    """``[(key, [the name, its fields, how many are linked to it])]`` of the first features left, and how many are."""
+
+    lines: List[Tuple[Any, List[Any]]]
+    count: int
+
+
 class Panel(NamedTuple):
     """A panel as it is read: its widgets found in their layers, the choices its charts show, the conditions it has
     on each layer."""
@@ -255,13 +297,17 @@ class Reading:
         waiting: The choices no filter holds yet.
         unwritten: Those Filter leaves out.
         names: How ``facets`` names each widget.
+        rows: The widgets of the panels.
+        links: The links between the layers read.
     """
 
     def __init__(self, facets: Mapping[str, Facets], tables: Mapping[str, Table],
                  shown: Callable[[str], FrozenSet[int]], waiting: FrozenSet[str], unwritten: FrozenSet[str],
-                 names: Mapping[Key, str]) -> None:
+                 names: Mapping[Key, str], rows: Mapping[Key, dict] = MappingProxyType({}),
+                 links: Sequence[Link] = ()) -> None:
         self._facets, self._tables, self._shown = dict(facets), dict(tables), shown
         self._waiting, self._unwritten, self._names = waiting, unwritten, dict(names)
+        self._rows, self._links = dict(rows), tuple(links)
 
     @property
     def layers(self) -> Tuple[str, ...]:
@@ -289,10 +335,23 @@ class Reading:
         """Whether the figures of ``row`` are counted here."""
         table = self._tables.get(row.get("layer_id", ""))
         column = facet_rows.column_of(row)
-        return table is not None and facet_rows.counted(row) and (column is None or column in table.columns)
+        return (table is not None and facet_rows.counted(row) and (column is None or column in table.columns)
+                and (not row.get("per") or row["per"]["layer_id"] in self._tables))
 
-    def _left(self, panel: str, row) -> Optional[FrozenSet[int]]:
-        return self.kept(row["layer_id"], (self._names.get((panel, row["id"]), ""),))
+    def _left(self, panel: str, row, layer_id: str = "") -> Optional[FrozenSet[int]]:
+        """The features the other choices leave to a widget, of its layer or of another one; None: all of them."""
+        return self.kept(layer_id or row["layer_id"], self._apart(panel, row))
+
+    def _apart(self, panel: str, row) -> Tuple[str, ...]:
+        """The choices a widget is read without: its own, those of the lists under it in its card, and for the card of
+        a feature or the results, that of the other one: the line clicked does not leave the list alone."""
+        keys = [(panel, row["id"])]
+        if row["kind"] == PICK:
+            own = [other for (name, _row_id), other in self._rows.items() if name == panel]
+            keys += [(panel, other["id"]) for other in under(row, own)]
+        elif row["kind"] in CARDS:
+            keys += [key for key, other in self._rows.items() if same_choice(row, other)]
+        return tuple(self._names[key] for key in dict.fromkeys(keys) if key in self._names)
 
     def _values(self, row, ids: Optional[FrozenSet[int]]) -> List[Any]:
         column = self._tables[row["layer_id"]].columns[facet_rows.column_of(row)]
@@ -331,22 +390,151 @@ class Reading:
         column, labels = table.columns[facet_rows.column_of(row)], table.columns[label]
         return label_bars(bars, [(value, labels.get(key)) for key, value in column.items()], row["mode"])
 
-    def figure(self, panel: str, row) -> Tuple[Optional[float], Optional[float]]:
+    def figure(self, panel: str, row) -> facet_rows.Figure:
         """The figure of a stat on what the other choices leave, and on the whole layer."""
         table, left = self._tables[row["layer_id"]], self._left(panel, row)
-        name, column = row["aggregate"], facet_rows.column_of(row)
-        note = ("figure", name, column)
+        column, features = facet_rows.column_of(row), self.features(panel, row)
+        others = (0, 0)
+        if row.get("per"):
+            other = self._tables[row["per"]["layer_id"]].ids
+            kept = self.kept(row["per"]["layer_id"])
+            others = (len(other if kept is None else kept), len(other))
+        note = ("figure", row["aggregate"], column, tuple(row.get("among") or ()), others[1])
         if note not in table.notes:
-            table.notes[note] = facet_rows.aggregate(name, () if column is None else self._values(row, None),
-                                                     len(table.ids))
+            values = () if column is None else self._values(row, None)
+            table.notes[note] = facet_rows.figure(row, values, values, (features[1],) * 2, (others[1],) * 2)
         whole = table.notes[note]
-        if left is None:
-            return whole, whole
-        return facet_rows.aggregate(name, () if column is None else self._values(row, left), len(left)), whole
+        if left is None and others[0] == others[1]:
+            return whole
+        found = facet_rows.figure(row, () if column is None else self._values(row, left), (), features, others)
+        return whole._replace(value=found.value, part=found.part)
 
     def numbers(self, panel: str, row):
         """The numbers under the handles of a range (``read_range``)."""
         return read_range(self._values(row, self._left(panel, row)), row["minimum"], row["maximum"])
+
+    # --- the widgets that choose one feature, or show it -------------------------------
+
+    def _told(self, row, features: Iterable[int], column: Column) -> Dict[int, Any]:
+        values = self._tables[row["layer_id"]].columns.get(column)
+        return {} if values is None else {feature: values[feature] for feature in features if feature in values}
+
+    def options(self, panel: str, row) -> List[Tuple[Any, Any]]:
+        """``[(key, name)]``: what a list can choose, in the order of the names."""
+        left = self._left(panel, row)
+        left = self._tables[row["layer_id"]].ids if left is None else left
+        keys = self._told(row, left, (False, row["key"]))
+        names = keys if row["key"] == row["field"] else self._told(row, left, (False, row["field"]))
+        found = {key: names.get(feature) for feature, key in keys.items() if key is not None}
+        return sorted(found.items(), key=lambda item: in_order(item[1]))
+
+    def dates(self, panel: str, row) -> Optional[Dates]:
+        """The bars of a period: those of the whole layer, with what the other choices leave in each; None for a field
+        without a date."""
+        table, left = self._tables[row["layer_id"]], self._left(panel, row)
+        note = ("dates", row["field"])
+        if note not in table.notes:
+            table.notes[note] = periods.spans(self._values(row, None))
+        found = table.notes[note]
+        return None if found is None else Dates(found, *periods.count(found, self._values(row, left)))
+
+    def record(self, panel: str, row) -> Optional[Record]:
+        """The feature a card shows: the one chosen, else the first of those left, in the order of the results beside
+        it or of their names; None for none."""
+        table = self._tables[row["layer_id"]]
+        keys, names = table.columns[False, row["key"]], table.columns.get((False, row["field"]), {})
+        beside = next(((name, other) for (name, _row_id), other in self._rows.items()
+                       if other["kind"] == RESULTS and same_choice(row, other)), (panel, dict(
+                           row, kind=RESULTS, fields=[], related=None, sort=TITLE, descending=False)))
+        order = self._sorted(*beside)[0]
+        chosen = row["chosen"][0] if row.get("chosen") else None
+        shown = next((feature for feature, key in keys.items() if key == chosen), None) if chosen is not None else None
+        shown = shown if shown is not None else order[0] if order else None
+        if shown is None:
+            return None
+        place = order.index(shown) if shown in order else None
+        near = (None, order[0] if order else None) if place is None else (
+            order[place - 1] if place else None, order[place + 1] if place + 1 < len(order) else None)
+        step = [(keys[feature], names.get(feature)) if feature is not None else None for feature in near]
+        subtitle = table.columns.get((True, row["subtitle"]), {}).get(shown) if row.get("subtitle") else None
+        values = [(field, table.columns[False, field].get(shown)) for field in row["fields"]
+                  if (False, field) in table.columns]
+        linked, count, among = self._linked(panel, row, shown)
+        return Record(keys[shown], names.get(shown), subtitle, values, place, len(order), step[0], step[1], linked,
+                      count, among)
+
+    def _linked(self, panel: str, row, feature: int) -> Tuple[List[List[Any]], Optional[int], Optional[int]]:
+        """The features of the linked layer that belong to one feature, the last ones first, as the other choices leave
+        them: what is told of the first ones, how many there are, how many have one of the values asked for."""
+        related = row.get("related") or {}
+        groups = self._groups(panel, row)
+        if groups is None:
+            return [], None, None
+        found, columns = groups.get(feature, []), self._tables[related["layer_id"]].columns
+        shown = [columns.get((False, field), {}) for field in related["fields"]]
+        if shown:
+            found = sorted(found, key=lambda other: in_order(shown[0].get(other)), reverse=True)
+        among = None
+        if related.get("among"):
+            wanted, values = set(related["among"]), columns.get((False, related["field"]), {})
+            among = sum(values.get(other) in wanted for other in found)
+        return [[column.get(other) for column in shown] for other in found[:MOST_LINKED]], len(found), among
+
+    def _groups(self, panel: str, row) -> Optional[Dict[int, List[int]]]:
+        """``{feature: its linked features}``; None without a link between the two layers."""
+        related = row.get("related")
+        link = next((link for link in self._links if related and link.parent == row["layer_id"]
+                     and link.child == related["layer_id"]), None)
+        if link is None:
+            return None
+        left = self._left(panel, row, link.child)
+        parents, children = (self._tables[layer].columns[False, field] for layer, field in (
+            (link.parent, link.parent_field), (link.child, link.child_field)))
+        return grouped(parents, children, left)
+
+    def results(self, panel: str, row) -> Results:
+        """The features left, sorted; the first ``lines`` of them."""
+        order, columns = self._sorted(panel, row)
+        keys = self._tables[row["layer_id"]].columns[False, row["key"]]
+        return Results([(keys[feature], [column.get(feature) for column in columns])
+                        for feature in order[:row["lines"]]], len(order))
+
+    def _sorted(self, panel: str, row) -> Tuple[List[int], List[Mapping[int, Any]]]:
+        """The features left, in the order of the results, and what each column tells of them."""
+        table, left = self._tables[row["layer_id"]], self._left(panel, row)
+        left = table.ids if left is None else left
+        keys, related = table.columns[False, row["key"]], row.get("related") or {}
+        columns: List[Mapping[int, Any]] = [table.columns.get((False, field), {})
+                                            for field in (row["field"], *row["fields"])]
+        features = [feature for feature in left if keys.get(feature) is not None]
+        if related:
+            columns.append(self._linked_counts(panel, row, features))
+        place = (0 if row["sort"] == TITLE else len(columns) - 1 if row["sort"] == RELATED
+                 else 1 + row["fields"].index(row["sort"]))
+        features.sort(key=lambda feature: (in_order(columns[0].get(feature)), feature))
+        known = [feature for feature in features if columns[place].get(feature) is not None]
+        known.sort(key=lambda feature: in_order(columns[place].get(feature)), reverse=row["descending"])
+        told = set(known)
+        return known + [feature for feature in features if feature not in told], columns  # without a value: at the end
+
+    def _linked_counts(self, panel: str, row, features: Iterable[int]) -> Dict[int, int]:
+        """How many features of the linked layer each one has, those that have one of the values asked for."""
+        related, groups = row["related"], self._groups(panel, row)
+        if groups is None:
+            return {}
+        values = self._tables[related["layer_id"]].columns.get((False, related.get("field", "")), {})
+        wanted = set(related.get("among") or ())
+        return {feature: sum(values.get(other) in wanted for other in groups.get(feature, ())) if wanted
+                else len(groups.get(feature, ())) for feature in features}
+
+    def shown(self, panel: str, row) -> Any:
+        """The key of the feature the results tell apart: the one of the card beside them, else the one chosen here."""
+        card = next((key for key, other in self._rows.items() if other["kind"] == RECORD and same_choice(row, other)),
+                    None)
+        if card is not None and self.counts(self._rows[card]):
+            found = self.record(card[0], self._rows[card])
+            return found.key if found is not None else None
+        return row["chosen"][0] if row.get("chosen") else None
 
     def value_counts(self, panel: str, row, values: Sequence[Any]) -> List[int]:
         """How many features each of ``values`` of a list still gives."""
@@ -404,8 +592,10 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
     wanted: Dict[str, List[Column]] = {}
     for row in rows.values():
         if row["layer_id"] not in aside:
-            wanted.setdefault(row["layer_id"], []).extend(
-                column for column in (facet_rows.column_of(row), facet_rows.label_of(row)) if column is not None)
+            wanted.setdefault(row["layer_id"], []).extend(facet_rows.columns_of(row))
+            other = facet_rows.linked_to(row)
+            if other is not None and other[0] not in aside:
+                wanted.setdefault(other[0], []).extend(other[1])
     layers = {key: layer for key, layer in ((key, layer_of(key)) for key in wanted) if layer is not None}
     links = [link for link in (links_of(list(layers.values())) if len(layers) > 1 else ())]
     for link in links:
@@ -456,4 +646,4 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
     facets = {name: Facets(ids, links, lambda layer_id, field: read_tables[layer_id].columns[False, field], asked, subject)
               for name, asked in criteria.items()}
     return Reading(facets, read_tables, lambda key: tables.shown(layers[key], stamp_of(key)), frozenset(waiting),
-                   frozenset(unwritten), names)
+                   frozenset(unwritten), names, rows, links)

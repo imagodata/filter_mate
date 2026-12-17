@@ -27,9 +27,10 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ...core.modules.chart_picks import picked_bars
+from ...core.modules.choosers import PERIOD, PICK, RECORD, RESULTS
 from ...core.modules.widget_types import (
-    BARS, CATEGORIES, COLUMNS, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, SELECTION, SUMMARY, decimals,
-    summary_keys,
+    BARS, CATEGORIES, COLUMNS, COMPARE, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, SEGMENTS, SELECTION, SUMMARY,
+    decimals, summary_keys,
 )
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
@@ -878,9 +879,14 @@ class RowControl(QWidget):
         if self.value is not None:
             self.value.setText(text)
 
-    def set_figure(self, value: Optional[float], whole: Optional[float]) -> None:
-        """A number on what the other choices leave, and on the whole layer."""
-        self.set_value(number_text(value))
+    def set_figure(self, figure) -> None:
+        """A number on what the other choices leave, and on the whole layer (``facet_rows.Figure``)."""
+        self.set_value(number_text(figure.value))
+
+    def set_name(self, text: str) -> bool:
+        """Say the name of the widget by itself, in a card it shares with others ("" for a card of its own); False
+        when it has no place for it: the card writes it above."""
+        return False
 
     def set_counts(self, counts) -> None:
         """How many features each value of a list still gives, in their order; nothing to say by default."""
@@ -1449,6 +1455,22 @@ class FigureLabel(QLabel):
         painter.end()
 
 
+def percent_text(part: Optional[float]) -> str:
+    """« 19 % » for 0.188 (``share_text``)."""
+    return "—" if part is None else share_text(part, 1.0)
+
+
+def figure_tail(row: Dict[str, Any], figure) -> str:
+    """What stands beside the number of a stat: its share, the total it is a part of, the same for the whole layer;
+    "" while nothing is chosen."""
+    if figure.part is not None:
+        return percent_text(figure.part)
+    if figure.whole is None or figure.value == figure.whole:
+        return ""
+    whole = number_text(figure.whole)
+    return (_tr("of {}") if row.get("aggregate") in ("count", "sum") else _tr("all: {}")).format(whole)
+
+
 class StatControl(RowControl):
     """A number that its host reads, shown inline in the dashboard header."""
 
@@ -1469,6 +1491,7 @@ class StatControl(RowControl):
         column.addWidget(self.value)
         column.addWidget(self.caption)
         self._selection_note(column)
+        self.name = None
 
     def set_value(self, text: str) -> None:
         super().set_value(text)
@@ -1476,17 +1499,32 @@ class StatControl(RowControl):
         self.value.updateGeometry()
         self.value.update()
 
-    def set_figure(self, value: Optional[float], whole: Optional[float]) -> None:
-        """« 24 of 36 »; an average beside that of the whole layer. Alone while nothing is chosen."""
-        head, all_of_it = number_text(value), number_text(whole)
-        if value == whole or whole is None:
+    def set_figure(self, figure) -> None:
+        """« 24 of 36 »; « 16 19 % » for a share; an average beside that of the whole layer. Alone while nothing is
+        chosen."""
+        head, tail = number_text(figure.value), figure_tail(self.widget, figure)
+        if not tail:
             self.set_value(head)
             return
-        tail = (_tr("of {}") if self.widget.get("aggregate") in ("count", "sum") else _tr("all: {}")).format(all_of_it)
         self.value.set_figure(head, tail, f"{head} {tail}")
         self.caption.hide()
         self.value.updateGeometry()
         self.value.update()
+
+    def set_name(self, text: str) -> bool:
+        """The name under the figure, as the figures of one card show it."""
+        if self.name is None:
+            if not text:
+                return True
+            self.name = QLabel(self)
+            self.name.setObjectName("label_widget_figure_name")
+            self.name.setTextFormat(Qt.TextFormat.PlainText)
+            self.name.setProperty("fm_muted", True)
+            self.name.setWordWrap(True)
+            self.layout().insertWidget(1, self.name)
+        self.name.setText(text)
+        self.name.setVisible(bool(text))
+        return True
 
 
 class ChartControl(RowControl):
@@ -1698,9 +1736,34 @@ def kinds() -> Tuple[str, ...]:
 
 
 register("range", RangeControl)
-register("values", lambda widget, parent: (ClassesControl if widget.get("coding") == LAS else ValuesControl)(
-    widget, parent))
-register("stat", StatControl)
+
+
+def _values_control(widget, parent):
+    if widget.get("look") == SEGMENTS:
+        from .segments_control import SegmentsControl
+        return SegmentsControl(widget, parent)
+    return (ClassesControl if widget.get("coding") == LAS else ValuesControl)(widget, parent)
+
+
+register("values", _values_control)
+
+
+def _stat_control(widget, parent):
+    if widget.get("look") == COMPARE:
+        from .compare_control import CompareControl
+        return CompareControl(widget, parent)
+    return StatControl(widget, parent)
+
+
+def _late(module: str, name: str):
+    """A control of another module, that is made of this one: found when the first one is built."""
+    def build_one(widget, parent):
+        import importlib
+        return getattr(importlib.import_module("." + module, __package__), name)(widget, parent)
+    return build_one
+
+
+register("stat", _stat_control)
 register("chart", ChartControl)
 register(SUMMARY, SummaryControl)
 
@@ -1713,3 +1776,7 @@ def _spatial_control(widget, parent):
 # A spatial list of 5.1.5 (``cross``) is read as a spatial filter before a row reaches a control: only the
 # spatial filter is drawn.
 register("spatial", _spatial_control)
+register(PICK, _late("pick_control", "PickControl"))
+register(PERIOD, _late("period_control", "PeriodControl"))
+register(RECORD, _late("record_control", "RecordControl"))
+register(RESULTS, _late("results_control", "ResultsControl"))

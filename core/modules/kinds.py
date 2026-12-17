@@ -52,13 +52,19 @@ def named_when_new(name: Any) -> bool:
     """Whether a new widget of this kind shows its name above it until told otherwise: a chart, a range, a list of
     values say nothing of their field by themselves (14/12/2026; off before for every new widget). A row stored
     without ``show_title`` still shows its name, as before 08/12/2026 (model._row)."""
-    return name in (builtin.CHART, builtin.RANGE, builtin.VALUES)
+    return name in (builtin.CHART, builtin.RANGE, builtin.VALUES, "pick", "period", "record", "results")
 
 
 def shows_only(name: Any) -> bool:
     """Whether a widget only shows figures (a count, statistics): nothing to filter with, nothing to pick."""
     kind = get(name)
     return kind is not None and kind.role == SHOWS
+
+
+def filters(name: Any) -> bool:
+    """Whether a widget can change the filter of a layer: what it chooses, not a count nor statistics."""
+    kind = get(name)
+    return kind is not None and (kind.role in (CROSS, SPATIAL) or kind.role in FILTERS and kind.condition is not None)
 
 
 def switched(name: Any) -> bool:
@@ -87,11 +93,12 @@ for _name, _role, _icon in (
     register(Kind(
         _name, _role, _icon, getattr(builtin, f"make_{_name}"), getattr(builtin, f"clean_{_name}"),
         getattr(builtin, f"summary_{_name}"), condition=getattr(builtin, f"condition_{_name}", None),
-        schema=({"aggregate": {"type": "string", "enum": list(builtin.AGGREGATES), "default": "count"}}
+        schema=({"aggregate": {"type": "string", "enum": list(builtin.PANEL_AGGREGATES), "default": "count"}}
                 if _name == "stat" else {"field": {"type": "string", "maxLength": 200}}),
         dashboard=True,
     ))
 
+from . import choosers  # noqa: E402
 from .map_choice import (  # noqa: E402
     MAP_CHOICE, clean_map_choice, condition_map_choice, make_map_choice, summary_map_choice,
 )
@@ -106,6 +113,16 @@ register(Kind(builtin.SUMMARY, SHOWS, "identify_alt.png", builtin.make_summary, 
 # A spatial list of 5.1.5 is kept as a reader only: it opens, and is made, as a spatial filter.
 register(Kind("cross", CROSS, "layers.png", make_converted_cross, convert_cross, summary_spatial))
 register(Kind("spatial", SPATIAL, "layers.png", make_spatial, clean_spatial, summary_spatial))
+# The widgets of a duo: a list to choose a feature from, a period, the card of a feature, the features left. A version
+# that does not know them keeps the rows as they are (model._row).
+for _name, _role, _icon, _condition in (
+    (choosers.PICK, FIELD, "filter.png", choosers.condition_one),
+    (choosers.PERIOD, FIELD, "filter.png", choosers.condition_period),
+    (choosers.RECORD, SHOWS_PICKS, "identify_alt.png", choosers.condition_one),
+    (choosers.RESULTS, SHOWS_PICKS, "identify_alt.png", choosers.condition_one),
+):
+    register(Kind(_name, _role, _icon, getattr(choosers, f"make_{_name}"), getattr(choosers, f"clean_{_name}"),
+                  getattr(choosers, f"summary_{_name}"), condition=_condition))
 # What was chosen on the map with the margin of a panel: it adds its condition to those of the widgets, as a chart.
 register(Kind(MAP_CHOICE, SHOWS_PICKS, "select_black.png", make_map_choice, clean_map_choice, summary_map_choice,
               condition=condition_map_choice, hidden=True))

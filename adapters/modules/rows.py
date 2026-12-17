@@ -3,15 +3,17 @@ from qgis.core import QgsExpression, QgsFeatureRequest, QgsProject
 
 from ...core.agent.panel_options import LayerFacts, check_layer_changes
 from ...core.modules import kinds, model
+from ...core.modules.choosers import CHOOSERS
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ...core.modules.widget_types import (
-    CATEGORIES, CLOUD_KINDS, PICK_FIELD, PICK_INVALID, RANGE, left_pick, picked_rows,
+    CATEGORIES, CLOUD_KINDS, COUNTS, PER, PICK_FIELD, PICK_INVALID, RANGE, SEGMENTS, left_pick, picked_rows,
+    side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
-from . import cloud_rows
+from . import chooser_rows, cloud_rows
 from .store import layer_of
 
 try:
@@ -137,7 +139,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
                for row in tab["rows"]):
             raise WidgetError(f"A row of this panel already filters {field!r} of this layer.")
     if not cloud and kind in ("range", "stat") and (
-            kind == "range" or args.get("aggregate") not in (None, "", "count")):
+            kind == "range" or args.get("aggregate") not in (None, "") + COUNTS):
         if not (definition is not None and definition.isNumeric() or kind == "stat" and args.get("data_expression")):
             raise WidgetError("This row needs a numeric field.")
     options = dict(args)
@@ -153,8 +155,14 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         options.update(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
     elif kind == "values":
         options["values"] = [_plain(value) for value in target.uniqueValues(index, 51)]
+        if args.get("look") is None and side_by_side(options["values"]):
+            options["look"] = SEGMENTS
     elif kind == "chart":
         options["numeric"] = definition is not None and definition.isNumeric()
+    elif kind == "stat" and args.get("aggregate") == PER:
+        per = args.get("per")
+        other = _layer(per.get("layer_id") if isinstance(per, dict) else per, project)
+        options["per"] = dict(layer_id=other.id(), layer_name=other.name())
     elif kind == "cross":
         from ..qgis.source_capability_probe import stable_key_for_layer
         key = stable_key_for_layer(target)
@@ -178,8 +186,12 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         options.update(key=key.name, display=display, targets=targets)
     elif kind == "spatial":
         options.update(_spatial_options(target, project, args))
+    elif kind in CHOOSERS:
+        options = chooser_rows.options(kind, target, field, args, lambda ref: _layer(ref, project), project)
     base = dict(id=model.new_row_id(tab), kind=kind, layer_id=target.id(), layer_name=target.name(),
                 field=field, title=title, show_title=bool(args.get("show_title", kinds.named_when_new(kind))))
+    if args.get("card"):
+        base["card"] = str(args["card"])
     return model.find_row(model.with_row(modules, module_id, descriptor.make(base, **options)), base["id"])[1]
 
 

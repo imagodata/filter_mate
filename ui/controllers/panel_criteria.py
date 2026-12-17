@@ -33,7 +33,9 @@ class PanelCriteria:
     def every(self) -> Dict[str, List[Criterion]]:
         """``{section key: its criteria}``, for every panel."""
         from ...adapters.qgis.point_cloud_classes import class_name
-        return {model.section_key(name): criteria(module, class_name) for name, module in self._shown().items()}
+        from ..widgets.period_control import said_period
+        return {model.section_key(name): criteria(module, class_name, said_period)
+                for name, module in self._shown().items()}
 
     def is_busy(self) -> bool:
         panels = self._panels
