@@ -14,10 +14,11 @@ from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
 from ...core.modules.widget_types import (
-    HISTOGRAM, MAX_WIDGET_EXPRESSION, NUMBER, SELECTION, SUMMARY, SUMMARY_DEFAULTS, SUMMARY_STATISTICS, chart_format,
+    CLOUD_KINDS, HISTOGRAM, MAX_WIDGET_EXPRESSION, NUMBER, SELECTION, SUMMARY, SUMMARY_DEFAULTS, SUMMARY_STATISTICS, VALUES,
+    chart_format,
 )
 from ...adapters.agent.agent_widgets import field_value_type
-from ...adapters.modules import store
+from ...adapters.modules import cloud_rows, store
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
 
@@ -209,7 +210,8 @@ class WidgetEditor(_Editor):
         """Args:
             row: The widget to edit, None for a new one.
             parent: The parent widget.
-            project: The project whose vector layers are offered.
+            project: The project whose vector layers are offered, its point clouds with them: one takes a range or a
+                list of values, the other widgets are greyed once it is chosen.
             embedded: Shown in place, without its own buttons.
             kind: The kind a new widget starts with (``cross``, the spatial list of 5.1.5, is a ``spatial`` one).
             exploring: ``layer_id -> {option: value}``, the EXPLORING options the project keeps for a layer; a spatial
@@ -228,8 +230,7 @@ class WidgetEditor(_Editor):
         self._kind_chosen = bool(self._row.get("kind"))
         self._proposing = False
         self._project = QgsProject.instance() if project is None else project
-        self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
-                        if isinstance(layer, QgsVectorLayer) and layer.isValid()}
+        self._layers = self._offered()
         self.kind = QComboBox(self)
         for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
                             ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart")):
@@ -423,8 +424,9 @@ class WidgetEditor(_Editor):
             _select(self.layer, found.id())
         elif row and row.get("layer_id") in self._layers:
             _select(self.layer, row["layer_id"])
-        elif row is None and default_layer:
-            _select(self.layer, default_layer)
+        elif row is None and default_layer and not (
+                cloud_rows.is_cloud(self._layers.get(default_layer)) and kind and kind not in CLOUD_KINDS):
+            _select(self.layer, default_layer)  # not a cloud for a widget asked that it does not take
         self._layer_changed()
         self._loading = False
         # Observe the native pickers through their signals so restoring their state stays silent.
@@ -453,6 +455,32 @@ class WidgetEditor(_Editor):
                         item.widget().setWordWrap(True)
         if not embedded:
             self.resize(460, self.height())
+
+    def _offered(self):
+        """The layers of the project a widget can read, by id."""
+        return {layer.id(): layer for layer in self._project.mapLayers().values()
+                if (isinstance(layer, QgsVectorLayer) or cloud_rows.is_cloud(layer)) and layer.isValid()}
+
+    def _fields(self, layer):
+        """The fields of the layer chosen; of a point cloud, its attributes that the widget chosen can filter."""
+        if layer is None:
+            return []
+        if cloud_rows.is_cloud(layer):
+            return list(cloud_rows.fields(layer, self.kind.currentData() if self._kind_chosen else ""))
+        return list(layer.fields())
+
+    def _offer_kinds(self, layer):
+        """A point cloud takes a range or a list of values: the other widgets are greyed while it is the layer. One of
+        them chosen before gives way to the widget that suits the attribute."""
+        cloud = cloud_rows.is_cloud(layer)
+        for index in range(self.kind.count()):
+            self.kind.model().item(index).setEnabled(not cloud or self.kind.itemData(index) in CLOUD_KINDS)
+        if cloud and self.kind.currentData() not in CLOUD_KINDS:
+            self._kind_chosen, self._proposing = False, True
+            try:
+                _select(self.kind, VALUES)
+            finally:
+                self._proposing = False
 
     def _edited(self, *_args):
         if not self._loading:
@@ -562,8 +590,9 @@ class WidgetEditor(_Editor):
         name, is_expression, _valid = self.field.currentField()
         if self._kind_chosen or layer is None or not name or is_expression:
             return
-        field = next((item for item in layer.fields() if item.name() == name), None)
-        wanted = "range" if field is not None and field.isNumeric() else "values"
+        field = next((item for item in self._fields(layer) if item.name() == name), None)
+        wanted = (cloud_rows.kind_for(name) if cloud_rows.is_cloud(layer)
+                  else "range" if field is not None and field.isNumeric() else "values")
         if kinds.get(wanted) is not None and self.kind.currentData() != wanted:
             self._proposing = True
             try:
@@ -633,8 +662,12 @@ class WidgetEditor(_Editor):
             or (kind == "chart" and self.chart_format.currentData() == HISTOGRAM))
         self.field.blockSignals(True)
         self.field.setFilters(QgsFieldProxyModel.Numeric if numeric else QgsFieldProxyModel.AllTypes)
-        self.field.setLayer(layer)
-        available = [field.name() for field in layer.fields() if not numeric or field.isNumeric()] if layer else []
+        if cloud_rows.is_cloud(layer):
+            self.field.setLayer(None)
+            self.field.setFields(cloud_rows.fields(layer, kind if self._kind_chosen else ""))
+        else:
+            self.field.setLayer(layer)
+        available = [field.name() for field in self._fields(layer) if not numeric or field.isNumeric()]
         retain_text = self._stored_field_is_missing(layer, previous) or (
             previous and is_expression and kind in ("chart", "stat", SUMMARY))
         if previous not in available and not retain_text:
@@ -694,6 +727,9 @@ class WidgetEditor(_Editor):
 
     def _layer_changed(self):
         layer = self._layers.get(self.layer.currentData())
+        self._offer_kinds(layer)
+        if cloud_rows.is_cloud(layer):
+            layer = None  # the pickers of the widgets it does not take
         for picker, saved in ((self.display, self._row.get("expression", "")),
                               (self.buffer_expression, self._initial_buffer_expression),
                               (self.label_expression, self._row.get("label_expression", ""))):
@@ -711,7 +747,7 @@ class WidgetEditor(_Editor):
         self.targets.blockSignals(True)
         self.targets.clear()
         for layer in sorted(self._layers.values(), key=lambda layer: layer.name().casefold()):
-            if layer.id() == self.layer.currentData():
+            if layer.id() == self.layer.currentData() or cloud_rows.is_cloud(layer):
                 continue
             item = QTreeWidgetItem(self.targets, [layer.name(), ""])
             item.setData(0, Qt.ItemDataRole.UserRole, layer.id())
@@ -724,8 +760,7 @@ class WidgetEditor(_Editor):
 
     def refresh_layers(self):
         selected = self.layer.currentData()
-        self._layers = {layer.id(): layer for layer in self._project.mapLayers().values()
-                        if isinstance(layer, QgsVectorLayer) and layer.isValid()}
+        self._layers = self._offered()
         self.layer.blockSignals(True)
         self.layer.clear()
         self.layer.addItem(_tr("Select a layer"), "")
@@ -756,7 +791,9 @@ class WidgetEditor(_Editor):
             if is_expression:
                 valid = valid and kind in ("stat", "chart", SUMMARY) and len(text) <= MAX_WIDGET_EXPRESSION
             elif kind in ("range", "stat") or kind == "chart" and self.chart_format.currentData() == HISTOGRAM:
-                valid = valid and any(field.name() == text and field.isNumeric() for field in layer.fields())
+                valid = valid and any(field.name() == text and field.isNumeric() for field in self._fields(layer))
+            if valid and cloud_rows.is_cloud(layer):
+                valid = text in cloud_rows.names(layer, kind)
         if kind == "chart":
             valid = valid and self._valid_optional_expression(self.label_expression, MAX_WIDGET_EXPRESSION)
         if kind == SUMMARY:
@@ -767,8 +804,12 @@ class WidgetEditor(_Editor):
 
     def _stored_field_is_missing(self, layer, field):
         """Keep a deleted field visible for repair when editing the same source."""
-        return (layer is not None and layer.id() == self._row.get("layer_id") and field == self._row.get("field")
-                and not any(definition.name() == field for definition in layer.fields()))
+        if layer is None or layer.id() != self._row.get("layer_id") or field != self._row.get("field"):
+            return False
+        # Of a cloud, every attribute: one the widget chosen does not take is not a missing one
+        names = (cloud_rows.names(layer) if cloud_rows.is_cloud(layer)
+                 else [definition.name() for definition in layer.fields()])
+        return field not in names
 
     @staticmethod
     def _valid_optional_expression(picker, maximum):

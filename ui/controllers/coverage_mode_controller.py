@@ -23,7 +23,7 @@ import math
 from collections import OrderedDict
 from contextlib import contextmanager
 from functools import partial
-from typing import Any, Dict, List, Optional, Tuple, TYPE_CHECKING
+from typing import Any, Callable, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 from .base_controller import BaseController
 
@@ -186,6 +186,7 @@ class CoverageModeController(BaseController):
         self._retired_raster_samples: set = set()
         # point cloud layer id -> StatisticsWatch of its statistics: stopped at teardown (2026-10-17)
         self._stats_watches: Dict[str, Any] = {}
+        self._subset_slots: Dict[str, Tuple[Any, Callable]] = {}  # layer id -> the cloud and its slot
         self._button_slots: List[Tuple[Any, Any]] = []
         # Vector sources: one entry per vector filter run, with the cross operation it recorded (if any).
         self._linked_runs: Dict[str, List[_LinkedRun]] = {}
@@ -1985,11 +1986,41 @@ class CoverageModeController(BaseController):
             return
         from ...adapters.qgis.point_cloud_layer_adapter import StatisticsWatch
         self._stats_watches[layer_id] = StatisticsWatch(layer, partial(self._on_point_cloud_statistics, layer_id))
+        signal = getattr(layer, 'subsetStringChanged', None)
+        if signal is not None:
+            slot = partial(self._on_point_cloud_subset, layer_id)
+            signal.connect(slot)
+            self._subset_slots[layer_id] = (layer, slot)
 
     def _forget_statistics(self, layer_id: str) -> None:
         watch = self._stats_watches.pop(layer_id, None)
         if watch is not None:
             watch.stop()
+        layer, slot = self._subset_slots.pop(layer_id, (None, None))
+        if layer is not None:
+            try:
+                layer.subsetStringChanged.disconnect(slot)
+            except (RuntimeError, TypeError, AttributeError):  # layer deleted
+                pass
+
+    def _on_point_cloud_subset(self, layer_id: str) -> None:
+        """The filter of the cloud changed elsewhere (a panel of the user, the agent, the layer properties): the strip
+        of EXPLORING says the one it has. Not the live preview, which is no filter yet."""
+        layer = self._active_layer
+        try:
+            if layer is not None and layer.id() == layer_id and self._preview_base_subset is None:
+                self._refresh_counts(layer)
+        except RuntimeError:  # layer deleted
+            pass
+
+    def leave_preview(self, layer_ids) -> None:
+        """Take back the live preview of a point cloud before another part of FilterMate filters it."""
+        layer = self._active_layer
+        try:
+            if layer is not None and self._preview_base_subset is not None and layer.id() in layer_ids:
+                self._stop_preview(layer)
+        except RuntimeError:  # layer deleted
+            pass
 
     def _disconnect_point_cloud_statistics(self) -> None:
         """Teardown: the point cloud layers outlive the controller; their statistics signal must not call it."""

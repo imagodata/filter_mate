@@ -633,7 +633,7 @@ CHAT_ONLY = (
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
         description=("Save one widget in a custom panel: module, else the open one, else a new one. "
-                     "Range and values filter, cross filters targets on Filter. Returns widget and module."),
+                     "Range, values filter; cross filters targets on Filter. Returns widget, module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
@@ -651,7 +651,8 @@ CHAT_ONLY = (
             "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
                          "description": "In its panel, 0 the top; default last"},
-            "layer": {"type": "string", "minLength": 1, "maxLength": 1000, "description": "Vector layer, name or id"},
+            "layer": {"type": "string", "minLength": 1, "maxLength": 1000,
+                      "description": "Vector or point cloud layer"},
             "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
             "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS value for chart or stat"},
             "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS chart label"},

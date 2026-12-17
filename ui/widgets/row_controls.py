@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter
 from copy import deepcopy
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
 from html import escape
@@ -27,7 +28,8 @@ from qgis.PyQt.QtWidgets import (
 
 from ...core.modules.chart_picks import picked_bars
 from ...core.modules.widget_types import (
-    BARS, CATEGORIES, COLUMNS, DATE, EXTENT, HISTOGRAM, LAYER, PIE, SELECTION, SUMMARY, decimals, summary_keys,
+    BARS, CATEGORIES, COLUMNS, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, SELECTION, SUMMARY, decimals,
+    summary_keys,
 )
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
@@ -75,6 +77,15 @@ def summary_scopes():
 
 def value_text(value: Any) -> str:
     return _tr("(empty)") if value is None else str(value)
+
+
+def class_labels(codes) -> Dict[Any, Tuple[str, str]]:
+    """``{code: (name, tooltip)}`` of classes of LiDAR points: Building, and its code 6 in the tooltip; with its code in
+    the name too when two classes of the list bear the same (Reserved)."""
+    from ...adapters.qgis.point_cloud_classes import class_name
+    names = {code: class_name(code) for code in codes}
+    borne = Counter(names.values())
+    return {code: (name if borne[name] == 1 else f"{name} ({code})", f"{name} ({code})") for code, name in names.items()}
 
 
 def _decimals(text: str) -> str:
@@ -1177,9 +1188,10 @@ class ValuesControl(RowControl):
         self.values.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.values.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         chosen = self.widget["chosen"]
+        names = class_labels(self.widget["values"]) if self.widget.get("coding") == LAS else {}
         for value in self.widget["values"]:
-            item = QListWidgetItem(value_text(value), self.values)
-            item.setToolTip(item.text())
+            item = QListWidgetItem(names[value][0] if value in names else value_text(value), self.values)
+            item.setToolTip(names[value][1] if value in names else item.text())
             item.setData(_VALUE_ROLE, value)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if value in chosen else Qt.CheckState.Unchecked)
@@ -1253,7 +1265,7 @@ class ValuesControl(RowControl):
         needle = text.strip().casefold()
         for index in range(self.values.count()):
             item = self.values.item(index)
-            item.setHidden(needle not in item.text().casefold())
+            item.setHidden(needle not in item.text().casefold() and needle not in item.toolTip().casefold())
 
     def _tick_all(self, state) -> None:
         self.values.blockSignals(True)

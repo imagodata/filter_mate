@@ -16,7 +16,8 @@ from ...core.agent.widgets import (
     CATEGORIES, WidgetError, category_bars, conjuncts, histogram_bars, RangeReading, label_bars, read_range,
     rest_of_filter, widget_conditions,
 )
-from ...core.modules.widget_types import DATE, MAX_WIDGET_EXPRESSION, NUMBER, TEXT, _number
+from ...core.modules.widget_types import CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, TEXT, _number
+from ..qgis.point_cloud_capability import is_point_cloud_layer
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -50,9 +51,13 @@ def value_quoter(layer) -> Callable[[Any], str]:
     return lambda value: sql_string_literal(value) if isinstance(value, str) else quote_value(value)
 
 
-def widget_layer(widget: Dict[str, Any]) -> Optional[QgsVectorLayer]:
+def widget_layer(widget: Dict[str, Any]):
+    """The layer a widget reads: a vector layer, or a point cloud for those that take one (``CLOUD_KINDS``: their
+    callers ask ``is_point_cloud_layer`` before they read a feature); None when it is gone."""
     layer = QgsProject.instance().mapLayer(widget.get("layer_id", ""))
-    return layer if isinstance(layer, QgsVectorLayer) and layer.isValid() else None
+    if isinstance(layer, QgsVectorLayer):
+        return layer if layer.isValid() else None
+    return layer if (widget.get("kind") in CLOUD_KINDS and is_point_cloud_layer(layer) and layer.isValid()) else None
 
 
 def _plain(value: Any) -> Any:
@@ -171,7 +176,7 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
     layer = widget_layer(widget)
-    if layer is None:
+    if layer is None or is_point_cloud_layer(layer):
         return None
     fields = layer.fields()
     index = fields.lookupField(widget.get("field", ""))

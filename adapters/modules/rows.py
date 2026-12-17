@@ -7,8 +7,11 @@ from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
-from ...core.modules.widget_types import CATEGORIES, PICK_FIELD, PICK_INVALID, left_pick, picked_rows
+from ...core.modules.widget_types import (
+    CATEGORIES, CLOUD_KINDS, PICK_FIELD, PICK_INVALID, RANGE, left_pick, picked_rows,
+)
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
+from . import cloud_rows
 from .store import layer_of
 
 try:
@@ -21,8 +24,11 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 WEB_SERVICE_SOURCE = "A web service layer cannot be the source of a spatial filter: use a local copy of it."
 
 
-def _layer(reference, project):
-    layer = layer_of(dict(layer_id=reference, layer_name=reference), project)
+def _layer(reference, project, kind=""):
+    layer = layer_of(dict(kind=kind, layer_id=reference, layer_name=reference), project)
+    if layer is None and kind not in CLOUD_KINDS and layer_of(
+            dict(kind=RANGE, layer_id=reference, layer_name=reference), project) is not None:
+        raise WidgetError(cloud_rows.refusal())
     if layer is None:
         raise WidgetError(f"No unambiguous vector layer {reference!r} in the project.")
     return layer
@@ -101,30 +107,36 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     tab = next((item for item in modules if item["id"] == module_id), None)
     if tab is None:
         raise WidgetError("No such custom panel.")
-    target = _layer(layer, project)
-    # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
-    from ..public_api.introspection import _refuse_web_service
-    try:
-        _refuse_web_service(target)
-    except ValueError as exc:
-        raise WidgetError(str(exc)) from None
+    target = _layer(layer, project, kind)
+    cloud = cloud_rows.is_cloud(target)
     field = args.get("field") or ""
-    index = target.fields().lookupField(field) if field else -1
-    if field and index < 0:
-        raise WidgetError(f"No field {field!r} in {target.name()!r}: see describe_layer.")
-    definition = target.fields().at(index) if index >= 0 else None
+    if cloud:
+        field = cloud_rows.spelled(target, field)
+        definition, known = None, cloud_rows.options(target, kind, field)
+    else:
+        # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
+        from ..public_api.introspection import _refuse_web_service
+        try:
+            _refuse_web_service(target)
+        except ValueError as exc:
+            raise WidgetError(str(exc)) from None
+        index = target.fields().lookupField(field) if field else -1
+        if field and index < 0:
+            raise WidgetError(f"No field {field!r} in {target.name()!r}: see describe_layer.")
+        definition = target.fields().at(index) if index >= 0 else None
     if definition is not None:
         # As the layer spells it: lookupField also finds a name in another case, or an alias, and a provider that
         # reads the filter as SQL (PostGIS) refuses a quoted name that is not exactly its column.
         field = definition.name()
     if descriptor.role == kinds.FIELD:
-        if definition is None:
+        if definition is None and not cloud:
             raise WidgetError("A filtering row needs a field.")
         if any(row.get("layer_id") == target.id() and row.get("field") == field
                and kinds.get(row.get("kind")) is not None and kinds.get(row["kind"]).role == kinds.FIELD
                for row in tab["rows"]):
             raise WidgetError(f"A row of this panel already filters {field!r} of this layer.")
-    if kind in ("range", "stat") and (kind == "range" or args.get("aggregate") not in (None, "", "count")):
+    if not cloud and kind in ("range", "stat") and (
+            kind == "range" or args.get("aggregate") not in (None, "", "count")):
         if not (definition is not None and definition.isNumeric() or kind == "stat" and args.get("data_expression")):
             raise WidgetError("This row needs a numeric field.")
     options = dict(args)
@@ -133,7 +145,9 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if kind == "summary" and definition is not None and not args.get("data_expression"):
         from ..agent.agent_widgets import field_value_type
         options["value_type"] = field_value_type(target, field)  # a median of a text is refused
-    if kind == "range":
+    if cloud:
+        options.update(known)
+    elif kind == "range":
         low, high = _plain(target.minimumValue(index)), _plain(target.maximumValue(index))
         options.update(minimum=low, maximum=high, integer=isinstance(low, int) and isinstance(high, int))
     elif kind == "values":

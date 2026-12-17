@@ -7,6 +7,8 @@ from typing import Any, Dict, List, Sequence
 from qgis.core import QgsProject, QgsVectorLayer
 
 from ...core.modules import model
+from ...core.modules.widget_types import CLOUD_KINDS
+from ..qgis.point_cloud_capability import is_point_cloud_layer
 from .layout_store import own_write
 
 SCOPE, KEY = "FilterMate", "modules"
@@ -72,20 +74,25 @@ def add_module(module: Dict[str, Any], project=None) -> bool:
     return bool(written) and _read(project)[0] == wanted
 
 
+def _takes(kind, layer) -> bool:
+    """Whether a widget of this kind reads ``layer``: a vector layer, or a point cloud for a range and a list."""
+    if isinstance(layer, QgsVectorLayer):
+        return layer.isValid()
+    return kind in CLOUD_KINDS and is_point_cloud_layer(layer) and layer.isValid()
+
+
 def layer_of(row_or_target: Dict[str, Any], project=None):
-    """Resolve a valid vector layer by id, then by name only when the name is unambiguous."""
+    """Resolve the valid layer of a row by id, then by name only when the name is unambiguous: a vector layer, or a
+    point cloud for the rows that take one (``CLOUD_KINDS``; a target of a spatial filter has no kind)."""
     if not isinstance(row_or_target, dict):
         return None
     project = _project(project)
     layer_id, name = row_or_target.get("layer_id"), row_or_target.get("layer_name")
+    kind = row_or_target.get("kind")
     layer = project.mapLayer(layer_id) if isinstance(layer_id, str) and layer_id else None
-    if isinstance(layer, QgsVectorLayer) and layer.isValid():
+    if _takes(kind, layer):
         return layer
     if not isinstance(name, str) or not name:
         return None
     matches = project.mapLayersByName(name)
-    if len(matches) == 1:
-        layer = matches[0]
-        if isinstance(layer, QgsVectorLayer) and layer.isValid():
-            return layer
-    return None
+    return matches[0] if len(matches) == 1 and _takes(kind, matches[0]) else None

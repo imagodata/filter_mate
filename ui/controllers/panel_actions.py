@@ -19,6 +19,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtWidgets import QMenu
 
 from ...adapters.modules import store
+from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.modules import model
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
@@ -97,7 +98,7 @@ class PanelActions(QObject):
     def _tabs(self, module_id: str) -> List[Any]:
         return [tab for tab in map(self._panels.tab, self._panels._duos.of(module_id)) if tab is not None]
 
-    def layers(self, module_id: str) -> List[QgsVectorLayer]:
+    def shown(self, module_id: str) -> List[Any]:
         """The layers drawn on the map that the widgets of the duo read, those its spatial filters start from first."""
         starts, others = [], []
         for tab in self._tabs(module_id):
@@ -109,6 +110,11 @@ class PanelActions(QObject):
             if layer is not None and layer.isSpatial():
                 found.setdefault(layer.id(), layer)
         return list(found.values())
+
+    def layers(self, module_id: str) -> List[QgsVectorLayer]:
+        """Those with features: the only ones something is chosen in on the map, followed, or written to a layer. A
+        point cloud has none."""
+        return [layer for layer in self.shown(module_id) if not is_point_cloud_layer(layer)]
 
     def _layer(self, layers: List[QgsVectorLayer]) -> Optional[QgsVectorLayer]:
         """The one the tools work on: the active layer of QGIS when the duo reads it, else the first."""
@@ -136,13 +142,14 @@ class PanelActions(QObject):
                 logger.debug("The margin of a panel was not said", exc_info=True)
 
     def _say(self, tab: Any, module: Any) -> None:
-        margin, layers = tab.actions, self.layers(module["id"])
+        margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
-        none = _tr("No widget of these panels reads a layer drawn on the map")
-        margin.say(ZOOM, _tr("Zoom to what is chosen") if picked else _tr("Zoom to what is shown") if layers else none,
-                   bool(layers))
+        none = (_tr("The points of a cloud are not chosen on the map: the widgets of the panel filter them") if shown
+                else _tr("No widget of these panels reads a layer drawn on the map"))
+        margin.say(ZOOM, _tr("Zoom to what is chosen") if picked else _tr("Zoom to what is shown") if shown else none,
+                   bool(shown))
         margin.say(FOLLOW, _tr("Follow the choice: the map goes to it each time it changes"), bool(layers),
                    self.follows(module["id"]))
         margin.say(PICK, _tr("Choose on the map: {layer}").format(layer=name) if layers else none, bool(layers),
@@ -169,7 +176,7 @@ class PanelActions(QObject):
             return
         try:
             if name == ZOOM:
-                self.zoom(module_id)
+                self.zoom(module_id, clouds=True)
             elif name == FOLLOW:
                 # Not by the command of the menu, that edits the layout of the panel. Up, neither panel of the duo
                 # moves the map any more: the lower one may have been told to from its menu.
@@ -187,11 +194,15 @@ class PanelActions(QObject):
             panels.tab(module_id).set_status(str(exc), True)
         self.refresh()
 
-    def zoom(self, module_id: str, chosen: bool = False) -> bool:
-        """To what is selected in the layers of the duo, else to what they show (not when ``chosen``)."""
+    def zoom(self, module_id: str, chosen: bool = False, clouds: bool = False) -> bool:
+        """To what is selected in the layers of the duo, else to what they show (not when ``chosen``). Its ``clouds``
+        count when the user asks for it only: a cloud does not say where the points its filter keeps are, and a map
+        that follows the choice must not go back to the whole of it."""
         from ...adapters.modules.result_zoom import zoom_to_layers
         layers = self.layers(module_id)
         picked = self._picked(layers)
+        if clouds and not picked:
+            layers = self.shown(module_id)
         if not picked and chosen:
             return False
         filtered = [layer for layer in layers if layer.subsetString()]

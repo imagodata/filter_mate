@@ -32,7 +32,8 @@ class PanelCriteria:
 
     def every(self) -> Dict[str, List[Criterion]]:
         """``{section key: its criteria}``, for every panel."""
-        return {model.section_key(name): criteria(module) for name, module in self._shown().items()}
+        from ...adapters.qgis.point_cloud_classes import class_name
+        return {model.section_key(name): criteria(module, class_name) for name, module in self._shown().items()}
 
     def is_busy(self) -> bool:
         panels = self._panels
@@ -72,7 +73,8 @@ class PanelCriteria:
         for layer in layers:
             try:
                 count = -1
-                if layer is not None and layer.isValid() and (how != "featureCount" or counts_cheaply(layer)):
+                if (layer is not None and layer.isValid() and hasattr(layer, how)  # not a cloud: it has no features
+                        and (how != "featureCount" or counts_cheaply(layer))):
                     count = getattr(layer, how)()  # twice a second: never by a request to a service
                 if count >= least:  # a provider that does not know says -1
                     said[layer.id()] = f"{number_text(count)} {layer.name()}"

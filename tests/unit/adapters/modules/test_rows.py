@@ -165,7 +165,7 @@ def test_a_new_chart_range_or_list_shows_its_name_a_spatial_filter_does_not(rows
             return {1, 9}
 
     numbers = Numbers("numbers", "Numbers", [FakeField("n")])
-    monkeypatch.setattr(rows, "_layer", lambda ref, project: numbers)
+    monkeypatch.setattr(rows, "_layer", lambda ref, project, kind="": numbers)
     modules = [model.make_module([], "Numbers")]
     for kind, args in (("chart", dict(field="n")), ("range", dict(field="n")), ("values", dict(field="n"))):
         row = rows.create_row(modules, "m1", kind, layer="numbers", project=MagicMock(), **args)

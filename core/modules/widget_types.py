@@ -15,6 +15,10 @@ from .errors import WidgetError
 
 RANGE, VALUES, STAT, CHART = "range", "values", "stat", "chart"
 KINDS = (RANGE, VALUES, STAT, CHART)
+# The widgets a point cloud takes: their condition is the one its own filter understands, and what they show comes from
+# the statistics QGIS keeps of it (adapters/modules/cloud_rows.py). The others read features, which a cloud has not.
+CLOUD_KINDS = (RANGE, VALUES)
+LAS = "las"  # ``coding`` of a list of values: the classes of a LiDAR point, shown by their names
 # Widgets that show the layer; a chart filters only with a choice that Filtrer applied (``applied_pick``).
 SHOWING = (STAT, CHART)
 CATEGORIES, HISTOGRAM = "categories", "histogram"
@@ -154,8 +158,13 @@ def summary_range(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     return row
 
 
-def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, **_args) -> Dict[str, Any]:
-    """Construct the type-specific fields without changing the supplied base row."""
+def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, coding: str = "",
+                **_args) -> Dict[str, Any]:
+    """Construct the type-specific fields without changing the supplied base row.
+
+    Args:
+        coding: What the values are codes of (``LAS``), for the widget to show their names; "" for plain values.
+    """
     entry = dict(entry)
     field = entry["field"]
     found = [value for value in (values or ()) if _scalar(value)]
@@ -165,6 +174,8 @@ def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, *
         raise WidgetError(f"{field!r} takes more than {MAX_VALUES} values: use a range widget, or filter first.")
     ordered = sorted(found, key=lambda value: (value is None, type(value).__name__, value if value is not None else 0))
     entry.update(values=ordered, chosen=list(ordered))
+    if coding:
+        entry["coding"] = coding
     return _checked(entry, clean_values)
 
 
@@ -178,6 +189,8 @@ def clean_values(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[
     chosen = widget.get("chosen")
     chosen = list(values) if not isinstance(chosen, list) else [value for value in chosen if value in values]
     out.update(values=values, chosen=chosen)
+    if widget.get("coding") == LAS:
+        out["coding"] = LAS
     return out
 
 

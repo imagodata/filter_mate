@@ -5,7 +5,7 @@ and half of the choices that make a filter may be out of view.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, NamedTuple, Optional
+from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Optional
 
 from . import model
 from .map_choice import MAP_CHOICE
@@ -24,13 +24,18 @@ def without_choice(module: Dict[str, Any], row_id: str) -> Optional[Dict[str, An
     return next((row for row in model.neutral(module)["rows"] if row["id"] == row_id), None)
 
 
-def criteria(module: Dict[str, Any]) -> List[Criterion]:
-    """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``)."""
+def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None) -> List[Criterion]:
+    """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``).
+
+    Args:
+        named: The name of a class of LiDAR points in the words of the user, for a list that shows names
+            (``coding``); None: its code.
+    """
     found = []
     for row, still in zip(module["rows"], model.neutral(module)["rows"]):
         if not row.get("on", True) or (row == still and not _custom(row)):
             continue
-        text = _text(row)
+        text = _text(row, named)
         if text:
             found.append(Criterion(row["id"], text))
     return found
@@ -52,16 +57,16 @@ def number(value: Any) -> str:
     return f"{value:.6g}"
 
 
-def _values(row: Mapping[str, Any], values: List[Any], total: int = 0) -> str:
+def _values(row: Mapping[str, Any], values: List[Any], total: int = 0, said: Callable[[Any], str] = number) -> str:
     """``cafe, bar``, or ``Type: 5``, or ``Type: 3 / 4`` when the whole list is known."""
     if not values:
         return f"{_title(row)}: 0"
     if len(values) <= NAMED:
-        return ", ".join("NULL" if value is None else number(value) for value in values)
+        return ", ".join("NULL" if value is None else said(value) for value in values)
     return f"{_title(row)}: {len(values)}" + (f" / {total}" if total else "")
 
 
-def _text(row: Mapping[str, Any]) -> str:
+def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None) -> str:
     kind = row.get("kind")
     if kind == "range":
         low, high, least, most = (row.get(name) for name in ("low", "high", "minimum", "maximum"))
@@ -71,7 +76,8 @@ def _text(row: Mapping[str, Any]) -> str:
             return f"{_title(row)} ≥ {number(low)}"
         return f"{_title(row)} ≤ {number(high)}" if high is not None else ""
     if kind == "values":
-        return _values(row, list(row.get("chosen") or []), len(row.get("values") or []))
+        return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
+                       named if named is not None and row.get("coding") else number)
     if kind == MAP_CHOICE:
         return f"{_title(row)}: {number(len(row['chosen']))}" if row["chosen"] else ""
     if kind == "spatial":

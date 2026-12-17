@@ -19,6 +19,7 @@ from ...core.services.cross_filter_service import get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
 from ..qgis.coverage_layers.snapshots import restore_snapshot, take_snapshot
+from ..qgis.point_cloud_capability import is_point_cloud_layer
 from .store import read_modules
 
 SLOW_KEPT = 100000
@@ -82,7 +83,7 @@ class RunReport:
 
 
 def snapshot(layer):
-    return take_snapshot(layer, LayerKind.VECTOR)
+    return take_snapshot(layer, LayerKind.POINT_CLOUD if is_point_cloud_layer(layer) else LayerKind.VECTOR)
 
 
 @lru_cache(maxsize=128)

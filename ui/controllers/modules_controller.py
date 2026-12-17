@@ -151,6 +151,15 @@ class ModulesController(QObject):
         if native is not None:
             native.leave_map()
 
+    def _leave_preview(self, module_id):
+        """EXPLORING previews a point cloud in its very filter: the preview is taken back before a panel filters that
+        cloud, or the panel would keep it as a filter of the user."""
+        coverage = getattr(getattr(self._dock, "_controller_integration", None), "coverage_controller", None)
+        leave = getattr(coverage, "leave_preview", None)
+        module = next((item for item in self.modules() if item["id"] == module_id), None)
+        if callable(leave) and module is not None:
+            leave({row.get("layer_id") for row in module["rows"]} | set(module.get("applied") or ()))
+
     def active_id(self):
         if self._closed or self._loading or self._active not in self._tabs:
             return None
@@ -1287,6 +1296,7 @@ class ModulesController(QObject):
         if tab is None:
             return None
         self._take_map()
+        self._leave_preview(module_id)
         for row in tab.widgets():
             control = tab.control(row["id"])
             if hasattr(control, "flush"):

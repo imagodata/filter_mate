@@ -13,6 +13,7 @@ from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from ...adapters.agent import agent_widgets
+from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
@@ -161,8 +162,9 @@ class WidgetsDriver(QObject):
 
     def select_waiting(self, host_id, layer):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects
-        there. With nothing asked, only a selection made by the panels is taken back, never that of the user."""
-        if not self._closed and layer is not None and host_id in self._hosts:
+        there. With nothing asked, only a selection made by the panels is taken back, never that of the user. The
+        points of a cloud are not selected: its choices wait for Filter without a word on the map."""
+        if not self._closed and layer is not None and host_id in self._hosts and not is_point_cloud_layer(layer):
             self._select_choices(host_id, layer, layer.id(), own=True)
 
     def _select_choices(self, host_id, layer, layer_id, own=False):
@@ -593,6 +595,9 @@ class WidgetsDriver(QObject):
         values = [value for value in values if value == value]  # NaN is no key
         if layer is None or not values:
             return {}
+        if is_point_cloud_layer(layer):
+            from ...adapters.modules import cloud_rows
+            return cloud_rows.value_colors(layer, row.get("field") or "", values)  # a reading of its legend: not kept
         try:
             layer_id, subset = layer.id(), layer.subsetString() or ""
         except RuntimeError:
@@ -652,7 +657,7 @@ class WidgetsDriver(QObject):
         if not row.get("maximum", 0) > row.get("minimum", 0):
             return None
         layer = agent_widgets.widget_layer(row)
-        if layer is None:
+        if layer is None or is_point_cloud_layer(layer):  # a cloud shows no histogram: its points are not read
             return None
         from ...adapters.modules import symbology
         edges = range_edges(row["minimum"], row["maximum"])
@@ -787,7 +792,7 @@ class WidgetsDriver(QObject):
         nothing. ``used`` collects the readings this refresh needs.
         """
         layer = agent_widgets.widget_layer(widget)
-        if layer is None:
+        if layer is None or is_point_cloud_layer(layer):
             return None
         changes = self._layer_changes.get(widget["layer_id"], 0)
         subset = layer.subsetString() or ""

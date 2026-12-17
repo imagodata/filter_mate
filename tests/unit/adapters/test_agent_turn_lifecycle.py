@@ -317,6 +317,7 @@ def test_a_count_widget_does_not_count_a_web_service(monkeypatch, packages):
     """2026-11-12: featureCount() of a WFS layer can be a request to its server, at each refresh of the widgets."""
     _module(monkeypatch, ".adapters.qgis.source_capability_probe", counts_cheaply=lambda layer: not layer.remote)
     _module(monkeypatch, ".adapters.qgis.feature_count", exact_feature_count=lambda layer: layer.featureCount())
+    _module(monkeypatch, ".adapters.qgis.point_cloud_capability", is_point_cloud_layer=lambda layer: False)
     for name in ("qgis.PyQt.QtCore",):
         monkeypatch.setitem(sys.modules, name, MagicMock())
     module = _load(monkeypatch, "adapters.agent.agent_widgets", "adapters/agent/agent_widgets.py")
