@@ -8642,6 +8642,66 @@ Activer le serveur MCP ?</translation>
         <source>This widget needs a numeric field or expression.</source>
         <translation>Ce widget nécessite un champ ou une expression numérique.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>Un nuage de points prend une plage ou une liste de valeurs : il n'a pas d'entités à compter ni à dessiner.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>Artefact</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>Classe {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>Classes</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>Divers - bâtis</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>Sursol pérenne</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS ne donne pas les altitudes de « {0} », un nuage EPT : filtrez-en une copie COPC.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS n'a pas encore lu les valeurs de « {1} » dans « {0} » : réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>Le nuage de points « {0} » n'a pas d'attribut « {1} » à filtrer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>Point virtuel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} points</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>« {0} » est une mesure : une plage la filtre, pas une liste de valeurs.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -8958,8 +9018,8 @@ Activer le serveur MCP ?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>Le lien de style suit le groupe PLAGE DE VALEURS : rendez-le actif d'abord</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>Le lien de style suit la plage de valeurs : choisissez d'abord Valeurs</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="318"/>
@@ -9165,6 +9225,16 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>Copie locale</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>hauteur ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>{0} couleur(s) prélevée(s)</translation>
     </message>
 </context>
 <context>
@@ -10092,6 +10162,11 @@ Activer le serveur MCP ?</translation>
         <translation>{count} choisis</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} concernées</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} affichés</translation>
@@ -10110,6 +10185,81 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>Détacher ou ancrer le panneau</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>Attributs</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>Bandes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>Classes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>Masquer la relation et la distance</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>Pipette</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>Afficher la relation et la distance</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>Les classes gardées, dans la liste ou à la pipette</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>Les autres dalles aussi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>Les pixels qu'une expression garde</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>Les pixels dont la valeur est dans une plage</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>Les points qu'une expression garde</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Les points d'un nuage ne se choisissent pas sur la carte : les widgets du panneau les filtrent</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>Les points dont les attributs sont dans des plages</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>Valeurs</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>Ce qui ressemble au pixel cliqué, ou l'objet sous le clic</translation>
     </message>
 </context>
 <context>
@@ -16018,6 +16168,16 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>Trop d'objets pour le sous-ensemble du nuage : l'aperçu et le nuage filtré conservent tous les points de leur classe dans la boîte qui les entoure ; les cibles sont coupées par les objets eux-mêmes</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>Hauteur au-dessus du terrain</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} points</translation>
+    </message>
 </context>
 <context>
     <name>PointCloudFilterWidget</name>
@@ -19084,6 +19244,56 @@ onnxruntime vient de PyPI avec pip, le modèle de huggingface.co/{1}, chaque fic
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1226"/>
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>Ajouter au projet les objets dessinés par SAM, en couche de polygones, pour Processing, un export ou l'édition</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>Bande {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>Classes du raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>Objet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>Pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>Semblables</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>Les bandes auxquelles la plage s'applique, cochées dans Bandes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>L'histogramme est lu sur un échantillon des pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} bandes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} pixels</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>{0} pixels échantillonnés</translation>
     </message>
 </context>
 <context>

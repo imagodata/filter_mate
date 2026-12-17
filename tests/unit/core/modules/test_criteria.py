@@ -54,3 +54,13 @@ def test_one_criterion_taken_back_leaves_the_others():
     row = without_choice(module, "m1.w2")
     assert (row["low"], row["high"]) == (1, 5000)
     assert without_choice(module, "m1.w9") is None
+
+
+def test_the_classes_of_a_cloud_are_named_in_the_words_of_the_user():
+    classes = dict(kind="values", title="Classes", values=[1, 2, 6], chosen=[2, 6], coding="las")
+    named = {1: "Unclassified", 2: "Ground", 6: "Building"}.get
+    assert [found.text for found in criteria(panel(classes), named)] == ["Ground, Building"]
+    assert texts(classes) == ["2, 6"]  # without the names: the codes
+    plain = dict(classes)
+    plain.pop("coding")
+    assert [found.text for found in criteria(panel(plain), named)] == ["2, 6"]  # plain values are not class codes

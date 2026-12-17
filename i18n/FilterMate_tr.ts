@@ -8846,6 +8846,66 @@ MCP sunucusu açılsın mı?</translation>
         <source>This widget needs a numeric field or expression.</source>
         <translation>Bu bileşen sayısal bir alan veya ifade gerektirir.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>Nokta bulutu bir aralık veya değer listesi alır: sayılacak ya da çizilecek nesnesi yoktur.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>Artefakt</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>Sınıf {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>Sınıflar</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>Diğer yapılar</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>Kalıcı zemin üstü yapı</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS, bir EPT bulutu olan “{0}” için kot değerlerini vermiyor: onun bir COPC kopyasını filtreleyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS “{0}” içindeki “{1}” değerlerini henüz okumadı: birazdan yeniden deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>“{0}” nokta bulutunda filtrelenecek “{1}” özniteliği yok.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>Sanal nokta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} nokta</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>“{0}” bir ölçümdür: bir aralıkla filtrelenir, değer listesiyle değil.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9212,8 +9272,8 @@ MCP sunucusu açılsın mı?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>Stil bağlantısı DEĞER ARALIĞI grubunu izler: önce onu etkin yapın</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>Stil bağlantısı değer aralığını izler: önce Değerler'i seçin</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="803"/>
@@ -9364,6 +9424,16 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>Yerel kopya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>yükseklik ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>{0} renk seçildi</translation>
     </message>
 </context>
 <context>
@@ -10291,6 +10361,11 @@ MCP sunucusu açılsın mı?</translation>
         <translation>{count} seçildi</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} eşleşen</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} gösteriliyor</translation>
@@ -10309,6 +10384,81 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>Paneli ayır veya yerleştir</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>Öznitelikler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>Bantlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>Sınıflar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>İlişkiyi ve mesafeyi gizle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>Pipet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>İlişkiyi ve mesafeyi göster</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>Tutulan sınıflar: listeden veya pipetle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>Diğer karolar da</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>Bir ifadenin tuttuğu pikseller</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>Değeri bir aralıkta olan pikseller</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>Bir ifadenin tuttuğu noktalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Bir bulutun noktaları haritadan seçilmez: panelin widget'ları onları filtreler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>Öznitelikleri aralıklarda olan noktalar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>Değerler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>Tıklanan piksele veya tıklamanın altındaki nesneye benzeyenler</translation>
     </message>
 </context>
 <context>
@@ -16222,6 +16372,16 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>Bulutun alt kümesi için çok fazla nesne var: önizleme ve filtrelenmiş bulut, çevrelerindeki kutuda sınıflarının tüm noktalarını korur; hedefler nesnelerin kendileri tarafından kesilir</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>Arazi üzerindeki yükseklik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} nokta</translation>
+    </message>
 </context>
 <context>
     <name>PointCloudFilterWidget</name>
@@ -19174,6 +19334,56 @@ onnxruntime PyPI'dan pip ile gelir, model huggingface.co/{1} adresinden; her dos
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1226"/>
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>SAM ile çizilen nesneleri Processing, dışa aktarma veya düzenleme için projeye çokgen katmanı olarak ekle</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>Bant {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>Rasterin sınıfları</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>Nesne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>Pikseller</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>Benzerler</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>Aralığın uygulandığı bantlar, Bantlar'da işaretlenir</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>Histogram, piksellerin bir örnekleminden okunur</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} bant</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} piksel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>{0} örneklenen piksel</translation>
     </message>
 </context>
 <context>

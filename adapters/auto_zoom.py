@@ -107,10 +107,12 @@ def _layer_extent(layer: QgsVectorLayer, dockwidget: Any = None) -> Optional[Qgs
 
     A degenerate extent (one point, points on a line: ``isEmpty()`` but not
     null) is kept: the caller centers on it. Only a null extent (no feature
-    ever gave one) is no extent.
+    ever gave one) is no extent. A point cloud has no ``updateExtents``: its
+    extent is the whole cloud.
     """
     try:
-        layer.updateExtents()
+        if hasattr(layer, 'updateExtents'):
+            layer.updateExtents()
     except (RuntimeError, AttributeError):
         return None
 

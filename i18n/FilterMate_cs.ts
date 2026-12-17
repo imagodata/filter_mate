@@ -8846,6 +8846,66 @@ Zapnout server MCP?</translation>
         <source>This widget needs a numeric field or expression.</source>
         <translation>Tento widget vyžaduje číselné pole nebo výraz.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="126"/>
+        <source>A point cloud takes a range or a list of values: it has no features to count nor to draw.</source>
+        <translation>Mračno bodů přijímá rozsah nebo seznam hodnot: nemá prvky, které by se daly spočítat nebo vykreslit.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Artifact</source>
+        <translation>Artefakt</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="43"/>
+        <source>Class {0}</source>
+        <translation>Třída {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="74"/>
+        <source>Classes</source>
+        <translation>Třídy</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="36"/>
+        <source>Miscellaneous built structure</source>
+        <translation>Různé stavby</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Permanent above-ground structure</source>
+        <translation>Trvalá nadzemní stavba</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="111"/>
+        <source>QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.</source>
+        <translation>QGIS neposkytuje výšky „{0}“, mračna EPT: filtrujte jeho kopii COPC.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="130"/>
+        <source>QGIS has not read the values of “{1}” in “{0}” yet: try again in a moment.</source>
+        <translation>QGIS ještě nenačetl hodnoty „{1}“ v „{0}“: zkuste to za chvíli znovu.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="96"/>
+        <source>The point cloud “{0}” has no attribute “{1}” to filter.</source>
+        <translation>Mračno bodů „{0}“ nemá atribut „{1}“ k filtrování.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/point_cloud_classes.py" line="35"/>
+        <source>Virtual point</source>
+        <translation>Virtuální bod</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1338"/>
+        <source>{0} points</source>
+        <translation>{0} bodů</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="100"/>
+        <source>“{0}” is a measure: a range filters it, not a list of values.</source>
+        <translation>„{0}“ je míra: filtruje se rozsahem, ne seznamem hodnot.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9212,8 +9272,8 @@ Zapnout server MCP?</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="574"/>
-        <source>The style link follows the VALUE RANGE group: make it the active one first</source>
-        <translation>Propojení stylu sleduje skupinu ROZSAH HODNOT: nejprve ji učiňte aktivní</translation>
+        <source>The style link follows the range of values: choose Values first</source>
+        <translation>Propojení stylu sleduje rozsah hodnot: nejprve zvolte Hodnoty</translation>
     </message>
     <message>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="803"/>
@@ -9364,6 +9424,16 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/coverage_dock_extras.py" line="493"/>
         <source>Local copy</source>
         <translation>Místní kopie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="331"/>
+        <source>height ≥ {0} m</source>
+        <translation>výška ≥ {0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/coverage_dock_extras.py" line="332"/>
+        <source>{0} colour(s) picked</source>
+        <translation>Vybráno barev: {0}</translation>
     </message>
 </context>
 <context>
@@ -10291,6 +10361,11 @@ Zapnout server MCP?</translation>
         <translation>{count} vybráno</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/target_counts.py" line="384"/>
+        <source>{count} matching</source>
+        <translation>{count} odpovídajících</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/target_counts.py" line="312"/>
         <source>{count} shown</source>
         <translation>{count} zobrazeno</translation>
@@ -10309,6 +10384,81 @@ Zapnout server MCP?</translation>
         <location filename="../ui/layout/dock_chrome.py" line="115"/>
         <source>Detach or dock the panel</source>
         <translation>Odpojit nebo ukotvit panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>Attributes</source>
+        <translation>Atributy</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="973"/>
+        <source>Bands</source>
+        <translation>Pásma</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>Classes</source>
+        <translation>Třídy</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="388"/>
+        <source>Hide the relation and the distance</source>
+        <translation>Skrýt vztah a vzdálenost</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>Pipette</source>
+        <translation>Pipeta</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="387"/>
+        <source>Show the relation and the distance</source>
+        <translation>Zobrazit vztah a vzdálenost</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1066"/>
+        <source>The classes kept, in the list or with the pipette</source>
+        <translation>Zachované třídy, v seznamu nebo pipetou</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1084"/>
+        <source>The other tiles too</source>
+        <translation>I ostatní dlaždice</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="961"/>
+        <source>The pixels an expression keeps</source>
+        <translation>Pixely, které výraz ponechá</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>The pixels whose value is in a range</source>
+        <translation>Pixely, jejichž hodnota leží v rozsahu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1068"/>
+        <source>The points an expression keeps</source>
+        <translation>Body, které výraz ponechá</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="149"/>
+        <source>The points of a cloud are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Body mračna se nevybírají na mapě: filtrují je widgety panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1067"/>
+        <source>The points whose attributes are in ranges</source>
+        <translation>Body, jejichž atributy leží v rozsazích</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="958"/>
+        <source>Values</source>
+        <translation>Hodnoty</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
+        <source>What looks like the pixel clicked, or the object under the click</source>
+        <translation>Co se podobá kliknutému pixelu, nebo objekt pod kliknutím</translation>
     </message>
 </context>
 <context>
@@ -16215,6 +16365,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>Too many objects for the subset of the cloud: the preview and the filtered cloud keep every point of their class in the box around them; the targets are cut by the objects themselves</source>
         <translation>Příliš mnoho objektů pro podmnožinu mračna: náhled i vyfiltrované mračno ponechají všechny body své třídy v rámečku kolem nich; cíle jsou oříznuty samotnými objekty</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1306"/>
+        <source>Height above the terrain</source>
+        <translation>Výška nad terénem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/point_cloud_exploring_panel.py" line="1923"/>
+        <source>{0} points</source>
+        <translation>{0} bodů</translation>
+    </message>
 </context>
 <context>
     <name>PointCloudFilterWidget</name>
@@ -19167,6 +19327,56 @@ onnxruntime pochází z PyPI přes pip, model z huggingface.co/{1}, každý soub
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1226"/>
         <source>Add the objects drawn by SAM to the project as a polygon layer, for Processing, an export or editing</source>
         <translation>Přidat objekty nakreslené pomocí SAM do projektu jako polygonovou vrstvu pro Processing, export nebo úpravy</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="983"/>
+        <source>Band {0}</source>
+        <translation>Pásmo {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1348"/>
+        <source>Classes of the raster</source>
+        <translation>Třídy rastru</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1354"/>
+        <source>Object</source>
+        <translation>Objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1352"/>
+        <source>Pixels</source>
+        <translation>Pixely</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1359"/>
+        <source>Similar</source>
+        <translation>Podobné</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1721"/>
+        <source>The bands the range applies to, checked in Bands</source>
+        <translation>Pásma, na která se rozsah vztahuje, zaškrtnutá v Pásmech</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2504"/>
+        <source>The histogram is read from a sample of the pixels</source>
+        <translation>Histogram se čte ze vzorku pixelů</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="982"/>
+        <source>{0} bands</source>
+        <translation>{0} pásem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="2503"/>
+        <source>{0} pixels</source>
+        <translation>{0} pixelů</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1602"/>
+        <source>{0} sampled pixels</source>
+        <translation>{0} pixelů ve vzorku</translation>
     </message>
 </context>
 <context>

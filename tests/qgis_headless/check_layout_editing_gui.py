@@ -119,9 +119,9 @@ def widget_ux(dock, editor, controller):
     menu.deleteLater()
     menu = form._predicates_menu.menu()
     menu.actions()[1].trigger()
-    check("deselecting every predicate disables Save", not form.is_valid())
+    check("no predicate is Intersect, as in FILTERING (core/modules/spatial.py): Save stays", form.is_valid())
     menu.actions()[0].trigger()
-    check("selecting predicates restores validity and keeps the expression", form.is_valid()
+    check("selecting predicates keeps the form valid and its expression", form.is_valid()
           and form.description()["expression"] == '"label" || \' / \' || "depth"')
     menu.deleteLater()
     form.show()
@@ -191,7 +191,7 @@ def linked_panel_checks(dock, source):
                        if dialog.targets.topLevelItem(n).data(0, Qt.ItemDataRole.UserRole) == targets[1].id())
     target_item.setCheckState(0, Qt.CheckState.Checked)
     dialog._predicates_menu.set_checked(0, False)
-    check("no predicate, no Save", not save.isEnabled())
+    check("no predicate is Intersect, Save stays", save.isEnabled())
     predicate = next(dialog.predicates.item(n) for n in range(dialog.predicates.count())
                      if dialog.predicates.item(n).data(Qt.ItemDataRole.UserRole) == "Intersect")
     predicate.setCheckState(Qt.CheckState.Checked)
@@ -393,9 +393,12 @@ def main():
     editor.undo()
     editor.redo()
     holder = editor.rows["filtering.buffer"].holder
+    # With the cards, what few filters need of a buffer is in « More options », edited or not.
+    native = dock._fm_native
+    rare = native.filtering.options if native.cards else holder
     check("complete native buffer identity, values and expression survive moves and history",
-          editor.rows["filtering.buffer"].button is native_button and all(holder.isAncestorOf(w)
-          for w in (spin, shape, segments, override)) and spin.value() == 25 and segments.value() == 8
+          editor.rows["filtering.buffer"].button is native_button and holder.isAncestorOf(spin)
+          and all(rare.isAncestorOf(w) for w in (shape, segments, override)) and spin.value() == 25 and segments.value() == 8
           and shape.currentIndex() == expected_shape and override.toProperty().expressionString() == '"fid" * 3')
     check("borrowed module row keeps its original owner and control",
           editor.rows["m1.w1"].owner == "module_m1" and controller.tab("m1").control("m1.w1") is control)

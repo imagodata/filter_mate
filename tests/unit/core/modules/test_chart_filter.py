@@ -219,3 +219,21 @@ def test_a_copy_of_a_panel_applies_none_of_the_choices_of_its_charts():
 def test_the_model_is_told_a_chart_filters_only_when_it_does():
     assert "filters" not in kinds.get("chart").summary(chart(), True)
     assert kinds.get("chart").summary(chart(applied_pick=categories(["a"])), False)["filters"] is True
+
+
+def test_most_classes_of_a_cloud_kept_leave_out_those_left_out():
+    """The classes listed are those QGIS saw in a sample: keeping most of them must not leave out the rare ones it
+    missed. A few kept are those few."""
+    def quoted_field(name):
+        return f'"{name}"'
+
+    classes = dict(field="Classification", values=[1, 2, 5, 6, 7], chosen=[1, 2, 5, 6], coding="las")
+    assert condition_values(classes, quoted_field, str) == '"Classification" NOT IN (7)'
+    assert condition_values(dict(classes, chosen=[2, 6]), quoted_field, str) == '"Classification" IN (2, 6)'
+    # A value written twice by the agent or a file counts once; as many values that are not those offered filter.
+    assert condition_values(dict(classes, chosen=[2, 2, 6]), quoted_field, str) == '"Classification" IN (2, 2, 6)'
+    assert condition_values(dict(classes, values=[1, 2], chosen=[1, 1]), quoted_field, str) == '"Classification" IN (1, 1)'
+    assert condition_values(dict(classes, values=[1, 2, 2], chosen=[2, 1]), quoted_field, str) == ""
+    assert condition_values(dict(classes, chosen=[1, 2, 5, 6, 7]), quoted_field, str) == ""
+    plain = {key: value for key, value in classes.items() if key != "coding"}
+    assert condition_values(plain, quoted_field, str) == '"Classification" IN (1, 2, 5, 6)'

@@ -51,6 +51,7 @@ class WidgetsDriver(QObject):
         self._dock = dock
         self._hosts, self._host_slots = {}, {}
         self._layers, self._layer_slots, self._layer_changes = {}, {}, {}
+        self._statistics = {}  # id of a point cloud -> StatisticsWatch: its classes and points once QGIS read them
         self._readings, self._opened = {}, {}
         self._summaries, self._summary_changes = {}, {}
         # (layer id, field or expression) -> (what the colours were read under, {value: (colour, filter read)}):
@@ -349,6 +350,8 @@ class WidgetsDriver(QObject):
         for layer_id, layer in list(self._layers.items()):
             if wanted.get(layer_id) is not layer:
                 self._disconnect(self._layer_slots.pop(layer_id))
+                if layer_id in self._statistics:
+                    self._statistics.pop(layer_id).stop()
                 del self._layers[layer_id]
                 self._layer_changes.pop(layer_id, None)
                 self._forget_summaries(layer_id)
@@ -408,6 +411,9 @@ class WidgetsDriver(QObject):
             if signal is not None:
                 signal.connect(selection)
                 slots.append((layer, "selectionChanged", selection))
+            if is_point_cloud_layer(layer):
+                from ...adapters.qgis.point_cloud_layer_adapter import StatisticsWatch
+                self._statistics[layer_id] = StatisticsWatch(layer, self._stat_timer.start, self)
         self._opened = {key: value for key, value in self._opened.items() if key in ids}
         if not self._hosts:
             self._stat_timer.stop()
@@ -531,11 +537,14 @@ class WidgetsDriver(QObject):
                         if self._hosts.get(host_id) is not host:
                             break  # the read of a colour may have closed the panel
                         set_colors(row["id"], colors)
-                elif row["kind"] == VALUES and callable(set_colors):
-                    known = self._value_colors(row, row.get("values") or [])
-                    if self._hosts.get(host_id) is not host:
-                        break
-                    set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
+                elif row["kind"] == VALUES:
+                    if row.get("coding"):
+                        host.set_bars(row["id"], self._class_points(row))
+                    if callable(set_colors):
+                        known = self._value_colors(row, row.get("values") or [])
+                        if self._hosts.get(host_id) is not host:
+                            break
+                        set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -634,6 +643,13 @@ class WidgetsDriver(QObject):
                     known[value] = (known[value][0], subset)
             self._colors[key] = (stamp, known)
         return {value: known[value][0] for value in values if value in known}
+
+    @staticmethod
+    def _class_points(row):
+        """The points of each class of the list of a cloud (``cloud_rows.points``), the length of its bars."""
+        from ...adapters.modules import cloud_rows
+        layer = agent_widgets.widget_layer(row)
+        return cloud_rows.points(layer, row.get("field") or "") if layer is not None else None
 
     def _bar_colors(self, row, bars):
         """The colours of the bars of a chart, in their order (None: the colour of the chart itself): by value for

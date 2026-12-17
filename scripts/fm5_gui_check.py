@@ -387,7 +387,7 @@ def s_pipette_ortho_check():
     button = ctrl._extras._tools['pushButton_checkable_exploring_raster_pipette']
     check('pipette: a rail button, visible on a raster', button.isVisible() and not button.icon().isNull())
     check('pipette: one PIPETTE group holds the target and the tolerance', all(
-          w.parent() is panel._pipette_group for w in (panel._tolerance_spin, *panel._target_buttons.values())))
+          panel._pipette_group.isAncestorOf(w) for w in (panel._tolerance_spin, *panel._target_buttons.values())))
     check('pipette: its group is exclusive like the others', panel._pipette_group.isCheckable()
           and panel._pipette_group in panel._mode_groups.values())
     check('bands: three roles and the layout shortcuts on a 3-band image',
@@ -429,7 +429,7 @@ def s_pipette_object():
     cell = (ext.width() / 100) * (ext.height() / 100)
     panel._tolerance_spin.setValue(12.0)
     detector = ctrl._extras._tools['pushButton_checkable_exploring_raster_detector']
-    check('object: the PIPETTE group offers object detection', panel._target_buttons['object'].parent() is panel._pipette_group)
+    check('object: the PIPETTE group offers object detection', panel._pipette_group.isAncestorOf(panel._target_buttons['object']))
     detector.setChecked(True)
     check('object: the detector button sets the object target and the pipette group',
           panel.pick_target() == 'object' and panel.active_mode().value == 'pipette'

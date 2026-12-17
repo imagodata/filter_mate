@@ -190,7 +190,7 @@ def clean_values(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[
     chosen = list(values) if not isinstance(chosen, list) else [value for value in chosen if value in values]
     out.update(values=values, chosen=chosen)
     if widget.get("coding") == LAS:
-        out["coding"] = LAS
+        out.update(coding=LAS, chosen=chosen or list(values))  # shown as in EXPLORING: no class kept is all of them
     return out
 
 
@@ -461,10 +461,15 @@ def condition_values(widget: Dict[str, Any], quote_field: Quote, quote_value: Qu
     """The quoted expression this filtering row asks of its layer."""
     field = quote_field(widget["field"]) if widget.get("field") else ""
     chosen, values = widget["chosen"], widget["values"]
-    if len(chosen) == len(values):
+    if set(chosen) == set(values):
         return ""
     if not chosen:
         return NOTHING
+    if widget.get("coding") == LAS and 2 * len(set(chosen)) > len(set(values)):
+        # The classes listed are those QGIS saw in a sample of the cloud: keeping most of them leaves out those
+        # left out, not the rare ones the sample missed (a bridge deck, a virtual point).
+        left = [value for value in values if value not in chosen]
+        return f"{field} NOT IN ({', '.join(quote_value(value) for value in left)})"
     listed = [value for value in chosen if value is not None]
     parts = [f"{field} IN ({', '.join(quote_value(value) for value in listed)})"] if listed else []
     if None in chosen:

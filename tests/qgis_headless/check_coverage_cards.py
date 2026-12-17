@@ -9,7 +9,8 @@ is skipped without it). What it holds:
 - what the user does in a group, the pipettes of the margin and a saved state bring the group they need;
 - no title has a box; what is rare is in a folded card; nothing is cut at the right of a narrow dock;
 - the band is the one of the vector layers;
-- with the section headers, or while the layout is edited, the groups are back as they were.
+- while the layout is edited, the cards stay and their words are moved;
+- with the section headers, the groups are back as they were.
 """
 import faulthandler
 import json
@@ -327,16 +328,39 @@ def steps(dock, vector, layers, shot):
     editor = dock._fm_layout_editor
     editor.begin_panel("exploring")
     settle(600)
-    check("edited: the groups one by one", shown_groups(panel) == [
-        "mGroupBox_raster_bands", "mGroupBox_raster_pipette", "mGroupBox_raster_value_range", "mGroupBox_raster_expression"],
-        shown_groups(panel))
-    check("edited: the bands first", panel.layout().indexOf(panel._bands_group) < panel.layout().indexOf(panel._pipette_group))
-    check("edited: their titles", panel._bands_group.title() == "BANDS" and panel._pipette_group.title() == "PIPETTE",
-          (panel._bands_group.title(), panel._pipette_group.title()))
+    words = {name: word for word, name in panel.card_choices().items() if word.isVisible()}
+    placed = sorted(words, key=lambda name: words[name].x())
+    check("edited: the cards stay", native.cards and len(shown_groups(panel)) == 2 and len(words) == 3
+          and shown_groups(panel)[-1] == "mGroupBox_raster_bands", (shown_groups(panel), list(words)))
+    check("edited: the words are moved, the rest waits", all(word.isEnabled() for word in words.values())
+          and not panel._bands_group.isEnabled(), list(words))
+    first, second = words[placed[0]], words[placed[1]]
+    first.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(first, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
+    settle(400)
+    check("edited: the word is one place further, in every card", second.x() < first.x()
+          and editor.chosen_group_order("raster").index(placed[1]) < editor.chosen_group_order("raster").index(placed[0]),
+          editor.chosen_group_order("raster"))
     shot("12_edited.png")
+    editor.undo()
+    settle(300)
+    check("edited and undone: the words of before", first.x() < second.x(),
+          (first.x(), second.x(), editor.chosen_group_order("raster")))
+    activate(cover)  # « Classes » in the place of « Pipette »: its words are new buttons
+    words = {name: word for word, name in panel.card_choices().items() if word.isVisible()}
+    check("edited, another layer: its words are moved too, its rows wait", editor.is_editing("exploring") and len(words) == 3
+          and all(word.isEnabled() and word in editor._exploring_drag._handles for word in words.values())
+          and not panel._class_rows.isEnabled(), (list(words), panel._class_rows.isEnabled()))
+    placed = sorted(words, key=lambda name: words[name].x())
+    chosen = panel.selection()
+    QTest.mouseClick(words[placed[1]], Qt.MouseButton.LeftButton)
+    settle(200)
+    check("edited, another layer: a click on a word chooses nothing", words[placed[0]].isVisible()
+          and panel.selection() == chosen, shown_groups(panel))
+    activate(photo)
     editor.finish()
     settle(600)
-    check("edited: the cards come back", shown_groups(panel)[:1] != ["mGroupBox_raster_bands"] and native.cards
+    check("edited: live again", panel._bands_group.isEnabled() and native.cards
           and panel._range_group.title() == "Choose", shown_groups(panel))
     sections.set_headers("stacked")
     settle(600)

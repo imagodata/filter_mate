@@ -328,6 +328,8 @@ class CoverageDockExtras(QObject):
         self.tr("no constraint")
         self.tr("{0} class(es)")
         self.tr("raster expression")
+        self.tr("height ≥ {0} m")
+        self.tr("{0} colour(s) picked")
         self.tr("all points")
         self.tr("{0} object(s)")
         self.tr("shown as the whole class in their box")
@@ -718,7 +720,7 @@ class CoverageDockExtras(QObject):
         self._sync_derivative_tools()
 
     def _sync_derivative_tools(self, *_args) -> None:
-        """The style link is the tool of the VALUE RANGE group (R1): off outside it, and off for a slope or an aspect."""
+        """The style link is the tool of the range of values (R1): off outside it, and off for a slope or an aspect."""
         panel = self._controller._raster_panel
         button = self._tools.get('pushButton_checkable_exploring_raster_link')
         if panel is None or button is None:
@@ -732,7 +734,7 @@ class CoverageDockExtras(QObject):
         if band_display:
             button.setToolTip(self.tr("To link the range to the style, choose Layer style in Map display"))
         elif not in_range:
-            button.setToolTip(self.tr("The style link follows the VALUE RANGE group: make it the active one first"))
+            button.setToolTip(self.tr("The style link follows the range of values: choose Values first"))
         elif terrain:
             button.setToolTip(self.tr("The style link follows pixel values: not available while the range applies "
                                       "to a slope, aspect, hillshade or roughness"))
@@ -931,7 +933,8 @@ class CoverageDockExtras(QObject):
             host.setVisible(False)
             return
         caption, value, tooltip = content if content is not None else (self.tr("no feature selected"), '', '')
-        if joined and content is not None:
+        one_colour = native is not None and native.cards is True
+        if one_colour and content is not None:  # with FILTERING elsewhere too, or while its rows are edited
             if self._strip_kind in builders:
                 # The relation is under it: what is chosen and what it keeps, without what it is for
                 chosen, value = (self._joined_raster if self._strip_kind == 'raster' else self._joined_cloud)()
@@ -940,7 +943,6 @@ class CoverageDockExtras(QObject):
                     tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
                 caption, value = self._joined_vector()
-        one_colour = native is not None and native.cards is True
         strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
                           caption, value, tooltip)
         host.setVisible(True)
@@ -988,7 +990,10 @@ class CoverageDockExtras(QObject):
         elif count and group == 'multiple_selection':
             names = [str(item[0]) for item in exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []]
         elif has_expression:
-            from ...filtermate_core.domain.expression_kind import is_filter_expression
+            try:
+                from ...filtermate_core.domain.expression_kind import is_filter_expression
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.expression_kind import is_filter_expression
             expression = exploring['CUSTOM_SELECTION_EXPRESSION']['WIDGET'].expression().strip()
             if not is_filter_expression(expression):  # a field alone: nothing is chosen with it
                 count, expression = None, ''

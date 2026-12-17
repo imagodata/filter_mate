@@ -34,6 +34,8 @@ from ...core.modules.widget_types import (
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
 from .checkable_menu import CheckableMenu
+from .class_colors import class_color, format_count
+from .class_rows import COLOR_ROLE, ClassRows
 
 APPLY_DELAY_MS = 400
 VALUES_LINES = 10  # the values a list shows before it scrolls; a shorter list is as tall as its values
@@ -1159,7 +1161,7 @@ class ValuesControl(RowControl):
     def __init__(self, widget: Dict[str, Any], parent=None) -> None:
         super().__init__(widget, parent)
         values = self._build_values()
-        if len(self.widget["values"]) <= FEW_VALUES:
+        if not self._opens():
             self._column().addWidget(values)
             return
         self.field = CheckField(self, "comboBox_widget_values", str(self.widget.get("title") or self.widget.get("field") or ""))
@@ -1168,6 +1170,10 @@ class ValuesControl(RowControl):
             lambda on: self._tick_all(Qt.CheckState.Checked if on else Qt.CheckState.Unchecked))
         self._column().addWidget(self.field)
         self._say_values()
+
+    def _opens(self) -> bool:
+        """Whether a field opens the list, instead of its values in view."""
+        return len(self.widget["values"]) > FEW_VALUES
 
     def _say_values(self) -> None:
         """The values ticked, in the field: « All » rather than each of them."""
@@ -1194,10 +1200,9 @@ class ValuesControl(RowControl):
         self.values.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.values.setTextElideMode(Qt.TextElideMode.ElideMiddle)
         chosen = self.widget["chosen"]
-        names = class_labels(self.widget["values"]) if self.widget.get("coding") == LAS else {}
         for value in self.widget["values"]:
-            item = QListWidgetItem(names[value][0] if value in names else value_text(value), self.values)
-            item.setToolTip(names[value][1] if value in names else item.text())
+            item = QListWidgetItem(value_text(value), self.values)
+            item.setToolTip(item.text())
             item.setData(_VALUE_ROLE, value)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if value in chosen else Qt.CheckState.Unchecked)
@@ -1214,7 +1219,7 @@ class ValuesControl(RowControl):
             search.textChanged.connect(self._search)
             column.addWidget(search)
         column.addWidget(self.values)
-        if len(self.widget["values"]) <= FEW_VALUES:  # a field has its own
+        if not self._opens():  # a field has its own
             column.addLayout(self._tick_buttons(box))
         return box
 
@@ -1271,7 +1276,7 @@ class ValuesControl(RowControl):
         needle = text.strip().casefold()
         for index in range(self.values.count()):
             item = self.values.item(index)
-            item.setHidden(needle not in item.text().casefold() and needle not in item.toolTip().casefold())
+            item.setHidden(needle not in item.text().casefold())
 
     def _tick_all(self, state) -> None:
         self.values.blockSignals(True)
@@ -1285,6 +1290,74 @@ class ValuesControl(RowControl):
                                  if self.values.item(row).checkState() == Qt.CheckState.Checked]
         self._say_values()
         self._timer.start()
+
+
+class ClassesControl(ValuesControl):
+    """The classes of a LiDAR point cloud, drawn as in EXPLORING (``ClassRows``): the colour of the map, the name, a bar
+    and the points of each. None kept is all of them: the list does not filter, and a first click keeps one class."""
+
+    def _build_values(self) -> QWidget:
+        self.values = ClassRows(self)
+        self.values.setObjectName("listWidget_agent_widget_values")
+        chosen, codes = self.widget["chosen"], self.widget["values"]
+        self._names = class_labels(codes)
+        self._standard = [class_color(code) for code in codes]
+        for code, color in zip(codes, self._standard):
+            item = self.values.add(code, self._names[code][0], color, tip=self._names[code][1])
+            if code in chosen and len(chosen) < len(codes):
+                item.setCheckState(Qt.CheckState.Checked)
+        self.values.settle()
+        self.search = None
+        self.values.setAccessibleName(str(self.widget.get("title") or self.widget.get("field") or ""))
+        self.values.itemChanged.connect(self._on_values)
+        self._values_menu = CheckableMenu(self.values, self._on_values)
+        return self.values
+
+    def _opens(self) -> bool:
+        return False
+
+    def set_colors(self, colors) -> None:
+        """Those of the legend of the cloud (in the order of the classes); a class it does not draw so, the one
+        EXPLORING gives it."""
+        colors = list(colors) if colors is not None and len(colors) == self.values.count() else []
+        for row, standard in enumerate(self._standard):
+            color = (colors[row] if colors else None) or standard
+            if self.values.item(row).data(COLOR_ROLE) != color:
+                self.values.set_color(row, color)
+
+    def set_bars(self, bars) -> None:
+        """``{code: points}`` of the whole cloud, whatever filters it; None when QGIS has not read it whole."""
+        counts = bars or {}
+        if counts == (self.bars or {}):
+            return
+        self.bars = dict(counts)
+        for row, code in enumerate(self.widget["values"]):
+            count = counts.get(code, -1)
+            tip = self._names[code][1]
+            if count >= 0:
+                tip += "\n" + _tr("{0} points").format(number_text(count))
+            self.values.set_count(row, count, format_count(count) if count > 0 else "", tip)
+        self.values.set_most(max([0, *counts.values()]))
+        self.values.settle()
+
+    def _fit_values(self) -> None:
+        pass  # its rows have one height, whatever the style
+
+    def _on_values(self, _item=None) -> None:
+        rows = range(self.values.count())
+        if self.values.count() and all(self.values.item(row).checkState() == Qt.CheckState.Checked for row in rows):
+            # Every class kept (Select all of the menu) is none kept, drawn as the list draws it once built again:
+            # the next click keeps one class, as a first click does.
+            blocked = self.values.blockSignals(True)
+            try:
+                for row in rows:
+                    self.values.item(row).setCheckState(Qt.CheckState.Unchecked)
+            finally:
+                self.values.blockSignals(blocked)
+            self.values.viewport().update()
+        super()._on_values()
+        if not self.widget["chosen"]:
+            self.widget["chosen"] = list(self.widget["values"])
 
 
 class FigureLabel(QLabel):
@@ -1582,7 +1655,8 @@ def kinds() -> Tuple[str, ...]:
 
 
 register("range", RangeControl)
-register("values", ValuesControl)
+register("values", lambda widget, parent: (ClassesControl if widget.get("coding") == LAS else ValuesControl)(
+    widget, parent))
 register("stat", StatControl)
 register("chart", ChartControl)
 register(SUMMARY, SummaryControl)

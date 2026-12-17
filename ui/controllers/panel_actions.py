@@ -353,8 +353,7 @@ class PanelActions(QObject):
             raise ValueError(_tr("{layer} has no field that tells its features apart: what is selected there cannot "
                                  "filter.").format(layer=layer.name()))
         request = QgsFeatureRequest().setFilterFids(layer.selectedFeatureIds()).setSubsetOfAttributes([index])
-        request.setFlags(QgsFeatureRequest.Flag.NoGeometry if hasattr(QgsFeatureRequest, "Flag")
-                         else QgsFeatureRequest.NoGeometry)
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
         keys = [_plain(feature.attribute(index)) for feature in layer.getFeatures(request)]
         if None in keys:  # left out, Filter would hide a feature the user chose
             raise ValueError(_tr("{layer} has no field that tells its features apart: what is selected there cannot "

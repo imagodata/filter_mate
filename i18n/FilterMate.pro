@@ -77,6 +77,7 @@ SOURCES = \
     ../core/export/layer_exporter.py \
     ../adapters/agent/settings.py \
     ../adapters/qgis/coverage_layers/point_cloud_footprint.py \
+    ../adapters/qgis/point_cloud_classes.py \
     ../ui/controllers/action_tips.py \
     ../ui/controllers/agent_chat_controller.py \
     ../ui/controllers/agent_library.py \
@@ -125,6 +126,7 @@ SOURCES = \
     ../ui/widgets/agent_processing.py \
     ../adapters/agent/cloud_account.py \
     ../adapters/modules/dashboard.py \
+    ../adapters/modules/cloud_rows.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \
@@ -169,6 +171,7 @@ SOURCES = \
     ../ui/widgets/coverage_panels/histogram_widget.py \
     ../ui/widgets/coverage_panels/raster_exploring_panel.py \
     ../ui/widgets/coverage_panels/point_cloud_exploring_panel.py \
+    ../ui/widgets/card_titles.py \
     ../ui/controllers/exploring_controller.py
 
 TRANSLATIONS = \

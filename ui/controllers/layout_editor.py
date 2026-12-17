@@ -58,6 +58,7 @@ def _policy_value(policy):
 
 
 logger = logging.getLogger("FilterMate")
+BAR_MOST = 56  # px: the bar of a session is one line of buttons, beside two lines of words at most
 
 
 def _group_of(widget):
@@ -420,6 +421,11 @@ class LayoutEditor(QObject):
                 icons.set_button_icon(button, name)
         from ..styles.mockup_design import render_icon, TITLE_BADGE_PRESSED, TITLE_BADGE_TEXT, title_badge_colors
         dark = bool(getattr(icons, "is_dark_mode", False))
+        # « EXPLORING… » was cut at both ends in a dock of 400 px, and squeezed the name of the session to three lines.
+        tools = render_icon("settings", dark)
+        if tools is not None:
+            self.exploring_button.setIcon(tools)
+        self.exploring_button.setText("" if tools is not None else "EXPLORING…")
         background, hover = title_badge_colors(dark)
         icon = render_icon("edit", False, TITLE_BADGE_TEXT)
         if icon is not None:
@@ -469,6 +475,12 @@ class LayoutEditor(QObject):
         """The order the user gave the groups, empty when they never moved one."""
         return tuple(self.exploring_group_order(kind)) if self._state.get("groups", {}).get(kind) else ()
 
+    def _usual_groups(self, kind):
+        """The order of the groups nobody moved. () when it has no one answer: the words of a raster start with
+        « Values », or with « Classes » for a land cover (``RasterExploringPanel._card_words``)."""
+        native = getattr(self.dock, "_fm_native", None)
+        return () if kind == "raster" and native is not None and native.cards is True else tuple(GROUPS[kind])
+
     def apply_exploring_groups(self):
         for kind in GROUPS:
             self.arrange_exploring_groups(kind)
@@ -481,9 +493,20 @@ class LayoutEditor(QObject):
             if native is not None and native.cards:  # what goes with the choice comes after it
                 order = sorted(order, key=lambda name: name in BESIDE_THE_CHOICE)
             arrange_groups(layout, order)
+            if native is not None and native.cards:
+                native.order_words(kind)
 
     def exploring_panels_ready(self):
         self.apply_exploring_groups()
+        if self.is_editing("exploring"):
+            self._freeze()
+
+    def exploring_words_changed(self):
+        """The words of a raster or of a cloud were written again (it has other groups): these are handles too."""
+        if self.is_editing("exploring"):
+            QTimer.singleShot(0, self._hold_new_words)  # once the panel has all its groups
+
+    def _hold_new_words(self):
         if self.is_editing("exploring"):
             self._freeze()
 
@@ -496,7 +519,7 @@ class LayoutEditor(QObject):
         if not self.is_editing("exploring") or kind not in GROUPS or self._busy():
             return False
         order = panel_layout.ordered(order, GROUPS[kind])
-        if order != self.exploring_group_order(kind):
+        if tuple(order) != (self.chosen_group_order(kind) or self._usual_groups(kind)):
             state = copy.deepcopy(self._state)
             state.setdefault("groups", {})[kind] = order
             self._record(state)
@@ -977,7 +1000,7 @@ class LayoutEditor(QObject):
                 # A widget that only shows figures has no key (module_tab.shows_only): its place stays empty.
                 row.button.setVisible(not row.button.property("fm_keyless"))
                 row.holder.show()
-                pairs.append((row.button, row.anchor or row.holder))
+                pairs.append((row.button, self._aligned_on(row)))
             for widget in host.extras:
                 host.values.addWidget(widget)
             if host.aligner is not None:
@@ -1009,7 +1032,7 @@ class LayoutEditor(QObject):
             for key, names in self.positions().items():
                 host = self.hosts[key]
                 if host.aligner is not None:
-                    host.aligner._pairs = [(self.rows[name].button, self.rows[name].anchor or self.rows[name].holder)
+                    host.aligner._pairs = [(self.rows[name].button, self._aligned_on(self.rows[name]))
                                            for name in names if name in self.rows]
                     host.aligner.reset()
                 configure = getattr(host.page, "_configure", None)
@@ -1508,6 +1531,18 @@ class LayoutEditor(QObject):
         if self.editing and not (self.closed or self.restoring or self._project_changing or self._updating_modules):
             self._place_edit_ui()
 
+    def _say_mode(self, width=0):
+        """What is edited, at the left of the bar. In a bar ``width`` wide where the name of the panel would not leave
+        it one line of buttons high, it goes to the tooltip: it was cut, or the bar took 80 px of a small dock."""
+        section = REGISTRY.get(self.editing_host)
+        short = tr("EDIT LAYOUT")
+        whole = self._save_error or (short + " · " + section.title if section is not None else short)
+        if self.mode_label.text() != whole:
+            self.mode_label.setText(whole)
+        if width and not self._save_error and self.toolbar.layout().heightForWidth(width) > BAR_MOST:
+            self.mode_label.setText(short)
+        self.mode_label.setToolTip(whole)
+
     def _pin_bar(self):
         """Keep the bar of the session at the top of the page that scrolls, whatever is scrolled.
 
@@ -1519,6 +1554,7 @@ class LayoutEditor(QObject):
             return
         try:
             width = viewport.width()
+            self._say_mode(width)
             height = max(self.toolbar.minimumSizeHint().height(), self.toolbar.heightForWidth(width))
             self._bar_room.setFixedHeight(height)
             self.toolbar.setGeometry(0, 0, width, height)
@@ -1781,6 +1817,13 @@ class LayoutEditor(QObject):
         # where Tab looked, and Tab left the panel from the row above a disabled button.
         self._order_tab_stops()
 
+    @staticmethod
+    def _aligned_on(row):
+        """What the button of ``row`` is centred on: the band of its card, else its fields. Not the whole row of
+        FILTERING or EXPORTING, whose name may be written above its fields (``_named``): the button stood between
+        the name and the field, 8 to 10 px above the field (Simon, 2026-12-17)."""
+        return row.anchor or (row.control if row.native and row.control is not None else row.holder)
+
     def _named(self, row):
         """Whether a row says its name above its fields, with the row of tabs: those of EXPORTING, and those of
         FILTERING that are not a card."""
@@ -1840,7 +1883,11 @@ class LayoutEditor(QObject):
             rail.set_editing(self.editing)
 
     def _freeze(self):
-        widgets = [row.control for row in self.rows.values() if self.is_editing(self.host_of(row.key))]
+        widgets = [widget for row in self.rows.values() if self.is_editing(self.host_of(row.key))
+                   for widget in (row.control, row.card) if widget is not None]
+        native = getattr(self.dock, "_fm_native", None)
+        if native is not None and native.filtering is not None and self.is_editing("filtering"):
+            widgets.append(getattr(native.filtering, "options", None))  # none without the cards
         if self.is_editing("exploring"):
             widgets.extend(self._exploring_drag.frozen_widgets(self.toolbar, self.inspector))
         widgets += [getattr(self.dock, name, None) for name in (
@@ -1896,9 +1943,7 @@ class LayoutEditor(QObject):
         # Greyed, never hidden: shown at the first change, they moved the other buttons (friction 12).
         self.undo_button.setEnabled(bool(self.history.undo_stack))
         self.redo_button.setEnabled(bool(self.history.redo_stack))
-        section = REGISTRY.get(self.editing_host)
-        title = " · " + section.title if section is not None else ""
-        self.mode_label.setText(self._save_error or tr("EDIT LAYOUT") + title)
+        self._say_mode(self.toolbar.width() if self._pinned is None and self.toolbar.isVisible() else 0)
         self._pin_bar()  # the words wrap: the bar may need another height
 
     def finish(self, *_signal, say=False):
@@ -2025,8 +2070,7 @@ class LayoutEditor(QObject):
         return (self._layout_effect(now["layout"]) != self._layout_effect(self._baseline["layout"])
                 or self._session_modules(now) != self._session_modules(self._baseline))
 
-    @staticmethod
-    def _layout_effect(layout):
+    def _layout_effect(self, layout):
         """``layout`` with the orders of EXPLORING as they are applied.
 
         An order that is not written is the usual one: a button moved and moved back wrote the usual order
@@ -2039,7 +2083,8 @@ class LayoutEditor(QObject):
             settings = dict(exploring.get(kind) or {})
             settings["order"] = list(panel_layout.ordered(settings.get("order", ()), usual_order(kind)))
             exploring[kind] = settings
-            groups[kind] = list(panel_layout.ordered(groups.get(kind, ()), GROUPS[kind]))
+            moved = groups.get(kind)
+            groups[kind] = list(panel_layout.ordered(moved, GROUPS[kind]) if moved else self._usual_groups(kind))
         effect["exploring"], effect["groups"] = exploring, groups
         # Of the panels window, the panels it holds: where it stands and the widths of its columns are no change of
         # a session (no step puts them back).
@@ -2607,6 +2652,8 @@ class LayoutEditor(QObject):
             self.finish()  # Escape from anywhere in the panel, not only from the button of a row
             return True
         if watched is self.toolbar:
+            if kind == QEvent.Type.Resize and self._pinned is None and event.size().width() != event.oldSize().width():
+                self._say_mode(event.size().width())  # in the page of EXPLORING, not pinned
             return False
         if watched is self._pinned:
             if kind == QEvent.Type.Resize:

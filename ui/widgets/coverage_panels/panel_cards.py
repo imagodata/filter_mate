@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Sequence, Tuple
 
-from ..card_titles import CardTitles, card_text
+from ..card_titles import CardTitles, card_tr
 
 
 class PanelCards(CardTitles):
@@ -41,8 +41,17 @@ class PanelCards(CardTitles):
 
     def set_order(self, names: Sequence[str]) -> None:
         """The words in the order of the groups ``names`` (their object names); empty: their own."""
-        self._order = {key: names.index(group.objectName()) for key, group in self._groups.items()
-                       if group.objectName() in names}
+        order = {key: names.index(group.objectName()) for key, group in self._groups.items()
+                 if group.objectName() in names}
+        if order != self._order:
+            self._order = order
+            if self.on:
+                self._write([key for key in self._groups if self._offered(key)])
+
+    def choices(self) -> Dict[Any, str]:
+        """``{word: object name of its group}``, of every line of words."""
+        return {line.button(key): self._groups[key].objectName() for line in self._segments.values()
+                for key in line.keys()}
 
     def segments(self, key: str) -> Any:
         return self._segments.get(key)
@@ -67,7 +76,12 @@ class PanelCards(CardTitles):
         from ..segments import Segments
         words = sorted((word for word in self._words() if word[0] in offered),
                        key=lambda word: self._order.get(word[0], len(self._order)))
-        if words != self._said:
+        if self._segments and self._said is not None and sorted(words) == sorted(self._said):
+            if words != self._said:  # the same ones, moved: the one that holds the keyboard keeps it
+                self._said = words
+                for line in self._segments.values():
+                    line.set_order([word[0] for word in words])
+        else:
             self._drop()
             self._said = words
             if len(words) > 1:
@@ -77,6 +91,7 @@ class PanelCards(CardTitles):
                     line.chosen.connect(lambda wanted, own=key: self._picked(own, wanted))
                     self._groups[key].body.insertWidget(0, line)
                     self._segments[key] = line
+            self._panel.cardWordsChanged.emit()
 
     def _drop(self) -> None:
         for key, line in self._segments.items():
@@ -98,4 +113,4 @@ class PanelCards(CardTitles):
             self._segments[wanted].button(wanted).setFocus(Qt.FocusReason.OtherFocusReason)
 
 
-__all__ = ["PanelCards", "card_text"]
+__all__ = ["PanelCards", "card_tr"]

@@ -381,7 +381,7 @@ class TargetCounts(QObject):
                 continue
             match = self._found.get(layer.id())
             if self.pending() and match is not None and match.count is not None:
-                said[layer.id()] = _tr("{count} chosen").format(count=number(match.count))
+                said[layer.id()] = _tr("{count} matching").format(count=number(match.count))
             else:
                 others.append(layer)
         for layer_id, count in self._native.shown.of(others).items():
@@ -389,12 +389,13 @@ class TargetCounts(QObject):
         return said
 
     def total(self) -> str:
-        """« 33 chosen », for all the layers to filter; "" while one of them has no number."""
+        """« 33 matching » (what Filter keeps, adds or takes away), for all the layers to filter; "" while one of them
+        has no number. Not « chosen »: the band says the features chosen next to it."""
         if self._key is None or not self._found:
             return ""
         counts = [match.count for match in self._found.values()]
         if self.pending():
-            return "" if None in counts else _tr("{count} chosen").format(count=number(sum(counts)))
+            return "" if None in counts else _tr("{count} matching").format(count=number(sum(counts)))
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
         return _tr("{count} shown").format(count=number(sum(shown))) if shown and None not in shown else ""

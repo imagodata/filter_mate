@@ -168,9 +168,6 @@ class ChoiceCard(CardTitles):
         if self._covered():
             return
         current = self.current()
-        editor = getattr(self._dock, "_fm_layout_editor", None)
-        order = editor.exploring_group_order("vector") if editor is not None else tuple(GROUPS.values())
-        names = {name: key for key, name in GROUPS.items()}
         for key in GROUPS:
             group = self.group(key)
             if group is None:
@@ -180,8 +177,20 @@ class ChoiceCard(CardTitles):
                 group.setVisible(shown)
             if shown:
                 self._mend(key, group)
-            if self.on and key in self._segments:
-                self._segments[key].set_order([names[name] for name in order if name in names])
+        if self.on:
+            self.order_words()
+
+    def order_words(self) -> None:
+        """The words in the order the project gives the groups."""
+        editor = getattr(self._dock, "_fm_layout_editor", None)
+        order = editor.exploring_group_order("vector") if editor is not None else tuple(GROUPS.values())
+        names = {name: key for key, name in GROUPS.items()}
+        for segments in self._segments.values():
+            segments.set_order([names[name] for name in order if name in names])
+
+    def words(self) -> Dict[Any, str]:
+        """``{word: object name of its group}``, of the three lines of words."""
+        return {line.button(key): GROUPS[key] for line in self._segments.values() for key in line.keys()}
 
     def _place_list(self) -> None:
         """The features checked one by one are in the list a field opens: the card is as high as with one feature. The
@@ -392,9 +401,11 @@ class NativeDuo(QObject):
     def _editor(self) -> Any:
         return getattr(self._dock, "_fm_layout_editor", None)
 
-    def _edited(self) -> bool:
+    def _rows_edited(self) -> bool:
+        """The rows of FILTERING are being edited: those of the band are back among them, to be moved and hidden as
+        the others. The cards stay while a panel is edited: it is laid out as it will be seen."""
         editor = self._editor()
-        return editor is not None and editor.editing is True
+        return editor is not None and editor.is_editing("filtering") is True
 
     def refresh(self) -> None:
         """Every part where the dock, as it is now, asks for it."""
@@ -402,8 +413,8 @@ class NativeDuo(QObject):
             return
         self._busy = True
         try:
-            self.cards = self._sections._has_tabs() and not self._edited()
-            self.joined = self.cards and self._sections.together()
+            self.cards = self._sections._has_tabs()
+            self.joined = self.cards and self._sections.together() and not self._rows_edited()
             for step in (lambda: self.choice.set_on(self.cards), self.choice.sync, self.place_coverage, self._place_source,
                          self._tell_exploring, self._place_filtering, self._place_export):
                 try:
@@ -510,12 +521,32 @@ class NativeDuo(QObject):
             if panel not in self._covered_panels:
                 self._covered_panels.append(panel)
                 panel.cardChanged.connect(self.fit_cards)
+                if editor is not None:
+                    panel.cardWordsChanged.connect(editor.exploring_words_changed)
             if not self.cards:
                 panel.set_cards(False)
             if editor is not None:
                 editor.arrange_exploring_groups(kind)  # before the cards: what they add goes between the groups
             if self.cards:
                 panel.set_cards(True, editor.chosen_group_order(kind) if editor is not None else ())
+
+    def order_words(self, kind: str) -> None:
+        """The groups of ``kind`` were put in another order: their words follow."""
+        if kind == "vector":
+            self.choice.order_words()
+            return
+        coverage, editor = self._coverage(), self._editor()
+        panel = coverage.coverage_panels().get(kind) if coverage is not None else None
+        if panel is not None and editor is not None:
+            panel.order_cards(editor.chosen_group_order(kind))
+
+    def words(self, kind: str) -> Dict[Any, str]:
+        """``{word: object name of its group}``: with the cards, the words say the order of the groups."""
+        if kind == "vector":
+            return self.choice.words()
+        coverage = self._coverage()
+        panel = coverage.coverage_panels().get(kind) if coverage is not None else None
+        return panel.card_choices() if panel is not None else {}
 
     def fit_cards(self) -> None:
         """The cards of EXPLORING are higher or lower than they were: FILTERING starts under them."""
@@ -685,15 +716,21 @@ class NativeDuo(QObject):
 
     def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str) -> tuple:
         """``(what is chosen, what it keeps)`` for a vector layer. ``names``: those of the features chosen, when they
-        have one; ``count``: how many there are, None when unknown."""
+        have one; ``count``: how many there are, None when unknown.
+
+        The features chosen are counted whatever the layers to filter say: « 3 features · 162 matching », not the
+        162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17)."""
         kept = self.counts.total() if self.counts is not None else ""
+
+        def both(own: str) -> str:
+            return " · ".join(part for part in (own, kept) if part)
         if names:
             said = ", ".join(names[:3]) + (f" + {len(names) - 3}" if len(names) > 3 else "")
-            return said, kept or (said_count(count) if count and count > 1 else "")
+            return said, both(said_count(count) if count and count > 1 else "")
         if group == "single_selection":
             return _tr("Nothing chosen"), ""
         if has_expression:
-            return has_expression, kept or (said_count(count) if count is not None else "")
+            return has_expression, both(said_count(count) if count is not None else "")
         return self.whole(layer), kept
 
     @staticmethod

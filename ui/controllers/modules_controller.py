@@ -151,9 +151,10 @@ class ModulesController(QObject):
         if native is not None:
             native.leave_map()
 
-    def _leave_preview(self, module_id):
-        """EXPLORING previews a point cloud in its very filter: the preview is taken back before a panel filters that
-        cloud, or the panel would keep it as a filter of the user."""
+    def leave_preview(self, module_id):
+        """EXPLORING previews a point cloud in its very filter: the preview is taken back before a panel filters or
+        unfilters that cloud (a deletion too), or the panel would keep it as a filter of the user, and the end of the
+        preview would put back the filter of a panel taken away."""
         coverage = getattr(getattr(self._dock, "_controller_integration", None), "coverage_controller", None)
         leave = getattr(coverage, "leave_preview", None)
         module = next((item for item in self.modules() if item["id"] == module_id), None)
@@ -1136,6 +1137,7 @@ class ModulesController(QObject):
                     raise model.ModuleError(self._words(refusal))
                 editor.finish()  # always ends; a layout not saved is said with Retry
                 module = next(item for item in self.modules() if item["id"] == module_id)
+            self.leave_preview(module_id)
             result = runner.unfilter(module)
             if result.error:
                 raise model.ModuleError(self._words(result.error, result.reason))
@@ -1296,7 +1298,7 @@ class ModulesController(QObject):
         if tab is None:
             return None
         self._take_map()
-        self._leave_preview(module_id)
+        self.leave_preview(module_id)
         for row in tab.widgets():
             control = tab.control(row["id"])
             if hasattr(control, "flush"):

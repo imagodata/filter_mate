@@ -10,7 +10,7 @@ EXPLORING selection hands over to FILTERING:
 * point cloud: ``Kept points    18.9 M / 38.4 M (49.1 %)``
 
 With EXPLORING and FILTERING together under the row of tabs (``set_joined``), it has one colour for every kind of layer,
-names the choice and what it keeps, « Centre → 33 chosen », « 3 – 8 → 12.0 % », « Building → 89.0 k points », and
+names the choice and what it keeps, « Centre → 33 matching », « 3 – 8 → 12.0 % », « Building → 89.0 k points », and
 holds the relation and the distance (ui/layout/native_filtering.py), that its arrow folds.
 
 The texts are built by pure functions of this module (testable without Qt);

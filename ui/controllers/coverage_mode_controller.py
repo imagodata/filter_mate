@@ -186,7 +186,7 @@ class CoverageModeController(BaseController):
         self._retired_raster_samples: set = set()
         # point cloud layer id -> StatisticsWatch of its statistics: stopped at teardown (2026-10-17)
         self._stats_watches: Dict[str, Any] = {}
-        self._subset_slots: Dict[str, Tuple[Any, Callable]] = {}  # layer id -> the cloud and its slot
+        self._cloud_slots: Dict[str, Tuple[Any, Dict[str, Callable]]] = {}  # layer id -> the cloud, its slots by signal
         self._button_slots: List[Tuple[Any, Any]] = []
         # Vector sources: one entry per vector filter run, with the cross operation it recorded (if any).
         self._linked_runs: Dict[str, List[_LinkedRun]] = {}
@@ -1970,6 +1970,7 @@ class CoverageModeController(BaseController):
             kept = self._pc_panel.point_counts()[0] if keep_kept and hasattr(self._pc_panel, 'point_counts') else None
             summary = read_point_cloud_summary(layer)
             self._pc_panel.populate(summary)
+            self._color_point_cloud_classes(layer)
             self._pc_panel.set_current_subset(layer.subsetString())
             self._pc_panel.set_point_counts(kept, getattr(summary, 'point_count', None))
             reason = pdal_cli.copc_unavailable_reason()
@@ -1994,20 +1995,24 @@ class CoverageModeController(BaseController):
             return
         from ...adapters.qgis.point_cloud_layer_adapter import StatisticsWatch
         self._stats_watches[layer_id] = StatisticsWatch(layer, partial(self._on_point_cloud_statistics, layer_id))
-        signal = getattr(layer, 'subsetStringChanged', None)
-        if signal is not None:
-            slot = partial(self._on_point_cloud_subset, layer_id)
-            signal.connect(slot)
-            self._subset_slots[layer_id] = (layer, slot)
+        slots = {}
+        for name, follow in (('subsetStringChanged', self._on_point_cloud_subset),
+                             ('rendererChanged', self._on_point_cloud_renderer),
+                             ('styleChanged', self._on_point_cloud_renderer)):  # a class unticked in the legend
+            signal = getattr(layer, name, None)
+            if signal is not None:
+                slots[name] = partial(follow, layer_id)
+                signal.connect(slots[name])
+        self._cloud_slots[layer_id] = (layer, slots)
 
     def _forget_statistics(self, layer_id: str) -> None:
         watch = self._stats_watches.pop(layer_id, None)
         if watch is not None:
             watch.stop()
-        layer, slot = self._subset_slots.pop(layer_id, (None, None))
-        if layer is not None:
+        layer, slots = self._cloud_slots.pop(layer_id, (None, {}))
+        for name, slot in slots.items():
             try:
-                layer.subsetStringChanged.disconnect(slot)
+                getattr(layer, name).disconnect(slot)
             except (RuntimeError, TypeError, AttributeError):  # layer deleted
                 pass
 
@@ -2020,6 +2025,20 @@ class CoverageModeController(BaseController):
                 self._refresh_counts(layer)
         except RuntimeError:  # layer deleted
             pass
+
+    def _on_point_cloud_renderer(self, layer_id: str) -> None:
+        """The map draws the cloud another way: the classes of EXPLORING follow its legend, as those of the panels."""
+        layer = self._active_layer
+        try:
+            if layer is not None and layer.id() == layer_id and self._pc_panel is not None:
+                self._color_point_cloud_classes(layer)
+        except RuntimeError:  # layer deleted
+            pass
+
+    def _color_point_cloud_classes(self, layer: Any) -> None:
+        if hasattr(self._pc_panel, 'set_class_colors'):
+            from ...adapters.modules.cloud_rows import value_colors
+            self._pc_panel.set_class_colors(value_colors(layer, 'Classification'))  # those of the panels too
 
     def leave_preview(self, layer_ids) -> None:
         """Take back the live preview of a point cloud before another part of FilterMate filters it."""
@@ -2088,15 +2107,16 @@ class CoverageModeController(BaseController):
         self._hide_derivative_preview()  # its grids stay cached: the same layer comes back without a read
         if self._expression_timer is not None:
             self._expression_timer.stop()
+        # No preview any more before the filter goes back: the cloud then says its counts (_on_point_cloud_subset).
+        base, self._preview_base_subset = self._preview_base_subset, None
         try:
             if self._kind is LayerKind.RASTER:
                 from ...adapters.qgis.coverage_layers.raster_adapter import clear_selection_preview
                 clear_selection_preview(layer)
-            elif self._preview_base_subset is not None:
-                layer.setSubsetString(self._preview_base_subset)
+            elif base is not None:
+                layer.setSubsetString(base)
         except Exception as exc:
             logger.debug(f"[FM5] preview not cleared: {exc}")
-        self._preview_base_subset = None
         self._preview_active = False
         self._set_selecting_checked(False)
         if self._kind is LayerKind.RASTER:

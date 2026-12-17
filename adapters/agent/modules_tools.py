@@ -89,6 +89,9 @@ class ModuleTools:
             name = self.protection.name_of(layer_id)
             if name is not None:
                 raise ToolFailure(f"{name!r} is protected from the agent: its tab filter cannot be removed.")
+        leave = getattr(getattr(self.dock, "_fm_modules", None), "leave_preview", None)
+        if callable(leave):  # as the deletion by the user: the preview of EXPLORING is not a filter of the tab
+            leave(tab["id"])
         result = runner.unfilter(tab)
         if result.error:
             raise ToolFailure(result.error)

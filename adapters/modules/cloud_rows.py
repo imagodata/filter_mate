@@ -12,7 +12,9 @@ from qgis.PyQt.QtCore import QCoreApplication, QVariant
 from ...core.modules.errors import WidgetError
 from ...core.modules.widget_types import LAS, RANGE, VALUES
 from ..qgis.point_cloud_capability import is_point_cloud_layer as is_cloud
-from ..qgis.point_cloud_layer_adapter import _read_attribute_names, _to_float, sampled_class_counts
+from ..qgis.point_cloud_layer_adapter import (
+    _read_attribute_names, _to_float, class_counts, cloud_statistics, read_whole, sampled_class_counts,
+)
 
 try:
     from ...filtermate_core.domain import point_cloud_attributes as attributes
@@ -66,6 +68,13 @@ def kind_for(name):
     return VALUES if _listed(name) else RANGE
 
 
+def title(name):
+    """The name of a widget of an attribute that is given none, in the words of EXPLORING."""
+    if attributes.canonical_attribute_name(name) == attributes.CLASSIFICATION:
+        return _tr("Classes")
+    return QCoreApplication.translate("PointCloudExploringPanel", attributes.attribute_info(name).label)
+
+
 def _whole(layer, name):
     """Whether an attribute holds whole numbers: as the standard says, else by its type in the cloud."""
     if attributes.canonical_attribute_name(name) is not None:
@@ -85,25 +94,37 @@ def options(layer, kind, field):
     """
     if field not in names(layer):
         raise WidgetError(_tr("The point cloud “{0}” has no attribute “{1}” to filter.").format(layer.name(), field))
-    stats = layer.statistics()
+    if kind == VALUES and not _listed(field):
+        raise WidgetError(_tr("“{0}” is a measure: a range filters it, not a list of values.").format(field))
+    if kind not in (VALUES, RANGE):
+        raise WidgetError(refusal())
+    if kind == RANGE and field == attributes.Z and layer.providerType() == "ept":
+        # QGIS gives them as the file stores them, before its scale and its origin (none at all in 3.28)
+        raise WidgetError(_tr("QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.")
+                          .format(layer.name()))
+    stats = cloud_statistics(layer)
+    # Statistics read through a filter would leave classes and elevations out of the widget for good: the whole
+    # cloud is read first (in the background, once), and the widget made then.
+    if stats is None or not read_whole(layer):
+        raise WidgetError(_unread(layer, field))
+    stats = cloud_statistics(layer)
     if kind == VALUES:
-        if not _listed(field):
-            raise WidgetError(_tr("“{0}” is a measure: a range filters it, not a list of values.").format(field))
         codes = sampled_class_counts(stats, field)
         if not codes:
             raise WidgetError(_unread(layer, field))
         las = attributes.canonical_attribute_name(field) == attributes.CLASSIFICATION
         return dict(values=sorted(codes), coding=LAS if las else "")
-    if kind != RANGE:
-        raise WidgetError(refusal())
     low, high = _to_float(stats.minimum(field)), _to_float(stats.maximum(field))
-    if field == attributes.Z and layer.providerType() == "ept":
-        # QGIS gives them as the file stores them, before its scale and its origin (none at all in 3.28)
-        raise WidgetError(_tr("QGIS does not give the elevations of “{0}”, an EPT cloud: filter a COPC copy of it.")
-                          .format(layer.name()))
     if low is None or high is None:
         raise WidgetError(_unread(layer, field))
     return dict(minimum=low, maximum=high, integer=_whole(layer, field) and low.is_integer() and high.is_integer())
+
+
+def points(layer, field):
+    """``{value: points}`` of an attribute over the whole cloud, whatever filters it; None when QGIS has not read it
+    whole (it samples a large one: those counts are far from the true ones) or not yet."""
+    counts = class_counts(layer, field)
+    return counts if counts and min(counts.values()) >= 0 else None
 
 
 def refusal():
@@ -115,12 +136,13 @@ def _unread(layer, field):
         layer.name(), field)
 
 
-def value_colors(layer, field, values):
-    """``{value: colour}`` the map draws ``values`` with: the classes of a cloud drawn by this attribute, but those
-    unticked in its legend. Nothing for a cloud drawn another way (its elevation, its colours)."""
+def value_colors(layer, field, values=None):
+    """``{value: colour}`` the map draws ``values`` with (None: every value of its legend): the classes of a cloud drawn
+    by this attribute, but those unticked in its legend. Nothing for a cloud drawn another way (its elevation, its
+    colours)."""
     renderer = layer.renderer()
     categories = getattr(renderer, "categories", None)
     if not callable(categories) or renderer.attribute() != field:
         return {}
     drawn = {category.value(): category.color().name() for category in categories() if category.renderState()}
-    return {value: drawn[value] for value in values if value in drawn}
+    return drawn if values is None else {value: drawn[value] for value in values if value in drawn}

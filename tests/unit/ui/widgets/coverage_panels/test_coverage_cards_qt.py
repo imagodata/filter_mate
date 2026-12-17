@@ -143,6 +143,37 @@ class TestRasterCards:
                                       "mGroupBox_raster_pipette"))
         assert words(raster_panel, "range") == ["Expression", "Values", "Pipette"]
 
+    def test_the_words_move_while_they_are_shown(self, raster_panel):
+        """2026-12-17: the cards stay while EXPLORING is edited; the word that is moved is the same button after."""
+        raster_panel.set_summary(_summary())
+        raster_panel.order_cards(("mGroupBox_raster_expression",))
+        assert raster_panel.card_choices() == {}  # no card, no word to move
+        raster_panel.set_cards(True)
+        line, choices = raster_panel._cards.segments("range"), raster_panel.card_choices()
+        usual = line.keys()
+        assert set(choices.values()) == {"mGroupBox_raster_expression", "mGroupBox_raster_value_range",
+                                         "mGroupBox_raster_pipette"}
+        raster_panel.order_cards(("mGroupBox_raster_expression", "mGroupBox_raster_value_range",
+                                  "mGroupBox_raster_pipette"))
+        assert line.keys() == ["expression", "range", "pipette"] != usual
+        assert raster_panel._cards.segments("range") is line and raster_panel.card_choices() == choices
+        raster_panel.order_cards(())
+        assert line.keys() == usual and raster_panel.card_choices() == choices
+
+    def test_new_words_are_said_and_moved_ones_are_not(self, raster_panel):
+        """2026-12-17: the layout editor holds the words; those of another layer came live in the middle of a session."""
+        raster_panel.set_summary(_summary())
+        said = []
+        raster_panel.cardWordsChanged.connect(lambda: said.append(len(raster_panel.card_choices())))
+        raster_panel.set_cards(True)
+        assert said == [9]  # three words in each of the three groups, all there when they are said
+        raster_panel.order_cards(("mGroupBox_raster_expression", "mGroupBox_raster_value_range",
+                                  "mGroupBox_raster_pipette"))
+        raster_panel.set_summary(_summary(3))
+        assert said == [9]
+        raster_panel.set_summary(_summary(1, COVER))  # « Classes » in the place of « Pipette »
+        assert said == [9, 9]
+
     def test_a_land_cover_opens_on_its_classes(self, raster_panel):
         raster_panel.set_cards(True)
         raster_panel.set_summary(_summary(1, COVER))
@@ -222,6 +253,20 @@ class TestPointCloudCards:
         rows.item(2).setCheckState(CHECKED)
         assert cloud_panel.checked_class_codes() == [6] and cloud_panel.class_names() == ["Building"]
         assert cloud_panel._class_summary_label.text() == "1 / 3"
+
+    def test_the_classes_take_the_colours_of_the_map(self, cloud_panel):
+        rows = cloud_panel._classes_list
+        colors = [rows.item(row).data(class_rows.COLOR_ROLE) for row in range(rows.count())]
+        assert colors == [class_rows.class_color(code) for code in (2, 5, 6)]
+        cloud_panel.set_class_colors({2: "#aa5500", 6: "#ff0000", 9: "#0000ff"})
+        assert [rows.item(row).data(class_rows.COLOR_ROLE) for row in range(rows.count())] == [
+            "#aa5500", class_rows.class_color(5), "#ff0000"]
+        cloud_panel.populate(cloud.PointCloudLayerSummary(  # the statistics again: the legend stays
+            "lidar", "lidar", "copc", 1000, ("X", "Y", "Z", "Classification"), ((2, 600), (5, 300), (6, 100))))
+        assert rows.item(0).data(class_rows.COLOR_ROLE) == "#aa5500"
+        cloud_panel.populate(cloud.PointCloudLayerSummary(  # another cloud: not the legend of the first
+            "other", "other", "copc", 1000, ("X", "Y", "Z", "Classification"), ((2, 600),)))
+        assert rows.item(0).data(class_rows.COLOR_ROLE) == class_rows.class_color(2)
 
     def test_the_height_is_a_box_with_its_fields(self, cloud_panel):
         assert not cloud_panel._hag_spin.isEnabled() and cloud_panel.hag_settings() is None

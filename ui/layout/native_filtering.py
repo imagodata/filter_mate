@@ -13,8 +13,9 @@ from typing import Any, List, Optional, Sequence
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, QSize, Qt, QTimer
 from qgis.PyQt.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from ..widgets.row_card import BAND, RowCard
+from ..widgets.row_card import BAND, EDGE, RowCard
 from .mockup_layout import fit_group
+from .widget_rows import GRIP
 
 logger = logging.getLogger("FilterMate")
 
@@ -201,6 +202,11 @@ class _Phrase(QLabel):
 
 
 class FilterCard(RowCard):
+    """``heading``: the name and the grip of its row, for the layout editor. The card says the name: the grip stands at
+    the right of its band, over it and not in it, for what the card holds is greyed while its row is edited."""
+
+    heading: Any = None
+
     def __init__(self, title: str, name: str, parent: Any) -> None:
         super().__init__(parent)
         self.setObjectName(name)
@@ -213,6 +219,31 @@ class FilterCard(RowCard):
         self.body = QVBoxLayout(self)
         fit_group(self)  # the band, the arrow and the margins of every other group
         self.anchor = _Anchor(self)
+
+    def hold(self, heading: Any, on: bool) -> None:
+        column = heading.parentWidget().layout()
+        heading.layout().itemAt(0).widget().setVisible(not on)
+        if on:
+            column.removeWidget(heading)
+        else:
+            column.insertWidget(0, heading)
+        self.heading = heading if on else None
+        self._place_grip()
+
+    def _place_grip(self) -> None:
+        if self.heading is not None:
+            # Not the size its layout asks: it is none while the grip is hidden, before and between the sessions.
+            left = self.x() + (EDGE if self.isRightToLeft() else self.width() - EDGE - GRIP)
+            self.heading.setGeometry(left, self.y() + (BAND - GRIP) // 2, GRIP, GRIP)
+            self.heading.raise_()
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._place_grip()
+
+    def moveEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().moveEvent(event)
+        self._place_grip()
 
 
 class OptionLine(QWidget):
@@ -372,7 +403,8 @@ class FilteringCards(QObject):
         for row, card in zip(self.rows(), (self.targets, self.combine)):
             row.control.setVisible(not on)
             card.setVisible(on)
-            row.anchor = card.anchor if on else None
+            card.hold(row.heading, on)
+            row.card, row.anchor = (card, card.anchor) if on else (None, None)
         host = self._editor.hosts["filtering"]
         host.extras = [widget for widget in host.extras if widget is not self.options] + ([self.options] if on else [])
         if on:

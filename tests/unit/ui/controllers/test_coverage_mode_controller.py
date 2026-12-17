@@ -964,6 +964,25 @@ class TestPointCloudStatisticsRefresh:
         assert len(layer.statisticsCalculationStateChanged.slots) == 1
         assert "_disconnect_point_cloud_statistics" in inspect.getsource(type(ctrl).teardown)
 
+    def test_the_classes_follow_the_legend_until_the_teardown(self, ctrl_module, monkeypatch):
+        """2026-12-17: the widgets of the panels followed a change of symbology, the classes of EXPLORING did not."""
+        active, other = StatsLayer("p1"), StatsLayer("p2")
+        active.rendererChanged, other.rendererChanged = FakeSignal(), FakeSignal()
+        active.styleChanged = FakeSignal()
+        ctrl, _ = self._controller(ctrl_module, active, monkeypatch)
+        colored = []
+        monkeypatch.setattr(ctrl, "_color_point_cloud_classes", lambda layer: colored.append(layer.id()))
+        ctrl._watch_point_cloud_statistics(active)
+        ctrl._watch_point_cloud_statistics(other)
+        other.rendererChanged.emit()
+        assert colored == []  # its classes are not shown
+        active.rendererChanged.emit()
+        assert colored == ["p1"]
+        active.styleChanged.emit()  # a class unticked in the legend
+        assert colored == ["p1", "p1"]
+        ctrl._disconnect_point_cloud_statistics()
+        assert active.rendererChanged.slots == [] and active.styleChanged.slots == []
+
 
 # ---------------------------------------------------------------------------
 # Audit fixes (FilterMate 5): layer switches, previews, lifecycle, history links

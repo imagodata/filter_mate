@@ -10,7 +10,8 @@ What it holds:
 - a first layer checked turns its key on and sets the relation that is shown;
 - what the band and the list announce is what Filter keeps, with a relation, a distance and each of the four words;
 - Filter and Undo act with FILTERING folded, as long as the band is in view;
-- the fields go back to their rows for the layout editor, the two rails, the stacked headers and a panel taken out;
+- edited, a panel keeps its cards: the words of EXPLORING are moved, the relation and the distance are rows again for
+  FILTERING; the fields go back to their rows for the two rails, the stacked headers and a panel taken out;
 - the band of EXPORTING says what Export would write.
 """
 import faulthandler
@@ -24,7 +25,7 @@ import traceback
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsProject, QgsRasterLayer, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -267,7 +268,7 @@ def steps(dock, layers, click, shot, view):
     settle(600)
     announced = found()
     check("the band says the expression and its sum", strip.caption() == '"id" in (1, 2)'
-          and strip.value().startswith(str(sum(announced.values())) + " ") and shown() != tuple(
+          and (" · " + str(sum(announced.values())) + " ") in strip.value() and shown() != tuple(
               announced.get(layer.id()) for layer in (places, trees)), (strip.caption(), strip.value(), announced))
     check("and its features are on the map", sorted(quarters.selectedFeatureIds()) == [1, 2],
           quarters.selectedFeatureIds())
@@ -351,8 +352,89 @@ def steps(dock, layers, click, shot, view):
     until(lambda: not editor._busy(), 30)
     editor.begin_panel("filtering")
     settle(600)
-    check("edited: the rows of before", at_home(), (cards.joined, cards.on, choice.on))
+    relation, distance = dock.comboBox_filtering_geometric_predicates, dock.mQgsDoubleSpinBox_filtering_buffer_value
+    grip = cards.targets.heading
+    check("FILTERING edited: its cards, and the relation and the distance on their rows", cards.on and not cards.joined
+          and choice.on and cards.field.isVisible() and relation.isVisible() and distance.isVisible()
+          and editor.rows["filtering.predicates"].holder.isAncestorOf(relation)
+          and editor.rows["filtering.buffer"].holder.isAncestorOf(distance), (cards.joined, cards.on, choice.on))
+    check("FILTERING edited: what a card holds waits", not cards.field.isEnabled() and not cards.ways.isEnabled()
+          and not cards.options.isEnabled())
+    check("FILTERING edited: the grip on the band of the card", grip is not None and grip.isVisible()
+          and grip.isEnabled() and 0 <= grip.y() - cards.targets.y() <= 8 and grip.height() == 24
+          and grip.geometry().right() <= cards.targets.geometry().right(), grip is not None and grip.geometry())
+    grips = {name: (getattr(cards, name).heading.rect(), getattr(cards, name).heading.layout().itemAt(1).widget().geometry())
+             for name in ("targets", "combine")}
+    check("FILTERING edited: the grip of each card is drawn whole, moved or not", all(
+          (held.width(), held.height()) == (24, 24) and place.contains(held) for place, held in grips.values()), grips)
     shot("09_edited.png")
+    require("a card moves", editor.move_row("filtering.combine", "filtering", 1))
+    settle(400)
+    check("moved: the card and its grip", cards.combine.isVisible()
+          and cards.combine.mapTo(dock, cards.combine.rect().topLeft()).y()
+          < cards.targets.mapTo(dock, cards.targets.rect().topLeft()).y() and cards.combine.heading.isVisible())
+    editor.undo()
+    editor.finish()
+    settle(600)
+    check("done: the fields live again", cards.field.isEnabled() and cards.ways.isEnabled() and cards.options.isEnabled()
+          and not cards.targets.heading.isVisible())
+
+    require("EXPLORING is edited", editor.begin_panel("exploring"))
+    settle(600)
+    line = choice.segments(choice.current())
+    check("EXPLORING edited: one card, as it will be seen", choice.on and cards.on and cards.joined
+          and not native.extras()._card.isVisible() and line.isVisible()
+          and sum(choice.group(key).isVisible() for key in line.keys()) == 1, (choice.on, cards.on, cards.joined))
+    check("EXPLORING edited: its words are the handles, the rest waits", line.button("multiple_selection").isEnabled()
+          and not dock.mFeaturePickerWidget_exploring_single_selection.isEnabled(), line.keys())
+    button = editor.exploring_button
+    check("EXPLORING edited: the button of its tools is whole", button.isVisible()
+          and button.width() >= button.minimumSizeHint().width() and not button.icon().isNull(),
+          (button.width(), button.minimumSizeHint().width(), button.text()))
+    check("EXPLORING edited: one line of buttons, its whole name in the tooltip", editor.toolbar.height() <= 56
+          and editor.mode_label.toolTip() == "EDIT LAYOUT · EXPLORING", (editor.toolbar.height(), editor.mode_label.text()))
+    shot("09_edited_exploring.png")
+    first = line.button(line.keys()[0])
+    before = line.keys()
+    first.setFocus(Qt.FocusReason.TabFocusReason)
+    QTest.keyClick(first, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
+    settle(400)
+    check("Alt+Right moves the word one place", line.keys() == [before[1], before[0], before[2]]
+          and all(choice.segments(key).keys() == line.keys() for key in before)
+          and first.x() > line.button(before[1]).x(), line.keys())
+    check("the word keeps the keyboard", dock.focusWidget() is first, dock.focusWidget())
+    drag = editor._exploring_drag
+    last = line.button(line.keys()[-1])
+    names = native.words("vector")
+    drag._moving = "groups", "vector", names[first]
+    drag._point = last.mapTo(drag.page, last.rect().center()) - QPoint(4, 0)
+    place = drag._indicate()
+    check("dragged over the last word, before it", place[0] == names[last] and drag._line.isVisible()
+          and drag._line.height() == last.height() and drag._line.width() == 3, place)
+    drag._point += QPoint(12, 0)
+    check("dragged past it, after it", drag._indicate()[0] is None)
+    drag._moving = None
+    drag._clear_indicator()
+    was = choice.current()
+    QTest.mouseClick(last, Qt.MouseButton.LeftButton)
+    settle(250)
+    check("a click on a word chooses nothing while it is edited", choice.current() == was)
+    editor.undo()
+    settle(300)
+    check("undone: the words of before", line.keys() == before, line.keys())
+    editor.redo()
+    editor.finish()
+    settle(600)
+    check("done: the order is kept", line.keys() == [before[1], before[0], before[2]]
+          and dock.mFeaturePickerWidget_exploring_single_selection.isEnabled(), line.keys())
+    require("edited again", editor.begin_panel("exploring"))
+    editor.set_exploring_groups("vector", [names[line.button(key)] for key in before])
+    editor.finish()
+    settle(400)
+    require("the whole dock is edited", editor.begin())
+    settle(600)
+    check("the whole dock edited: the cards, and the rows of the band", choice.on and cards.on and not cards.joined
+          and relation.isVisibleTo(dock), (cards.joined, cards.on, choice.on))
     editor.finish()
     settle(600)
     check("done: the cards", cards.on and cards.joined and choice.on and cards.field.names() == ["Arbres", "Lieux"],

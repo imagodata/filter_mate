@@ -113,6 +113,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if cloud:
         field = cloud_rows.spelled(target, field)
         definition, known = None, cloud_rows.options(target, kind, field)
+        title = title or cloud_rows.title(field)
     else:
         # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
         from ..public_api.introspection import _refuse_web_service

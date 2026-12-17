@@ -15,6 +15,8 @@ from qgis.PyQt.QtWidgets import (
     QAbstractItemView, QFrame, QListWidget, QListWidgetItem, QSizePolicy, QStyledItemDelegate,
 )
 
+from .class_colors import DEFAULT_CLASS_COLOR, class_color, format_count  # noqa: F401 - read from here too
+
 CODE_ROLE = Qt.ItemDataRole.UserRole
 COUNT_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 COLOR_ROLE = int(Qt.ItemDataRole.UserRole) + 2
@@ -110,6 +112,7 @@ class ClassRows(QListWidget):
         self._most = 0
         self._said_width = self._name_width = 0
         self._hovered: Any = None
+        self._colors: Optional[Dict[str, str]] = None
         self.setItemDelegate(_RowDelegate(self))
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setProperty("fm_class_rows", "true")
@@ -123,27 +126,62 @@ class ClassRows(QListWidget):
         self._fit()
 
     def colors(self) -> Dict[str, str]:
-        from ..styles.mockup_design import plugin_is_dark, tokens
-        return tokens(plugin_is_dark(self))
+        """The tokens of the theme, read once: each row paints with them, and the theme is read in the style sheets
+        of the parents. Read again when the style changes, and at each show."""
+        if self._colors is None:
+            from ..styles.mockup_design import plugin_is_dark, tokens
+            self._colors = tokens(plugin_is_dark(self))
+        return self._colors
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+            self._colors = None
+        super().changeEvent(event)
+
+    def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt
+        self._colors = None
+        super().showEvent(event)
 
     # --- its rows ---------------------------------------------------------------------------
 
     def add(self, code: int, name: str, color: Optional[str], count: int = -1, said: str = "", tip: str = "") -> Any:
         """A row left out; ``count`` -1: unknown, no bar. ``said``: the count as it is written."""
         item = QListWidgetItem(f"{name}, {said}" if said else name)  # what a screen reader says: the drawing uses roles
-        dot = QPixmap(DOT, DOT)
-        dot.fill(QColor(color or "#9e9e9e"))
-        item.setIcon(QIcon(dot))
         item.setFlags(Qt.ItemFlag.ItemIsUserCheckable | Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
         item.setData(CODE_ROLE, int(code))
         item.setData(COUNT_ROLE, int(count))
-        item.setData(COLOR_ROLE, color or "")
         item.setData(NAME_ROLE, name)
         item.setData(SAID_ROLE, said)
         item.setToolTip(tip or name)
         item.setCheckState(Qt.CheckState.Unchecked)
+        self._color(item, color)
         self.addItem(item)
         return item
+
+    @staticmethod
+    def _color(item: Any, color: Optional[str]) -> None:
+        dot = QPixmap(DOT, DOT)
+        dot.fill(QColor(color or DEFAULT_CLASS_COLOR))
+        item.setIcon(QIcon(dot))
+        item.setData(COLOR_ROLE, color or "")
+
+    def set_color(self, row: int, color: Optional[str]) -> None:
+        """Another colour for a row: no tick, so nothing is said to have changed."""
+        blocked = self.blockSignals(True)
+        self._color(self.item(row), color)
+        self.blockSignals(blocked)
+        self.viewport().update()
+
+    def set_count(self, row: int, count: int, said: str = "", tip: str = "") -> None:
+        """The count of a row, read after it was made (-1: unknown); ``settle`` once they all are."""
+        item = self.item(row)
+        blocked = self.blockSignals(True)
+        name = item.data(NAME_ROLE)
+        item.setText(f"{name}, {said}" if said else name)
+        item.setData(COUNT_ROLE, int(count))
+        item.setData(SAID_ROLE, said)
+        item.setToolTip(tip or name)
+        self.blockSignals(blocked)
 
     def set_most(self, count: int) -> None:
         """The count whose bar takes the whole width; 0: no bars."""

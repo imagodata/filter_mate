@@ -792,6 +792,7 @@ class RasterExploringPanel(QWidget):
     segmentsLayerRequested = pyqtSignal()  # turn the objects drawn by SAM into a polygon layer
     displayChanged = pyqtSignal()
     cardChanged = pyqtSignal()  # the user opened, folded or changed a card: it has another height
+    cardWordsChanged = pyqtSignal()  # the words of the cards are new buttons: the layout editor holds them
 
     def __init__(self, parent=None):
         """Build the panel.
@@ -947,18 +948,27 @@ class RasterExploringPanel(QWidget):
         self._show_readings()
         self._sync_groups()
 
+    def order_cards(self, order: Sequence[str]) -> None:
+        """The words in the order of the groups ``order`` (their object names); empty: their own."""
+        if self._in_cards():
+            self._cards.set_order(order)
+
+    def card_choices(self) -> Dict[Any, str]:
+        """``{word: object name of its group}``: what the layout editor moves to order the groups."""
+        return self._cards.choices() if self._in_cards() else {}
+
     def _in_cards(self) -> bool:
         return self._cards is not None and self._cards.on
 
     def _card_words(self) -> List[Tuple[str, str, str]]:
-        from .panel_cards import card_text
-        pipette = ((card_text("Classes"), card_text("The classes kept, in the list or with the pipette"))
+        from ..card_titles import card_tr
+        pipette = ((card_tr("Classes"), card_tr("The classes kept, in the list or with the pipette"))
                    if self._by_class() else
-                   (card_text("Pipette"), card_text("What looks like the pixel clicked, or the object under the click")))
-        words = [(RasterSelectionMode.RANGE.value, card_text("Values"), card_text("The pixels whose value is in a range")),
+                   (card_tr("Pipette"), card_tr("What looks like the pixel clicked, or the object under the click")))
+        words = [(RasterSelectionMode.RANGE.value, card_tr("Values"), card_tr("The pixels whose value is in a range")),
                  (PIPETTE.value, *pipette),
-                 (RasterSelectionMode.EXPRESSION.value, card_text("Expression"),
-                  card_text("The pixels an expression keeps"))]
+                 (RasterSelectionMode.EXPRESSION.value, card_tr("Expression"),
+                  card_tr("The pixels an expression keeps"))]
         return [words[1], words[0], words[2]] if self._by_class() else words
 
     def _choose_card(self, key: str) -> None:
@@ -967,10 +977,10 @@ class RasterExploringPanel(QWidget):
 
     def _write_titles(self) -> None:
         if self._in_cards():
-            from .panel_cards import card_text
+            from ..card_titles import card_tr
             for group in self._mode_groups.values():
-                group.setTitle(card_text("Choose"))
-            self._bands_group.setTitle(card_text("Bands"))
+                group.setTitle(card_tr("Choose"))
+            self._bands_group.setTitle(card_tr("Bands"))
         else:
             self._bands_group.setTitle(self.tr("BANDS"))
             self._pipette_group.setTitle(self.tr("PIPETTE"))

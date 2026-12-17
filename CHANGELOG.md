@@ -23,7 +23,8 @@ All notable changes to FilterMate will be documented in this file.
   back, "Clear" for all of them, and how many features they select, then show.
 - EXPLORING and FILTERING are laid out again. The source layer stands at the top, and one card says how to choose in
   it: One, Several or Expression. The band above the splitter names the choice, how many features of the layers to
-  filter it would keep, and holds the relation and the distance: "Centre, Port → 43 chosen, Intersect at 150 m".
+  filter it would keep, and holds the relation and the distance: "Centre, Port → 2 features · 43 matching, Intersect
+  at 150 m".
   FILTERING is three cards: the layers to filter; what becomes of the filter already set, in four words (Replace,
   Refine, Add, Exclude); and the options few filters need, folded. The link between the lists, the active layer to
   follow and the engine are in the menus of the sections. The first use of a field turns its button on.
@@ -239,6 +240,29 @@ All notable changes to FilterMate will be documented in this file.
 - The point cloud panel lists the classes the cloud holds, with their number of points when QGIS read the whole cloud
   (it reads a sample of a large one, where a class of a few points may be missed). It listed the standard classes
   whatever the cloud held; the classes of the LiDAR HD of the IGN, 64 to 67, were missing.
+- EXPLORING draws a raster and a point cloud as it draws a vector layer: the layer is chosen at the top, and one card
+  says how to choose in it, in three words (Values, Pipette or Expression for a raster; Classes, Attributes or
+  Expression for a point cloud). The card that described the layer is gone: its bands, pixel size or points are in the
+  tooltip of the layer chosen. The classes are rows, each with the colour of the map, its name, a bar as long as its
+  share and its count; a click keeps a class, the others turn pale. The histogram of a range has its ends below it
+  and "from … to …" under them; the rare settings are in folded cards.
+- The widgets of a custom panel read point clouds: a range of an attribute (the elevation, the intensity…) and a list
+  of its classes or of its returns. The classes are drawn as in EXPLORING, with the points of each when QGIS read the
+  whole cloud; none kept is all of them. Filter writes the filter of the cloud, Undo, Redo and Unfilter take it back
+  with those of the other layers of the panel, and the band above the splitter names the classes. A chart or a
+  statistic of a cloud is refused in plain words: a cloud has no features to count. The live preview of EXPLORING
+  is taken back before a panel filters the same cloud.
+- The classes of a point cloud take the colours of its legend, in EXPLORING as in the panels, when the cloud is drawn
+  by its classes, and follow them when they change.
+- A point cloud saved with a filter opens with it, and QGIS reads its statistics through that filter: the other
+  classes were missing from the lists, also once the filter was taken back. FilterMate has the whole cloud read once
+  more in the background, without a filter, and lists them all.
+- A panel keeps its cards while it is edited, EXPLORING and FILTERING included: they came back as the groups and rows of
+  before. In EXPLORING, "One", "Several" and "Expression" are put in another order by dragging these words, or with
+  Alt+Left and Alt+Right; a card of FILTERING has its grip on its title.
+- Each button of the margin of EXPORTING and FILTERING is level with its field, not with the name above it.
+- "Zoom to" goes to a point cloud, which it left out of the view; a panel deleted during the live preview of a raster
+  or of a point cloud takes its filter with it.
 
 ## [5.1.5] - 2026-12-07
 

@@ -113,6 +113,8 @@
     border: none;
     color: {fm_text_muted};
     padding: 0px;
+    min-height: 24px;  /* else as high as the buttons of the margin: it hung under the name of its row */
+    max-height: 24px;
 }
 #dockWidgetContents QFrame#frame_layout_drop_indicator {
     background-color: {fm_accent};

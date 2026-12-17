@@ -9,7 +9,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt
 PRESS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
 
 
-def card_text(text: str) -> str:
+def card_tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 

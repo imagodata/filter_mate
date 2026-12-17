@@ -3,9 +3,12 @@
 Point Cloud EXPLORING Panel.
 
 Shown in place of the vector exploring groups when the current layer is a
-point cloud. Like the vector and raster panels, exactly one checkable group
-is active (FilterMate 5 design): the classes, the attribute conditions or the
-free expression restrict the kept points. Checking EXPRESSION starts from the
+point cloud. Like the vector and raster panels, exactly one group is active
+(FilterMate 5 design): the classes, the attribute conditions or the free
+expression restrict the kept points. As cards (``set_cards``, the mockup), one
+card shows the group in use and its line of three words (Classes, Attributes,
+Expression) changes it; the other cards (the height, the other tiles) are
+folded. With the section headers, the groups are the checkable boxes they were. Checking EXPRESSION starts from the
 criteria of the group that was active, so classes and conditions can still be
 combined there. The resulting subset expression becomes the source of
 FILTERING.
@@ -17,8 +20,9 @@ condition. HEIGHT / DTM is its own group, not exclusive: the height above a
 DTM computed with PDAL is always ANDed with the rest, whatever the active
 group, and the group says it is a PDAL computation.
 
-CLASSES lists the classes present in the layer first, each with a weight bar
-proportional to its points, and the classes absent from it in a folded list;
+CLASSES lists the classes present in the layer first, one row each
+(``ClassRows``: the colour of its legend, its name, a bar as long as its share,
+its points), and the classes absent from it in a folded list;
 the class pipette of the rail (the Identify button) checks the class clicked
 on the map. The point counts and the current filter go to the selection strip
 under EXPLORING, not to the panel (2026-10-18 audit).
@@ -87,6 +91,7 @@ except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.point_cloud_support import (
         ASPRS_CLASS_NAMES, CLASS_PRESETS, NOISE_CLASSES, asprs_class_label,
     )
+from ..class_colors import CLASS_COLORS, DEFAULT_CLASS_COLOR, class_color, format_count  # noqa: F401 - read here
 from .histogram_widget import normalize_range, spin_bounds
 
 try:
@@ -124,16 +129,6 @@ SPIN_MIN_WIDTH = 64
 COMBO_MIN_WIDTH = 48
 OPERATOR_MIN_WIDTH = 88  # « between », whole
 DEBOUNCE_MS = 250
-
-# Fixed swatch per class: ground brown, vegetation greens, building red,
-# water blue, noise magenta, wires and towers yellow / orange.
-CLASS_COLORS: Dict[int, str] = {
-    0: "#9e9e9e", 1: "#bdbdbd", 2: "#a0703c", 3: "#b5d96b", 4: "#6cbf3f", 5: "#2e7d32",
-    6: "#d9443a", 7: "#c050c0", 8: "#757575", 9: "#2f7fd8", 10: "#5d4037", 11: "#616161",
-    12: "#757575", 13: "#f2c200", 14: "#f2a900", 15: "#e88a1a", 16: "#f2c200", 17: "#8d6e63",
-    18: "#c050c0", 64: "#b04040", 65: "#c050c0", 66: "#cfd8dc", 67: "#e07a5f",
-}
-DEFAULT_CLASS_COLOR = "#9e9e9e"
 CLASS_COUNT_ROLE = 0x0101  # Qt.UserRole + 1: points of the class, -1 when unknown
 RETURN_ANY = "any"  # the "Returns" row: no return condition
 
@@ -158,25 +153,6 @@ BOX_DECIMALS = 9
 # ---------------------------------------------------------------------------
 # Pure helpers (no Qt)
 # ---------------------------------------------------------------------------
-
-def class_color(code: int) -> str:
-    """Swatch colour (hex) of an ASPRS / LiDAR HD class."""
-    return CLASS_COLORS.get(int(code), DEFAULT_CLASS_COLOR)
-
-
-def format_count(count: Optional[int]) -> str:
-    """Point count with a k / M / G suffix (``14_100_000`` -> ``"14.1 M"``); ``""`` when unknown."""
-    if count is None or count < 0:
-        return ""
-    count = int(count)
-    if count < 1000:
-        return str(count)
-    for scale, suffix in ((1e3, "k"), (1e6, "M"), (1e9, "G")):
-        value = round(count / scale, 1)
-        if value < 1000 or suffix == "G":
-            return f"{value:.1f} {suffix}"
-    return str(count)
-
 
 def format_point_counts(kept: Optional[int], total: Optional[int]) -> str:
     """``"9.8 M / 38.4 M (25.5 %)"``; only the kept count when the total is unknown, ``""`` without kept count."""
@@ -964,6 +940,7 @@ class PointCloudExploringPanel(QWidget):
     # (the class list edited by hand): the controller reads them and calls set_detected_objects.
     objectsChanged = pyqtSignal()
     cardChanged = pyqtSignal()  # the user opened, folded or changed a card: it has another height
+    cardWordsChanged = pyqtSignal()  # the words of the cards are new buttons: the layout editor holds them
 
     def _translator(self, text: str) -> str:
         """``self.tr`` for the text helpers: a bare ``self.tr`` misleads pylupdate5 (context ``self.self``)."""
@@ -1086,14 +1063,23 @@ class PointCloudExploringPanel(QWidget):
         self._cards.set_on(on)
         self._fold_options()
 
+    def order_cards(self, order: Sequence[str]) -> None:
+        """The words in the order of the groups ``order`` (their object names); empty: their own."""
+        if self._in_cards():
+            self._cards.set_order(order)
+
+    def card_choices(self) -> Dict[Any, str]:
+        """``{word: object name of its group}``: what the layout editor moves to order the groups."""
+        return self._cards.choices() if self._in_cards() else {}
+
     def _in_cards(self) -> bool:
         return self._cards is not None and self._cards.on
 
     def _card_words(self) -> List[Tuple[str, str, str]]:
-        from .panel_cards import card_text
-        return [("classes", card_text("Classes"), card_text("The classes kept, in the list or with the pipette")),
-                ("ranges", card_text("Attributes"), card_text("The points whose attributes are in ranges")),
-                ("expression", card_text("Expression"), card_text("The points an expression keeps"))]
+        from ..card_titles import card_tr
+        return [("classes", card_tr("Classes"), card_tr("The classes kept, in the list or with the pipette")),
+                ("ranges", card_tr("Attributes"), card_tr("The points whose attributes are in ranges")),
+                ("expression", card_tr("Expression"), card_tr("The points an expression keeps"))]
 
     def _choose_card(self, key: str) -> None:
         self._on_exclusive_toggled(next(group for group in self._exclusive_groups() if self._group_key(group) == key), True)
@@ -1103,13 +1089,13 @@ class PointCloudExploringPanel(QWidget):
         return next((self._group_key(group) for group in self._exclusive_groups() if group.isChecked()), "expression")
 
     def _write_titles(self) -> None:
-        from .panel_cards import card_text
+        from ..card_titles import card_tr
         cards = self._in_cards()
         for group, title in ((self._classes_group, self.tr("CLASSES")), (self._ranges_group, self.tr("ATTRIBUTES")),
                              (self._expression_group, self.tr("EXPRESSION"))):
-            group.setTitle(card_text("Choose") if cards else title)
-        self._hag_group.setTitle(card_text("More options") if cards else self.tr("HEIGHT / DTM"))
-        self._apply_tiles_check.setText(card_text("The other tiles too") if cards else self._apply_tiles_check.toolTip())
+            group.setTitle(card_tr("Choose") if cards else title)
+        self._hag_group.setTitle(card_tr("More options") if cards else self.tr("HEIGHT / DTM"))
+        self._apply_tiles_check.setText(card_tr("The other tiles too") if cards else self._apply_tiles_check.toolTip())
 
     def _sync_groups(self) -> None:
         if self._cards is not None:
@@ -1466,6 +1452,8 @@ class PointCloudExploringPanel(QWidget):
         """
         same_layer = self._summary is not None and summary.layer_id == self._layer_id
         saved = self.state() if same_layer else None
+        if not same_layer:
+            self._class_colors = {}  # those of the legend of the other cloud
         self._summary = summary
         self._layer_id = summary.layer_id
         attributes = tuple(summary.attributes)
@@ -1947,7 +1935,7 @@ class PointCloudExploringPanel(QWidget):
                 for code, count in entries:
                     name = class_title(code)
                     points = self.tr("{0} points").format(number_text(count)) if count >= 0 else ""
-                    widget.add(code, name, class_color(code), count, format_count(count) if count > 0 else "",
+                    widget.add(code, name, self._class_color(code), count, format_count(count) if count > 0 else "",
                                "\n".join(line for line in (f"{code} - {name}", points) if line))
                 widget.set_most(max((count for _code, count in entries), default=0))
             widget.settle()
@@ -1958,6 +1946,17 @@ class PointCloudExploringPanel(QWidget):
         for name, action in self._preset_actions.items():
             action.setEnabled(bool(preset_codes(name, codes)))
         self._update_class_summary()
+
+    def _class_color(self, code: int) -> str:
+        return getattr(self, "_class_colors", {}).get(code) or class_color(code)
+
+    def set_class_colors(self, colors: Dict[int, str]) -> None:
+        """The colours the map draws the classes with, as the widgets of the panels take them (its legend); a class it
+        draws otherwise, or not at all, keeps the one of FilterMate."""
+        self._class_colors = dict(colors or {})
+        for widget in (self._classes_list, self._absent_list):
+            for row in range(widget.count()):
+                widget.set_color(row, self._class_color(widget.item(row).data(Qt.ItemDataRole.UserRole)))
 
     def _class_items(self) -> List[Any]:
         items = []
