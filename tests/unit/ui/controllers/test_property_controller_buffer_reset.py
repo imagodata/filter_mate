@@ -104,3 +104,32 @@ class TestSpinBoxReset:
             None, spin, "QgsDoubleSpinBox", ("filtering", "buffer_value"), "L1", project_layers,
             types.SimpleNamespace(id=lambda: "L1"), False, types.SimpleNamespace())
         assert spin.value() == 0.0
+
+
+class TestNumberWrittenBeforeItsKey:
+    """A favorite writes the distance, then turns its key on: reset meanwhile, it filtered without its distance."""
+
+    GROUP = [("filtering", "has_buffer_value"), ("filtering", "buffer_value")]
+
+    def _controller(self, key_on):
+        resets = []
+        widgets = {"FILTERING": {
+            "HAS_BUFFER_VALUE": {"TYPE": "PushButton", "WIDGET": types.SimpleNamespace(isChecked=lambda: key_on)},
+            "BUFFER_VALUE": {"TYPE": "QgsDoubleSpinBox", "WIDGET": SpinBox(2.0)}}}
+        dock = types.SimpleNamespace(
+            current_layer=types.SimpleNamespace(id=lambda: "L1"), widgets=widgets,
+            PROJECT_LAYERS={"L1": {"filtering": {"has_buffer_value": False, "buffer_value": 0.0}}},
+            properties_group_state_reset_to_default=lambda *args: resets.append(args))
+        return prop.PropertyController(dock), resets
+
+    def test_it_is_left_as_written_while_the_key_is_off(self):
+        controller, resets = self._controller(key_on=False)
+        assert controller._update_other_property(
+            self.GROUP[1], self.GROUP, "buffer_value", {"filtering": {"buffer_value": 0.0}}, 2.0, {}) is False
+        assert resets == []
+
+    def test_the_key_turned_off_still_resets_its_number(self):
+        controller, resets = self._controller(key_on=False)
+        assert controller._update_other_property(
+            self.GROUP[0], self.GROUP, "buffer_value", {"filtering": {"has_buffer_value": True}}, False, {}) is True
+        assert len(resets) == 1
