@@ -35,6 +35,7 @@ try:
 except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
     from qgis.PyQt.QtWidgets import QAction, QShortcut
 
+from ..controllers.action_tips import unfilter_tip
 from ..widgets.scroll_cues import ScrollCues
 from .mockup_layout import _ScrollBarMargin, scroll_bar_margin
 from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MOST_TILES, RAIL,
@@ -439,6 +440,10 @@ class Zones(QWidget):
         self._wait.timeout.connect(self._next_filter)
         for command, button in window.action_buttons.items():
             button.clicked.connect(lambda _checked=False, name=command: self.act(name))
+        self._followed = None  # the controller of the Unfilter button whose reading the banner follows
+        chooser = window.action_buttons["unfilter"]
+        chooser.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        chooser.customContextMenuRequested.connect(self.choose_unfilter)
         window.more_button.clicked.connect(self._banner_menu)
 
     # --- what it reaches ---------------------------------------------------------------
@@ -1256,14 +1261,20 @@ class Zones(QWidget):
 
     def act(self, command: str) -> None:
         """A button of the banner. Filter: every panel of the window whose choices wait for it, one after the other in
-        their order. Unfilter: every one that filters. Undo, Redo: in the one panel that can; with several, the user
-        chooses the panel (each keeps its own history)."""
+        their order. Unfilter: the active layer, as the button of the dock (UnfilterMenuController), and a right click
+        the choice of the layers; without it, every panel that filters. Undo, Redo: in the one panel that can; with
+        several, the user chooses the panel (each keeps its own history)."""
         states = self._states()
         if command == "filter":
             self._queue = [key for key, state in states if state["pending"] and state["valid"]]
             self._next_filter()
             return
         if command == "unfilter":
+            menu = self._unfilter_menu()
+            if menu is not None and menu.handle_click(self.window.action_buttons[command],
+                                                      [_module_id(key) for key, _state in states]):
+                self._said.start()
+                return
             modules = self._modules()
             for key, _state in states:
                 state = modules.panel_state(_module_id(key)) if modules is not None else None
@@ -1284,6 +1295,22 @@ class Zones(QWidget):
                 action.triggered.connect(lambda _checked=False, name=key: self.run(name, command))
             menu.aboutToHide.connect(menu.deleteLater)
             menu.popup(button.mapToGlobal(QPoint(0, button.height())))
+
+    def _unfilter_menu(self) -> Any:
+        """The controller of the Unfilter button of the dock, whose reading of the layers the banner follows."""
+        menu = getattr(self.window.dock, "_unfilter_menu", None)
+        if menu is not None and menu is not self._followed:
+            self._followed = menu
+            menu.read.connect(self._said.start)
+        return menu
+
+    def choose_unfilter(self, _pos: Any = None) -> None:
+        """A right click on Unfilter: the layers to unfilter, chosen in the bubble."""
+        menu = self._unfilter_menu()
+        if menu is not None:
+            menu.show_menu(None, self.window.action_buttons["unfilter"],
+                           [_module_id(key) for key in self.window.members])
+            self._said.start()
 
     def _next_filter(self) -> None:
         """The next panel of the queue of Filter, once the one before is over (its pass, or its question on large
@@ -1342,13 +1369,15 @@ class Zones(QWidget):
             self._say(notes, busy)
             pending = [state["title"] for _key, state in states if state["pending"] and state["valid"]]
             applied = [state["title"] for _key, state in states if state["applied"]]
+            menu = self._unfilter_menu()
+            choice = menu.choice([_module_id(key) for key, _state in states]) if menu is not None and states else ()
             tips = {
                 "filter": (_tr("Filter the panels with changes to apply: {}").format(", ".join(pending)) if pending
                            else _tr("No panel has changes to apply")),
-                "unfilter": (_tr("Unfilter: {}").format(", ".join(applied)) if applied
-                             else _tr("No panel is filtered")),
+                "unfilter": (unfilter_tip(*choice) if choice else "") or (
+                    _tr("Unfilter: {}").format(", ".join(applied)) if applied else _tr("No panel is filtered")),
             }
-            enabled = {"filter": bool(pending), "unfilter": bool(applied)}
+            enabled = {"filter": bool(pending), "unfilter": bool(applied or menu is not None and menu.filtered)}
             for command, nothing, some in (("undo", _tr("Nothing to undo"), _tr("Undo in {}")),
                                            ("redo", _tr("Nothing to redo"), _tr("Redo in {}"))):
                 able = [state["title"] for _key, state in states if state[command]]

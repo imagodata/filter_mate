@@ -43,7 +43,7 @@ class PanelCriteria:
 
     def figures(self, keys: Sequence[str]) -> str:
         """What the criteria of the panels ``keys`` keep: the features they select while they wait for Filter, then
-        those their layers still show. "" when no layer tells."""
+        those their layers still show, whoever filtered them. "" when no layer tells."""
         panels = self._panels
         shown = {model.section_key(name): module for name, module in self._shown().items()}
         modules = [shown[key] for key in keys if key in shown]
@@ -62,7 +62,7 @@ class PanelCriteria:
                 return _tr("Selected: {layers}").format(layers=" · ".join(said))
             above = set(reading.layers) - set(reading.told)
             layers = {key: layers.get(key) for key in (*reading.told, *layers) if key in layers and key not in above}
-            said = self._counted(layers.values(), "featureCount")
+            said = self._counted(layers.values() or self._filtered(told), "featureCount")
             return _tr("Shown: {layers}").format(layers=" · ".join(said)) if said else ""
         if waiting:
             for module in modules:
@@ -74,8 +74,16 @@ class PanelCriteria:
             said = self._counted(layers.values(), "selectedFeatureCount", least=1)
             if said:
                 return _tr("Selected: {layers}").format(layers=" · ".join(said))
-        said = self._counted([layers[key] for module in modules for key in module.get("applied") or ()], "featureCount")
+        held = [layers[key] for module in modules for key in module.get("applied") or ()]
+        said = self._counted(held or self._filtered(panels._project.mapLayer(row.get("layer_id", ""))
+                                                    for module in modules for row in module["rows"]), "featureCount")
         return _tr("Shown: {layers}").format(layers=" · ".join(said)) if said else ""
+
+    @staticmethod
+    def _filtered(layers: Any) -> List[Any]:
+        """Those that hold a filter: FILTERING under the panel, or another one, wrote it."""
+        return [layer for layer in layers if layer is not None and hasattr(layer, "subsetString")
+                and layer.subsetString()]
 
     @staticmethod
     def _counted(layers: Any, how: str, least: int = 0) -> List[str]:

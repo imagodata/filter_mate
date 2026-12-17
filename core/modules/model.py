@@ -11,6 +11,7 @@ from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from . import choosers, kinds
 from .cross import fingerprint
+from .duos import FILTERING
 from .map_choice import MAP_CHOICE
 from .spatial import CUSTOM
 from .widget_types import MAX_TITLE as MAX_ROW_TITLE, chart_format, pick_criterion
@@ -161,10 +162,13 @@ def _zoom(module, strict=False):
 
 def _duo(module, strict=False):
     """``duo``: the panel of the upper stack this one, of the lower stack, opens with (``duos``). Written on the lower
-    one alone, so that the two never disagree; a version that does not know the key reads both panels without it."""
+    one alone, so that the two never disagree; a version that does not know the key reads both panels without it. A
+    panel of the upper stack says « filtering » when it opens with FILTERING (``explorers``)."""
     value = module.get("duo")
     if value in (None, ""):
         return {}
+    if value == FILTERING:
+        return {"duo": value} if module.get("place") == "top" else {}
     if not isinstance(value, str) or re.fullmatch(r"m[1-9][0-9]*", value) is None or value == module.get("id"):
         if strict:
             raise ModuleError("duo must be the id of another panel.")
@@ -409,6 +413,11 @@ def duos(modules: Sequence[Dict[str, Any]]) -> Dict[str, str]:
     return found
 
 
+def explorers(modules: Sequence[Dict[str, Any]]) -> List[str]:
+    """The panels of the upper stack that open with FILTERING, in the place of EXPLORING."""
+    return [module["id"] for module in modules if module["place"] == "top" and module.get("duo") == FILTERING]
+
+
 def mate(modules: Sequence[Dict[str, Any]], module_id: str) -> str:
     """The id of the panel that opens with ``module_id``, "" for none."""
     found = duos(modules)
@@ -418,13 +427,15 @@ def mate(modules: Sequence[Dict[str, Any]], module_id: str) -> str:
 def with_duo(modules: Sequence[Dict[str, Any]], module_id: str, mate_id: str = "") -> List[Dict[str, Any]]:
     """Make ``module_id`` and ``mate_id`` open together; with no ``mate_id``, ``module_id`` opens alone again.
 
-    Each leaves the duo it was in.
+    Each leaves the duo it was in. ``mate_id`` may be FILTERING for a panel of the upper stack (``explorers``).
 
     Raises:
         ModuleError: A panel the project does not have, or two panels of the same stack.
     """
     result = _copy(list(modules))
-    pair = [result[_index(result, name)] for name in (module_id, mate_id) if name]
+    pair = [result[_index(result, name)] for name in (module_id, mate_id) if name and name != FILTERING]
+    if mate_id == FILTERING and pair[0]["place"] != "top":
+        raise ModuleError("Only a panel of the upper stack opens with FILTERING.")
     if len(pair) == 2 and pair[0]["place"] == pair[1]["place"]:
         raise ModuleError("Two panels open together when one is in the upper stack and the other in the lower one.")
     names = {module["id"] for module in pair}
@@ -434,14 +445,16 @@ def with_duo(modules: Sequence[Dict[str, Any]], module_id: str, mate_id: str = "
     if len(pair) == 2:
         lower, upper = sorted(pair, key=lambda module: module["place"])  # bottom, top
         lower["duo"] = upper["id"]
+    elif mate_id == FILTERING:
+        pair[0]["duo"] = FILTERING
     return result
 
 
 def settled(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The panels without the links that make no duo (``duos``): kept, one would hold again for another panel that takes
     the id of the one that went."""
-    held = duos(modules)
-    return [module if "duo" not in module or held.get(module["duo"]) == module["id"]
+    held, above = duos(modules), explorers(modules)
+    return [module if "duo" not in module or held.get(module["duo"]) == module["id"] or module["id"] in above
             else {key: value for key, value in module.items() if key != "duo"} for module in modules]
 
 

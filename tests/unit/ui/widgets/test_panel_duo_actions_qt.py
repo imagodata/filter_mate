@@ -43,8 +43,8 @@ def duo(passes, monkeypatch):
     monkeypatch.setattr(runner, "stacks", history.stacks)
     monkeypatch.setattr(runner, "state_of", lambda module, _project: states[module["id"]])
 
-    def run(module_id, command, confirmed=False):
-        ran.append((module_id, command))
+    def run(module_id, command, confirmed=False, only=None, whole=()):
+        ran.append((module_id, command) if only is None else (module_id, command, sorted(only), sorted(whole)))
         if command == "filter":
             history.add(module_id)
         elif command == "unfilter":
@@ -311,6 +311,45 @@ def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(d
     assert told.figures(["module_m1", "module_m2"]) == "Shown: 36 places · 90 visits"
 
 
+def _filters(duo, **layers):
+    modules = duo.ctrl.modules()
+    for module in modules:
+        module["applied"] = {layer: {"print": "p", "conditions": ["x"], "base": ""}
+                             for layer in layers.get(module["id"], "")}
+    duo.ctrl.save(modules)
+
+
+def test_a_layer_is_released_by_the_panels_that_filter_it_and_no_other_layer_is(duo):
+    _filters(duo, m1="LV", m2="L")
+    duo.history.add("m1")
+    duo.history.add("m2")
+    assert duo.ctrl.release(["L", "elsewhere"], names=["m1", "m2"]) == {"L"}
+    assert duo.ran == [("m2", "unfilter", ["L"], []), ("m1", "unfilter", ["L"], [])]  # the last one applied first
+    assert duo.ctrl._duos._groups == [{"m2": 3, "m1": 4}], "one Undo takes both"
+    duo.ran.clear()
+    assert duo.ctrl.release(["V"], names=["m1", "m2"], whole=True) == {"V"}
+    assert duo.ran == [("m1", "unfilter", ["V"], ["V"])]
+    duo.ran.clear()
+    assert duo.ctrl.release(["elsewhere"], names=["m1", "m2"]) == set() and duo.ran == []
+
+
+def test_a_layer_left_without_any_filter_is_cleared_by_the_last_of_the_two(duo):
+    _filters(duo, m1="L", m2="L")
+    duo.history.add("m1")
+    duo.history.add("m2")
+    duo.ctrl.release(["L"], names=["m1", "m2"], whole=True)
+    assert duo.ran == [("m2", "unfilter", ["L"], []), ("m1", "unfilter", ["L"], ["L"])]
+
+
+def test_nothing_is_released_while_an_operation_is_under_way(duo):
+    _filters(duo, m1="L")
+    duo.ctrl._feedback = object()
+    try:
+        assert duo.ctrl.release(["L"], names=["m1"]) == {"L"} and duo.ran == []
+    finally:
+        duo.ctrl._feedback = None
+
+
 def test_the_project_is_read_once_to_say_every_panel_and_again_after(duo, monkeypatch):
     store = support.controller_module.store
     reads, plain = [], store.read_modules
@@ -334,7 +373,11 @@ def apart(duo, monkeypatch):
     class View:
         apart, shown = True, ("", "")
         _sections = types.SimpleNamespace(detached=set(), _is_custom=lambda key: str(key).startswith("module_"))
-        working = view_module.DuoView.working
+        working, on = view_module.DuoView.working, True
+        explorer = view_module.DuoView.explorer
+
+        def _open_keys(self):
+            return tuple(key or None for key in self.shown)
 
         def showing(self):
             return self.shown
@@ -395,12 +438,18 @@ def test_one_filter_and_one_undo_for_the_two_panels_that_show(apart):
     assert sorted(apart.ran) == [("m2", "undo"), ("m3", "undo")]
 
 
-def test_a_choice_gives_its_panel_the_bar_that_served_filtering(apart):
+def test_above_filtering_a_choice_selects_and_the_bar_stays_with_filtering(apart):
+    """Asked on 17/12/2026: a custom panel in the place of EXPLORING; the filter comes after, with a predicate and a
+    buffer. With FILTERING folded, or elsewhere, the panel filters by itself."""
     apart.show("module_m1", "filtering")
     apart.ctrl.section_opened("filtering")
-    assert apart.ctrl.active_id() is None
     choose(apart, "m1", 4)
-    assert apart.ctrl.active_id() == "m1"
+    assert apart.ctrl.active_id() is None
+    for below in ("", "exporting"):
+        apart.show("module_m1", below)
+        apart.ctrl.section_opened(below or None)
+        choose(apart, "m1", 5 if below else 6)
+        assert apart.ctrl.active_id() == "m1"
 
 
 def test_the_bar_names_the_panels_it_acts_on(apart):
@@ -408,7 +457,11 @@ def test_the_bar_names_the_panels_it_acts_on(apart):
     apart.ctrl.section_opened("module_m2")
     titles = {module["id"]: module["title"] for module in apart.ctrl.modules()}
     assert apart.ctrl.served_titles() == [titles["m3"], titles["m2"]]
-    assert apart.ctrl.served_titles(applied=True) == []  # Unfilter names those that filter only
+    assert apart.ctrl.filtering() == []  # Unfilter takes back what those that filter wrote
+    modules = apart.ctrl.modules()
+    modules[0]["applied"] = modules[1]["applied"] = {"L": {"print": "p", "conditions": ["x"], "base": ""}}
+    apart.ctrl.save(modules)
+    assert apart.ctrl.filtering() == ["m2"] and apart.ctrl.filtering(["m1", "m3"]) == ["m1"]
     apart.ctrl.section_opened("filtering")
     assert apart.ctrl.served_titles() == []
 

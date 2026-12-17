@@ -51,19 +51,12 @@ def filter_tip(panel: Optional[str] = None, source: str = "", targets: Iterable[
     return _tr("Filter {}").format(source)
 
 
-def unfilter_tip(panel: Optional[str] = None, mode: Optional[UnfilterMode] = None, names: Iterable[str] = (),
-                 panels: Iterable[str] = ()) -> str:
-    """What Unfilter does: a custom panel, or two ``panels``; FILTERING's task on the source and the layers it unfilters (LEGACY); the
-    one filtered layer (DIRECT); the menu of the filtered layers (MENU); "" when nothing is filtered."""
-    panels = list(panels)
-    if len(panels) > 1:
-        return _tr("Remove the filters of the panels {}").format(names_text(panels))
-    if panel is not None:
-        return _tr("Remove the filter of the panel {}").format(panel)
-    if mode is UnfilterMode.LEGACY:
-        return _tr("Remove the filters of {}").format(names_text(names))
-    if mode is UnfilterMode.DIRECT:
-        return _tr("Remove the filter of {}").format(names_text(names))
+def unfilter_tip(mode: Optional[UnfilterMode] = None, names: Iterable[str] = (), others: bool = False) -> str:
+    """What Unfilter does: the active layer, with how to reach the ``others`` (ACTIVE); the menu of the filtered layers
+    (MENU); "" when nothing is filtered."""
+    if mode is UnfilterMode.ACTIVE:
+        text = _tr("Remove the filter of {}").format(names_text(names))
+        return text + "\n" + _tr("Right-click to choose other layers") if others else text
     if mode is UnfilterMode.MENU:
         return _tr("Choose the filters to remove: {}").format(names_text(names))
     return ""
@@ -134,48 +127,24 @@ class ActionTips(QObject):
     def _name(self, layer_id) -> str:
         return self._infos(layer_id).get("layer_name", "")
 
-    def _filtered(self, layer_id) -> bool:
-        project = getattr(self._dock, "PROJECT", None)
-        layer = project.mapLayer(layer_id) if project is not None else None
-        return bool(layer is not None and layer.subsetString())
-
     def text_for(self, name: str) -> str:
         """The tooltip of ``name`` from what a click would do now; "" for the tooltip of the button itself (the
         layout editor holds the click, a panel without a title, a raster or point cloud source)."""
         editor = getattr(self._dock, "_fm_layout_editor", None)
         if editor is not None and editor.blocks_action("filter" if name == FILTER_BUTTON else "unfilter") is True:
             return ""
+        if name == UNFILTER_BUTTON:
+            menu = getattr(self._dock, "_unfilter_menu", None)
+            return unfilter_tip(*menu.choice()) if menu is not None else ""
         panel = self._panel()
         if panel is not None:
             if not panel:
                 return ""
             served = getattr(self._dock._fm_modules, "served_titles", None)  # both, when they act as one
-            if name == FILTER_BUTTON:
-                return filter_tip(panel=panel, panels=served() if served is not None else ())
-            filtered = served(applied=True) if served is not None else []
-            return unfilter_tip(panel=filtered[0] if filtered else panel, panels=filtered)
+            return filter_tip(panel=panel, panels=served() if served is not None else ())
         source = getattr(self._dock, "current_layer", None)
         if source is None or self._infos(source.id()).get("layer_provider_type") in COVERAGE_PROVIDERS:
             return ""
-        if name == FILTER_BUTTON:
-            ids = _checked_ids(self._dock) if _geometric_predicates_on(self._dock) else []
-            return filter_tip(source=source.name(),
-                              targets=[self._name(layer_id) for layer_id in ids if layer_id != source.id()])
-        menu = getattr(self._dock, "_unfilter_menu", None)
-        if menu is None:
-            return ""
-        mode, names = menu.choice()
-        if mode is UnfilterMode.LEGACY:
-            # The task: the source and its vector targets, or else every filtered vector layer; the names of those
-            # that hold a filter
-            ids = [layer_id for layer_id in _checked_ids(self._dock) if layer_id != source.id()
-                   and self._infos(layer_id).get("layer_provider_type") not in COVERAGE_PROVIDERS
-                   and self._name(layer_id)]
-            if not ids:
-                ids = [layer_id for layer_id, props in (getattr(self._dock, "PROJECT_LAYERS", None) or {}).items()
-                       if layer_id != source.id()
-                       and (props or {}).get("infos", {}).get("layer_provider_type") not in COVERAGE_PROVIDERS]
-            names = [self._name(layer_id) for layer_id in [source.id()] + ids if self._filtered(layer_id)]
-            if not names:
-                return ""
-        return unfilter_tip(mode=mode, names=names)
+        ids = _checked_ids(self._dock) if _geometric_predicates_on(self._dock) else []
+        return filter_tip(source=source.name(),
+                          targets=[self._name(layer_id) for layer_id in ids if layer_id != source.id()])

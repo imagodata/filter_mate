@@ -374,6 +374,7 @@ class DockSections(QObject):
             holder = holder.parentWidget()
         self._hidden_actions = {}
         self._mates, self._pairing = {}, False  # the custom panels that open together, both ways (set_duos)
+        self._explorers = frozenset()  # those that open with FILTERING, in the place of EXPLORING
         self._reopen = set()
         self._shown = {}
         self._source_row, self._source_origins = None, []
@@ -480,14 +481,16 @@ class DockSections(QObject):
 
     # --- the two stacks together (core/modules/duos.py) -----------------------------------------------------------
 
-    def set_duos(self, pairs: Any) -> None:
-        """The custom panels that open together, ``{upper key: lower key}``: each chip says the other one."""
-        from ...core.modules.duos import both_ways
-        self._mates = both_ways(pairs)
+    def set_duos(self, pairs: Any, explorers: Any = ()) -> None:
+        """The custom panels that open together, ``{upper key: lower key}``: each chip says the other one.
+        ``explorers``: those that open with FILTERING."""
+        from ...core.modules.duos import FILTERING, both_ways
+        self._mates, self._explorers = both_ways(pairs), frozenset(explorers)
+        opens = {**self._mates, **dict.fromkeys(self._explorers, FILTERING)}
         try:
             for rail in (self.top_rail, self.bottom_rail):
                 rail.set_notes({key: _tr("Opens with “{title}”").format(title=REGISTRY.get(other).title)
-                                for key, other in self._mates.items() if REGISTRY.get(other) is not None})
+                                for key, other in opens.items() if REGISTRY.get(other) is not None})
         except RuntimeError:  # the dock went away
             pass
 
@@ -525,7 +528,8 @@ class DockSections(QObject):
             return  # it stays above whatever opens below: its button, its cross or a tab puts the panels back
         wanted = duos.beside(key, shown, self._mates, {name for name in self._pages if self._is_custom(name)},
                              {name for name in others if name not in self.detached and self.section_shown(name)},
-                             alone=("exporting", "configuration") if self._has_tabs() else ())
+                             alone=("exporting", "configuration") if self._has_tabs() else (),
+                             explorers=self._explorers)
         if wanted in (duos.KEEP, shown):
             return
         if above:
@@ -565,7 +569,7 @@ class DockSections(QObject):
         of QGIS, or with another panel in the other half), EXPLORING needs a chooser of the current layer of its own:
         the one of FILTERING is elsewhere."""
         return ("exploring" not in self.detached and "filtering" not in self.detached
-                and not (self._apart() and self.view.parted()))
+                and not (self.view is not None and self.view.parted()))
 
     def _apart(self) -> bool:
         """Each stack is chosen separately."""
@@ -1214,6 +1218,7 @@ class DockSections(QObject):
             return  # a section in its own panel: that panel comes forward (section_panels.py), the stacks stay
         if (self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)
                 and "exploring" not in self.detached and not self.is_open("exploring") and not self._apart()
+                and not any(self._open_in_stack(key) for key in self._explorers)
                 and not (self._has_tabs() and self._open_in_stack("agent"))):
             # FILTERING works on what EXPLORING selects. In its own panel EXPLORING stays where the user put it
             # (it may be behind a tab on purpose), and AGENT stays open beside FILTERING.

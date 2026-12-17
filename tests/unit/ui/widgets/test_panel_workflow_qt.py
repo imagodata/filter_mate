@@ -519,7 +519,7 @@ def test_a_panel_that_filters_is_deleted_from_its_session_which_ends_first(layou
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     seen = []
 
-    def unfilter(module, project=None):
+    def unfilter(module, project=None, **_asked):
         seen.append((module["id"], editor.editing))  # nothing unfilters during a session
         return types.SimpleNamespace(error="")
 

@@ -1,8 +1,7 @@
 """Pure decision behind the dock's Unfilter button.
 
-Decides what the button does given the layers currently filtered, whether the
-FILTERING panel is open and whether the target layer is filtered. No Qt or QGIS
-imports: this module must stay host-free (see tests/test_filtermate_core_is_host_free.py).
+Decides what the button does given the active layer and the layers currently
+filtered. No Qt or QGIS imports: this module must stay host-free (see tests/test_filtermate_core_is_host_free.py).
 """
 from __future__ import annotations
 
@@ -32,39 +31,27 @@ class FilteredLayerRow:
 class UnfilterMode(str, Enum):
     """What the Unfilter button should do."""
 
-    LEGACY = "legacy"
     NONE = "none"
-    DIRECT = "direct"
+    ACTIVE = "active"
     MENU = "menu"
 
 
-def decide(
-    filtering_open: bool,
-    target_filtered: bool,
-    filtered: Sequence[FilteredLayerRow],
-    right_click: bool = False,
-) -> UnfilterMode:
-    """Choose the Unfilter behaviour.
+def decide(active_id: str, filtered: Sequence[FilteredLayerRow], right_click: bool = False) -> UnfilterMode:
+    """Choose the Unfilter behaviour (asked on 17/12/2026: the active layer, the others by a right click).
 
     Args:
-        filtering_open: True when the FILTERING panel is open.
-        target_filtered: True when the target layer is currently filtered.
+        active_id: The active layer; "" for none.
         filtered: Rows of every currently filtered layer.
         right_click: True when the button was right-clicked.
 
     Returns:
-        NONE when nothing is filtered; MENU on right-click; LEGACY when the
-        FILTERING panel is open and its target is filtered; DIRECT when exactly
-        one layer is filtered; MENU otherwise.
+        NONE when nothing is filtered; ACTIVE when the active layer is filtered: it alone is unfiltered; MENU on a
+        right click, and when only other layers are filtered: the user says which.
     """
     if not filtered:
         return UnfilterMode.NONE
-    if right_click:
-        return UnfilterMode.MENU
-    if filtering_open and target_filtered:
-        return UnfilterMode.LEGACY
-    if len(filtered) == 1:
-        return UnfilterMode.DIRECT
+    if not right_click and any(row.layer_id == active_id for row in filtered):
+        return UnfilterMode.ACTIVE
     return UnfilterMode.MENU
 
 

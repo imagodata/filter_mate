@@ -25,6 +25,7 @@ def _extract(name):
     for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
         for node in cls.body:
             if isinstance(node, ast.FunctionDef) and node.name == name:
+                node.decorator_list = []
                 ns = {"logger": MagicMock(), "provider_key_of": layer_facts.provider_key_of,
                       "source_of": layer_facts.source_of, "id_of": layer_facts.id_of,
                       "name_of": layer_facts.name_of}
@@ -67,6 +68,7 @@ def _task(sql_log):
     conn = _Conn(sql_log)
     task._safe_spatialite_connect = lambda: conn
     task._persist_verified_geometry_field = types.MethodType(_extract("_persist_verified_geometry_field"), task)
+    task._provider_geometry_column = _extract("_provider_geometry_column")
     return task, conn
 
 
@@ -126,7 +128,17 @@ class TestPersistVerifiedGeometryField:
         assert infos.get("layer_geometry_field") == stored
         assert sql_log == []
 
-    def test_ogr_layers_are_skipped(self, uri):
+    def test_a_geopackage_is_corrected_from_what_its_provider_says(self, uri):
+        """2026-12-17: "geometry" was stored for a file opened without its table name, whose column is "geom"."""
+        sql_log = []
+        task, _ = _task(sql_log)
+        infos = {"layer_geometry_field": "geometry"}
+        layer = _layer("ogr", "")
+        layer.dataProvider.return_value.geometryColumnName.return_value = "geom"
+        task._persist_verified_geometry_field(infos, layer)
+        assert infos["layer_geometry_field"] == "geom" and len(sql_log) == 1
+
+    def test_ogr_layers_that_do_not_say_are_skipped(self, uri):
         sql_log = []
         task, _ = _task(sql_log)
         infos = {"layer_geometry_field": "geom"}

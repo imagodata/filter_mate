@@ -611,7 +611,7 @@ def test_no_zoom_without_the_option_without_a_change_or_without_a_spatial_filter
         monkeypatch.setattr(runner, command, lambda module_id, project=None: runner.RunReport(
             applied=APPLIED, stages=None, done={"L": "Zones"}))
         ctrl.run("m1", command)
-    monkeypatch.setattr(runner, "unfilter", lambda module, project=None, rows=None, picks=None: runner.RunReport(
+    monkeypatch.setattr(runner, "unfilter", lambda module, **_asked: runner.RunReport(
         applied={}, done={"L": "Zones"}))
     ctrl.run("m1", "unfilter")
     ctrl.run("m1", "reset")
@@ -652,7 +652,7 @@ def steps(monkeypatch):
     runner = importlib.import_module(PKG + ".adapters.modules.runner")
     asked, history = [], []
 
-    def unfilter(module, project=None, rows=None, picks=None):
+    def unfilter(module, project=None, rows=None, picks=None, **_asked):
         asked.append(rows)
         history.append((model._copy(module["applied"]), model._copy(module["rows"]), model._copy(rows),
                         model._copy(picks or {})))

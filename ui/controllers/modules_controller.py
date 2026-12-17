@@ -94,6 +94,9 @@ class ModulesController(QObject):
         driver.facets = self._facets
         self._passes = 0  # started since the dock opened
         self._margin = PanelActions(self)  # the margin of the upper panels: what they do on the map
+        from .choice_follower import ChoiceFollower
+        self._follower = ChoiceFollower(self)  # the active layer, EXPLORING and FILTERING follow what is chosen
+        driver.worked.connect(self._follower.chosen)
         self._beside = None  # (the mate of the panel that filters, the choices its charts showed): given back after
         self._application = QApplication.instance()
         self._application.focusChanged.connect(self._focus_changed)
@@ -194,6 +197,11 @@ class ModulesController(QObject):
         (``panel_duos.DuoActions``); ``run`` is one panel alone."""
         return self._duos.act(module_id, command)
 
+    def release(self, layer_ids, whole=False, names=None):
+        """Unfilter of some layers: the panels served (or ``names``) take back what they wrote on them, in one step
+        of their Undo. The ids of the layers they held (``DuoActions.release``)."""
+        return self._duos.release(layer_ids, whole, names)
+
     def steps(self):
         """What Undo and Redo of the bar take now, from the panel they serve and its mate: ``(operations undone,
         operations redone, clicks of Undo left, clicks of Redo left, the titles)``; None when they serve no panel."""
@@ -206,17 +214,20 @@ class ModulesController(QObject):
         return (*self._duos.operations(module_id), *self._duos.clicks(module_id),
                 " · ".join(titles.get(name, name) for name in names))
 
-    def served_titles(self, applied=False):
-        """The titles of the panels a button of the bar acts on, the upper one first; none for a section.
+    def filtering(self, names=None):
+        """The panels served (or ``names``) that filter their layers."""
+        module_id = self.active_id()
+        if names is None:
+            names = self._duos.acting(module_id, self.modules()) if module_id is not None else []
+        return [module["id"] for module in self.modules() if module["id"] in names and module.get("applied")]
 
-        Args:
-            applied: Those that filter their layers only: what Unfilter acts on.
-        """
+    def served_titles(self):
+        """The titles of the panels a button of the bar acts on, the upper one first; none for a section."""
         module_id = self.active_id()
         if module_id is None:
             return []
         modules = self.modules()
-        titles = {module["id"]: module["title"] for module in modules if module.get("applied") or not applied}
+        titles = {module["id"]: module["title"] for module in modules}
         return [titles[name] for name in self._duos.acting(module_id, modules) if titles.get(name)]
 
     @staticmethod
@@ -232,8 +243,11 @@ class ModulesController(QObject):
     def section_opened(self, key):
         if self._closed or self._loading:
             return
+        self._follower.look()
         if isinstance(key, str) and key.startswith("module_") and key[7:] in self._tabs:
             active = key[7:]
+            if self._view is not None and self._view.explorer() == key:
+                active = None  # it stands in the place of EXPLORING: FILTERING filters from what is chosen in it
         elif key == "exploring" and self.active_id() is not None:
             return
         elif (key in ("agent", None) or key == "exploring" and self._view is not None and self._view.apart) \
@@ -323,7 +337,9 @@ class ModulesController(QObject):
                                             for name in names),
                     undo=not busy and (can_undo if undo_walk is None else undo_walk),
                     redo=not busy and (can_redo if redo_walk is None else redo_walk),
-                    unfilter=not busy and any(held[name].get("applied") for name in names))
+                    unfilter=not busy and (any(held[name].get("applied") for name in names)
+                                           or getattr(getattr(self._dock, "_unfilter_menu", None), "filtered", False)
+                                           is True))
 
     def panel_state(self, module_id):
         """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
@@ -473,6 +489,7 @@ class ModulesController(QObject):
         self._duos.forget()
         self._facets.forget()
         self._margin.forget()
+        self._follower.forget()
         self._beside = None
         self._loading = True
         room = getattr(self._dock._fm_sections, "room", None)
@@ -553,7 +570,8 @@ class ModulesController(QObject):
         wanted = {module["id"] for module in modules}
         sections = self._dock._fm_sections
         pairs = {model.section_key(upper): model.section_key(lower) for upper, lower in model.duos(modules).items()}
-        sections.set_duos(pairs)  # before a panel opens, or one that went leaves its place to another
+        explorers = [model.section_key(name) for name in model.explorers(modules)]
+        sections.set_duos(pairs, explorers)  # before a panel opens, or one that went leaves its place to another
         for module_id in set(self._tabs) - wanted:
             self._remove(module_id)
         for module in modules:
@@ -592,7 +610,7 @@ class ModulesController(QObject):
                     sections.change_section(key, title=module["title"], stack=module["place"], icon=module["icon"])
                 self._driver.refresh(key)
             self._rendered[module_id] = model._copy(module)
-        sections.set_duos(pairs)  # each chip names the other panel: known now, under the titles of now
+        sections.set_duos(pairs, explorers)  # each chip names the other panel: known now, under the titles of now
         self._driver.set_mates(self._duos.mates(modules))
         self._order(modules)
         self._say_splits(modules)
@@ -911,6 +929,7 @@ class ModulesController(QObject):
         if (not ask or before is None or after is None or self._handing_stages == module_id or result
                 or settings(before) == settings(after)):
             return
+        self._follower.chosen(tab.host_id(), row.get("layer_id") or "")
         if before.get("auto"):
             self._tries.pop(module_id, None)
             self._auto[module_id] = None
@@ -1109,15 +1128,15 @@ class ModulesController(QObject):
         self.save(model.changed_module(self.modules(), module_id, place=place))
 
     def set_mate(self, module_id, mate_id=""):
-        """``module_id`` and ``mate_id``, a panel of the other stack, open together from now on, and now; with no
-        ``mate_id``, ``module_id`` opens alone again."""
+        """``module_id`` and ``mate_id``, a panel of the other stack or FILTERING, open together from now on, and now;
+        with no ``mate_id``, ``module_id`` opens alone again."""
         self.save(model.with_duo(self.modules(), module_id, mate_id))
         if mate_id:
             sections = self._dock._fm_sections
             # The one asked from stays, or opens: the other one comes beside it, even when it was open already
             sections.open_section(model.section_key(module_id))
             if self._view is not None and self._view.apart:  # each half is opened by itself
-                sections.open_section(model.section_key(mate_id))
+                sections.open_section(mate_id if mate_id == duos.FILTERING else model.section_key(mate_id))
             sections.pair(model.section_key(module_id))
 
     def fill_mates(self, menu, module_id):
@@ -1128,7 +1147,7 @@ class ModulesController(QObject):
         if module is None:
             return
         mates, titles = duos.both_ways(model.duos(modules)), {item["id"]: item["title"] for item in modules}
-        possible = store.writable() and self._feedback is None
+        possible, explores = store.writable() and self._feedback is None, module_id in model.explorers(modules)
 
         def entry(name, text, run, checked=None):
             action = menu.addAction(text)
@@ -1139,7 +1158,11 @@ class ModulesController(QObject):
                 action.setChecked(checked)
             action.triggered.connect(lambda _checked=False: self._ask_mate(module_id, run))
 
-        entry("none", _tr("No other panel"), lambda: self.set_mate(module_id), checked=module_id not in mates)
+        entry("none", _tr("No other panel"), lambda: self.set_mate(module_id),
+              checked=module_id not in mates and not explores)
+        if module["place"] == "top" and REGISTRY.get(duos.FILTERING) is not None:
+            entry(duos.FILTERING, REGISTRY.get(duos.FILTERING).title,
+                  lambda: self.set_mate(module_id, duos.FILTERING), checked=explores)
         for other in modules:
             if other["place"] == module["place"]:
                 continue
@@ -1327,7 +1350,7 @@ class ModulesController(QObject):
         if self._view is not None and not self._closed and not self._loading:
             self._view.update_criteria()
 
-    def run(self, module_id, command, confirmed=False, auto=False):
+    def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=()):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.
 
         « Reset all » is Unfilter and the choices of the rows taken back (``model.neutral``), with the bars its charts
@@ -1335,6 +1358,7 @@ class ModulesController(QObject):
         layer changed; no pass follows it, even in a panel that applies by itself.
 
         Args:
+            only, whole: Of Unfilter: some of its layers, and those left without any filter (``runner.unfilter``).
             auto: Asked by the panel itself (``auto``): no dialog ever. A pass on large targets is not started, and the
                 panel says to click Filter.
         """
@@ -1383,7 +1407,8 @@ class ModulesController(QObject):
                 self._slow.pop(module_id, None)
                 result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks())
             else:
-                result = runner.unfilter(module) if command == "unfilter" else getattr(runner, command)(module_id)
+                result = (runner.unfilter(module, only=only, whole=whole) if command == "unfilter"
+                          else getattr(runner, command)(module_id))
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
             self._apply_report(module_id, tab, result)
@@ -2022,6 +2047,8 @@ class ModulesController(QObject):
         self._driver.facets = None
         self._facets.forget()
         self._margin.teardown()
+        self._follower.forget()
+        self._driver.worked.disconnect(self._follower.chosen)
         room = getattr(self._dock._fm_sections, "room", None)
         if room is not None:
             try:

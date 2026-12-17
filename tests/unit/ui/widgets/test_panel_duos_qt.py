@@ -37,7 +37,7 @@ def test_a_panel_is_offered_the_panels_of_the_other_stack(three):
     assert list(found) == ["none", "m3", "new"] and found["none"].isChecked() and not found["m3"].isChecked()
     assert found["m3"].text() == "Above && on top" and "above" in found["new"].text()
     menu, found = offered(ctrl, "m3")
-    assert list(found) == ["none", "m1", "m2", "new"] and "below" in found["new"].text()
+    assert list(found) == ["none", "filtering", "m1", "m2", "new"] and "below" in found["new"].text()
 
 
 def test_choosing_one_makes_the_duo_and_shows_it_now(three):
@@ -46,7 +46,7 @@ def test_choosing_one_makes_the_duo_and_shows_it_now(three):
     found["m3"].trigger()
     assert model.duos(state.data) == {"m3": "m1"}
     dock._fm_sections.pair.assert_called_once_with("module_m1")
-    assert dock._fm_sections.set_duos.call_args.args == ({"module_m3": "module_m1"},)
+    assert dock._fm_sections.set_duos.call_args.args == ({"module_m3": "module_m1"}, [])
     menu, found = offered(ctrl, "m3")
     assert found["m1"].isChecked() and not found["none"].isChecked()
     menu, taken = offered(ctrl, "m2")
@@ -56,6 +56,20 @@ def test_choosing_one_makes_the_duo_and_shows_it_now(three):
     menu, found = offered(ctrl, "m3")
     found["none"].trigger()
     assert model.duos(state.data) == {} and dock._fm_sections.pair.call_count == 2  # nothing to open
+
+
+def test_a_panel_above_takes_the_place_of_exploring(three):
+    """Asked on 17/12/2026: a custom panel above, in a duo with FILTERING."""
+    ctrl, state, dock = three
+    menu, found = offered(ctrl, "m3")
+    found["filtering"].trigger()
+    assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
+    assert dock._fm_sections.set_duos.call_args.args == ({}, ["module_m3"])
+    dock._fm_sections.pair.assert_called_once_with("module_m3")
+    menu, found = offered(ctrl, "m3")
+    assert found["filtering"].isChecked() and not found["none"].isChecked()
+    found["m1"].trigger()
+    assert model.explorers(state.data) == [] and model.duos(state.data) == {"m3": "m1"}
 
 
 def test_a_panel_that_went_meanwhile_is_not_paired(three):

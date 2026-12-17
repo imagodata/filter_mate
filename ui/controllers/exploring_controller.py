@@ -3743,12 +3743,13 @@ class ExploringController(BaseController, LayerSelectionMixin):
         if configure is not None:
             configure()
 
-    def _sync_widgets_from_qgis_selection(self, selected_features=None) -> None:
+    def _sync_widgets_from_qgis_selection(self, selected_features=None, group=None) -> None:
         """
         Synchronize single and multiple selection widgets with QGIS selection.
 
         v3.1 Sprint 7: Migrated from dockwidget._sync_widgets_from_qgis_selection.
-        Opens Multiple if Single is active and several features are selected.
+        Opens Multiple if Single is active and several features are selected, or ``group`` when it is given (what
+        was chosen in a widget of a panel is not left behind a custom expression).
         """
         try:
             logger.info("🔄 _sync_widgets_from_qgis_selection CALLED")
@@ -3767,7 +3768,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     def deliver(features):
                         if self._dockwidget.current_layer is layer and list(layer.selectedFeatureIds()) == ids:
-                            self._sync_widgets_from_qgis_selection(features)
+                            self._sync_widgets_from_qgis_selection(features, group)
 
                     mode = self._read_mode(layer, request, self._dockwidget.tr("Selection"))
                     if mode == 'now':
@@ -3797,12 +3798,15 @@ class ExploringController(BaseController, LayerSelectionMixin):
             # which reset the checked items
             self._dockwidget._syncing_from_qgis = True
             try:
-                target = group_for_count(current_groupbox, selected_count)
+                target = group or group_for_count(current_groupbox, selected_count)
                 # Reconfiguring the active group can clear the multiple picker's checks.
                 if target != current_groupbox:
                     logger.info(f"  🔀 {selected_count} features from the map: {current_groupbox} -> {target}")
                     self._dockwidget._force_exploring_groupbox_exclusive(target)
                     self._configure_groupbox(target)
+
+                if group:
+                    self._forget_choice(empty=not selected_count)
 
                 # Sync both widgets (still under _syncing_from_qgis protection)
                 logger.info("  🔧 Syncing single selection widget...")
@@ -3834,6 +3838,22 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
         except Exception as e:
             logger.warning(f"Error in _sync_widgets_from_qgis_selection: {type(e).__name__}: {e}")
+
+    def _forget_choice(self, empty: bool) -> None:
+        """What EXPLORING held of the layer is replaced by a choice made in a widget of a panel: neither what was read
+        for the choice before, nor, once nothing is chosen (``empty``), what it keeps to find a lost choice again."""
+        dw = self._dockwidget
+        cache, layer_id = getattr(dw, '_exploring_cache', None), dw.current_layer.id()
+        if cache is not None:
+            for name in ('single_selection', 'multiple_selection', 'custom_selection'):
+                cache.invalidate(layer_id, name)
+        if not empty:
+            return
+        dw._last_single_selection_fid = dw._last_multiple_selection_fids = None
+        picker = dw.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+        with SignalBlocker(picker):
+            picker.deselect_all('De-select All')
+        dw._update_exploring_buttons_state()
 
     def _sync_single_selection_from_qgis(self, selected_features, selected_count) -> None:
         """
