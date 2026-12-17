@@ -474,7 +474,10 @@ class NativeDuo(QObject):
         from ...adapters.qgis.async_query import submit_query
         from ...adapters.qgis.source_capability_probe import counts_cheaply
         from ...adapters.qgis.target_matches import MOST_CHOSEN, read_request
-        from ...filtermate_core.domain.expression_kind import is_filter_expression
+        try:
+            from ...filtermate_core.domain.expression_kind import is_filter_expression
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.expression_kind import is_filter_expression
         from ..controllers.selection_modes import select_quietly
         if not isinstance(layer, QgsVectorLayer) or not layer.isValid() or not counts_cheaply(layer):
             return

@@ -209,8 +209,12 @@ class TargetCounts(QObject):
 
     def _snapshots(self, layer: Any, targets: List[Any], relation: Any) -> Tuple[List[Any], Any]:
         """``(what the worker reads of each target, the transform of the features chosen before their buffer)``."""
-        from ...filtermate_core.domain.filter_options import reads_rectangles_by_box
-        from ...filtermate_core.domain.layer_facts import provider_key_of
+        try:
+            from ...filtermate_core.domain.filter_options import reads_rectangles_by_box
+            from ...filtermate_core.domain.layer_facts import provider_key_of
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.filter_options import reads_rectangles_by_box
+            from filtermate_core.domain.layer_facts import provider_key_of
         metric, shapes_crs = None, layer.crs()
         project = QgsProject.instance()
         if relation.distance > 1 and shapes_crs.isGeographic():  # as the engines do
@@ -233,7 +237,10 @@ class TargetCounts(QObject):
         through its filter too). Opened once for each filter it gets; a memory layer at each look: its source says
         nothing of its features, and they are handed over, not read."""
         from ...adapters.backends.source_refusal import unfiltered_copy
-        from ...filtermate_core.domain.layer_facts import provider_key_of
+        try:
+            from ...filtermate_core.domain.layer_facts import provider_key_of
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from filtermate_core.domain.layer_facts import provider_key_of
         if not layer.subsetString():
             self._bare.pop(layer.id(), None)
             return None
@@ -262,7 +269,10 @@ class TargetCounts(QObject):
         if group == "custom_selection":
             widget = self._dock.widgets["EXPLORING"]["CUSTOM_SELECTION_EXPRESSION"]["WIDGET"]
             text = (widget.expression() or "").strip()
-            from ...filtermate_core.domain.expression_kind import is_filter_expression
+            try:
+                from ...filtermate_core.domain.expression_kind import is_filter_expression
+            except ImportError:  # loaded outside the plugin package (unit tests)
+                from filtermate_core.domain.expression_kind import is_filter_expression
             if is_filter_expression(text):
                 request = reads.read_request(layer, text)
                 if request is None or (layer.subsetString() and way not in (reads.REPLACE, reads.REFINE)):
