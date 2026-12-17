@@ -1,16 +1,16 @@
 # -*- coding: utf-8 -*-
-"""The Unfilter button of the dock: what a click does, and the bubble menu that lets the user choose (2026-12-01).
+"""The Unfilter button of the dock: the active layer, and the bubble menu that lets the user choose others.
 
-With FILTERING closed, Unfilter acted on settings the user does not see (the current layer and its checked layers to
-filter): in agent mode it emptied the wrong layer, or one without a filter, and said "unfiltered" all the same. The
-button now reads the layers that really are filtered (``operations.filter_state``) and ``core.services.unfilter_choice``
-decides:
+Asked on 17/12/2026: « unfilter by default unfilters the active layer, a right click to change the layers ». Before, it
+put back the source of FILTERING with every layer it filters, or every layer of a custom panel. The button reads the
+layers that really are filtered (``operations.filter_state``) and ``core.services.unfilter_choice`` decides:
 
-* FILTERING open and its target filtered: the historical task, unchanged (``handle_click`` returns False);
 * nothing filtered: the button is greyed, its tooltip says so;
-* one filtered layer: that layer is unfiltered at once, and named in the message;
-* several, or a right click: a bubble menu hung on the button (last request of the agent, every layer, one box per
-  layer, the selection), the same bubble as the other menus of FilterMate.
+* the active layer filtered: it alone is unfiltered. A custom panel that filters it takes back its own conditions, in a
+  step of its Undo; what is left of the filter was there before the panel, and goes with another click;
+* only other layers filtered, or a right click: a bubble menu hung on the button (last request of the agent, every
+  layer, one box per layer, the active one alone ticked), the same bubble as the other menus of FilterMate. A layer
+  chosen there is left without any filter.
 
 The user clicked: the protection of the agent (layers it must not touch) does not apply here.
 """
@@ -20,7 +20,7 @@ import logging
 from typing import List, Optional, Sequence
 
 from qgis.core import QgsProject
-from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QMenu
 
 from ...core.services.unfilter_choice import FilteredLayerRow, UnfilterMode, decide, last_turn_rows
@@ -89,6 +89,8 @@ class _KeepOpenMenu(QMenu):
 class UnfilterMenuController(QObject):
     """Decides what the Unfilter button does and offers the bubble menu of the choice."""
 
+    read = pyqtSignal()  # the filtered layers were read again: the banner of the panels window says the same
+
     def __init__(self, dock):
         super().__init__()
         self._dock = dock
@@ -96,6 +98,7 @@ class UnfilterMenuController(QObject):
         self._layer_connections: dict = {}  # layer id -> [(signal, slot)]
         self._dock_enabled = True  # False while the dock disables all its widgets: the button stays off
         self._original_tip: Optional[str] = None
+        self.filtered = False  # whether a layer was, when last read: what turns the button on over a custom panel
         self._torn_down = False  # the plugin unloads: no more reading of the layers (``teardown``)
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -198,36 +201,21 @@ class UnfilterMenuController(QObject):
         return [FilteredLayerRow(row["id"], row["name"], row.get("subset") or "", bool(row.get("derived")))
                 for row in _operations().filter_state()]
 
-    def _target_filtered(self, rows: Optional[Sequence[FilteredLayerRow]] = None) -> bool:
-        """The current layer, or a layer FILTERING would filter with it, has a filter now (``rows``: the filtered
-        layers already read)."""
-        current = getattr(self._dock, "current_layer", None)
-        if current is None:
-            return False
-        subset = getattr(current, "subsetString", None)
-        if callable(subset) and subset():
-            return True
-        filtered = {row.layer_id for row in (self._rows() if rows is None else rows)}
-        try:
-            if current.id() in filtered:  # a raster / point cloud on a derived source
-                return True
-            layers = self._dock.PROJECT_LAYERS[current.id()]["filtering"]["layers_to_filter"]
-        except (KeyError, TypeError, AttributeError):
-            return False
-        return any(layer_id in filtered for layer_id in layers or [])
-
-    def _filtering_open(self) -> bool:
-        sections = getattr(self._dock, "_fm_sections", None)
-        if sections is None:
-            return False
-        if not sections.section_shown("filtering"):
-            return False
-        # FILTERING is a page of the lower stack (``is_open`` knows the pages of the upper one only), or a panel of
-        # its own that must be on screen.
-        if "filtering" in getattr(sections, "detached", ()):
-            page = getattr(self._dock, "FILTERING", None)
-            return bool(page is not None and page.isVisible() and not page.visibleRegion().isEmpty())
-        return sections.bottom_key() == "filtering"
+    def _active_id(self, panels=None) -> str:
+        """The active layer: the one EXPLORING and FILTERING show, else (custom panels) the one of QGIS."""
+        from ..layout.action_context import active_module_id, section_open
+        own = panels is None and active_module_id(self._dock) is None and any(
+            section_open(self._dock, key) for key in ("exploring", "filtering"))
+        iface = getattr(self._dock, "iface", None)
+        active = iface.activeLayer() if iface is not None and hasattr(iface, "activeLayer") else None
+        layers = [getattr(self._dock, "current_layer", None), active]
+        for layer in layers if own else reversed(layers):
+            try:
+                if layer is not None:
+                    return layer.id()
+            except RuntimeError:  # removed since
+                continue
+        return ""
 
     def _last_turn_ids(self) -> List[str]:
         """The layers the last turn of the agent still applied left filtered; ``[]`` when there is none. A layer the
@@ -255,13 +243,14 @@ class UnfilterMenuController(QObject):
         if button is None or self._torn_down:
             return
         from ..layout.action_context import active_module_id
-        if active_module_id(self._dock) is not None:
-            self._dock._fm_modules.update_actions()
-            if not self._dock_enabled:
-                button.setEnabled(False)
-            return
         try:
             rows = self._rows()
+            self.filtered = bool(rows)
+            if active_module_id(self._dock) is not None:
+                self._dock._fm_modules.update_actions()
+                if not self._dock_enabled:
+                    button.setEnabled(False)
+                return
             button.setEnabled(bool(rows) and self._dock_enabled)
             nothing = _tr("No active filter")
             shown = button.toolTip()
@@ -274,62 +263,79 @@ class UnfilterMenuController(QObject):
             return
         except Exception as exc:
             logger.debug(f"Unfilter button not refreshed: {exc}")
+        finally:
+            if not self._torn_down:
+                self.read.emit()
 
-    def _decision(self):
-        rows = self._rows()
-        opened = self._filtering_open()
-        return decide(opened, opened and self._target_filtered(rows), rows), rows
+    def _decision(self, panels=None):
+        rows, active = self._rows(), self._active_id(panels)
+        mode = decide(active, rows)
+        return mode, rows, [row for row in rows if row.layer_id == active]
 
-    def choice(self):
-        """What a click would do now and the names of the filtered layers, nothing done (the tooltip of the button,
-        friction 15)."""
-        mode, rows = self._decision()
-        return mode, [row.name for row in rows]
+    def choice(self, panels=None):
+        """What a click would do now, nothing done (the tooltip of the button, friction 15): the mode, the names of
+        the layers it unfilters or offers, whether others are filtered too."""
+        mode, rows, active = self._decision(panels)
+        told = active if mode is UnfilterMode.ACTIVE else rows
+        return mode, [row.name for row in told], len(told) < len(rows)
 
-    def handle_click(self) -> bool:
-        """True when the click is taken here; False leaves the historical Unfilter task to run."""
+    def handle_click(self, button=None, panels=None) -> bool:
+        """True when the click is taken here; False leaves the historical Unfilter task to run.
+
+        Args:
+            button: The button clicked; None for the one of the dock.
+            panels: The custom panels it acts on; None for those the dock shows.
+        """
         try:
-            mode, rows = self._decision()
+            mode, rows, active = self._decision(panels)
         except Exception:  # never in the way of the historical path
             logger.warning("Unfilter choice not made, the historical path runs", exc_info=True)
             return False
-        if mode is UnfilterMode.LEGACY:
-            return False
+        if mode is UnfilterMode.NONE and self._panels_hold(panels):
+            return False  # their layers were emptied elsewhere: the panels let go of them, and say it
         if mode is UnfilterMode.NONE:  # a button still on while nothing is filtered: say so, and grey it
             _say("info", _tr("No active filter"))
             self.refresh_enabled()
-        elif mode is UnfilterMode.DIRECT:
-            self._unfilter([rows[0].layer_id])
+        elif mode is UnfilterMode.ACTIVE:
+            self._unfilter([active[0].layer_id], panels)
         else:
-            self._popup(rows)
+            self._popup(rows, button, panels)
         return True
 
-    def show_menu(self, pos=None) -> None:
-        """The bubble, asked for by a right click: also when the target is obvious."""
+    def show_menu(self, pos=None, button=None, panels=None) -> None:
+        """The bubble, asked for by a right click: also when the active layer is filtered."""
         try:
             rows = self._rows()
         except Exception:
             logger.warning("Unfilter menu not opened", exc_info=True)
             return
-        if decide(False, False, rows, right_click=True) is UnfilterMode.NONE:  # as a left click says it
+        if decide("", rows, right_click=True) is UnfilterMode.NONE:  # as a left click says it
             _say("info", _tr("No active filter"))
             self.refresh_enabled()
             return
-        self._popup(rows)
+        self._popup(rows, button, panels)
 
     # --- the bubble -------------------------------------------------------------------------------------------
 
-    def _popup(self, rows: Sequence[FilteredLayerRow]) -> None:
+    def _popup(self, rows: Sequence[FilteredLayerRow], button=None, panels=None) -> None:
         from ..widgets.bubble_menu import bubble
         from .coverage_dock_extras import delete_when_closed
-        button = self._button()
-        menu = self._build_menu(rows, self._last_turn_ids(), parent=button)
+        button = button if button is not None else self._button()
+        menu = self._build_menu(rows, self._last_turn_ids(), parent=button, panels=panels)
         bubble(menu, button)  # the bubble of the menus of FilterMate, its tail toward the button
         delete_when_closed(menu)
         menu.exec(button.mapToGlobal(button.rect().bottomLeft()))  # PyQt5 and PyQt6 both spell it exec
 
-    def _build_menu(self, rows: Sequence[FilteredLayerRow], last: Sequence[str], parent=None) -> QMenu:
-        """The entries: last request of the agent (when still filtered), every layer, one box per layer, selection."""
+    def _build_menu(self, rows: Sequence[FilteredLayerRow], last: Sequence[str], parent=None, panels=None) -> QMenu:
+        """The entries: last request of the agent (when still filtered), every layer, one box per layer, selection.
+        The active layer comes first, alone ticked; when it has no filter, they all are."""
+        active = self._active_id(panels)
+        rows = sorted(rows, key=lambda row: row.layer_id != active)
+        alone = rows[0].layer_id == active
+
+        def unfilter(ids) -> None:
+            self._unfilter(ids, panels, whole=True)
+
         menu = _KeepOpenMenu(parent)
         menu.setToolTipsVisible(True)
         recent = last_turn_rows(rows, last)
@@ -340,15 +346,16 @@ class UnfilterMenuController(QObject):
                 names += ", …"
             action = menu.addAction(_tr("Last agent request ({names})").format(names=names))
             ids = [row.layer_id for row in recent]
-            action.triggered.connect(lambda _checked=False, ids=ids: self._unfilter(ids))
+            action.triggered.connect(lambda _checked=False, ids=ids: unfilter(ids))
         action = menu.addAction(_tr("All filtered layers ({count})").format(count=len(rows)))
-        action.triggered.connect(lambda _checked=False: self._unfilter(every))
+        action.triggered.connect(lambda _checked=False: unfilter(every))
         menu.addSeparator()
         boxes = []
         for row in rows:
-            box = menu.addAction(_label(row.name))
+            name = _label(row.name)
+            box = menu.addAction(_tr("{layer} (active layer)").format(layer=name) if row.layer_id == active else name)
             box.setCheckable(True)
-            box.setChecked(True)
+            box.setChecked(not alone or row.layer_id == active)
             box.setData(row.layer_id)
             box.setToolTip(self._tooltip(row))
             boxes.append(box)
@@ -360,7 +367,7 @@ class UnfilterMenuController(QObject):
         for box in boxes:
             box.toggled.connect(sync)
         selection.triggered.connect(
-            lambda _checked=False: self._unfilter([box.data() for box in boxes if box.isChecked()]))
+            lambda _checked=False: unfilter([box.data() for box in boxes if box.isChecked()]))
         sync()
         return menu
 
@@ -372,15 +379,34 @@ class UnfilterMenuController(QObject):
 
     # --- the unfilter -----------------------------------------------------------------------------------------
 
-    def _unfilter(self, layer_ids: Sequence[str]) -> None:
-        """Put these layers back on their source with no filter, and say which ones changed."""
+    def _served(self, panels) -> bool:
+        """Custom panels are asked: those named, or the dock shows some."""
+        from ..layout.action_context import active_module_id
+        return getattr(self._dock, "_fm_modules", None) is not None and (
+            bool(panels) or panels is None and active_module_id(self._dock) is not None)
+
+    def _panels_hold(self, panels) -> bool:
+        return self._served(panels) and bool(self._dock._fm_modules.filtering(panels))
+
+    def _release(self, layer_ids: Sequence[str], panels, whole: bool) -> set:
+        """What the custom panels served wrote on these layers, taken back by them; the ids of those they held."""
+        return set(self._dock._fm_modules.release(layer_ids, whole, panels)) if self._served(panels) else set()
+
+    def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
+        """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
+        served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them."""
         operations = _operations()
         reason = operations.busy_reason()  # in English: the API answers scripts and the agent too
         if reason:
             _say("warning", _tr("Unfilter not done: {reason}").format(reason=reason))
             return
         try:
-            report = operations.clear_filters(list(layer_ids))
+            released = self._release(layer_ids, panels, whole)
+            layer_ids = [layer_id for layer_id in layer_ids if layer_id not in released]
+            if not layer_ids:
+                self._schedule_refresh()
+                return
+            report = operations.clear_filters(layer_ids)
         except Exception:  # a message and the log, not the Python error dialog of QGIS
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))

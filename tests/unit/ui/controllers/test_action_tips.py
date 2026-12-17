@@ -54,9 +54,9 @@ def test_long_lists_are_cut(tips):
 
 def test_unfilter_says_what_a_click_does(tips):
     mode = tips.UnfilterMode
-    assert tips.unfilter_tip(panel="Zones") == "Remove the filter of the panel Zones"
-    assert tips.unfilter_tip(mode=mode.LEGACY, names=["communes", "roads"]) == "Remove the filters of communes, roads"
-    assert tips.unfilter_tip(mode=mode.DIRECT, names=["roads"]) == "Remove the filter of roads"
+    assert tips.unfilter_tip(mode.ACTIVE, ["roads"]) == "Remove the filter of roads"
+    assert (tips.unfilter_tip(mode.ACTIVE, ["roads"], True)
+            == "Remove the filter of roads\nRight-click to choose other layers")
     assert tips.unfilter_tip(mode=mode.MENU, names=["roads", "dem"]) == "Choose the filters to remove: roads, dem"
     assert tips.unfilter_tip(mode=mode.NONE) == ""
 
@@ -131,7 +131,7 @@ def _filtering_dock(tips, checked=(), predicates=("intersects",), predicates_on=
         widgets={"FILTERING": {"LAYERS_TO_FILTER": {"WIDGET": _Combo(list(checked))}}},
         pushButton_checkable_filtering_geometric_predicates=types.SimpleNamespace(isChecked=lambda: predicates_on),
         comboBox_filtering_geometric_predicates=types.SimpleNamespace(checkedItems=lambda: list(predicates)),
-        _unfilter_menu=types.SimpleNamespace(choice=lambda: unfilter or (tips.UnfilterMode.LEGACY, [])))
+        _unfilter_menu=types.SimpleNamespace(choice=lambda: unfilter or (tips.UnfilterMode.NONE, [], False)))
 
 
 def _watcher(tips, dock):
@@ -157,23 +157,19 @@ def test_without_geometric_predicates_filter_names_the_source_alone(tips):
 
 
 def test_a_raster_source_keeps_the_tooltip_of_the_buttons(tips):
-    """Its Filter and Unfilter go to the coverage controller, not to the vector task."""
+    """Its Filter goes to the coverage controller, not to the vector task."""
     watcher = _watcher(tips, _filtering_dock(tips, checked=("r",), kinds={"c": "raster"}, filtered=("c",)))
     assert watcher.text_for("pushButton_action_filter") == ""
-    assert watcher.text_for("pushButton_action_unfilter") == ""
 
 
-def test_unfilter_from_filtering_names_the_layers_that_hold_a_filter(tips):
-    """The source and its vector targets, or every filtered vector layer when none is checked; a layer without a
-    filter is not named."""
-    dock = _filtering_dock(tips, checked=("r", "b", "d"), filtered=("c", "r", "d"), kinds={"d": "raster"})
-    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Remove the filters of communes, roads"
-    dock = _filtering_dock(tips, filtered=("b",))
-    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Remove the filters of buildings"
-    dock = _filtering_dock(tips)
-    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == ""
-    dock = _filtering_dock(tips, unfilter=(tips.UnfilterMode.MENU, ["roads", "dem"]))
+def test_unfilter_says_what_its_controller_would_do(tips):
+    """Whichever panel has the buttons: the active layer, or the choice of the layers."""
+    mode = tips.UnfilterMode
+    dock = _filtering_dock(tips, unfilter=(mode.ACTIVE, ["communes"], False))
+    assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Remove the filter of communes"
+    dock = _filtering_dock(tips, unfilter=(mode.MENU, ["roads", "dem"], False))
     assert _watcher(tips, dock).text_for("pushButton_action_unfilter") == "Choose the filters to remove: roads, dem"
+    assert _watcher(tips, _filtering_dock(tips)).text_for("pushButton_action_unfilter") == ""
 
 
 def test_a_panel_that_has_the_buttons_is_named(tips):
@@ -181,10 +177,8 @@ def test_a_panel_that_has_the_buttons_is_named(tips):
     dock = types.SimpleNamespace(current_layer=None, _fm_modules=modules)
     watcher = _watcher(tips, dock)
     assert watcher.text_for("pushButton_action_filter") == "Filter the panel Zones"
-    assert watcher.text_for("pushButton_action_unfilter") == "Remove the filter of the panel Zones"
-    modules.served_titles = lambda applied=False: ["Zones", "Trees"]  # two panels that act as one
+    modules.served_titles = lambda: ["Zones", "Trees"]  # two panels that act as one
     assert watcher.text_for("pushButton_action_filter") == "Filter the panels Zones, Trees"
-    assert watcher.text_for("pushButton_action_unfilter") == "Remove the filters of the panels Zones, Trees"
     dock._fm_modules = types.SimpleNamespace(active_id=lambda: "m3", modules=lambda: [{"id": "m3", "title": ""}])
     assert watcher.text_for("pushButton_action_filter") == ""  # never the internal id
 

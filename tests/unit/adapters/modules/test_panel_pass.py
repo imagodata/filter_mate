@@ -616,6 +616,34 @@ def test_unfilter_takes_back_the_choices_of_the_charts_and_its_undo_gives_them_b
     assert _picks(env.runner.undo(tab["id"], project).charts) == [("m1.w1", ["a"])]
 
 
+def test_unfilter_of_one_layer_leaves_the_panel_its_filter_on_the_others(env):
+    zones, towns = Layer("Z", subset=USER), Layer("T")
+    project = Project(zones, towns)
+    rows = [_chart(env, layer="Z"), _chart(env, layer="T")]
+    picked = [_chart(env, ["a"], layer="Z"), _chart(env, ["b"], layer="T")]
+    tab, _report = _picked(env, _panel(env, *rows), project, *picked)
+    project.entries["FilterMate", "modules"] = env.model.dumps([tab])
+    assert set(tab["applied"]) == {"Z", "T"}
+
+    released = env.runner.unfilter(tab, project, only={"Z"})
+
+    assert not released.error and zones.subset == USER and towns.subset == '"t" IN (\'b\')'
+    assert released.applied == {"T": tab["applied"]["T"]}
+    assert [values for _row, values in _picks(released.charts)] == [None, ["b"]]
+    assert [values for _row, values in _picks(env.runner.undo(tab["id"], project).charts)] == [["a"], ["b"]]
+    assert zones.subset == f'({USER}) AND ("t" IN (\'a\'))'
+
+
+def test_a_layer_ticked_is_left_without_any_filter(env):
+    """Chosen in the bubble of Unfilter: what FILTERING wrote under the panel, or after it, goes too."""
+    zones, towns = Layer("Z", subset=USER), Layer("T", subset=USER)
+    project = Project(zones, towns)
+    tab, _report = _picked(env, _panel(env, _chart(env, layer="Z"), _chart(env, layer="T")), project,
+                           _chart(env, ["a"], layer="Z"), _chart(env, ["b"], layer="T"))
+    released = env.runner.unfilter(tab, project, whole={"Z"})
+    assert not released.error and zones.subset == "" and towns.subset == USER and released.applied == {}
+
+
 def test_a_chart_whose_layer_is_gone_is_left_out_without_a_word(env):
     zones = Layer("Z")
     project = Project(zones)

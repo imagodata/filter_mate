@@ -130,6 +130,43 @@ class DuoActions(QObject):
         panels.refresh_status()
         return None
 
+    def release(self, layer_ids, whole=False, names=None):
+        """Some layers unfiltered, and no other: each panel that filters them takes its conditions back there.
+
+        Args:
+            whole: Nothing is left on them, whoever wrote it; else the filter they had before the panels stays.
+            names: The panels; None for those the bar acts on.
+
+        Returns:
+            The ids of the layers these panels held; all of them, left as they are, while an operation is under way.
+        """
+        panels, asked = self._panels, set(layer_ids)
+        if names is None:
+            module_id = panels.active_id()
+            names = self.acting(module_id) if module_id is not None else []
+        if self.running or panels._feedback is not None or panels._confirming is not None:
+            return asked
+        held = {module["id"]: asked & set(module.get("applied") or ()) for module in panels.modules()}
+        names = self._latest_first([name for name in names if held.get(name)])
+        last = {layer_id: name for name in names for layer_id in held[name]}  # it clears what the others leave
+        made, done, self._acting = {}, set(), True
+        try:
+            for name in names:
+                before = self._last(name)
+                result = panels.run(name, "unfilter", only=held[name], whole=[
+                    layer_id for layer_id in held[name] if whole and last[layer_id] == name])
+                if self._last(name) not in (None, before):
+                    made[name] = self._last(name)
+                done |= held[name]
+                if result is None or result.error:
+                    break  # it says why
+        finally:
+            self._acting = False
+        self._together(made)
+        panels.show_waiting(names)
+        panels.refresh_status()
+        return done
+
     def _last(self, name):
         from ...adapters.modules import runner
         step = runner.steps(name)[0]

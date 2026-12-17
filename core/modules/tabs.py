@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Collection, Dict, Iterable, List, Mapping, NamedTuple, Optional, Sequence, Tuple
 
-from .duos import AGENT, EXPLORING, FILTERING
+from .duos import AGENT, EXPLORING, FILTERING, NATIVE
 
 EXPORTING, CONFIGURATION = "exporting", "configuration"
 ALONE = (EXPORTING, CONFIGURATION)  # they take the dock: nothing above them helps to export or to configure
@@ -24,7 +24,8 @@ class Tab(NamedTuple):
         return bool(key) and key in (self.top, self.bottom)
 
 
-def tabs(top: Iterable[str], bottom: Iterable[str], mates: Mapping[str, str], custom: Collection[str]) -> List[Tab]:
+def tabs(top: Iterable[str], bottom: Iterable[str], mates: Mapping[str, str], custom: Collection[str],
+         explorers: Collection[str] = ()) -> List[Tab]:
     """The tabs, in their order: the duo of FilterMate, then the custom panels, a duo at the place of its upper panel
     and the panels below that go alone after them.
 
@@ -33,6 +34,7 @@ def tabs(top: Iterable[str], bottom: Iterable[str], mates: Mapping[str, str], cu
         bottom: Those of the lower stack.
         mates: The duos of custom panels, both ways.
         custom: The custom panels.
+        explorers: Those that open with FILTERING, in the place of EXPLORING: it may be below several tabs.
     """
     above, below = list(top), list(bottom)
     found = []
@@ -42,7 +44,7 @@ def tabs(top: Iterable[str], bottom: Iterable[str], mates: Mapping[str, str], cu
     paired = set()
     for key in above:
         if key in custom:
-            mate = mates.get(key, "")
+            mate = FILTERING if key in explorers else mates.get(key, "")
             mate = mate if mate in below else ""
             paired.add(mate)
             found.append(Tab(key, key, mate))
@@ -60,8 +62,11 @@ def apart(top: Iterable[str], bottom: Iterable[str], custom: Collection[str]) ->
 
 
 def current(listed: Sequence[Tab], top: Optional[str], bottom: Optional[str], last: str = "") -> Optional[Tab]:
-    """The tab that is open: the one that holds what the stacks show; the last one opened when two of them do, else
-    the one of the upper section."""
+    """The tab that is open: the one that holds what the stacks show, both first; the last one opened when two of them
+    do, else the one of the upper section."""
+    both = next((tab for tab in listed if top and bottom and (tab.top, tab.bottom) == (top, bottom)), None)
+    if both is not None:
+        return both
     holding = [tab for tab in listed if tab.holds(top) or tab.holds(bottom)]
     if not holding:
         return None
@@ -84,21 +89,22 @@ def halves(tab: Optional[Tab], top: Optional[str], bottom: Optional[str]) -> Tup
 def moved(listed: Sequence[Tab], key: str, index: int) -> List[str]:
     """The sections in the order the tabs take once the tab ``key`` is put at ``index`` among the custom ones: the
     panels above, then those below. A panel that goes alone below stays after the duos (``tabs``)."""
-    own = [tab for tab in listed if EXPLORING not in tab and FILTERING not in tab]
+    own = [tab for tab in listed if tab.key not in NATIVE]
     chosen = next((tab for tab in own if tab.key == key), None)
     if chosen is None:
         return []
     others = [tab for tab in own if tab.key != key]
     index = max(0, min(index, len(others)))
     order = others[:index] + [chosen] + others[index:]
-    return [tab.top for tab in order if tab.top] + [tab.bottom for tab in order if tab.bottom]
+    return [tab.top for tab in order if tab.top] + [tab.bottom for tab in order
+                                                        if tab.bottom and tab.bottom != FILTERING]
 
 
 def labels(listed: Sequence[Tab], titles: Mapping[str, str], native: str) -> Dict[str, Tuple[str, str]]:
     """``{tab: (name, what it opens)}``: a duo has the name of its upper panel, its tooltip both."""
     named = {}
     for tab in listed:
-        if EXPLORING in tab or FILTERING in tab:
+        if tab.key in NATIVE:
             whole = tab.top and tab.bottom
             named[tab.key] = (native if whole else titles.get(tab.key, tab.key),
                               " + ".join(titles.get(key, key) for key in (tab.top, tab.bottom) if key))

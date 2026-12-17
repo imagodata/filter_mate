@@ -80,3 +80,16 @@ def test_a_tab_moved_in_its_half_leaves_the_other_half():
     above, below = tabs.apart(TOP, BOTTOM, CUSTOM)
     assert tabs.moved(above, "module_m4", 0) == ["module_m4", "module_m1"]
     assert tabs.moved(below, "module_m2", 1) == ["module_m3", "module_m2"]
+
+
+def test_a_panel_in_the_place_of_exploring_has_a_tab_that_opens_filtering():
+    found = tabs.tabs(TOP, BOTTOM, MATES, CUSTOM, explorers=["module_m4"])
+    assert found == [NATIVE, Tab("module_m1", "module_m1", "module_m2"), Tab("module_m4", "module_m4", "filtering"),
+                     Tab("module_m3", "", "module_m3")]
+    assert tabs.current(found, "module_m4", "filtering", last="exploring").key == "module_m4"
+    assert tabs.current(found, "exploring", "filtering", last="module_m4") == NATIVE
+    assert tabs.moved(found, "module_m4", 0) == ["module_m4", "module_m1", "module_m2", "module_m3"]
+    named = tabs.labels(found, {"module_m4": "Types", "filtering": "FILTERING"}, "Explore + filter")
+    assert named["module_m4"] == ("Types", "Types + FILTERING")
+    folded = tabs.tabs(TOP, ["exporting"], MATES, CUSTOM, explorers=["module_m4"])
+    assert Tab("module_m4", "module_m4", "") in folded, "FILTERING is in a panel of its own"

@@ -127,7 +127,7 @@ class DuoView(QObject):
             above, below = self.halves()
             return above + below
         top, bottom, custom = self._in_stacks()
-        return rules.tabs(top, bottom, self._sections._mates, custom)
+        return rules.tabs(top, bottom, self._sections._mates, custom, self._sections._explorers)
 
     # --- the two halves chosen separately ---------------------------------------------------
 
@@ -166,7 +166,19 @@ class DuoView(QObject):
 
     def parted(self) -> bool:
         """EXPLORING and FILTERING do not show together: each one is as it is beside a panel of its own."""
-        return self.apart and self.showing() != (EXPLORING, FILTERING)
+        if self.apart:
+            return self.showing() != (EXPLORING, FILTERING)
+        return self.on and self._rest[1] == FILTERING and self._rest[0] in self._sections._explorers
+
+    def explorer(self) -> str:
+        """The custom panel in the place of EXPLORING, above FILTERING; "" without one. What is chosen in it selects,
+        and the bar serves FILTERING, which filters from that selection. With FILTERING folded, the panel filters by
+        itself."""
+        if not self.on or self._open_keys()[1] != FILTERING:
+            return ""
+        top = self._open_keys()[0]
+        above = top if top not in (None, AGENT) else self._rest[0] if self._rest[1] == FILTERING else ""
+        return above if self._sections._is_custom(above) else ""
 
     def working(self, mates: Dict[str, str]) -> Dict[str, str]:
         """The panels that work together, both ways: one Filter applies what both choose, and their choices on the
@@ -184,7 +196,7 @@ class DuoView(QObject):
     def _tell_halves(self) -> None:
         """The controllers are told once what shows, and what works together, changed: another panel in a half, one
         taken out of the dock, the chain, the row of tabs left for the rails."""
-        state = (*self._rest, *sorted(self._sections.detached)) if self.apart else ()
+        state = (*self._rest, *sorted(self._sections.detached)) if self.apart or self.parted() else ()
         if state != self._told:
             self._told = state
             self._sections.halves_changed()
@@ -365,7 +377,7 @@ class DuoView(QObject):
         """The duo in use, or to come back to after AGENT, is EXPLORING and FILTERING, and their band is here."""
         if not self.on or self.slot.layout().count() == 0:
             return False
-        if self.apart:
+        if self.apart or self.parted():
             return self.showing() == (EXPLORING, FILTERING)
         tab = next((entry for entry in self.listed() if entry.key == self._last), None)
         return tab is not None and tab.bottom == "filtering"
@@ -433,8 +445,8 @@ class DuoView(QObject):
 
     def served(self) -> List[str]:
         """The custom panels of the duo, one folded or both under AGENT included: the bar filters by their criteria,
-        that the band keeps in view."""
-        return self._said_by_band(self.listed()) if self.on else []
+        that the band keeps in view. None while one stands above FILTERING, which filters (``explorer``)."""
+        return self._said_by_band(self.listed()) if self.on and not self.explorer() else []
 
     def under_agent(self) -> bool:
         return self.on and self._open_keys()[0] == AGENT
@@ -518,6 +530,8 @@ class DuoView(QObject):
         if tab is None:
             return False
         self._last = tab.key
+        if tab.key in sections._explorers and not sections._open_in_stack(tab.top):
+            sections._open_top(tab.top)  # first: FILTERING alone would bring EXPLORING
         if tab.bottom and not sections._open_in_stack(tab.bottom):
             sections.open_section(tab.bottom, by_user=True)
         if tab.top:

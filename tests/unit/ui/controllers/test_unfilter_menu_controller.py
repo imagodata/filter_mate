@@ -34,6 +34,7 @@ def _load():
                         "qgis.PyQt.QtGui": QtGui, "qgis.PyQt.QtWidgets": QtWidgets})
     try:
         for suffix, path in (("", ""), (".ui", "ui"), (".ui.controllers", "ui/controllers"),
+                             (".ui.layout", "ui/layout"),
                              (".core", "core"), (".core.services", "core/services")):
             package = types.ModuleType(_PKG + suffix)
             package.__path__ = [str(_ROOT / path)]
@@ -104,6 +105,8 @@ def dock():
     dock.pushButton_action_unfilter = button
     dock.current_layer = None
     dock.PROJECT_LAYERS = {}
+    dock._fm_modules = None
+    dock._fm_layout_editor = None
     return dock
 
 
@@ -118,11 +121,10 @@ def project(monkeypatch):
 @pytest.fixture
 def ctrl(dock, ops, bar, project, monkeypatch):
     controller = module.UnfilterMenuController(dock)
-    state = SimpleNamespace(rows=[ROW1, ROW2], last=[], open=True, target=True)
+    state = SimpleNamespace(rows=[ROW1, ROW2], last=[], active="")
     monkeypatch.setattr(controller, "_rows", lambda: list(state.rows))
     monkeypatch.setattr(controller, "_last_turn_ids", lambda: list(state.last))
-    monkeypatch.setattr(controller, "_filtering_open", lambda: state.open)
-    monkeypatch.setattr(controller, "_target_filtered", lambda rows=None: state.target)
+    monkeypatch.setattr(controller, "_active_id", lambda panels=None: state.active)
     controller.state = state
     yield controller
     controller.teardown()
@@ -138,44 +140,84 @@ def _action(menu, text):
 
 # --- the click -------------------------------------------------------------------------------------------------------
 
-def test_legacy_case_lets_the_task_run(ctrl):  # FILTERING open, target filtered, 2 layers
-    assert ctrl.handle_click() is False
+def _opened(ctrl, monkeypatch):
+    opened = []
+    monkeypatch.setattr(ctrl, "_popup", lambda rows, button=None, panels=None: opened.append(rows))
+    return opened
+
+
+def test_a_click_unfilters_the_active_layer_alone(ctrl, ops, monkeypatch):
+    opened = _opened(ctrl, monkeypatch)
+    ctrl.state.active = "id2"
+    assert ctrl.handle_click() is True
+    ops.clear_filters.assert_called_once_with(["id2"])
+    assert opened == []
 
 
 def test_the_choice_of_a_click_is_read_without_acting(ctrl, ops, monkeypatch):
     """Friction 15: the tooltip says what a click would do; reading it does nothing."""
-    opened = []
-    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
-    assert ctrl.choice() == (module.UnfilterMode.LEGACY, [ROW1.name, ROW2.name])
-    ctrl.state.open = False
-    assert ctrl.choice() == (module.UnfilterMode.MENU, [ROW1.name, ROW2.name])
+    opened = _opened(ctrl, monkeypatch)
+    assert ctrl.choice() == (module.UnfilterMode.MENU, [ROW1.name, ROW2.name], False)
+    ctrl.state.active = "id1"
+    assert ctrl.choice() == (module.UnfilterMode.ACTIVE, [ROW1.name], True)
     ctrl.state.rows = [ROW1]
-    assert ctrl.choice() == (module.UnfilterMode.DIRECT, [ROW1.name])
+    assert ctrl.choice() == (module.UnfilterMode.ACTIVE, [ROW1.name], False)
     ctrl.state.rows = []
-    assert ctrl.choice() == (module.UnfilterMode.NONE, [])
+    assert ctrl.choice() == (module.UnfilterMode.NONE, [], False)
     assert opened == [] and not ops.clear_filters.called
 
 
-def test_single_layer_unfilters_directly(ctrl, ops):  # 1 layer, FILTERING closed
-    ctrl.state.rows, ctrl.state.open, ctrl.state.target = [ROW1], False, False
-    assert ctrl.handle_click() is True
-    ops.clear_filters.assert_called_once_with(["id1"])
-
-
-def test_several_layers_with_the_panel_closed_open_the_bubble(ctrl, ops, monkeypatch):
-    opened = []
-    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
-    ctrl.state.open = False
+def test_only_other_layers_filtered_open_the_bubble(ctrl, ops, monkeypatch):
+    opened = _opened(ctrl, monkeypatch)
+    ctrl.state.active = "id9"
     assert ctrl.handle_click() is True
     assert opened == [[ROW1, ROW2]]
     ops.clear_filters.assert_not_called()
 
 
-def test_the_panel_open_on_a_target_not_filtered_opens_the_bubble(ctrl, monkeypatch):
-    opened = []
-    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
-    ctrl.state.target = False
-    assert ctrl.handle_click() is True and opened == [[ROW1, ROW2]]
+class _Panels:
+    """The panels the dock shows: what they hold, what they were asked to give back."""
+
+    def __init__(self, held):
+        self.held, self.asked, self.update_actions = held, [], MagicMock()
+
+    def active_id(self):
+        return "m1"
+
+    def filtering(self, names=None):
+        return ["m1"] if self.held else []
+
+    def release(self, layer_ids, whole=False, names=None):
+        self.asked.append((list(layer_ids), whole, names))
+        return self.held & set(layer_ids)
+
+
+def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
+    """Its own conditions, in a step of its Undo: what is left was there before it, and goes with another click."""
+    dock._fm_modules = panels = _Panels({"id1"})
+    ctrl.state.active = "id1"
+    assert ctrl.handle_click() is True
+    assert panels.asked == [(["id1"], False, None)]
+    ops.clear_filters.assert_not_called()
+    ctrl.state.active = "id2"  # filtered by another hand
+    assert ctrl.handle_click() is True
+    ops.clear_filters.assert_called_once_with(["id2"])
+
+
+def test_the_layers_ticked_are_left_without_any_filter(ctrl, ops, dock):
+    dock._fm_modules = panels = _Panels({"id1"})
+    menu = ctrl._build_menu([ROW1, ROW2], [])
+    _action(menu, "All filtered layers").trigger()
+    assert panels.asked == [(["id1", "id2"], True, None)]
+    ops.clear_filters.assert_called_once_with(["id2"])
+
+
+def test_panels_that_hold_layers_emptied_elsewhere_take_the_click(ctrl, dock, bar):
+    dock._fm_modules = _Panels({"id1"})
+    ctrl.state.rows = []
+    assert ctrl.handle_click() is False and bar.said == []
+    dock._fm_modules = _Panels(set())
+    assert ctrl.handle_click() is True and bar.said == [("info", "No active filter")]
 
 
 def test_nothing_filtered_takes_the_click_says_so_and_greys(ctrl, ops, dock, bar):
@@ -194,23 +236,20 @@ def test_an_error_while_deciding_leaves_the_historical_path(ctrl, monkeypatch):
 
 
 def test_right_click_forces_the_bubble_even_when_the_target_is_obvious(ctrl, monkeypatch):
-    opened = []
-    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
+    opened = _opened(ctrl, monkeypatch)
     ctrl.show_menu()
     assert opened == [[ROW1, ROW2]]
 
 
 def test_right_click_with_one_layer_still_opens_the_bubble(ctrl, monkeypatch):
-    opened = []
-    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
+    opened = _opened(ctrl, monkeypatch)
     ctrl.state.rows = [ROW1]
     ctrl.show_menu(QtCore.QPoint(1, 1))
     assert opened == [[ROW1]]
 
 
 def test_right_click_with_nothing_filtered_opens_nothing(ctrl, monkeypatch, dock, bar):
-    opened = []
-    monkeypatch.setattr(ctrl, "_popup", lambda rows: opened.append(rows))
+    opened = _opened(ctrl, monkeypatch)
     ctrl.state.rows = []
     ctrl.show_menu()
     assert opened == []
@@ -384,79 +423,33 @@ def test_rows_come_from_the_filter_state(dock, ops, bar, project):
     controller.teardown()
 
 
-def test_filtering_open_needs_the_section_shown_and_open(dock, ops, bar, project):
-    """FILTERING is a page of the lower stack: ``is_open`` knows the upper pages only (smoke, 2026-12-01)."""
+def _sections(dock, shown, below=None, detached=()):
+    dock._fm_sections = SimpleNamespace(
+        section_shown=lambda key: True, is_open=lambda key: key in shown, bottom_key=lambda: below,
+        detached=set(detached))
+
+
+def test_the_active_layer_is_the_one_exploring_and_filtering_show(dock, ops, bar, project):
+    """Else the one of QGIS: in a custom panel, under EXPORTING, or with the two sections out of view."""
     controller = module.UnfilterMenuController(dock)
-    sections = dock._fm_sections
-    sections.detached = set()
-    sections.section_shown.return_value, sections.bottom_key.return_value = True, "filtering"
-    assert controller._filtering_open() is True
-    sections.bottom_key.return_value = "exporting"
-    assert controller._filtering_open() is False
-    sections.bottom_key.return_value = None
-    assert controller._filtering_open() is False
-    sections.section_shown.return_value, sections.bottom_key.return_value = False, "filtering"
-    assert controller._filtering_open() is False
-    dock._fm_sections = None
-    assert controller._filtering_open() is False
-    controller.teardown()
-
-
-def test_filtering_open_in_its_own_panel_needs_it_on_screen(dock, ops, bar, project):
-    controller = module.UnfilterMenuController(dock)
-    sections = dock._fm_sections
-    sections.detached = {"filtering"}
-    sections.section_shown.return_value = True
-    page = dock.FILTERING
-    page.isVisible.return_value = True
-    page.visibleRegion.return_value.isEmpty.return_value = False
-    assert controller._filtering_open() is True
-    page.visibleRegion.return_value.isEmpty.return_value = True  # behind another tab
-    assert controller._filtering_open() is False
-    page.isVisible.return_value = False
-    page.visibleRegion.return_value.isEmpty.return_value = False
-    assert controller._filtering_open() is False
-    controller.teardown()
-
-
-def test_filtering_open_without_sections_is_false(ops, bar, project):
-    controller = module.UnfilterMenuController(SimpleNamespace(pushButton_action_unfilter=MagicMock()))
-    assert controller._filtering_open() is False
-    controller.teardown()
-
-
-def test_target_filtered_by_its_own_subset(dock, ops, bar, project):
-    controller = module.UnfilterMenuController(dock)
-    dock.current_layer = MagicMock()
-    dock.current_layer.subsetString.return_value = "x = 1"
-    assert controller._target_filtered() is True
-    controller.teardown()
-
-
-def test_target_filtered_through_a_layer_to_filter(dock, ops, bar, project):
-    controller = module.UnfilterMenuController(dock)
-    dock.current_layer = MagicMock()
-    dock.current_layer.id.return_value = "src"
-    dock.current_layer.subsetString.return_value = ""
-    dock.PROJECT_LAYERS = {"src": {"filtering": {"layers_to_filter": ["other", "id2"]}}}
-    ops.filter_state.return_value = [_state(ROW2)]
-    assert controller._target_filtered() is True
-    ops.filter_state.return_value = [_state(ROW3)]
-    assert controller._target_filtered() is False
-    controller.teardown()
-
-
-def test_target_not_filtered_without_a_current_layer(dock, ops, bar, project):
-    controller = module.UnfilterMenuController(dock)
-    assert controller._target_filtered() is False
-    controller.teardown()
-
-
-def test_a_derived_current_layer_counts_as_filtered(dock, ops, bar, project):
-    controller = module.UnfilterMenuController(dock)
-    dock.current_layer = SimpleNamespace(id=lambda: "r1")  # a raster: no subsetString
-    ops.filter_state.return_value = [_state(RASTER)]
-    assert controller._target_filtered() is True
+    dock.current_layer = SimpleNamespace(id=lambda: "mine")
+    dock.iface.activeLayer.return_value = SimpleNamespace(id=lambda: "qgis")
+    _sections(dock, {"exploring"})
+    assert controller._active_id() == "mine"
+    _sections(dock, set(), below="filtering")
+    assert controller._active_id() == "mine"
+    _sections(dock, set(), below="filtering", detached={"filtering"})  # behind another tab
+    assert controller._active_id() == "qgis"
+    _sections(dock, set(), below="exporting")
+    assert controller._active_id() == "qgis"
+    _sections(dock, {"exploring"})
+    assert controller._active_id(panels=["m1"]) == "qgis"
+    dock._fm_modules = _Panels(set())
+    assert controller._active_id() == "qgis"
+    dock.iface.activeLayer.return_value = None
+    assert controller._active_id() == "mine"
+    dock.current_layer = None
+    assert controller._active_id() == ""
     controller.teardown()
 
 
@@ -527,6 +520,17 @@ def test_an_ampersand_in_a_layer_name_is_shown_not_taken_as_a_shortcut(ctrl, ops
     assert _labels(menu)[0] == "Last agent request (Roads && Rails)"
     _action(menu, "Unfilter the selection").trigger()
     ops.clear_filters.assert_called_once_with(["id7", "id1", "id2"])
+
+
+def test_the_active_layer_comes_first_alone_ticked(ctrl, ops):
+    ctrl.state.active = "id2"
+    menu = ctrl._build_menu(rows=[ROW1, ROW2, ROW3], last=[])
+    boxes = [action for action in menu.actions() if action.isCheckable()]
+    assert [(box.text(), box.isChecked()) for box in boxes] == [
+        ("L2 (active layer)", True), ("L1", False), ("L3", False)]
+    boxes[1].setChecked(True)
+    _action(menu, "Unfilter the selection").trigger()
+    ops.clear_filters.assert_called_once_with(["id2", "id1"])
 
 
 def test_menu_entries_in_order(ctrl):
@@ -613,7 +617,8 @@ def test_a_click_on_a_command_closes_the_menu(ctrl, ops):
 def test_popup_dresses_the_menu_and_opens_it_under_the_button(ctrl, monkeypatch):
     seen = {}
     menu = MagicMock()
-    monkeypatch.setattr(ctrl, "_build_menu", lambda rows, last, parent=None: seen.update(rows=rows, parent=parent) or menu)
+    monkeypatch.setattr(ctrl, "_build_menu", lambda rows, last, parent=None, panels=None:
+                        seen.update(rows=rows, parent=parent) or menu)
     bubble = MagicMock()
     deleted = MagicMock()
     widgets = types.ModuleType(_PKG + ".ui.widgets.bubble_menu")

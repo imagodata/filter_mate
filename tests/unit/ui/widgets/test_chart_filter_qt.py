@@ -193,7 +193,7 @@ def test_unfilter_takes_the_choice_back_in_the_same_save(passes, layer, monkeypa
     module = passes.state.data[0]
     released = runner.RunReport(applied={}, settings="0123456789abcdef",
                                 charts=[dict(module["rows"][0], applied_pick=None)])
-    monkeypatch.setattr(runner, "unfilter", lambda module, project=None: released)
+    monkeypatch.setattr(runner, "unfilter", lambda module, **_asked: released)
     writes = passes.state.writes
     passes.ctrl.run("m1", "unfilter")
     assert passes.state.writes == writes + 1 and passes.state.data[0]["applied"] == {}
@@ -539,7 +539,7 @@ def test_reset_all_takes_back_a_bar_clicked_and_not_applied_and_its_undo_shows_i
     runner = importlib.import_module(support.PKG + ".adapters.modules.runner")
     asked = []
 
-    def unfilter(module, project=None, rows=None, picks=None):
+    def unfilter(module, project=None, rows=None, picks=None, **_asked):
         asked.append(picks)
         return runner.RunReport(applied={}, rows=rows, choices=True, picks={})
     monkeypatch.setattr(runner, "unfilter", unfilter)

@@ -3,6 +3,9 @@
 EXPLORING and FILTERING go together, and nothing separates them but a click of the user. A custom panel opens with the
 panel it makes a duo with (``model.duos``). Alone, it does without EXPLORING or FILTERING: it holds what it needs, and
 EXPLORING above a panel that explores already was the same thing twice (asked on 16/12/2026).
+
+A panel above may open with FILTERING instead (``model.explorers``, asked on 17/12/2026): it stands in the place of
+EXPLORING, what is chosen in its widgets is what FILTERING filters from.
 """
 from __future__ import annotations
 
@@ -19,7 +22,7 @@ def both_ways(pairs: Mapping[str, str]) -> Dict[str, str]:
 
 
 def beside(key: str, shown: Optional[str], mates: Mapping[str, str], custom: Collection[str],
-           present: Collection[str], alone: Collection[str] = ()) -> Optional[str]:
+           present: Collection[str], alone: Collection[str] = (), explorers: Collection[str] = ()) -> Optional[str]:
     """What the other stack shows once ``key`` has just opened in its own.
 
     Args:
@@ -29,6 +32,7 @@ def beside(key: str, shown: Optional[str], mates: Mapping[str, str], custom: Col
         custom: The custom panels of the dock.
         present: The sections the other stack can open (neither turned off, nor in a panel of their own).
         alone: The sections that take the dock (EXPORTING and CONFIGURATION, with one tab for each duo).
+        explorers: The custom panels that open with FILTERING, in the place of EXPLORING.
 
     Returns:
         The section to open there, None to fold that stack, ``KEEP`` to leave it as it is.
@@ -39,7 +43,9 @@ def beside(key: str, shown: Optional[str], mates: Mapping[str, str], custom: Col
         # EXPORTING and CONFIGURATION stay: they are used with EXPLORING above them, unless they take the dock.
         return FILTERING if FILTERING in present and (shown is None or shown in custom or shown in alone) else KEEP
     if key == FILTERING:
-        return EXPLORING if EXPLORING in present else KEEP
+        return EXPLORING if EXPLORING in present and shown not in explorers else KEEP
+    if key in explorers and FILTERING in present:
+        return FILTERING
     if key in custom:
         if mates.get(key) in present:
             return mates[key]

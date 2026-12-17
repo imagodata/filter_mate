@@ -109,7 +109,7 @@ def test_undo_unfilter_and_what_a_pass_hands_back_never_start_a_pass(passes, mon
     _APP.processEvents()
     passes.made[0].finish(applied={"L": {"print": "p", "conditions": ['"n" >= 5'], "base": ""}})
     monkeypatch.setattr(runner, "undo", lambda module_id, project=None: runner.RunReport(applied={}, stages=None))
-    monkeypatch.setattr(runner, "unfilter", lambda module, project=None: runner.RunReport(applied={}))
+    monkeypatch.setattr(runner, "unfilter", lambda module, **_asked: runner.RunReport(applied={}))
     tab.control("m1.w2").low.setValue(9)  # in the pause of its control when Undo is clicked: saved, not applied
     ctrl.run("m1", "undo")
     _APP.processEvents()

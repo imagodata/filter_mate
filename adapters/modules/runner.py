@@ -209,10 +209,13 @@ def unfilter_refusal(module, project=None):
     return ""
 
 
-def unfilter(module, project=None, rows=None, picks=None):
+def unfilter(module, project=None, rows=None, picks=None, only=None, whole=()):
     """Unfilter of a panel: its layers back to what they held before it.
 
     Args:
+        only: The ids of the layers to unfilter; None for all of them. The panel keeps its filter on the others, and
+            its choices wait for Filter again.
+        whole: Those of them left without any filter, whoever wrote it.
         rows: The rows of the panel after the step, when it takes back its choices too (« Reset all »,
             ``model.neutral``): the report hands them to the panel, and Undo and Redo hand back the rows of either
             side of the step (``RunReport.choices``). It is one step even when no layer changes, as long as a
@@ -224,32 +227,38 @@ def unfilter(module, project=None, rows=None, picks=None):
     report = RunReport(applied=model._copy(module.get("applied", {})), settings=settings(dict(module, rows=[])))
     if rows is not None:
         report.rows, report.choices, report.picks = model._copy(rows), True, {}
+    held = {key: state for key, state in module.get("applied", {}).items() if only is None or key in only}
+    left = {key: model._copy(state) for key, state in module.get("applied", {}).items() if key not in held}
     # Its charts apply nothing any more: their choices go with the conditions, in the same save
-    report.charts = [{key: value for key, value in row.items() if key != "applied_pick"}
+    report.charts = [row if only is not None and row.get("layer_id") not in held
+                     else {key: value for key, value in row.items() if key != "applied_pick"}
                      for row in charts_of(module.get("rows"))]
-    report.error = unfilter_refusal(module, project)
+    report.error = unfilter_refusal(dict(module, applied=held), project)
     if report.error:
         return report
-    layers = {key: project.mapLayer(key) for key in module.get("applied", {}) if project.mapLayer(key) is not None}
+    layers = {key: project.mapLayer(key) for key in held if project.mapLayer(key) is not None}
     before = {key: snapshot(layer) for key, layer in layers.items()}
     try:
         for key, layer in layers.items():
             # Only what a spatial list of the panel filtered ("spatial") was the panel's alone: a layer its lists
             # name and never filtered keeps what FILTERING or another panel wrote there.
-            state = module["applied"][key]
+            if key in whole:
+                write(layer, "")
+                continue
+            state = held[key]
             words = agent_widgets.filter_of(layer)
             expression = unfilter_subset(layer.subsetString() or "", state, words)
             if expression is None and not state.get("spatial"):
                 # Changed since (FILTERING, another panel, the agent added theirs): the conditions of the panel are
                 # its own wherever they still stand. It takes back those that do, and leaves the rest.
-                left = recomposed(words, _parts(state.get("conditions")), ())
-                expression = None if left == words else left
+                rest = recomposed(words, _parts(state.get("conditions")), ())
+                expression = None if rest == words else rest
             if expression is None:
                 report.skipped[layer.name()] = "Changed since, left as is."
                 continue
             write(layer, expression)
         if rows is None:
-            record_pass(module, before, layers, {}, report)
+            record_pass(module, before, layers, left, report)
         else:
             # The step applies the rows taken back (what Undo of a later pass goes back to), its charts choose nothing
             operation = record_pass(dict(module, rows=rows), before, layers, {}, report, rows_before=module["rows"],

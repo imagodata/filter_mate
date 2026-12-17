@@ -7752,17 +7752,17 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 logger.warning("Tooltips of Filter and Unfilter not set up", exc_info=True)
 
     def on_unfilter_clicked(self, state=False) -> None:
-        """The user clicked Unfilter: its controller takes the click (one layer, the bubble, nothing to unfilter), or
-        leaves the historical task to run. Scripts and checks call ``launchTaskEvent('unfilter')``: the task, never
-        a menu waiting for a click."""
+        """The user clicked Unfilter: its controller takes the click (the active layer, the bubble, nothing to
+        unfilter), or leaves the custom panel served, or the historical task, to run. Scripts and checks call
+        ``launchTaskEvent('unfilter')``: the task, never a menu waiting for a click."""
         layout_editor = getattr(self, '_fm_layout_editor', None)
         if layout_editor is not None and layout_editor.blocks_action('unfilter') is True:
             return
-        dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
-        if callable(dispatch) and dispatch('unfilter') is True:
-            return
         unfilter_menu = getattr(self, '_unfilter_menu', None)
         if unfilter_menu is not None and unfilter_menu.handle_click():
+            return
+        dispatch = getattr(getattr(self, '_fm_modules', None), 'take_action', None)
+        if callable(dispatch) and dispatch('unfilter') is True:
             return
         self.launchTaskEvent(state, 'unfilter')
 

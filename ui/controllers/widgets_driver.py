@@ -36,6 +36,7 @@ def install_widgets_driver(dock):
 class WidgetsDriver(QObject):
     layer_changed = pyqtSignal(str)
     user_selected = pyqtSignal(str)  # the id of a layer whose selection no choice of a host made
+    worked = pyqtSignal(str, str)  # (host id, layer id): the user clicked in a chart of a host
     chosen = pyqtSignal(str, str)  # (host id, layer id): the choices of a host select features there
     # dataChanged also fires on subset changes: it must not invalidate wide-open range readings.
     CHANGES = ("featureAdded", "featuresDeleted", "attributeValueChanged", "afterRollBack", "afterCommitChanges",
@@ -168,6 +169,7 @@ class WidgetsDriver(QObject):
         row = next((row for row in self._rows(host) if row.get("id") == row_id and row.get("kind") == CHART), None)
         if row is not None:
             self._select_choices(host_id, agent_widgets.widget_layer(row), row.get("layer_id"))
+            self.worked.emit(host_id, row.get("layer_id") or "")
 
     def select_waiting(self, host_id, layer):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects

@@ -89,6 +89,29 @@ def test_the_first_of_two_panels_that_claim_the_same_one_has_it():
     assert "duo" not in model.settled(modules)[2]
 
 
+def test_a_panel_above_opens_with_filtering_in_the_place_of_exploring():
+    modules = kept(model.with_duo(panels("top", "bottom", "top"), "m1", duos.FILTERING))
+    assert model.explorers(modules) == ["m1"] and model.duos(modules) == {} and model.mate(modules, "m1") == ""
+    assert model.explorers(model.settled(modules)) == ["m1"]
+    paired = model.with_duo(modules, "m1", "m2")
+    assert model.explorers(paired) == [] and model.duos(paired) == {"m1": "m2"}
+    back = model.with_duo(paired, "m1", duos.FILTERING)
+    assert model.explorers(back) == ["m1"] and model.duos(back) == {}, "each choice replaces the one before"
+    assert model.explorers(model.with_duo(back, "m1")) == []
+    assert model.explorers(model.changed_module(modules, "m1", title="Other")) == ["m1"]
+
+
+def test_only_a_panel_above_stands_in_the_place_of_exploring():
+    with pytest.raises(model.ModuleError, match="upper stack"):
+        model.with_duo(panels("bottom"), "m1", duos.FILTERING)
+    modules = model.with_duo(panels("top"), "m1", duos.FILTERING)
+    moved = model.changed_module(modules, "m1", place="bottom")
+    assert model.explorers(moved) == [] and model.explorers(model.changed_module(moved, "m1", place="top")) == []
+    entry = json.loads(model.dumps(panels("bottom")))
+    entry["modules"][0]["duo"] = duos.FILTERING
+    assert "duo" not in model.dumps(model.parse(json.dumps(entry))[0])
+
+
 def test_a_project_holds_as_many_panels_as_wanted():
     modules = panels(*["top", "bottom"] * 20)
     assert len(kept(modules)) == 40
@@ -139,6 +162,16 @@ def test_a_panel_alone_leaves_the_other_sections_where_they_are():
         assert beside("module_m4", shown) == duos.KEEP
     for shown in (None, "exporting", "configuration", "module_m2"):
         assert beside("module_m3", shown) == duos.KEEP
+
+
+def test_filtering_stays_below_the_panel_in_the_place_of_exploring():
+    def asked(key, shown, present=ABOVE + BELOW):
+        return duos.beside(key, shown, MATES, CUSTOM, present, explorers=["module_m3"])
+    for shown in (None, "exporting", "module_m2"):
+        assert asked("module_m3", shown) == "filtering"
+    assert asked("filtering", "module_m3") == duos.KEEP, "EXPLORING does not take its place"
+    assert asked("filtering", "module_m1") == "exploring" and asked("exploring", "filtering") == duos.KEEP
+    assert asked("module_m3", "filtering", present=("exporting",)) is None, "FILTERING turned off: the panel is alone"
 
 
 def test_exporting_and_configuration_have_exploring_above_when_nothing_is():
