@@ -36,6 +36,14 @@ MAX_BARS = 8  # the most frequent values; the others are summed in one bar
 HISTOGRAM_BINS = 10
 RANGE_BINS = 24  # the bars over the bounds of a range widget, under its handles
 AGGREGATES = ("count", "sum", "mean", "min", "max")
+# The figures of a panel only: how many features have one of some values and what share that is (« 16, 19 % »), and how
+# many there are for each feature of another layer (« 4.3 visits for a place »).
+SHARE, PER = "share", "per"
+PANEL_AGGREGATES = AGGREGATES + (SHARE, PER)
+COUNTS = ("count", SHARE, PER)  # what needs no number in the field
+SEGMENTS = "segments"  # ``look`` of a list of values: a few short ones, side by side
+MOST_SEGMENTS, MOST_LETTERS = 3, 24
+COMPARE = "compare"  # ``look`` of a figure: on a line, beside the same one for the whole layer
 # A widget of statistics, as the Statistical Summary panel of QGIS: a custom panel only, never a widget of the dashboard
 # of 5.1 (KINDS). The statistics it may show by the type of its values, in the order of that panel.
 SUMMARY = "summary"
@@ -163,12 +171,18 @@ def summary_range(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     return row
 
 
-def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, coding: str = "",
+def side_by_side(values: Any) -> bool:
+    """Whether values are few and short enough to stand side by side with their counts (``SEGMENTS``)."""
+    return 1 < len(values) <= MOST_SEGMENTS and sum(len(str(value)) for value in values) <= MOST_LETTERS
+
+
+def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, coding: str = "", look: str = "",
                 **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row.
 
     Args:
         coding: What the values are codes of (``LAS``), for the widget to show their names; "" for plain values.
+        look: ``SEGMENTS`` for a few short values side by side.
     """
     entry = dict(entry)
     field = entry["field"]
@@ -181,6 +195,7 @@ def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, c
     entry.update(values=ordered, chosen=list(ordered))
     if coding:
         entry["coding"] = coding
+    entry["look"] = look
     return _checked(entry, clean_values)
 
 
@@ -196,6 +211,10 @@ def clean_values(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[
     out.update(values=values, chosen=chosen)
     if widget.get("coding") == LAS:
         out.update(coding=LAS, chosen=chosen or list(values))  # shown as in EXPLORING: no class kept is all of them
+    elif widget.get("look") == SEGMENTS and side_by_side(values):
+        out["look"] = SEGMENTS
+    else:
+        out.pop("look", None)
     return out
 
 
@@ -213,17 +232,31 @@ def _widget_expression(widget: Dict[str, Any], key: str) -> str:
     return ""
 
 
-def make_stat(entry: Dict[str, Any], aggregate: str = "", scope: str = "",
-              data_expression: str = "", **_args) -> Dict[str, Any]:
-    """Construct the type-specific fields without changing the supplied base row."""
+def make_stat(entry: Dict[str, Any], aggregate: str = "", scope: str = "", data_expression: str = "",
+              among: Any = None, per: Any = None, look: str = "", **_args) -> Dict[str, Any]:
+    """Construct the type-specific fields without changing the supplied base row.
+
+    Args:
+        among: For ``SHARE``, the values of the field to count.
+        per: For ``PER``, the other layer: ``{"layer_id", "layer_name"}``.
+        look: ``COMPARE``, or "" for the figure alone.
+    """
     entry = dict(entry)
     field = entry["field"]
     aggregate = aggregate or "count"
-    if aggregate not in AGGREGATES:
-        raise WidgetError(f"aggregate must be one of {', '.join(AGGREGATES)}.")
-    if aggregate != "count" and not (field or data_expression):
+    if aggregate not in PANEL_AGGREGATES:
+        raise WidgetError(f"aggregate must be one of {', '.join(PANEL_AGGREGATES)}.")
+    if aggregate not in COUNTS and not (field or data_expression):
         raise WidgetError(f"{aggregate} needs a numeric field or expression.")
-    entry.update(aggregate=aggregate, scope=scope, data_expression=data_expression)
+    if aggregate == SHARE and not (field and isinstance(among, (list, tuple)) and among):
+        raise WidgetError("share needs a field, and the values of it to count (among).")
+    if aggregate == PER and not (isinstance(per, dict) and per.get("layer_id")):
+        raise WidgetError("per needs the other layer.")
+    if aggregate == PER and per["layer_id"] == entry.get("layer_id"):
+        raise WidgetError("per counts the features of a layer for each one of another layer.")
+    if look not in ("", COMPARE):
+        raise WidgetError(f"look must be {COMPARE}, or empty.")
+    entry.update(aggregate=aggregate, scope=scope, data_expression=data_expression, among=among, per=per, look=look)
     return _checked(entry, clean_stat)
 
 
@@ -231,13 +264,27 @@ def clean_stat(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[st
     """Read the fields of a stored row, or refuse a damaged description."""
     out = dict(base)
     aggregate = widget.get("aggregate") or "count"
-    expression = _widget_expression(widget, "data_expression") if aggregate != "count" else ""
-    if aggregate not in AGGREGATES or (aggregate != "count" and not (out["field"] or expression)):
+    expression = _widget_expression(widget, "data_expression") if aggregate not in COUNTS else ""
+    if aggregate not in PANEL_AGGREGATES or (aggregate not in COUNTS and not (out["field"] or expression)):
         return None
     out.update(aggregate=aggregate)
     if expression:
         out.update(field="", data_expression=expression)
-    if widget.get("scope") in (LAYER, EXTENT):
+    if aggregate == SHARE:
+        among = widget.get("among")
+        among = list(dict.fromkeys(value for value in among if _scalar(value))) if isinstance(
+            among, (list, tuple)) else []
+        if not out["field"] or not among:
+            return None
+        out["among"] = among[:MAX_VALUES]
+    if aggregate == PER:
+        per = widget.get("per")
+        if not isinstance(per, dict) or not isinstance(per.get("layer_id"), str) or not per["layer_id"]:
+            return None
+        out.update(field="", per={"layer_id": per["layer_id"], "layer_name": str(per.get("layer_name") or "")})
+    if widget.get("look") == COMPARE:
+        out["look"] = COMPARE
+    if widget.get("scope") in (LAYER, EXTENT) and aggregate != PER:
         out["scope"] = widget["scope"]
     return out
 
@@ -247,6 +294,12 @@ def summary_stat(widget: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     row = {"aggregate": widget["aggregate"], "scope": widget.get("scope", SELECTION)}
     if widget.get("data_expression"):
         row["data_expression"] = widget["data_expression"]
+    if widget.get("among"):
+        row["among"] = list(widget["among"]) if share_values else len(widget["among"])
+    if widget.get("per"):
+        row["per"] = widget["per"]["layer_name"]
+    if widget.get("look"):
+        row["look"] = widget["look"]
     return row
 
 

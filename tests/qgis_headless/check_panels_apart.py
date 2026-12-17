@@ -220,7 +220,8 @@ def main():
         listed = control(panel, "values")
         for index in range(listed.values.count()):
             item = listed.values.item(index)
-            item.setCheckState(Qt.CheckState.Checked if item.text() in names else Qt.CheckState.Unchecked)
+            wanted = item.data(Qt.ItemDataRole.UserRole) in names  # its text ends with its count
+            item.setCheckState(Qt.CheckState.Checked if wanted else Qt.CheckState.Unchecked)
         listed.flush()
         settle(800)
 

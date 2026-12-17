@@ -396,7 +396,59 @@
     border-color: {fm_group_border};
 }
 
+/* The one before and the one after a feature: beside a list, on its card (ui/widgets/pick_control.py). */
+#dockWidgetContents QPushButton[fm_step="true"] {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 28px;
+    max-height: 28px;
+    margin: 0px;
+    padding: 0px;
+}
+#dockWidgetContents QPushButton[fm_step="true"]:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton[fm_step="true"]:focus {
+    border-color: {fm_accent};
+}
+#dockWidgetContents QPushButton[fm_step="true"]:disabled {
+    color: {fm_text_disabled};
+    border-color: {fm_group_border};
+}
+#dockWidgetContents QPushButton[fm_link="true"] {
+    background: transparent;
+    color: {fm_text_muted};
+    border: none;
+    min-height: 0px;
+    margin: 0px;
+    padding: 2px 4px;
+    text-align: left;
+}
+#dockWidgetContents QPushButton[fm_link="true"]:hover,
+#dockWidgetContents QPushButton[fm_link="true"]:focus {
+    color: {fm_accent};
+}
+#dockWidgetContents QDateEdit {
+    background-color: {fm_field};
+    color: {fm_text};
+    border: 1px solid {fm_field_border};
+    border-radius: 4px;
+    padding: 0px 4px;
+}
+#dockWidgetContents QDateEdit:hover {
+    border-color: {fm_field_hover};
+}
+#dockWidgetContents QDateEdit:focus {
+    border-color: {fm_accent};
+}
+
 /* The charts draw their words in the colour of their text: that of the plugin theme, whatever the one of QGIS. */
+#dockWidgetContents QWidget#widget_results_lines,
+#dockWidgetContents QWidget#widget_compare_line,
 #dockWidgetContents QWidget#widget_agent_chart,
 #dockWidgetContents QWidget#widget_agent_range_histogram,
 #dockWidgetContents QWidget#widget_raster_range_histogram,
@@ -675,6 +727,7 @@
 /* Drop-down button: the field's own surface and the chevron of the spin boxes. Unstyled, the
    native button took the QGIS palette: black on the light dock under Blend of Gray, grey on
    the dark one. */
+#dockWidgetContents QDateEdit::drop-down,
 #dockWidgetContents QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
@@ -682,6 +735,7 @@
     width: 20px;
     background: transparent;
 }
+#dockWidgetContents QDateEdit::down-arrow,
 #dockWidgetContents QComboBox::down-arrow {
     image: url("{spin_down_icon}");
     width: 10px;

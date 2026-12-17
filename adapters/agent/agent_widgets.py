@@ -16,7 +16,9 @@ from ...core.agent.widgets import (
     CATEGORIES, WidgetError, category_bars, conjuncts, histogram_bars, RangeReading, label_bars, read_range,
     rest_of_filter, widget_conditions,
 )
-from ...core.modules.widget_types import CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, TEXT, _number
+from ...core.modules.widget_types import (
+    CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, PER, SHARE, TEXT, _number,
+)
 from ..qgis.point_cloud_capability import is_point_cloud_layer
 
 logger = logging.getLogger("FilterMate.agent")
@@ -122,17 +124,31 @@ def filter_of(layer) -> str:
     return asked if held == answered and asked else held
 
 
+def _cheap_count(layer) -> Optional[float]:
+    """The features of ``layer`` as filtered now. featureCount() of a web service can ask its server, on the main
+    thread, at each refresh: not read."""
+    from ..qgis.feature_count import exact_feature_count
+    from ..qgis.source_capability_probe import counts_cheaply
+    count = exact_feature_count(layer) if counts_cheaply(layer) else None
+    return float(count) if isinstance(count, int) and count >= 0 else None
+
+
 def stat_value(widget: Dict[str, Any], selected_only: bool = False, *, extent=None) -> Optional[float]:
     """The number of a stat widget on its layer as filtered now; None when it cannot be computed."""
     layer = widget_layer(widget)
     if layer is None:
         return None
+    if widget.get("aggregate") == PER:
+        other = widget_layer(dict(widget["per"], kind=widget.get("kind")))
+        if selected_only or extent is not None or other is None:
+            return None
+        count, others = _cheap_count(layer), _cheap_count(other)
+        return count / others if count is not None and others else None
+    if widget.get("aggregate") == SHARE:
+        values = _field_values(widget, selected_only, extent=extent)
+        return None if values is None else float(sum(value in widget["among"] for value in values))
     if widget.get("aggregate") == "count" and not selected_only and extent is None:
-        # featureCount() of a web service can ask its server, on the main thread, at each refresh: not read.
-        from ..qgis.feature_count import exact_feature_count
-        from ..qgis.source_capability_probe import counts_cheaply
-        count = exact_feature_count(layer) if counts_cheaply(layer) else None
-        return float(count) if isinstance(count, int) and count >= 0 else None
+        return _cheap_count(layer)
     from ..public_api.introspection import layer_statistics
     key = {"min": "minimum", "max": "maximum"}.get(widget["aggregate"], widget["aggregate"])
     if widget["aggregate"] != "count" and widget.get("data_expression"):

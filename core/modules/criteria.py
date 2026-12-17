@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Optional
 
 from . import model
+from .choosers import CHOOSE_ONE, PERIOD
 from .map_choice import MAP_CHOICE
 from .spatial import chooses
 
@@ -24,18 +25,20 @@ def without_choice(module: Dict[str, Any], row_id: str) -> Optional[Dict[str, An
     return next((row for row in model.neutral(module)["rows"] if row["id"] == row_id), None)
 
 
-def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None) -> List[Criterion]:
+def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None,
+             period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> List[Criterion]:
     """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``).
 
     Args:
         named: The name of a class of LiDAR points in the words of the user, for a list that shows names
             (``coding``); None: its code.
+        period: The period a widget chose in the words of the user; None: its first and last days.
     """
     found = []
     for row, still in zip(module["rows"], model.neutral(module)["rows"]):
         if not row.get("on", True) or (row == still and not _custom(row)):
             continue
-        text = _text(row, named)
+        text = _text(row, named, period)
         if text:
             found.append(Criterion(row["id"], text))
     return found
@@ -66,7 +69,13 @@ def _values(row: Mapping[str, Any], values: List[Any], total: int = 0, said: Cal
     return f"{_title(row)}: {len(values)}" + (f" / {total}" if total else "")
 
 
-def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None) -> str:
+def _days(row: Mapping[str, Any]) -> str:
+    low, high = row.get("low"), row.get("high")
+    return f"{low} – {high}" if low and high else f"≥ {low}" if low else f"≤ {high}"
+
+
+def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
+          period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> str:
     kind = row.get("kind")
     if kind == "range":
         low, high, least, most = (row.get(name) for name in ("low", "high", "minimum", "maximum"))
@@ -78,6 +87,10 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None) 
     if kind == "values":
         return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
                        named if named is not None and row.get("coding") else number)
+    if kind in CHOOSE_ONE:
+        return str(row.get("name") or row["chosen"][0]) if row.get("chosen") else ""
+    if kind == PERIOD:
+        return f"{_title(row)}: {(period or _days)(row)}"
     if kind == MAP_CHOICE:
         return f"{_title(row)}: {number(len(row['chosen']))}" if row["chosen"] else ""
     if kind == "spatial":

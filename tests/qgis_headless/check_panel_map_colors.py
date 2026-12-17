@@ -415,9 +415,10 @@ def main():
     listed.flush()
     check("two values unticked filter the layer without Filter",
           until(lambda: "cafe" in layer.subsetString() and done(), 20), layer.subsetString())
-    check("the count follows", until(lambda: count.value.text() == "36", 10), count.value.text())
+    check("the count follows", until(lambda: count.value.text() == "36 of 48", 10), count.value.text())
     check("the pie follows, in the colours of the map", until(
-        lambda: [bar["value"] for bar in pie.chart.bars] == ["cafe", "bar"] and pie.chart.colors == [ORANGE, TEAL], 10),
+        lambda: [(bar["value"], bar["count"]) for bar in pie.chart.bars] == [
+            ("cafe", 24), ("bar", 12), ("museum", 0), ("atm", 0)] and pie.chart.colors[:2] == [ORANGE, TEAL], 10),
         (pie.chart.bars, pie.chart.colors))
     check("the values the filter hides keep their dot",
           dict(dots()) == {"cafe": ORANGE, "bar": TEAL, "museum": PURPLE, "atm": GREY}, dots())

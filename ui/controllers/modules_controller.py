@@ -7,11 +7,10 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import duos, model, split
+from ...core.modules import choosers, duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.map_choice import MAP_CHOICE
 from ...core.modules.spatial import chooses
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
@@ -222,8 +221,7 @@ class ModulesController(QObject):
 
     @staticmethod
     def can_filter(module):
-        return bool(module.get("applied")) or any(
-            row.get("kind") in ("range", "values", "spatial", "chart", MAP_CHOICE) for row in module["rows"])
+        return bool(module.get("applied")) or any(model.kinds.filters(row.get("kind")) for row in module["rows"])
 
     def halves_changed(self):
         """The panels that work together are others (``DuoActions.mates``): another one shows above or below, the two
@@ -575,6 +573,8 @@ class ModulesController(QObject):
                 tab.changed.connect(lambda row, token=generation, page=tab: self._row_changed(token, page, row))
                 tab.picks_changed.connect(lambda row_id, token=generation, page=tab:
                                           self._pick_changed(token, page, row_id))
+                tab.feature_asked.connect(lambda row_id, chosen, name, token=generation, page=tab:
+                                          self._feature_asked(token, page, row_id, chosen, name))
                 tab.validity_changed.connect(self.update_actions)
                 tab.shown.connect(lambda host=key: self._driver.host_shown(host))
                 tab.shown.connect(lambda host=key: self.section_opened(host))
@@ -917,6 +917,20 @@ class ModulesController(QObject):
             self._auto_timer.start(0)
         else:  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
+
+    def _feature_asked(self, generation, tab, row_id, key, name):
+        """A line of the results clicked: the card of a feature beside them shows it, in this panel or in the one it
+        works with; without one, the results choose it themselves."""
+        if self._closed or generation != self._generation or self._tabs.get(tab.module_id()) is not tab:
+            return
+        modules = {module["id"]: module for module in self.modules()}
+        asking = next((row for row in modules[tab.module_id()]["rows"] if row["id"] == row_id), None)
+        if asking is None:
+            return
+        page, row = next(((self._tabs[panel], row) for panel in self._duos.of(tab.module_id(), list(modules.values()))
+                          if panel in self._tabs for row in modules[panel]["rows"]
+                          if row["kind"] == choosers.RECORD and choosers.same_choice(asking, row)), (tab, asking))
+        self._row_changed(generation, page, choosers.choose(row, key, name))
 
     def _pick_changed(self, generation, tab, row_id):
         """A bar clicked in a chart of a panel that applies by itself is a choice as any other: it asks for the pass,

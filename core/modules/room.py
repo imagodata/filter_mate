@@ -32,7 +32,7 @@ def upper_height(room: int, upper: Need, lower: Need) -> int:
     """The height of the upper stack; the lower one gets the rest of ``room``.
 
     Both fit: each has its whole section, and what is left goes to the one that uses any height, else to the widgets
-    that can show more, else to both in proportion to their needs. Both do not fit: the section that uses any height
+    that can show more, else below: the band stands right under the upper cards. Both do not fit: the section that uses any height
     gives way, down to ``LEAST_PART``; of two that do not, the shorter one is whole when it takes no more than half,
     and the other one scrolls; two long ones scroll alike, each in proportion to its need.
     """
@@ -57,12 +57,10 @@ def upper_height(room: int, upper: Need, lower: Need) -> int:
 def _upper_part(spare: int, upper: Need, lower: Need) -> int:
     if upper.elastic != lower.elastic:
         return spare if upper.elastic else 0
-    used, part = 0, 0
-    if not upper.elastic and upper.more + lower.more > 0:
-        used = min(spare, upper.more + lower.more)
-        part = shares(used, [upper.more, lower.more])[0]
-    asked = upper.wanted + lower.wanted
-    return part + (round((spare - used) * upper.wanted / asked) if asked else (spare - used) // 2)
+    if upper.elastic:
+        asked = upper.wanted + lower.wanted
+        return round(spare * upper.wanted / asked) if asked else spare // 2
+    return shares(min(spare, upper.more + lower.more), [upper.more, lower.more])[0]
 
 
 def shares(room: int, most: Sequence[int]) -> List[int]:

@@ -4,6 +4,8 @@ from unittest.mock import Mock
 
 import pytest
 
+from core.modules.facet_rows import Figure
+
 from . import test_widgets_driver as support
 
 env = support.env
@@ -40,7 +42,7 @@ class Reading:
         return self.selected.get(layer_id)
 
     def figure(self, panel, row):
-        return 24.0, 36.0
+        return Figure(24.0, 36.0)
 
     def bars(self, panel, row):
         return [dict(value="Café", label="Café", count=20)]
@@ -77,7 +79,7 @@ def read_together(env, monkeypatch):
 def test_each_widget_shows_what_the_other_choices_leave_without_reading_its_layer(env, read_together):
     read_together.driver.refresh_stats()
     host = read_together.host
-    host.set_figure.assert_called_once_with("s", 24.0, 36.0)
+    host.set_figure.assert_called_once_with("s", Figure(24.0, 36.0))
     host.set_counts.assert_called_once_with("v", [2, 0])
     assert [call.args[0] for call in host.set_bars.call_args_list] == [env.row["id"], "c"]
     assert ("v", ["#ff0000", None]) in [call.args for call in host.set_colors.call_args_list]

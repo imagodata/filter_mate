@@ -24,8 +24,11 @@ def test_two_long_panels_scroll_alike():
     assert upper_height(800, Need(5000), Need(500)) == round(800 * .65)  # neither is ever a strip
 
 
-def test_two_panels_that_fit_share_what_is_left_in_proportion():
-    assert upper_height(900, Need(200), Need(400)) == 300
+def test_two_panels_that_fit_leave_the_rest_below():
+    """The band stands right under the upper cards (the mockup of 16/12/2026)."""
+    assert upper_height(900, Need(200), Need(400)) == 200
+    assert upper_height(900, Need(200, more=50), Need(400)) == 250
+    assert upper_height(900, Need(200, elastic=True), Need(400, elastic=True)) == 300
 
 
 def test_exploring_takes_what_filtering_leaves():

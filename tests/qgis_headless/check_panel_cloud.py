@@ -281,7 +281,7 @@ def main():
     settle(800)
     types = control(panel, "values", "type")[0]
     for index in range(types.values.count()):
-        if types.values.item(index).text() != "bar":
+        if types.values.item(index).data(Qt.ItemDataRole.UserRole) != "bar":
             types.values.item(index).setCheckState(Qt.CheckState.Unchecked)
     types.flush()
     settle(500)

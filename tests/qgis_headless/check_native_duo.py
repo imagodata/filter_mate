@@ -304,7 +304,7 @@ def steps(dock, layers, click, shot, view):
     names = modules.tab(panel).control(next(row["id"] for row in modules.tab(panel).widgets()
                                             if row["title"] == "Names"))
     for row in range(names.values.count()):
-        if names.values.item(row).text() != "Port":
+        if names.values.item(row).data(Qt.ItemDataRole.UserRole) != "Port":
             names.values.item(row).setCheckState(Qt.CheckState.Unchecked)
     names.flush()
     settle(900)
