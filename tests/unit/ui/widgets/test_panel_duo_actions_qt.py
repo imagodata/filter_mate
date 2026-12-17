@@ -291,6 +291,26 @@ def test_the_figures_count_what_is_selected_then_what_is_shown(duo, told, monkey
     assert told.figures(["module_m1"]) == ""
 
 
+def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
+    def layer(name, chosen, shown):
+        return types.SimpleNamespace(id=lambda: name[0].upper(), name=lambda: name, isValid=lambda: True,
+                                     selectedFeatureCount=lambda: chosen, featureCount=lambda: shown)
+    layers = {"L": layer("places", 12, 36), "V": layer("visits", 30, 90), "D": layer("districts", 1, 4)}
+    monkeypatch.setattr(duo.ctrl._project, "mapLayer", layers.get, raising=False)
+    reading = types.SimpleNamespace(told=("L", "V"), layers=("D", "L", "V"))
+    monkeypatch.setattr(duo.ctrl._facets, "known", lambda host_id: reading)
+    choose(duo, "m1", 3)
+    assert told.figures(["module_m1", "module_m2"]) == "Selected: 12 places · 30 visits"
+    modules = duo.ctrl.modules()
+    from core.modules.apply_plan import settings
+    holds = {"print": "p", "conditions": ["x"], "base": ""}
+    applied = dict(modules[0], applied={"D": holds, "V": holds, "L": holds})
+    applied["applied_settings"] = settings(applied)
+    duo.ctrl.save([applied] + modules[1:])
+    # The districts only lead to the places: what is chosen there is said by the band already
+    assert told.figures(["module_m1", "module_m2"]) == "Shown: 36 places · 90 visits"
+
+
 def test_the_project_is_read_once_to_say_every_panel_and_again_after(duo, monkeypatch):
     store = support.controller_module.store
     reads, plain = [], store.read_modules

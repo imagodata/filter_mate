@@ -90,6 +90,9 @@ class ModulesController(QObject):
         from .panel_duos import DuoActions
         self._duos = DuoActions(self)  # the buttons of the bar, for both panels of a duo
         from .panel_actions import PanelActions
+        from .panel_facets import PanelFacets
+        self._facets = PanelFacets(self)  # what the choices of the panels leave: their figures, the links Filter writes
+        driver.facets = self._facets
         self._passes = 0  # started since the dock opened
         self._margin = PanelActions(self)  # the margin of the upper panels: what they do on the map
         self._beside = None  # (the mate of the panel that filters, the choices its charts showed): given back after
@@ -470,6 +473,7 @@ class ModulesController(QObject):
         self._slow.clear()
         self._tries.clear()
         self._duos.forget()
+        self._facets.forget()
         self._margin.forget()
         self._beside = None
         self._loading = True
@@ -1630,13 +1634,14 @@ class ModulesController(QObject):
             tab.set_status(_tr("Wait for filtering to finish."), True)
             return None
         module_id, generation, run, error = module["id"], self._generation, None, None
+        links, unlinked = self._facets.links_of(module_id)
         self._passes += 1
         self._feedback = QgsFeedback()
         try:
             run = panel_pass.PanelPass(
                 module, project=self._project, launch=self._launch, environment=self._environment,
                 on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto, ran=module),
-                order=self._displayed_order(module), rows_before=rows_before)
+                order=self._displayed_order(module), rows_before=rows_before, links=links, unlinked=unlinked)
             self._pass = run
             self._hold_beside(module_id)
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))
@@ -2000,6 +2005,8 @@ class ModulesController(QObject):
         self._action_timer.stop()
         self._auto_timer.stop()
         self._duos.forget()
+        self._driver.facets = None
+        self._facets.forget()
         self._margin.teardown()
         room = getattr(self._dock._fm_sections, "room", None)
         if room is not None:

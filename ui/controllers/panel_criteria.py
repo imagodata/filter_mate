@@ -51,7 +51,17 @@ class PanelCriteria:
         for module in modules:
             for layer_id in module.get("applied") or ():
                 layers.setdefault(layer_id, panels._project.mapLayer(layer_id))
+        reading = next((found for found in map(panels._facets.known, keys) if found is not None), None)
         said = []
+        if reading is not None:
+            told = [panels._project.mapLayer(layer_id) for layer_id in reading.told]
+            said = self._counted(told, "selectedFeatureCount", least=1) if waiting else []
+            if said:
+                return _tr("Selected: {layers}").format(layers=" · ".join(said))
+            above = set(reading.layers) - set(reading.told)
+            layers = {key: layers.get(key) for key in (*reading.told, *layers) if key in layers and key not in above}
+            said = self._counted(layers.values(), "featureCount")
+            return _tr("Shown: {layers}").format(layers=" · ".join(said)) if said else ""
         if waiting:
             for module in modules:
                 held = {criterion.row_id for criterion in criteria(module)}

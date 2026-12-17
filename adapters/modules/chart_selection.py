@@ -52,3 +52,19 @@ def select(layer, expression: str, *, extent=None) -> bool:
     except (RuntimeError, AttributeError, TypeError, ValueError):
         logger.debug("Chart selection could not be applied", exc_info=True)
         return False
+
+
+def select_ids(layer, _expression: str = "", *, ids=()) -> bool:
+    """Set the selection of a valid layer to the features ``ids``, none for no id."""
+    try:
+        if layer is None or not layer.isValid():
+            return False
+        if not ids:
+            layer.removeSelection()
+            return True
+        behavior = getattr(Qgis, "SelectBehavior", None) or QgsVectorLayer.SelectBehavior
+        layer.selectByIds(list(ids), behavior.SetSelection)
+        return True
+    except (RuntimeError, AttributeError, TypeError, ValueError):
+        logger.debug("Features could not be selected", exc_info=True)
+        return False

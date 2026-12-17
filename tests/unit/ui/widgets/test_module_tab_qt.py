@@ -202,9 +202,11 @@ class _Pass:
     """The pass of a panel as the controller sees it (adapters/modules/panel_pass.PanelPass)."""
     made = []
 
-    def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None):
+    def __init__(self, module, *, project, launch, environment, on_done, order=None, rows_before=None, links=(),
+                 unlinked=()):
         self.module, self.project, self.launch, self.environment = module, project, launch, environment
         self.on_done, self.order, self.rows_before = on_done, order, rows_before
+        self.links, self.unlinked = links, unlinked
         self.running, self.canceled, self.aborted, self.closed = False, False, False, False
         self.refuse, self.fail = False, None
         _Pass.made.append(self)

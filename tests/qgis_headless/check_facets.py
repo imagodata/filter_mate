@@ -1,0 +1,342 @@
+# -*- coding: utf-8 -*-
+"""What the choices of two panels leave, on real layers (adapters/modules/facets.py, ui/controllers/panel_facets.py).
+
+    docker run --rm --network none -v "$PWD:/src:ro" -e QT_QPA_PLATFORM=offscreen -e PYTHONDONTWRITEBYTECODE=1 \
+      qgis/qgis:ltr python3 /src/tests/qgis_headless/check_facets.py
+
+Districts, places and visits, linked as a project links them: kept in GeoPackages, shapefiles, SpatiaLite and memory.
+The figures are compared with those counted here, before a filter is written, after it, and on a project opened with it.
+"""
+import os
+import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from qgis.core import (  # noqa: E402
+    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRelation, QgsVectorFileWriter,
+    QgsVectorLayer,
+)
+
+REPO = Path(os.environ.get("FM_REPO", Path(__file__).resolve().parents[2]))
+HOLD = Path(tempfile.mkdtemp())
+(HOLD / "filter_mate").symlink_to(REPO, target_is_directory=True)
+sys.path.insert(0, str(HOLD))
+FAILED = []
+UP, LOW = "m1", "m2"
+TYPES = ("cafe", "bar", "o'museum", None)
+STATUS = ("todo", "done", "again")
+
+
+def check(label, condition, detail=""):
+    print(("PASS " if condition else "FAIL ") + label + ("" if condition else f": {str(detail)[:600]}"), flush=True)
+    if not condition:
+        FAILED.append(label)
+
+
+# The truth: 5 districts, 60 places (one of them in no district), 150 visits (two of no place)
+DISTRICTS = [dict(id=key, name=f"D{key}") for key in range(1, 6)]
+PLACES = [dict(id=key, district=None if key == 60 else 1 + key % 5, type=TYPES[key % 4], stars=key % 11,
+               open=key % 3 == 0) for key in range(1, 61)]
+VISITS = [dict(id=key, place=None if key > 148 else 1 + (key * 7) % 60, status=STATUS[key % 3]) for key in range(1, 151)]
+
+
+def memory(name, fields, rows, geometry="Point?crs=EPSG:2154&"):
+    layer = QgsVectorLayer(geometry + "&".join(f"field={field}" for field in fields), name, "memory")
+    features = []
+    for number, row in enumerate(rows):
+        item = QgsFeature(layer.fields())
+        item.setAttributes([row[field.split(":")[0]] for field in fields])
+        item.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650000 + number, 6860000)))
+        features.append(item)
+    assert layer.dataProvider().addFeatures(features)[0]
+    layer.updateExtents()
+    return layer
+
+
+def stored(layer, driver, suffix):
+    if driver == "memory":
+        return layer
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = driver, "UTF-8"
+    path = str(HOLD / f"{layer.name()}{suffix}")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(layer, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    opened = QgsVectorLayer(path, layer.name(), "ogr")
+    assert opened.isValid()
+    return opened
+
+
+def related(parent, parent_field, child, child_field):
+    relation = QgsRelation()
+    relation.setId(f"{parent.id()}_{child.id()}")
+    relation.setName(relation.id())
+    relation.setReferencedLayer(parent.id())
+    relation.setReferencingLayer(child.id())
+    relation.addFieldPair(child_field, parent_field)
+    assert relation.isValid(), relation.validationError()
+    QgsProject.instance().relationManager().addRelation(relation)
+
+
+class Tab:
+    def __init__(self, rows):
+        self.rows, self.shown = rows, {}
+
+    def choices(self):
+        return [dict(row) for row in self.rows]
+
+    def picks(self):
+        return dict(self.shown)
+
+
+class Panels:
+    """The panels of a project as PanelFacets reads them."""
+
+    class Duos:
+        def of(self, name, _modules):
+            return [UP, LOW]
+
+    class Driver:
+        changes = 0
+
+        def stamp(self, _layer_id):
+            return self.changes
+
+    def __init__(self, up, low):
+        self._duos, self._driver, self._project = self.Duos(), self.Driver(), QgsProject.instance()
+        self.tabs, self.applied = {UP: Tab(up), LOW: Tab(low)}, {UP: {}, LOW: {}}
+
+    def modules(self):
+        return [dict(id=name, title=name, place="top" if name == UP else "bottom", rows=tab.rows,
+                     applied=self.applied[name]) for name, tab in self.tabs.items()]
+
+    def tab(self, name):
+        return self.tabs.get(name)
+
+
+def run(driver, suffix):
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import runner
+    from filter_mate.adapters.modules.facets import Tables
+    from filter_mate.core.agent.widgets import conjuncts, recomposed
+    from filter_mate.core.modules.apply_plan import FieldStep, steps
+    from filter_mate.ui.controllers.panel_facets import PanelFacets, most_keys
+
+    project = QgsProject.instance()
+    project.clear()
+    tag = suffix.strip(".") or "memory"
+    districts = stored(memory(f"districts_{tag}", ("id:integer", "name:string(20)"), DISTRICTS), driver, suffix)
+    places = stored(memory(f"places_{tag}", ("id:integer", "district:integer", "type:string(20)", "stars:integer",
+                                             "open:integer"), PLACES), driver, suffix)
+    visits = stored(memory(f"visits_{tag}", ("id:integer", "place:integer", "status:string(20)"), VISITS), driver, suffix)
+    project.addMapLayers([districts, places, visits])
+    related(districts, "id", places, "district")
+    related(places, "id", visits, "place")
+    d, p, v = districts.id(), places.id(), visits.id()
+
+    def row(name, kind, layer, field="", **more):
+        return dict(id=name, kind=kind, layer_id=layer, field=field, on=True, **more)
+    district = row("w1", "values", d, "name", values=["D1", "D2", "D3", "D4", "D5"], chosen=["D1", "D2", "D3", "D4", "D5"])
+    count = row("w2", "stat", p, aggregate="count")
+    mean = row("w3", "stat", p, "stars", aggregate="mean")
+    types = row("w1", "chart", p, "type", mode="categories")
+    stars = row("w2", "range", p, "stars", minimum=0, maximum=10, low=0, high=10, integer=True)
+    status = row("w3", "chart", v, "status", mode="categories")
+    histogram = row("w4", "chart", p, "stars", mode="histogram")
+    panels = Panels([district, count, mean], [types, stars, status, histogram])
+    facets = PanelFacets(panels)
+    up, low = panels.tabs[UP], panels.tabs[LOW]
+
+    def reading():
+        facets.turn()
+        found = facets.of(f"module_{LOW}")
+        assert found is not None
+        return found
+
+    def expected(chosen=(), kinds_=(), least=0, status_=()):
+        """(places, visits) kept, counted here."""
+        kept = [item for item in PLACES if (not chosen or f"D{item['district']}" in chosen)
+                and (not kinds_ or item["type"] in kinds_) and item["stars"] >= least]
+        seen = [item for item in VISITS if not status_ or item["status"] in status_]
+        if status_:
+            kept = [item for item in kept if item["id"] in {visit["place"] for visit in seen}]
+        if chosen or kinds_ or least or status_:
+            seen = [item for item in seen if item["place"] in {place["id"] for place in kept}]
+        return kept, seen
+
+    def said(bars):
+        return {("others" if bar["others"] else bar["value"]): bar["count"] for bar in bars}
+
+    def counted(items, field):
+        return {value: sum(item[field] == value for item in items) for value in dict.fromkeys(i[field] for i in items)}
+
+    def compare(when, found, chosen=(), kinds_=(), least=0, status_=()):
+        kept, _seen = expected(chosen, kinds_, least, status_)
+        check(f"{tag} {when}: the places left and all of them", found.figure(UP, count) == (len(kept), 60),
+              (found.figure(UP, count), len(kept)))
+        mean_now = sum(item["stars"] for item in kept) / len(kept) if kept else None
+        got = found.figure(UP, mean)[0]
+        check(f"{tag} {when}: their mean", got == mean_now or abs(got - mean_now) < 1e-9, (got, mean_now))
+        others, _ = expected(chosen, (), least, status_)
+        want = {value: 0 for value in TYPES} | counted(others, "type")
+        check(f"{tag} {when}: a chart counts what the other choices leave", said(found.bars(LOW, types)) == want,
+              (said(found.bars(LOW, types)), want))
+        others, _ = expected(chosen, kinds_, 0, status_)
+        numbers = found.numbers(LOW, stars).values
+        check(f"{tag} {when}: a range too", sorted(item["stars"] for item in others) == list(numbers), list(numbers))
+        _, seen = expected(chosen, kinds_, least, ())
+        want = {value: 0 for value in STATUS} | counted(seen, "status")
+        check(f"{tag} {when}: the linked layer too", said(found.bars(LOW, status)) == want,
+              (said(found.bars(LOW, status)), want))
+        whole = reading().bars(LOW, histogram)
+        check(f"{tag} {when}: a histogram keeps its classes", len(whole) == 10 and whole[0]["low"] == 0
+              and whole[-1]["high"] == 10 and sum(bar["count"] for bar in whole) == len(kept), whole)
+
+    def write(panel):
+        """What Filter does for a panel: its conditions and its links, in place of those it had."""
+        module = next(item for item in panels.modules() if item["id"] == panel)
+        rows = [dict(item, applied_pick=panels.tabs[panel].shown.get(item["id"])) if item["kind"] == "chart" else item
+                for item in module["rows"]]
+        links, left = facets.links_of(panel)
+        check(f"{tag} {panel}: no link left out", not left, left)
+        found = {}
+        for step in steps(dict(module, rows=rows), agent_widgets.quote_field, agent_widgets.quote_value,
+                          quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key))) + tuple(links):
+            assert isinstance(step, FieldStep)
+            found.setdefault(step.layer_id, []).extend(conjuncts(step.condition))
+        for key in {**module["applied"], **found}:
+            layer = project.mapLayer(key)
+            own = runner._parts((module["applied"].get(key) or {}).get("conditions"))
+            runner.write(layer, recomposed(agent_widgets.filter_of(layer), own, found.get(key, [])))
+        panels.applied[panel] = {key: {"conditions": parts, "print": "", "spatial": False} for key, parts in found.items()}
+        for item, changed in zip(panels.tabs[panel].rows, rows):
+            item.update(changed)
+
+    compare("nothing chosen", reading())
+    check(f"{tag}: nothing is selected", all(reading().chosen(key) is None for key in (d, p, v)))
+    check(f"{tag}: nothing is linked", facets.links_of(UP) == ([], []) and facets.links_of(LOW) == ([], []))
+    check(f"{tag}: the list counts its districts", reading().value_counts(UP, district, district["values"]) == [1] * 5)
+
+    def ids(layer, items):
+        wanted = {item["id"] for item in items}
+        return {feature.id() for feature in layer.getFeatures() if feature["id"] in wanted}
+
+    district["chosen"] = ["D1", "D3"]
+    up.rows[0] = district
+    choice = dict(chosen=("D1", "D3"))
+    compare("two districts", reading(), **choice)
+    kept, seen = expected(**choice)
+    check(f"{tag}: the places of the districts are selected, and their visits",
+          reading().chosen(p) == ids(places, kept) and reading().chosen(v) == ids(visits, seen), reading().chosen(p))
+    low.shown = {"w1": dict(values=["cafe", "o'museum"])}
+    choice.update(kinds_=("cafe", "o'museum"))
+    compare("and two types", reading(), **choice)
+    low.rows[1]["low"] = 3
+    choice.update(least=3)
+    compare("and stars", reading(), **choice)
+    low.shown["w3"] = dict(values=["todo"])
+    choice.update(status_=("todo",))
+    compare("and a status of the visits", reading(), **choice)
+    before = [said(reading().bars(LOW, item)) if item["mode"] == "categories" else reading().bars(LOW, item)
+              for item in (types, status, histogram)]
+
+    write(LOW)
+    kept, _ = expected((), ("cafe", "o'museum"), 3, ("todo",))
+    check(f"{tag}: the lower panel filters by its own choices", places.featureCount() == len(kept),
+          (places.featureCount(), len(kept)))
+    compare("once the lower panel filtered", reading(), **choice)
+    write(UP)
+    kept, seen = expected(**choice)
+    check(f"{tag}: both filtered, the layers show what the figures said",
+          {feature["id"] for feature in places.getFeatures()} == {item["id"] for item in kept}
+          and {feature["id"] for feature in visits.getFeatures()} == {item["id"] for item in seen}
+          and {feature["name"] for feature in districts.getFeatures()} == {"D1", "D3"},
+          (places.featureCount(), len(kept), visits.featureCount(), len(seen)))
+    compare("once both filtered", reading(), **choice)
+    after = [said(reading().bars(LOW, item)) if item["mode"] == "categories" else reading().bars(LOW, item)
+             for item in (types, status, histogram)]
+    check(f"{tag}: Filter changes no figure", before == after, (before, after))
+    check(f"{tag}: nothing waits any more", all(reading().chosen(key) is None for key in (d, p, v)))
+
+    # A project opened with it: nothing was read before the filter
+    facets._tables = Tables()
+    filters = [layer.subsetString() for layer in (districts, places, visits)]
+    compare("opened filtered", reading(), **choice)
+    check(f"{tag}: the layers are read as they are, on a copy", all(reading().exact(key) for key in (d, p, v))
+          and filters == [layer.subsetString() for layer in (districts, places, visits)] and len(project.mapLayers()) == 3)
+
+    low.rows[1]["low"] = 0
+    choice.update(least=0)
+    compare("a range opened again", reading(), **choice)
+    write(LOW)
+    compare("and applied", reading(), **choice)
+    kept, _ = expected(**choice)
+    check(f"{tag}: the layer follows", places.featureCount() == len(kept), (places.featureCount(), len(kept)))
+
+    # Someone else filters the places too: the figures are about what that leaves
+    runner.write(places, recomposed(agent_widgets.filter_of(places), (), ['"open" = 1']))
+    check(f"{tag}: the filter of another is the base of the figures",
+          reading().figure(UP, count)[1] == sum(item["open"] for item in PLACES), reading().figure(UP, count))
+
+    for name in (UP, LOW):
+        panels.tabs[name].shown, panels.applied[name] = {}, {}
+    for layer in (districts, places, visits):
+        layer.setSubsetString("")
+    up.rows[0]["chosen"] = list(district["values"])
+    for item in low.rows:
+        item.pop("applied_pick", None)
+    if driver != "ESRI Shapefile":
+        places.startEditing()
+        places.deleteFeature(next(places.getFeatures()).id())
+        places.commitChanges()
+        panels._driver.changes += 1
+        check(f"{tag}: an edit is read", reading().figure(UP, count) == (59, 59), reading().figure(UP, count))
+    check(f"{tag}: the keys a filter can hold", most_keys(places) == (20000 if driver in ("GPKG", "SQLite") else 2000))
+
+
+def speed():
+    """100 000 places and as many visits: a click is answered at once."""
+    from filter_mate.ui.controllers.panel_facets import PanelFacets
+    project = QgsProject.instance()
+    project.clear()
+    places = memory("many", ("id:integer", "type:string(20)"), [dict(id=k, type=f"t{k % 9}") for k in range(100_000)])
+    visits = memory("visits", ("place:integer", "status:string(20)"),
+                    [dict(place=k, status=STATUS[k % 3]) for k in range(100_000)])
+    project.addMapLayers([places, visits])
+    related(places, "id", visits, "place")
+    types = dict(id="w1", kind="chart", layer_id=places.id(), field="type", on=True, mode="categories")
+    status = dict(id="w2", kind="chart", layer_id=visits.id(), field="status", on=True, mode="categories")
+    panels = Panels([], [types, status])
+    facets = PanelFacets(panels)
+    started = time.monotonic()
+    facets.of(f"module_{LOW}").bars(LOW, types)
+    first = time.monotonic() - started
+    panels.tabs[LOW].shown = {"w1": dict(values=["t1", "t2"])}
+    started = time.monotonic()
+    facets.turn()
+    found = facets.of(f"module_{LOW}")
+    bars = found.bars(LOW, types), found.bars(LOW, status)
+    found.chosen(places.id()), found.chosen(visits.id())
+    then = time.monotonic() - started
+    print(f"METRIC 200 000 features read in {first:.2f} s, a choice answered in {then:.2f} s", flush=True)
+    check("a choice among 200 000 features is answered in a second and a half", then < 1.5 and len(bars[1]) == 3, then)
+
+
+if __name__ == "__main__":
+    app = QgsApplication([], False)
+    app.initQgis()
+    print("QGIS", Qgis.QGIS_VERSION, flush=True)
+    for name, ending in (("GPKG", ".gpkg"), ("memory", ""), ("ESRI Shapefile", ".shp"), ("SQLite", ".sqlite")):
+        try:
+            run(name, ending)
+        except Exception:
+            check(f"{name}: no error", False, traceback.format_exc()[-1500:])
+    try:
+        speed()
+    except Exception:
+        check("speed: no error", False, traceback.format_exc()[-1500:])
+    print(f"{len(FAILED)} failed", flush=True)
+    sys.stdout.flush()
+    os._exit(1 if FAILED else 0)

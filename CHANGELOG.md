@@ -20,6 +20,12 @@ All notable changes to FilterMate will be documented in this file.
   together, or lets each half keep its own: a second row of tabs then chooses the lower panel, so that one panel works
   on some layers above while another works on others below. Filter, Unfilter, Undo and Redo serve the two panels shown,
   and the choices both make on one layer are crossed. The list of all the panels has the same switch.
+- The widgets of the panels shown count together, across the layers linked by a key (the relations of the project, the
+  foreign keys of a database): a district chosen above gives the places and the visits of that district everywhere,
+  and each list, chart and figure says what every choice but its own leaves ("24 of 36", "Café (20)"). Filter writes
+  the keys in the linked layers as well, Undo takes them back, and no figure moves between the choice and its filter.
+  A list of more than 2,000 keys (20,000 in a database, a GeoPackage or SpatiaLite) is not written: the panel names
+  the layer it left as it was.
 - AGENT opens above the lower panel of the pair, or on the whole dock (two buttons in its line), and its cross gives
   the panels back. Filter still applies the criteria of the pair, and Undo takes the newest change, of the Agent or
   of the panels.

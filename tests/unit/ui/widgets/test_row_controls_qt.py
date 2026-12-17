@@ -191,3 +191,40 @@ class TestNumberBoxOfARaster:
         assert box.text() == "12.5 °" and box.valueFromText("30 °") == 30.0
         assert box.validate("30 °", 0)[0] == QtGui.QValidator.State.Acceptable
         assert box.validate("3x °", 0)[0] == QtGui.QValidator.State.Invalid
+
+
+def test_a_figure_stands_beside_that_of_the_whole_layer_once_something_is_chosen():
+    def told(**widget):
+        control = controls.build(model.make([], "stat", "L", "places", **widget), None)
+        control.set_figure(24, 36)
+        return control
+    assert told().value.text() == "24 of 36"
+    assert told(aggregate="sum", field="n").value.text() == "24 of 36"
+    assert told(aggregate="mean", field="n").value.text() == "24 all: 36"
+    assert told().value._parts() == ("24", "of 36")  # the first one large, the other small
+    control = told()
+    control.set_figure(36, 36)  # nothing chosen: nothing beside it
+    assert control.value.text() == "36"
+    control.set_figure(None, 36)  # an average of no place
+    assert control.value.text().endswith("of 36") and "None" not in control.value.text()
+
+
+def test_a_list_says_how_many_places_each_value_still_gives():
+    row = model.make([], "values", "L", "places", field="type", values=["Bar", "Café", "Hôtel", "Pub"])
+    control, changes = controls.build(dict(row, chosen=["Café"]), None), []
+    control.changed.connect(changes.append)
+    control.set_counts([1200, 20, 0, 3])
+    names = [control.values.item(index).text() for index in range(4)]
+    assert names[1:] == ["Café (20)", "Hôtel (0)", "Pub (3)"] and names[0].startswith("Bar (1")
+    muted = [control.values.item(index).data(QtCore.Qt.ItemDataRole.ForegroundRole) is not None for index in range(4)]
+    assert muted == [False, False, True, False]
+    assert not changes, "a count is no choice"
+    control.set_counts([1, 2])  # of another list: the values changed meanwhile
+    assert control.values.item(1).text() == "Café (20)"
+    # What is ticked is named without its count, and the search reads the names alone
+    control.values.item(3).setCheckState(QtCore.Qt.CheckState.Checked)
+    control.flush()
+    assert changes[-1]["chosen"] == ["Café", "Pub"]
+    assert "(" not in control.field.toolTip()
+    control._search("20")
+    assert all(control.values.item(index).isHidden() for index in range(4))

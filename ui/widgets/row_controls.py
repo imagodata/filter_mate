@@ -41,6 +41,7 @@ APPLY_DELAY_MS = 400
 VALUES_LINES = 10  # the values a list shows before it scrolls; a shorter list is as tall as its values
 FEW_VALUES = 3  # in view with their boxes; more than that, a field opens them and the panel stays short
 _VALUE_ROLE = Qt.ItemDataRole.UserRole
+_NAME_ROLE = int(Qt.ItemDataRole.UserRole) + 1  # the value as it reads, without its count
 CHART_ROW = 22  # px: a line of horizontal bars, its bar BAR thick in the middle
 BAR = 12
 TICK_SCALE = 0.85  # the ticks of an axis (the bounds under a histogram, the labels under columns) are small print
@@ -877,6 +878,13 @@ class RowControl(QWidget):
         if self.value is not None:
             self.value.setText(text)
 
+    def set_figure(self, value: Optional[float], whole: Optional[float]) -> None:
+        """A number on what the other choices leave, and on the whole layer."""
+        self.set_value(number_text(value))
+
+    def set_counts(self, counts) -> None:
+        """How many features each value of a list still gives, in their order; nothing to say by default."""
+
     def set_selection(self, counts=None, note=""):
         if self.chart is not None:
             self.chart.set_selection(counts)
@@ -1178,7 +1186,7 @@ class ValuesControl(RowControl):
             return
         ticked = [row for row in range(self.values.count())
                   if self.values.item(row).checkState() == Qt.CheckState.Checked]
-        names = [self.values.item(row).text() for row in ticked]
+        names = [self.values.item(row).data(_NAME_ROLE) or self.values.item(row).text() for row in ticked]
         dots = getattr(self, "_dots", [])
         if names and len(names) == self.values.count():
             self.field.set_names([_tr("All")], names)
@@ -1201,6 +1209,7 @@ class ValuesControl(RowControl):
             item = QListWidgetItem(value_text(value), self.values)
             item.setToolTip(item.text())
             item.setData(_VALUE_ROLE, value)
+            item.setData(_NAME_ROLE, item.text())
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if value in chosen else Qt.CheckState.Unchecked)
         self._fit_values()
@@ -1248,6 +1257,23 @@ class ValuesControl(RowControl):
         self._fit_values()  # a line with a dot is taller
         self._say_values()
 
+    def set_counts(self, counts) -> None:
+        """« Café (20) »: the features each value would give with the other choices; a value that gives none is muted,
+        and can be ticked all the same."""
+        if counts is None or len(counts) != self.values.count():
+            return
+        muted = self.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+        self.values.blockSignals(True)  # a count is no tick: itemChanged must not start a filter
+        for row, count in enumerate(counts):
+            item = self.values.item(row)
+            name = item.data(_NAME_ROLE)
+            text = f"{name} ({number_text(count)})"
+            if item.text() != text:
+                item.setText(text)
+                item.setToolTip(text)
+            item.setData(Qt.ItemDataRole.ForegroundRole, None if count else muted)
+        self.values.blockSignals(False)
+
     def _fit_values(self) -> None:
         """As tall as its values, VALUES_LINES at most, then it scrolls; whole lines (a line with the dot of a value,
         or under a style with more room, is taller). A value hidden by the search keeps its line: no jump. No value:
@@ -1273,7 +1299,7 @@ class ValuesControl(RowControl):
         needle = text.strip().casefold()
         for index in range(self.values.count()):
             item = self.values.item(index)
-            item.setHidden(needle not in item.text().casefold())
+            item.setHidden(needle not in (item.data(_NAME_ROLE) or item.text()).casefold())
 
     def _tick_all(self, state) -> None:
         self.values.blockSignals(True)
@@ -1365,6 +1391,15 @@ class FigureLabel(QLabel):
     SCALE = 1.6
     PART = " / "
 
+    def __init__(self, text: str, parent=None) -> None:
+        super().__init__(text, parent)
+        self._figure = ("", "", "")
+
+    def set_figure(self, head: str, tail: str, text: str) -> None:
+        """``head`` large, ``tail`` after it; ``text`` says both."""
+        self._figure = (text, head, tail)
+        self.setText(text)
+
     def _fonts(self):
         large = QFont(self.font())
         if large.pointSizeF() > 0:
@@ -1376,6 +1411,8 @@ class FigureLabel(QLabel):
 
     def _parts(self):
         text = self.text()
+        if text and text == self._figure[0]:
+            return self._figure[1:]
         head, _sep, tail = text.partition(self.PART)
         return head, (self.PART.strip() + " " + tail) if tail else ""
 
@@ -1436,6 +1473,18 @@ class StatControl(RowControl):
     def set_value(self, text: str) -> None:
         super().set_value(text)
         self.caption.setVisible(FigureLabel.PART in text)
+        self.value.updateGeometry()
+        self.value.update()
+
+    def set_figure(self, value: Optional[float], whole: Optional[float]) -> None:
+        """« 24 of 36 »; an average beside that of the whole layer. Alone while nothing is chosen."""
+        head, all_of_it = number_text(value), number_text(whole)
+        if value == whole or whole is None:
+            self.set_value(head)
+            return
+        tail = (_tr("of {}") if self.widget.get("aggregate") in ("count", "sum") else _tr("all: {}")).format(all_of_it)
+        self.value.set_figure(head, tail, f"{head} {tail}")
+        self.caption.hide()
         self.value.updateGeometry()
         self.value.update()
 

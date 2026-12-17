@@ -32,6 +32,7 @@ logger = logging.getLogger("FilterMate.Modules")
 
 GONE = "Its layer is no longer in the project."
 CHANGED = "Changed since, left as is."
+TOO_MANY_KEYS = "Too many linked features to write in its filter."
 # The errors of a pass, translated where they are shown (ModulesController._words).
 CANCELED = "Canceled."
 LAYERS_CHANGED = "The project layers changed during filtering."
@@ -112,13 +113,18 @@ class PanelPass:
         order: The ids of the rows in the order the panel shows them (apply_plan.steps).
         rows_before: The rows as the panel holds them before the pass (the choices its charts applied so far, which
             Undo hands back); ``module["rows"]`` when not given.
+        links: What its choices ask of the layers linked to theirs (``ui/controllers/panel_facets.py``), as the
+            conditions of its widgets: applied after them, and taken back with them.
+        unlinked: The names of the linked layers left as they are: too many keys to write in their filter.
     """
 
     def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
-                 on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None):
+                 on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None,
+                 links: Sequence[FieldStep] = (), unlinked: Sequence[str] = ()):
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
         self._rows_before = rows_before
+        self._links, self._unlinked = tuple(links), tuple(unlinked)
         self.stages = {}  # row id -> the subset its source had just before its step
         self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
         self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
@@ -149,6 +155,8 @@ class PanelPass:
         prepared = _prepared(module, project, report)
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
                             quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
+        self._steps += tuple(step for step in self._links if project.mapLayer(step.layer_id) is not None)
+        report.skipped.update(dict.fromkeys(self._unlinked, TOO_MANY_KEYS))
         touched = []
         for step in self._steps:
             if isinstance(step, FieldStep):

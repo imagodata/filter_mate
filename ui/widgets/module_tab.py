@@ -970,6 +970,16 @@ class ModuleTab(QWidget):
         if row_id in self._views and hasattr(self.control(row_id), "set_value"):
             self.control(row_id).set_value(value)
 
+    def set_figure(self, row_id, value, whole):
+        """The number of a widget on what the other choices leave, and on its whole layer."""
+        if row_id in self._views and hasattr(self.control(row_id), "set_figure"):
+            self.control(row_id).set_figure(value, whole)
+
+    def set_counts(self, row_id, counts):
+        """How many features each value of a list still gives, in their order."""
+        if row_id in self._views and hasattr(self.control(row_id), "set_counts"):
+            self.control(row_id).set_counts(counts)
+
     def set_bars(self, row_id, bars):
         if row_id in self._views and hasattr(self.control(row_id), "set_bars"):
             self.control(row_id).set_bars(bars)

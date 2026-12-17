@@ -1018,3 +1018,44 @@ def test_a_pass_after_5_1_5_reads_the_entry_in_the_words_of_the_widgets(env, pas
     env.runner.agent_widgets._WRITTEN["L"] = (f'({USER}) AND ("pop" >= 5)', rewritten)
     stored = {"L": {"print": env.fingerprint(rewritten), "conditions": ['"pop" >= 5']}}
     assert pass_of(_module(env, stored), layer).applied["L"]["base"] == USER
+
+
+# --- the layers linked by a key ----------------------------------------------------------------------------------
+
+def _field_step(layer, condition):
+    return importlib.import_module(PKG + ".core.modules.apply_plan").FieldStep(layer, condition)
+
+
+def test_the_links_filter_the_layers_under_those_of_the_widgets_and_leave_with_them(env):
+    places, visits = Layer("L", subset=USER), Layer("V", subset='"year" = 2026')
+    project = Project(places, visits)
+    tab = _panel(env, _range(env, 20, 100))
+    done = _run(env, tab, project, links=[_field_step("V", '"place" IN (1, 2)')])
+    report = done.reports[0]
+    assert not report.error and visits.subset == '("year" = 2026) AND ("place" IN (1, 2))'
+    assert report.applied["V"]["conditions"] == ['"place" IN (1, 2)']
+    # Another choice: the keys of the last one go, the filter of the user stays
+    tab = dict(tab, applied=report.applied)
+    tab, _report = _again(env, tab, project, _range(env, 40, 100), links=[_field_step("V", '"place" IN (2)')])
+    assert visits.subset == '("year" = 2026) AND ("place" IN (2))'
+    # Nothing chosen any more: the linked layer has its own filter back
+    tab, _report = _again(env, tab, project, _range(env, 0, 100))
+    assert visits.subset == '"year" = 2026' and places.subset == USER
+
+
+def test_a_linked_layer_gone_or_with_too_many_keys_is_left_and_the_second_is_named(env):
+    places, visits = Layer("L"), Layer("V")
+    project = Project(places, visits)
+    done = _run(env, _panel(env, _range(env, 20, 100)), project, links=[_field_step("gone", '"place" IN (1)')],
+                unlinked=["Visits"])
+    report = done.reports[0]
+    assert not report.error and visits.subset == "" and "gone" not in report.applied
+    assert report.skipped["Visits"] == env.panel_pass.TOO_MANY_KEYS
+
+
+def test_a_linked_layer_being_edited_refuses_the_pass(env):
+    places, visits = Layer("L"), Layer("V")
+    visits.editable = True
+    done = _run(env, _panel(env, _range(env, 20, 100)), Project(places, visits),
+                links=[_field_step("V", '"place" IN (1)')])
+    assert done.reports[0].error == env.panel_pass.EDITING.format("V") and places.subset == visits.subset == ""

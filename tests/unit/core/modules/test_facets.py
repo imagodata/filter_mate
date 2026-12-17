@@ -1,0 +1,124 @@
+# -*- coding: utf-8 -*-
+"""What the choices of a duo leave on the layers of its project (core/modules/facets.py)."""
+import pytest
+
+from core.modules.facets import Criterion, Facets, Follow, Link, crossed, from_the_top, holding, subject_of
+
+pytestmark = pytest.mark.unit
+
+# Two districts; places 10 to 14, the first three in the first district; visits of those places; trees of no one.
+COLUMNS = {
+    ("q", "id"): {1: 1, 2: 2},
+    ("l", "id"): {10: 10, 11: 11, 12: 12, 13: 13, 14: 14},
+    ("l", "quartier_id"): {10: 1, 11: 1, 12: 1, 13: 2, 14: None},
+    ("v", "lieu_id"): {100: 10, 101: 10, 102: 11, 103: 13, 104: 12, 105: None},
+}
+LAYERS = {"q": frozenset({1, 2}), "l": frozenset(range(10, 15)), "v": frozenset(range(100, 106)),
+          "a": frozenset({1000, 1001})}
+LINKS = (Link("q", "id", "l", "quartier_id"), Link("l", "id", "v", "lieu_id"))
+
+
+def facets(*criteria, subject="l", links=LINKS):
+    return Facets(LAYERS, links, lambda layer, field: COLUMNS[layer, field],
+                  [Criterion(row, layer, frozenset(ids)) for row, layer, ids in criteria], subject)
+
+
+def test_nothing_chosen_asks_nothing():
+    found = facets()
+    assert found.restricted() == {} and found.follows() == []
+    assert found.kept("l") is None and found.left("l") == LAYERS["l"]
+
+
+def test_a_district_keeps_its_places_then_their_visits():
+    found = facets(("w1", "q", {1}))
+    assert found.kept("q") == {1} and found.kept("l") == {10, 11, 12} and found.kept("v") == {100, 101, 102, 104}
+    assert found.kept("a") is None  # linked to nothing: left alone
+    assert found.follows() == [Follow("l", "quartier_id", (1,)), Follow("v", "lieu_id", (10, 11, 12))]
+
+
+def test_a_widget_counts_what_every_choice_but_its_own_leaves():
+    found = facets(("w1", "q", {1}), ("w2", "l", {10, 13}))
+    assert found.kept("l") == {10}
+    assert found.kept("l", without=["w2"]) == {10, 11, 12}
+    assert found.kept("l", without=["w1"]) == {10, 13}
+    assert found.kept("l", without=["w1", "w2"]) is None
+
+
+def test_a_choice_on_the_places_leaves_the_districts_alone():
+    found = facets(("w2", "l", {13}))
+    assert found.kept("q") is None and found.kept("v") == {103}
+
+
+def test_a_choice_on_the_visits_keeps_the_places_that_have_one():
+    found = facets(("w3", "v", {100, 103, 105}))
+    assert found.kept("l") == {10, 13} and found.kept("v") == {100, 103}  # 105 is the visit of no place
+    assert found.kept("q") is None
+    assert found.follows() == [Follow("l", "id", (10, 13)), Follow("v", "lieu_id", (10, 13))]
+
+
+def test_the_choices_above_and_under_the_subject_are_crossed():
+    found = facets(("w1", "q", {1}), ("w3", "v", {100, 103}))
+    assert found.kept("l") == {10} and found.kept("v") == {100}
+    assert found.kept("v", without=["w3"]) == {100, 101, 102, 104}
+
+
+def test_the_subject_decides_what_goes_up():
+    found = facets(("w2", "l", {13}), subject="q")
+    assert found.kept("q") == {2}
+
+
+def test_a_choice_that_keeps_nothing_is_not_no_choice():
+    found = facets(("w2", "l", ()))
+    assert found.kept("l") == frozenset() and found.kept("v") == frozenset()
+    assert found.follows() == [Follow("v", "lieu_id", ())]
+
+
+def test_a_key_is_the_same_as_a_number_and_as_a_text():
+    assert holding({1: 12, 2: 13, 3: None}, [12.0]) == {1}
+    assert holding({1: "12", 2: "13", 3: None}, [12]) == {1}
+    assert holding({1: 12, 2: 13}, ["13"]) == {2}
+    assert holding({1: 12}, [None]) == set() and holding({}, [1]) == set()
+
+
+def test_the_layers_come_after_their_parents_and_a_loop_ends():
+    assert from_the_top(["v", "a", "l", "q"], LINKS) == ["a", "q", "l", "v"]
+    loop = (Link("x", "a", "y", "b"), Link("y", "c", "x", "d"))
+    assert sorted(from_the_top(["x", "y"], loop)) == ["x", "y"]
+
+
+def test_the_subject_of_a_duo():
+    # A list of districts and of places above, types and openings of the places below
+    assert subject_of([("q", True), ("l", True), ("l", False), ("l", False)], LINKS) == "l"
+    # Statuses of the visits, results on the places: as many, the places are above
+    assert subject_of([("v", False), ("l", False)], LINKS) == "l"
+    assert subject_of([("q", True), ("v", False), ("v", False), ("l", False)], LINKS) == "v"
+    assert subject_of([("q", True), ("l", True)], LINKS) == "l"  # only lists: the last one
+    assert subject_of([], LINKS) == ""
+
+
+def test_a_link_every_feature_satisfies_writes_nothing():
+    found = facets(("w1", "q", {1, 2}))
+    assert found.kept("l") == {10, 11, 12, 13}  # 14 is in no district
+    links = (Link("l", "id", "v", "lieu_id"),)
+    columns = {("l", "id"): {10: 10, 11: 11}, ("v", "lieu_id"): {100: "10", 101: "11"}}
+    layers = {"l": frozenset({10, 11}), "v": frozenset({100, 101})}
+
+    def asked(ids):
+        return Facets(layers, links, lambda layer, field: columns[layer, field],
+                      [Criterion("w", "l", frozenset(ids))], "l").follows()
+    assert asked({10, 11}) == []
+    assert asked({10}) == [Follow("v", "lieu_id", ("10",))]  # written as the visits hold it
+
+
+def test_filter_leaves_out_the_choices_it_cannot_write():
+    found = facets(("w1", "q", {1}), ("w2", "l", {13}))
+    assert Follow("v", "lieu_id", (13,)) not in found.follows() and found.kept("l") == frozenset()
+    assert found.follows(without=["w2"]) == facets(("w1", "q", {1})).follows()
+
+
+def test_each_panel_asks_its_own_question_of_the_visits():
+    upper, lower = facets(("u", "v", {100})), facets(("w", "v", {101}))
+    assert crossed([upper, lower], "v") == frozenset()  # no visit is both
+    assert crossed([upper, lower], "l") == {10}  # its place has one of each, as their two filters will say
+    assert crossed([upper, lower], "l", without=["u"]) == lower.kept("l")
+    assert crossed([upper, lower], "q") is None and crossed([], "l") is None
