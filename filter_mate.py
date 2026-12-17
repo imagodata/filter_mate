@@ -1576,6 +1576,11 @@ class FilterMate:
             stall_watch.shutdown()  # its thread ends at its next look
         except Exception as exc:  # nothing may stop the unload
             logger.debug(f"Stall watch not stopped: {exc}")
+        try:
+            from .adapters.qgis.point_cloud_layer_adapter import stop_readings
+            stop_readings()  # the hidden layers that read a whole cloud
+        except Exception as exc:  # nothing may stop the unload
+            logger.debug(f"Readings of point clouds not stopped: {exc}")
 
         # v4.7.0: Emit about_to_unload signal for inter-plugin communication
         if hasattr(self, '_public_api') and self._public_api is not None:
