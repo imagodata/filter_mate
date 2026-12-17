@@ -30,7 +30,8 @@ def _load():
             package = types.ModuleType(_PKG + suffix)
             package.__path__ = [str(_ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(_ROOT)]
             sys.modules[package.__name__] = package
-        for later in ("adapters.qgis.point_cloud_classes", "ui.styles.mockup_design", "ui.widgets.raster_controls"):
+        for later in ("adapters.qgis.point_cloud_classes", "ui.styles.mockup_design", "ui.widgets.raster_controls",
+                      "ui.widgets.zone_values_control"):
             importlib.import_module(f"{_PKG}.{later}")  # imported when they are first needed, with the real Qt here
         return (app, importlib.import_module(f"{_PKG}.ui.widgets.row_controls"),
                 importlib.import_module(f"{_PKG}.ui.widgets.raster_controls"),
@@ -117,3 +118,87 @@ def test_a_range_of_a_field_is_the_one_it_was():
                                                 (36.0, False, "36 m²")])
 def test_an_area_in_words(area, about, words):
     assert raster_controls.area_words(area, about).replace(",", ".") == words
+
+
+# --- the values of the zone ---------------------------------------------------------------------------------------
+
+zone_control = importlib.import_module(_PKG + ".ui.widgets.zone_values_control")
+zone_values = importlib.import_module(_PKG + ".core.modules.zone_values")
+Figures = zone_values.Figures
+
+
+def zoned(**changed):
+    return shown(zone_values.make_zone_values(dict(BASE, kind="zone_values"), **changed))
+
+
+def read(**changed):
+    """9 232 pixels of a canopy between 3 and 8 m, in a zone."""
+    return dict({"value": Figures(3.0, 4.0, 8.0, 9232, 0.5), "slope": Figures(0.0, 1.5, 63.2, 9232), "zone": True,
+                 "unit": "m", "area": "9 232 m²", "places": {"value": 1, "slope": 1}}, **changed)
+
+
+def figures_of(control):
+    return [plain(control.figures[end]) for end in ("low", "middle", "high")]
+
+
+def plain(label):
+    return label.text().replace("\u00a0", " ")
+
+
+def test_the_figures_of_a_zone_say_their_unit():
+    control = zoned()
+    assert figures_of(control) == ["—", "—", "—"] and control.note.isHidden() and control.area.isHidden()
+    control.set_zone(read())
+    assert figures_of(control) == ["3.0 m", "4.0 m", "8.0 m"]
+    assert control.area.text() == "9 232 m²" and control.share.text() == "" and control.note.isHidden()
+    control.set_zone(read(unit="", places={"value": 0, "slope": 1}))
+    assert figures_of(control) == ["3", "4", "8"]
+    control.close()
+
+
+def test_the_slope_is_a_segment_the_panel_keeps():
+    control, kept = zoned(above=3), []
+    control.changed.connect(lambda widget: kept.append(widget["quantity"]))
+    control.set_zone(read())
+    assert plain(control.share) == "50 % from 3 m up"
+    control.segments.chosen.emit("slope")
+    assert kept == ["slope"] and figures_of(control) == ["0.0°", "1.5°", "63.2°"]
+    assert control.share.text() == ""  # a height is not a slope
+    control.segments.chosen.emit("slope")
+    assert kept == ["slope"]
+    control.close()
+
+
+def test_it_says_when_nothing_is_drawn_and_when_nothing_is_left():
+    control = zoned()
+    control.set_zone(read(zone=False))
+    assert not control.note.isHidden() and "whole raster" in control.note.text()
+    none = Figures(None, None, None, 0)
+    control.set_zone(read(value=none, slope=none, area=""))
+    assert control.note.text() == "No pixel is left." and figures_of(control) == ["—", "—", "—"]
+    control.set_zone(read())
+    assert control.note.isHidden()
+    control.close()
+
+
+def test_the_value_under_the_pointer_is_that_of_the_segment():
+    control = zoned()
+    control.set_zone(read())
+    assert control.pointer.text() == "Move the pointer over the map"
+    control.set_under({"value": 3.42, "slope": 12.04})
+    assert plain(control.pointer) == "Value 3.4 m"
+    control.segments.chosen.emit("slope")
+    assert control.pointer.text() == "Slope 12.0°"
+    control.set_under({"value": 3.42, "slope": None})  # at the edge of the data
+    assert control.pointer.text() == "Move the pointer over the map"
+    control.set_under(None)
+    assert control.pointer.text() == "Move the pointer over the map"
+    assert not control.pointer.grab().isNull()
+    control.close()
+
+
+def test_the_end_of_a_range_says_the_unit_of_the_file():
+    control = ranged()
+    control.set_bars({"counts": [1, 2], "unknown": [], "outside": 0, "empty": 0, "note": "", "unit": "m"})
+    assert [label.text() for label in control.ends] == ["0", "18\u00a0m"]
+    control.close()

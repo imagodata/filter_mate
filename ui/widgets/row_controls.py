@@ -31,7 +31,7 @@ from ...core.modules.choosers import PERIOD, PICK, RECORD, RESULTS
 from ...core.modules.raster_filter import band_of
 from ...core.modules.widget_types import (
     BARS, CATEGORIES, COLUMNS, COMPARE, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, PIXELS, SEGMENTS, SELECTION,
-    SUMMARY, decimals, summary_keys,
+    SUMMARY, ZONE_VALUES, decimals, summary_keys,
 )
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
@@ -1797,3 +1797,4 @@ register(PICK, _late("pick_control", "PickControl"))
 register(PERIOD, _late("period_control", "PeriodControl"))
 register(RECORD, _late("record_control", "RecordControl"))
 register(RESULTS, _late("results_control", "ResultsControl"))
+register(ZONE_VALUES, _late("zone_values_control", "ZoneValuesControl"))

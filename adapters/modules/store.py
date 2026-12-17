@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Sequence
 from qgis.core import QgsProject, QgsVectorLayer
 
 from ...core.modules import model
-from ...core.modules.widget_types import CLOUD_KINDS, RASTER_KINDS
+from ...core.modules.widget_types import CLOUD_KINDS, PIXEL_KINDS, RASTER_KINDS
 from ..qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from .layout_store import own_write
 
@@ -76,9 +76,9 @@ def add_module(module: Dict[str, Any], project=None) -> bool:
 
 def _takes(kind, layer) -> bool:
     """Whether a widget of this kind reads ``layer``: a vector layer; a point cloud or a raster for a range and a
-    list."""
+    list; a raster alone for a zone and its figures."""
     if isinstance(layer, QgsVectorLayer):
-        return layer.isValid()
+        return layer.isValid() and kind not in PIXEL_KINDS
     return (kind in CLOUD_KINDS and is_point_cloud_layer(layer)
             or kind in RASTER_KINDS and is_raster_layer(layer)) and layer.isValid()
 

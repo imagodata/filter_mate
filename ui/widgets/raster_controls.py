@@ -44,6 +44,8 @@ class PixelRangeControl(RangeControl):
         super().set_bars(bars)
         for label in self.ends:
             label.setVisible(bool(bars))
+        if bars and bars.get("unit"):
+            self.ends[1].setText(f"{number_text(self.widget['maximum'])}\u00a0{bars['unit']}")
 
 
 class SurfacesControl(ClassesControl):

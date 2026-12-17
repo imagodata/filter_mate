@@ -276,6 +276,8 @@ class CoverageModeController(BaseController):
         self._linked_runs.clear()
         self._linked_redo.clear()
         self._panel_states.clear()
+        if self._held_filter is not None:
+            self._held_filter.forget()
         self._histogram_cache.clear()
         self._raster_display_ranges.clear()
         self._surfaces.clear()
@@ -2067,13 +2069,20 @@ class CoverageModeController(BaseController):
             self._pc_panel.set_class_colors(value_colors(layer, 'Classification'))  # those of the panels too
 
     def leave_preview(self, layer_ids) -> None:
-        """Take back the live preview of a point cloud before another part of FilterMate filters it."""
+        """Take back the live preview of a point cloud, or of a raster, before another part of FilterMate filters it:
+        the transparency of a raster would outlive the source it was made for."""
         layer = self._active_layer
         try:
-            if layer is not None and self._preview_base_subset is not None and layer.id() in layer_ids:
+            if (layer is not None and layer.id() in layer_ids
+                    and (self._preview_base_subset is not None or self._raster_preview_on())):
                 self._stop_preview(layer)
         except RuntimeError:  # layer deleted
             pass
+
+    def _raster_preview_on(self) -> bool:
+        from ...adapters.qgis.point_cloud_capability import is_raster_layer
+        asked = getattr(self._raster_panel, 'preview_enabled', None)
+        return is_raster_layer(self._active_layer) and callable(asked) and bool(asked())
 
     def _disconnect_point_cloud_statistics(self) -> None:
         """Teardown: the point cloud layers outlive the controller; their statistics signal must not call it."""

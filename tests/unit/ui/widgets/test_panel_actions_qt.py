@@ -357,3 +357,130 @@ def test_refused_the_other_panel_does_not_filter_alone(asked):
     for _turn in range(4):
         _APP.processEvents()
     assert not asked.made and not asked.ctrl._duos.running and asked.ctrl._confirming is None
+
+
+# --- the zone of a duo that reads a raster ------------------------------------------------------------------------
+
+@pytest.fixture
+def zoned(world, monkeypatch):
+    """The duo also reads a raster « Height »; the drawing tool and the geometry of QGIS are stood in for."""
+    raster = types.SimpleNamespace(id=lambda: "R", name=lambda: "Height", isSpatial=lambda: True, crs=lambda: "crs")
+    rows = importlib.import_module(PKG + ".adapters.modules.raster_rows")
+    monkeypatch.setattr(rows, "is_raster", lambda layer: layer is raster)
+    monkeypatch.setattr(rows, "refusal", lambda layer: "")
+    monkeypatch.setattr(world.module.store, "layer_of",
+                        lambda row, project=None: raster if row.get("layer_id") == "R" else world.layer)
+    monkeypatch.setattr(world.module.PanelActions, "layers", lambda actions, module_id: list(world.vectors))
+    world.vectors = []
+
+    class Drawer(QtCore.QObject):
+        drawn = QtCore.pyqtSignal(object)
+        shape, on, outlines, gone = "rectangle", False, (), False
+
+        def is_on(self):
+            return self.on
+
+        def start(self, shape=""):
+            self.on = True
+
+        def show(self, zones):
+            self.outlines = list(zones)
+
+        def teardown(self):
+            self.gone = True
+    drawer = world.actions._drawer = Drawer()
+    drawer.drawn.connect(world.actions._zone_drawn)
+    world.canvas.mapSettings = lambda: types.SimpleNamespace(destinationCrs=lambda: "map crs")
+    monkeypatch.setattr(world.ctrl._project, "transformContext", lambda: "context", raising=False)
+    cut = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.zoned_selection")
+    world.text = ("Polygon ((0 0, 1 0, 1 1, 0 0))", 5.5)
+    monkeypatch.setattr(cut, "zone_text", lambda geometry, crs, layer, context: world.text)
+    touched = world.touched = []
+    monkeypatch.setattr(world.module.PanelActions, "_touch", staticmethod(
+        lambda layer, geometry, crs, context: touched.append(layer.id())))
+    widget = dict(id="m1.w9", kind="range", layer_id="R", layer_name="Height", field="@1", title="Height",
+                  minimum=0.0, maximum=18.0, low=0.0, high=18.0, integer=False, on=True)
+    world.ctrl.save(model.with_row(world.ctrl.modules(), "m1", widget))
+    for name in ("m1", "m2"):
+        tab = world.ctrl.tab(name)
+        tab.layer_resolver = lambda row: raster if row.get("layer_id") == "R" else world.layer
+        tab.isVisible = lambda: True
+    world.raster, world.drawer = raster, drawer
+    return world
+
+
+def zone_rows(world):
+    return [row for module in world.ctrl.modules() for row in module["rows"] if row["kind"] == "map_zone"]
+
+
+def test_the_zone_of_a_raster_is_drawn_with_the_tool_of_filtermate(zoned):
+    zoned.actions.act("m1", "zone", True)
+    button = zoned.ctrl.tab("m1").actions.buttons["zone"]
+    assert zoned.drawer.on and button.isChecked() and "Height" in button.toolTip()
+    assert not any(zoned.tools[name].isChecked() for name in zoned.module.ZONE_TOOLS)
+    zoned.drawer.drawn.emit("polygon")
+    (row,) = zone_rows(zoned)
+    assert (row["layer_id"], row["wkt"], row["area"], row["on"]) == ("R", *zoned.text, True)
+    zoned.actions.refresh()
+    assert zoned.drawer.outlines == [(zoned.text[0], "crs")] and zoned.touched == []
+
+
+def test_a_second_zone_takes_the_place_of_the_first_and_clearing_it_keeps_none(zoned):
+    zoned.actions.act("m1", "zone", True)
+    zoned.drawer.drawn.emit("polygon")
+    zoned.text = ("Polygon ((5 5, 6 5, 6 6, 5 5))", 1.0)
+    zoned.drawer.drawn.emit("polygon")
+    assert [row["wkt"] for row in zone_rows(zoned)] == [zoned.text[0]]
+    zoned.actions.clear_zone("m1")
+    assert [row["wkt"] for row in zone_rows(zoned)] == [""] and zoned.drawer.outlines == []
+
+
+def test_a_zone_beside_the_raster_says_so_and_keeps_nothing(zoned):
+    zoned.actions.act("m1", "zone", True)
+    zoned.text = ("", None)
+    zoned.drawer.drawn.emit("polygon")
+    assert zone_rows(zoned) == [] and "beside Height" in zoned.ctrl.tab("m1")._status.text()
+    zoned.text = ("Polygon ((0 0, 1 0, 1 1, 0 0))", 5.5)
+    zoned.drawer.drawn.emit("polygon")
+    assert zone_rows(zoned) and "beside" not in zoned.ctrl.tab("m1")._status.text()
+
+
+def test_a_zone_chooses_what_it_touches_in_the_layers_with_features(zoned):
+    zoned.vectors = [zoned.layer]
+    zoned.actions.act("m1", "zone", True)
+    button = zoned.ctrl.tab("m1").actions.buttons["zone"]
+    assert "Height" in button.toolTip() and "Places" in button.toolTip()
+    zoned.drawer.drawn.emit("polygon")
+    assert zoned.touched == ["L"] and len(zone_rows(zoned)) == 1
+    assert zoned.driver.claims("L") == "module_m1"  # its selection is a choice of the duo, not one made elsewhere
+
+
+def test_no_zone_is_kept_while_the_panel_is_edited_or_once_the_tool_is_left(zoned):
+    zoned.actions.act("m1", "zone", True)
+    zoned.actions.act("m1", "zone", False)
+    assert zoned.tools["actionPan"].isChecked()
+    zoned.drawer.drawn.emit("polygon")
+    assert zone_rows(zoned) == []
+
+
+def test_zoom_goes_to_the_zone_when_nothing_is_selected(zoned, monkeypatch):
+    zoom, went = importlib.import_module(PKG + ".adapters.modules.result_zoom"), []
+    monkeypatch.setattr(zoom, "zoom_to_zones", lambda zones, project, iface: went.append(zones) or True, raising=False)
+    zoned.actions.act("m1", "zone", True)
+    zoned.drawer.drawn.emit("polygon")
+    zoned.actions.act("m1", "zoom", False)
+    assert went == [[(zoned.text[0], "crs")]] and zoned.said.zoomed == []
+
+
+def test_the_cross_of_the_zone_and_a_new_one_take_every_zone_of_the_duo(zoned):
+    zoned.actions.act("m1", "zone", True)
+    zoned.drawer.drawn.emit("polygon")
+    held = zone_rows(zoned)[0]
+    gone = dict(held, id="m1.w20", layer_id="gone", layer_name="Gone")  # of a raster no widget reads any more
+    zoned.ctrl.save(model.with_row(zoned.ctrl.modules(), "m1", gone))
+    assert len([row for row in zone_rows(zoned) if row["wkt"]]) == 2
+    zoned.drawer.drawn.emit("polygon")
+    assert [row["layer_id"] for row in zone_rows(zoned) if row["wkt"]] == ["R"]
+    criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(zoned.ctrl)
+    criteria.drop("module_m1", held["id"])
+    assert not [row for row in zone_rows(zoned) if row["wkt"]]

@@ -634,6 +634,9 @@ def restore_snapshot(layer: QgsMapLayer, snapshot: LayerSnapshot,
     changed = False
     if snapshot.kind != LayerKind.VECTOR.value and snapshot.source and (
             layer.source() != snapshot.source or layer.providerType() != snapshot.provider):
+        if snapshot.kind == LayerKind.RASTER.value:
+            from .raster_adapter import clear_selection_preview
+            clear_selection_preview(layer)  # what EXPLORING previews is a transparency over the source that leaves
         if not swap_source(layer, snapshot.source, snapshot.provider, reg):
             from .target_appliers import translate
             raise RuntimeError(translate('LayerSnapshot', 'The saved source could not be opened'))

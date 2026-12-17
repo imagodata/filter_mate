@@ -30,18 +30,21 @@ def without_choice(module: Dict[str, Any], row_id: str) -> Optional[Dict[str, An
 
 def criteria(module: Dict[str, Any], named: Optional[Callable[[Any], str]] = None,
              period: Optional[Callable[[Mapping[str, Any]], str]] = None) -> List[Criterion]:
-    """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``).
+    """The choices of a panel, in the order of its rows, its charts with the bars they show (``applied_pick``). A zone
+    is drawn once for all the rasters of the panel, and said once.
 
     Args:
         named: The name of a class of LiDAR points in the words of the user, for a list that shows names
             (``coding``); None: its code.
         period: The period a widget chose in the words of the user; None: its first and last days.
     """
-    found = []
+    found, zoned = [], False
     for row, still in zip(module["rows"], model.neutral(module)["rows"]):
         if not row.get("on", True) or (row == still and not _custom(row)):
             continue
         text = _text(row, named, period)
+        if row.get("kind") == MAP_ZONE:
+            text, zoned = "" if zoned else text, zoned or bool(text)
         if text:
             found.append(Criterion(row["id"], text))
     return found

@@ -17,7 +17,7 @@ from ...core.agent.widgets import (
     rest_of_filter, widget_conditions,
 )
 from ...core.modules.widget_types import (
-    CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, PER, RASTER_KINDS, SHARE, TEXT, _number,
+    CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, PER, PIXEL_KINDS, RASTER_KINDS, SHARE, TEXT, _number,
 )
 from ..qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 
@@ -58,9 +58,9 @@ def widget_layer(widget: Dict[str, Any]):
     (``CLOUD_KINDS``, ``RASTER_KINDS``: their callers ask what it is before they read a feature); None when it is
     gone."""
     layer = QgsProject.instance().mapLayer(widget.get("layer_id", ""))
-    if isinstance(layer, QgsVectorLayer):
-        return layer if layer.isValid() else None
     kind = widget.get("kind")
+    if isinstance(layer, QgsVectorLayer):
+        return layer if layer.isValid() and kind not in PIXEL_KINDS else None
     taken = kind in CLOUD_KINDS and is_point_cloud_layer(layer) or kind in RASTER_KINDS and is_raster_layer(layer)
     return layer if taken and layer.isValid() else None
 

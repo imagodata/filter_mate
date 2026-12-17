@@ -24,7 +24,8 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 
 logger = logging.getLogger("FilterMate.Modules")
 
-ELSEWHERE = "“{}” is filtered in EXPLORING by objects, a zone or an expression: remove that filter first."
+ELSEWHERE = ("“{}” already holds a filter made in EXPLORING or in FILTERING (objects, a zone, an expression, another layer): "
+             "remove it first.")
 
 
 def kind_of(layer: Any) -> LayerKind:

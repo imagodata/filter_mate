@@ -119,6 +119,8 @@ SOURCES = \
     ../ui/controllers/raster_figures.py \
     ../ui/controllers/target_counts.py \
     ../ui/controllers/panel_actions.py \
+    ../ui/controllers/panel_zone.py \
+    ../ui/widgets/zone_values_control.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
     ../ui/widgets/chain_button.py \

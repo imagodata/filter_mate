@@ -7,7 +7,7 @@ from typing import Any, List, Tuple
 
 from qgis.core import QgsFields
 
-from ...core.modules.widget_types import CLOUD_KINDS, RANGE, VALUES
+from ...core.modules.widget_types import CLOUD_KINDS, RANGE, VALUES, ZONE_VALUES
 from . import cloud_rows, raster_rows
 
 
@@ -21,9 +21,10 @@ def offered(layer: Any) -> bool:
 
 
 def kinds(layer: Any) -> Tuple[str, ...]:
-    """The widgets ``layer`` takes: no list of classes for a raster whose legend names none."""
+    """The widgets ``layer`` takes, the one that suits it last: the classes of a raster whose legend names them, else
+    the figures of its values in a zone, and a range."""
     if raster_rows.is_raster(layer):
-        return (RANGE, VALUES) if raster_rows.classes(layer) else (RANGE,)
+        return (RANGE, VALUES) if raster_rows.classes(layer) else (ZONE_VALUES, RANGE)
     return CLOUD_KINDS
 
 

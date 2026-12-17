@@ -17,6 +17,7 @@ from ...core.modules.widget_types import (
     HISTOGRAM, MAX_WIDGET_EXPRESSION, NUMBER, SELECTION, SUMMARY, SUMMARY_DEFAULTS, SUMMARY_STATISTICS,
     chart_format,
 )
+from ...core.modules.zone_values import ZONE_VALUES
 from ...adapters.agent.agent_widgets import field_value_type
 from ...adapters.modules import coverage_rows, store
 from ..widgets.checkable_menu import CheckableMenu
@@ -233,7 +234,8 @@ class WidgetEditor(_Editor):
         self._layers = self._offered()
         self.kind = QComboBox(self)
         for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
-                            ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart")):
+                            ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart"),
+                            (ZONE_VALUES, "Values of the zone")):
             descriptor = kinds.get(name)
             if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
@@ -273,7 +275,12 @@ class WidgetEditor(_Editor):
         self._statistic_boxes = {}
         self._statistics_type = ""
         self._stored_statistics = list(self._row.get("statistics") or []) if self._row.get("kind") == SUMMARY else []
+        # The values of a zone also say the part of it from a value up: left empty, they do not.
+        self.above = QLineEdit("" if self._row.get("above") is None else f"{self._row['above']:g}", self)
+        self.above.setObjectName("lineEdit_module_share_above")
+        self.above.setPlaceholderText(_tr("None"))
         for label, control in ((_tr("Layer"), self.layer), (_tr("Field"), self.field), (_tr("Widget"), self.kind),
+                               (_tr("Share of the zone above"), self.above),
                                (_tr("Aggregate"), self.aggregate), (_word("AgentWidgets", "Chart format"), self.chart_format),
                                (_tr("Chart label"), self.label_expression), (_tr("Statistics"), self.statistics),
                                (_word("AgentWidgets", "Data scope"), self.summary_scope), (_tr("Title"), self.title)):
@@ -437,6 +444,8 @@ class WidgetEditor(_Editor):
                         self.mode, self.source_operator, self.other_operator, self.buffer_type):
             control.currentIndexChanged.connect(self._edited)
         self.title.textChanged.connect(self._edited)
+        self.above.textChanged.connect(self._edited)
+        self.above.textChanged.connect(self._validate)
         for control in (self.show_title, self.centroids, self.filter_source):
             control.toggled.connect(self._edited)
         for control in (self.buffer, self.segments, self.simplify):
@@ -641,6 +650,7 @@ class WidgetEditor(_Editor):
         self._visible(self.chart_format, kind == "chart")
         self._visible(self.label_expression, kind == "chart")
         self._visible(self.statistics, kind == SUMMARY)
+        self._visible(self.above, kind == ZONE_VALUES)
         self._visible(self.summary_scope, kind in ("stat", "chart", SUMMARY))
         # A count, statistics: always in a titled group, so no name to show or hide above it.
         self.show_title.setVisible(self._named and not kinds.shows_only(kind))
@@ -776,6 +786,8 @@ class WidgetEditor(_Editor):
         kind = self.kind.currentData()
         valid = bool(self.layer.currentData())
         refusal = self._refusal() if kind == "spatial" else ""
+        if kind == ZONE_VALUES and self.above.text().strip() and self._above() is None:
+            refusal, valid = _tr("“{0}” is not a number.").format(self.above.text().strip()), False
         if refusal or self._refusal_shown:  # the error of a save that failed is not ours to clear
             self.show_error(refusal)
             self._refusal_shown = bool(refusal)
@@ -847,6 +859,13 @@ class WidgetEditor(_Editor):
             parts.append(self.field.currentField()[0])
         return " · ".join(part.strip() for part in parts if part and part.strip())
 
+    def _above(self):
+        """The value typed, with a comma or a point; None for none, and for what is no number (``_refusal``)."""
+        try:
+            return float("".join(self.above.text().split()).replace(",", "."))
+        except ValueError:
+            return None
+
     def description(self):
         kind = self.kind.currentData()
         result = dict(kind=kind, layer=self.layer.currentData(), title=self.title.text().strip(),
@@ -857,6 +876,8 @@ class WidgetEditor(_Editor):
             result["field"] = text if uses_field and not is_expression else ""
             if uses_field and is_expression and text.strip():
                 result["data_expression"] = text.strip()
+        if kind == ZONE_VALUES:
+            result["above"] = self._above()
         if kind == "stat":
             result["aggregate"] = self.aggregate.currentData()
         if kind == SUMMARY:

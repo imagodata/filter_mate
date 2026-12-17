@@ -9,13 +9,14 @@ try:
     from ...filtermate_core.domain.filter_state import CrossOperation
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import CrossOperation
-from ...core.modules import model
+from ...core.modules import model, raster_filter
 from ...core.modules.apply_plan import settings
 from ...core.modules.cross import fingerprint
 from ...core.modules.pass_state import unfilter_subset
 from ...core.services.cross_filter_service import get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
+from ..qgis.point_cloud_capability import is_raster_layer
 from ..qgis.coverage_layers.snapshots import restore_snapshot, take_snapshot
 from . import layer_filter
 from .store import read_modules
@@ -104,6 +105,19 @@ def _parts(conditions):
     return tuple(part for condition in conditions or () for part in _cut(condition))
 
 
+def _recall(layer):
+    """A project opened again: the words the panels filtered a raster with. Its filter is one selection of pixels, where
+    the conditions of two panels are no longer told apart; they are when, together, they say that very selection."""
+    held = layer_filter.read(layer)
+    if not held or agent_widgets._WRITTEN.get(layer.id(), ("", None))[1] == held:
+        return
+    asked = dict.fromkeys(part for module in read_modules()
+                          for part in _parts((module.get("applied", {}).get(layer.id()) or {}).get("conditions")))
+    words = " AND ".join(f"({part})" for part in asked)
+    if asked and raster_filter.selection(words) == raster_filter.selection(held):
+        agent_widgets._WRITTEN[layer.id()] = (words, held)
+
+
 def _carried(layer, state):
     """Whether ``layer`` still holds what the panel left there: what its status line says.
 
@@ -114,6 +128,8 @@ def _carried(layer, state):
     """
     if fingerprint(layer_filter.read(layer)) == state["print"]:
         return True
+    if is_raster_layer(layer):
+        _recall(layer)
     if state.get("spatial"):
         return False
     own, text = _parts(state.get("conditions")), agent_widgets.filter_of(layer)

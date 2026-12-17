@@ -2131,7 +2131,10 @@ class RasterExploringPanel(QWidget):
     def set_selection(self, selection: RasterSelection) -> None:
         """Show ``selection`` (band, mode and its values). Does not emit."""
         state = self.state()
+        typed = state["expression"]
         state.update(selection.to_dict())
+        if selection.mode is not RasterSelectionMode.EXPRESSION:
+            state["expression"] = typed  # in its own group, as the user left it
         if selection.mode in (RasterSelectionMode.RANGE, RasterSelectionMode.CLASSES):
             state["pipette_bands"] = [selection.band]
         self.restore_state(state)

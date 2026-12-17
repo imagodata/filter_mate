@@ -62,10 +62,9 @@ class Panel:
         return self.held
 
     def set_selection(self, selection):
-        self.held = selection
-
-    def reset(self):
-        self.held = None
+        """As EXPLORING does: no group of classes, an empty range asks nothing."""
+        assert selection.mode.value == "range"
+        self.held = None if selection.minimum is None and selection.maximum is None else selection
 
 
 @pytest.fixture
@@ -97,12 +96,35 @@ def test_the_filter_of_a_panel_is_shown_and_followed(made):
     raster = Raster(RANGE)
     held.watch(raster)
     assert words.text(panel.held) == RANGE and said == [raster]
-    raster.filtered(CLASSES)
-    assert words.text(panel.held) == CLASSES
-    raster.filtered(CLASSES)
-    assert len(said) == 2  # nothing new: the histogram is not read again
-    raster.filtered("")
+    raster.filtered(RANGE.replace("3", "5"))
+    assert words.text(panel.held) == RANGE.replace("3", "5")
+    raster.filtered(CLASSES)  # no group shows them: the range goes, the strip says the filter
     assert panel.held is None and len(said) == 3
+    raster.filtered(CLASSES)
+    held.watch(raster)
+    assert len(said) == 3  # nothing new: the histogram is not read again
+    raster.filtered("")
+    assert panel.held is None and len(said) == 4
+
+
+def test_numbers_exploring_writes_otherwise_are_the_same_filter(made):
+    """A panel writes 3 for a raster of whole numbers, the boxes of EXPLORING give 3.0."""
+    held, panel, said, words = made
+    raster = Raster('"@1" >= 3')
+    held.watch(raster)
+    panel.held = words.selection('"@1" >= 3.0')
+    raster.dataSourceChanged.emit()
+    raster.dataSourceChanged.emit()
+    assert len(said) == 1 and panel.held.minimum == 3
+
+
+def test_another_project_starts_from_nothing(made):
+    held, panel, said, words = made
+    held.watch(Raster(RANGE))
+    panel.held = None
+    held.forget()
+    held.watch(Raster(RANGE))  # the same id
+    assert words.text(panel.held) == RANGE and len(said) == 2
 
 
 def test_what_the_user_asked_there_stays(made):

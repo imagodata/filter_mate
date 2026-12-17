@@ -18,8 +18,8 @@ from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer, is_ras
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
-from ...core.modules import choosers
-from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY
+from ...core.modules import choosers, kinds, raster_filter
+from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -85,7 +85,7 @@ class WidgetsDriver(QObject):
         self._selection_timer.setSingleShot(True)
         self._selection_timer.setInterval(150)
         self._selection_timer.timeout.connect(self.refresh_stats)
-        self._rasters = None
+        self._rasters = self._pointer = None
         iface = getattr(dock, "iface", None)
         self._canvas = iface.mapCanvas() if iface is not None else None
         self._canvas_slots = []
@@ -468,6 +468,8 @@ class WidgetsDriver(QObject):
             self._selection_timer.stop()
 
     def _layers_changed(self, *_args):
+        if self._pointer is not None:
+            self._pointer.forget()
         self.refresh()
 
     def _on_extent_changed(self, *_args):
@@ -495,7 +497,9 @@ class WidgetsDriver(QObject):
         self._data_changes.clear()
         self._data_subsets.clear()
         if self._rasters is not None:
-            self._rasters.readings.forget()
+            self._rasters.forget()
+        if self._pointer is not None:
+            self._pointer.forget()
         if self.facets is not None:
             self.facets.forget()
         self.refresh()
@@ -597,12 +601,14 @@ class WidgetsDriver(QObject):
                         set_colors(row["id"], colors)
                 elif row["kind"] == VALUES:
                     if row.get("coding"):
-                        host.set_bars(row["id"], self._class_points(row))
+                        host.set_bars(row["id"], self._class_points(host_id, row))
                     if callable(set_colors):
                         known = self._value_colors(row, row.get("values") or [])
                         if self._hosts.get(host_id) is not host:
                             break
                         set_colors(row["id"], [known.get(value) for value in row.get("values") or []])
+                elif row["kind"] == ZONE_VALUES:
+                    self._show_zone(host_id, host, row)
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -808,13 +814,41 @@ class WidgetsDriver(QObject):
             self._rasters = RasterFigures(self._stat_timer.start, self)
         return self._rasters
 
-    def _class_points(self, row):
+    def _asked(self, host_id, layer):
+        """What the panels of a duo choose of a raster now, before Filter as after it (a ``RasterSelection``); None for
+        no choice."""
+        parts = []
+        for name in self._together(host_id):
+            rows = getattr(self._hosts[name], "choices", None)
+            for row in rows() if callable(rows) else ():
+                kind = kinds.get(row.get("kind"))
+                if (kind is not None and kind.role in kinds.FILTERS and kind.condition is not None
+                        and row.get("on", True) and row.get("layer_id") == layer.id()):
+                    parts.append(kind.condition(row, agent_widgets.quote_field, agent_widgets.quote_value))
+        return raster_filter.selection(raster_filter.joined([part for part in parts if part]))
+
+    def _zones(self, host_id, layer):
+        """The zones drawn for a raster in the panels of a duo."""
+        chosen = self._asked(host_id, layer)
+        return chosen.zones if chosen is not None else ()
+
+    def _show_zone(self, host_id, host, row):
+        """The figures of a raster where the choices of its duo keep it, and from then on its value under the pointer."""
+        layer, show = agent_widgets.widget_layer(row), getattr(host, "show_read", None)
+        if layer is None or not callable(show):
+            return
+        show(row["id"], "set_zone", self.rasters().zone(row, layer, self._asked(host_id, layer)))
+        if self._pointer is None and self._canvas is not None:
+            from .zone_pointer import ZonePointer
+            self._pointer = ZonePointer(lambda: list(self._hosts.values()), agent_widgets.widget_layer, self._canvas, self)
+
+    def _class_points(self, host_id, row):
         """The points of each class of the list of a cloud (``cloud_rows.points``), or the area of each class of a
         raster: the length of its bars."""
         from ...adapters.modules import cloud_rows
         layer = agent_widgets.widget_layer(row)
         if layer is not None and is_raster_layer(layer):
-            return self.rasters().class_areas(row, layer)
+            return self.rasters().class_areas(row, layer, self._zones(host_id, layer))
         return cloud_rows.points(layer, row.get("field") or "") if layer is not None else None
 
     def _bar_colors(self, row, bars):
@@ -978,7 +1012,7 @@ class WidgetsDriver(QObject):
         if layer is None or is_point_cloud_layer(layer):
             return None
         if is_raster_layer(layer):
-            return self.rasters().range_bars(widget, layer)
+            return self.rasters().range_bars(widget, layer, self._zones(host_id, layer))
         changes = self._layer_changes.get(widget["layer_id"], 0)
         subset = layer.subsetString() or ""
         read_key = (widget["layer_id"], widget["field"], widget["minimum"], widget["maximum"], subset, changes)
@@ -1062,6 +1096,10 @@ class WidgetsDriver(QObject):
         self._dock_connections.clear()
         self._disconnect(self._canvas_slots)
         self._canvas_slots.clear()
+        if self._pointer is not None:
+            self._pointer.teardown()
+        if self._rasters is not None:
+            self._rasters.forget()  # a reading that ends later finds nobody
         self._stat_timer.stop()
         self._color_timer.stop()
         self._selection_timer.stop()

@@ -59,6 +59,17 @@ def window(extent: QgsRectangle, width: int, height: int, shape: QgsGeometry) ->
                   last - first, bottom - top)
 
 
+def grown(cells: Window, extent: QgsRectangle) -> Tuple[Window, int, int]:
+    """``cells`` with the ones around them that the raster of ``extent`` has, and how many were added at the left and
+    at the top: the slope of a pixel is read on its neighbours."""
+    inner, wide, high = cells.extent, cells.extent.width() / cells.width, cells.extent.height() / cells.height
+    left, right = int(inner.xMinimum() - extent.xMinimum() > wide / 2), int(extent.xMaximum() - inner.xMaximum() > wide / 2)
+    top, bottom = int(extent.yMaximum() - inner.yMaximum() > high / 2), int(inner.yMinimum() - extent.yMinimum() > high / 2)
+    return (Window(QgsRectangle(inner.xMinimum() - left * wide, inner.yMinimum() - bottom * high,
+                                inner.xMaximum() + right * wide, inner.yMaximum() + top * high),
+                   cells.width + left + right, cells.height + top + bottom), left, top)
+
+
 def _burnt(shape: QgsGeometry, cells: Window, driver: str, path: str = "", crs_wkt: str = "",
            options: Sequence[str] = ()) -> Any:
     from osgeo import gdal, ogr
@@ -84,7 +95,8 @@ def _burnt(shape: QgsGeometry, cells: Window, driver: str, path: str = "", crs_w
 
 def inside(shape: QgsGeometry, cells: Window) -> Any:
     """Which cells have their centre in ``shape``: a numpy array of booleans, from the top left."""
-    return _burnt(shape, cells, "MEM").GetRasterBand(1).ReadAsArray() == 1
+    burnt = _burnt(shape, cells, "MEM")  # held while it is read: its band does not keep it
+    return burnt.GetRasterBand(1).ReadAsArray() == 1
 
 
 def zone_raster(layer: Any, zones: Sequence[str]) -> str:

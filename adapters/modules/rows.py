@@ -9,8 +9,8 @@ from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ...core.modules.widget_types import (
-    CATEGORIES, CLOUD_KINDS, COUNTS, PER, PICK_FIELD, PICK_INVALID, RANGE, SEGMENTS, left_pick, picked_rows,
-    side_by_side,
+    CATEGORIES, CLOUD_KINDS, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, left_pick,
+    picked_rows, side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
 from . import chooser_rows, cloud_rows, raster_rows
@@ -32,9 +32,11 @@ def _layer(reference, project, kind=""):
         other = layer_of(dict(kind=RANGE, layer_id=reference, layer_name=reference), project)
         if raster_rows.is_raster(other):
             raster_rows.options(other, kind, "")  # raises: why it takes no such widget
-        if other is not None:
+        if other is not None and kind not in PIXEL_KINDS:
             raise WidgetError(cloud_rows.refusal())
     if layer is None:
+        if kind in PIXEL_KINDS:
+            raise WidgetError(f"No unambiguous raster {reference!r} in the project: this widget reads pixels.")
         raise WidgetError(f"No unambiguous vector layer {reference!r} in the project.")
     return layer
 

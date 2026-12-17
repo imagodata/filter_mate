@@ -10,6 +10,7 @@ from qgis.PyQt.QtCore import QCoreApplication
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
 from ...core.modules.criteria import Criterion, criteria, without_choice
+from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, SPATIAL
 from ...adapters.qgis.point_cloud_capability import is_raster_layer
 
@@ -131,6 +132,9 @@ class PanelCriteria:
         module = next((item for item in panels.modules() if item["id"] == name), None)
         row = without_choice(module, row_id) if module is not None else None
         if row is None:
+            return
+        if row.get("kind") == MAP_ZONE:
+            panels._margin.clear_zone(name)  # one zone, kept for each raster
             return
         if row.get("kind") == SPATIAL and row.get("mode") == CUSTOM:
             row["on"] = False  # its expression is kept, as what defines it: its button turns it on again

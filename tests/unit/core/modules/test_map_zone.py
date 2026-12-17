@@ -111,3 +111,11 @@ def test_which_values_a_filter_keeps():
     assert raster_filter.holding(values, raster_filter.selection('"@1" >= 3 AND "@1" <= 4')).tolist() == [False, True, True, False]
     assert raster_filter.holding(values, raster_filter.selection('"@1" IN (1, 9)')).tolist() == [True, False, False, True]
     assert not raster_filter.holding(values, raster_filter.selection(NOTHING)).any()
+
+
+def test_a_zone_drawn_for_two_rasters_is_one_criterion():
+    first, second = zone(), zone(id="m1.w8", layer_id="C", layer_name="Cover")
+    said = [found for found in criteria.criteria(panel(first, second)) if found.row_id != "m1.w1"]
+    assert [found.row_id for found in said] == ["m1.w9"]
+    said = criteria.criteria(panel(dict(first, wkt="", area=None), second))  # beside the first raster
+    assert [found.row_id for found in said] == ["m1.w1", "m1.w8"]

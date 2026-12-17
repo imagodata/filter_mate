@@ -17,7 +17,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QVariant, pyqtSignal
 
 from ...core.modules import raster_filter
 from ...core.modules.errors import WidgetError
-from ...core.modules.widget_types import MAX_VALUES, PIXELS, RANGE, VALUES
+from ...core.modules.widget_types import MAX_VALUES, PIXELS, RANGE, VALUES, ZONE_VALUES
 from ..qgis.point_cloud_capability import is_raster_layer as is_raster
 
 try:
@@ -30,7 +30,8 @@ except ImportError:  # loaded outside the plugin package (unit tests)
 logger = logging.getLogger("FilterMate.Modules")
 
 MOST_PIXELS = 1_000_000  # read for the figures of a raster: a larger one is sampled, and its areas are said about
-KEPT = 24  # readings held at once, 8 MB each at most
+KEPT, LEAST_KEPT = 24, 8  # readings held at once, 12 MB each at most
+MOST_BYTES = 96_000_000  # beyond the least of them
 
 
 def _tr(text: str) -> str:
@@ -48,7 +49,7 @@ def _base_layer(layer: Any) -> Optional[QgsRasterLayer]:
     """``layer``, or the raster under it opened again while a filter is in its place (its bands, its extent and the
     kind of its numbers are those of the filter); None when it cannot be."""
     base = base_of(layer)
-    return layer if base == (layer.source(), layer.providerType()) else _opened(*base)
+    return layer if base == (layer.source(), layer.providerType()) else opened(*base)
 
 
 def _bands(layer: Any) -> Tuple[int, bool]:
@@ -57,9 +58,13 @@ def _bands(layer: Any) -> Tuple[int, bool]:
     return _bands_of(layer) if base == (layer.source(), layer.providerType()) else _bands_under(*base)
 
 
+def whole_numbers(layer: Any) -> bool:
+    return _bands(layer)[1]
+
+
 @lru_cache(maxsize=64)
 def _bands_under(source: str, provider: str) -> Tuple[int, bool]:
-    under = _opened(source, provider)
+    under = opened(source, provider)
     return _bands_of(under) if under is not None else (0, False)
 
 
@@ -97,8 +102,8 @@ def classes(layer: Any) -> List[Tuple[int, str, str]]:
 
 
 def names(layer: Any, kind: str = "") -> List[str]:
-    """The band of ``layer`` a widget of this kind can filter, named as its conditions name it."""
-    if refusal(layer) or kind == VALUES and not classes(layer):
+    """The band of ``layer`` a widget of this kind can read, named as its conditions name it."""
+    if refusal(layer) or kind == VALUES and not classes(layer) or kind == ZONE_VALUES and classes(layer):
         return []
     return [raster_filter.band_field(1)]
 
@@ -118,7 +123,7 @@ def kind_for(layer: Any) -> str:
 
 def title(layer: Any, kind: str) -> str:
     """The name of a widget that is given none."""
-    return _tr("Classes") if kind == VALUES else _tr("Values")
+    return _tr("Classes") if kind == VALUES else _tr("Values of the zone") if kind == ZONE_VALUES else _tr("Values")
 
 
 def options(layer: Any, kind: str, field: str) -> Dict[str, Any]:
@@ -127,13 +132,18 @@ def options(layer: Any, kind: str, field: str) -> Dict[str, Any]:
     Raises:
         WidgetError: In the words of the user: another kind, a raster no widget filters, no value in it.
     """
-    if kind not in (RANGE, VALUES):
+    if kind not in (RANGE, VALUES, ZONE_VALUES):
         raise WidgetError(_tr("A raster takes a range or a list of classes: it has no features to count nor to draw."))
     refused = refusal(layer)
     if refused:
         raise WidgetError(refused)
     if raster_filter.band_of(field or raster_filter.band_field(1)) != 1:
         raise WidgetError(_tr("“{0}” has one band, “@1”.").format(layer.name()))
+    if kind == ZONE_VALUES:
+        if classes(layer):
+            raise WidgetError(_tr("The values of “{0}” are codes: the list of its classes gives their areas.").format(
+                layer.name()))
+        return {}
     if kind == VALUES:
         found = classes(layer)
         if not found:
@@ -157,7 +167,7 @@ def _ends(layer: Any) -> Tuple[Optional[float], Optional[float]]:
     return band_range(base, 1)[:2] if base is not None else (None, None)
 
 
-def _opened(source: str, provider: str) -> Optional[QgsRasterLayer]:
+def opened(source: str, provider: str) -> Optional[QgsRasterLayer]:
     layer = QgsRasterLayer(source, "FilterMate panel", provider)
     return layer if layer.isValid() else None
 
@@ -192,15 +202,58 @@ class Reading(NamedTuple):
     values: Any  # a sorted numpy array
     pixel: Optional[float]  # square metres; None when the raster has no place on the Earth
     sampled: bool  # not every pixel was read: an area is said about
+    slopes: Any = None  # in degrees, beside ``values`` in the same order, NaN at the edge of the data
+    unit: str = ""  # that of the values, where the file says it
 
     def area(self, count: int) -> Optional[float]:
         return None if self.pixel is None else count * self.pixel
 
 
+def _unit(source: str, provider: str) -> str:
+    """The unit the file gives its values, short: « m »."""
+    if provider != "gdal":
+        return ""
+    from osgeo import gdal
+    try:
+        data = gdal.Open(source)
+        found = (data.GetRasterBand(1).GetUnitType() or "").strip() if data is not None else ""
+    except RuntimeError:  # with the exceptions of GDAL on
+        return ""
+    return "m" if found.lower() in ("metre", "metres", "meter", "meters") else found if len(found) <= 8 else ""
+
+
+def _read(layer: Any, zones: Sequence[str], pixel: Optional[float]) -> Reading:
+    """The pixels of ``layer`` whose centre is in every one of ``zones`` (none: all of them), and their slopes."""
+    import numpy as np
+    from ..qgis.coverage_layers import zoned_selection as zoned
+    from ..qgis.coverage_layers.raster_adapter import (
+        RasterDerivative, _grid_for, crs_kind, derived_array, read_band_array,
+    )
+    cells, shape = zoned.Window(layer.extent(), layer.width(), layer.height()), None
+    if zones:
+        shape = zoned.crossed(zones)
+        cells = zoned.window(*cells, shape)
+    if cells is None:
+        return Reading(np.empty(0), pixel, False, np.empty(0))
+    width, height = _grid_for(*cells, MOST_PIXELS)
+    around, left, top = zoned.grown(zoned.Window(cells.extent, width, height), layer.extent())
+    array = read_band_array(layer.dataProvider(), 1, around.extent, around.width, around.height)
+    slopes = derived_array(array, RasterDerivative.SLOPE_DEGREES, around.extent, crs_kind(layer.crs()))
+    inner = (slice(top, top + height), slice(left, left + width))
+    array, slopes = array[inner], slopes[inner]
+    kept = np.isfinite(array)
+    if shape is not None:
+        kept &= zoned.inside(shape, zoned.Window(cells.extent, width, height))
+    order = np.argsort(array[kept], kind="stable")
+    part = cells.width * cells.height / (width * height)
+    return Reading(array[kept][order], None if pixel is None else pixel * part, part > 1,
+                   slopes[kept][order].astype("float32"))
+
+
 class _ReadTask(QgsTask):
     """The pixels of a raster, opened again in the thread that reads them."""
 
-    def __init__(self, key: Tuple[str, str], pixel: Optional[float], done: Any) -> None:
+    def __init__(self, key: Tuple[str, str, Tuple[str, ...]], pixel: Optional[float], done: Any) -> None:
         super().__init__(QCoreApplication.translate("RasterStatisticsTask", "FilterMate: raster statistics"),
                          QgsTask.Flag.CanCancel)
         self.key, self._done = key, done
@@ -208,17 +261,11 @@ class _ReadTask(QgsTask):
 
     def run(self) -> bool:
         try:
-            import numpy as np
-            from ..qgis.coverage_layers.raster_adapter import _grid_for, read_band_array
-            layer = _opened(*self.key)
+            source, provider, zones = self.key
+            layer = opened(source, provider)
             if layer is None or self.isCanceled():
                 return False
-            width, height = _grid_for(layer.extent(), layer.width(), layer.height(), MOST_PIXELS)
-            array = read_band_array(layer.dataProvider(), 1, layer.extent(), width, height)
-            values = np.sort(array[np.isfinite(array)], axis=None)
-            whole = layer.width() * layer.height()
-            pixel = None if self._pixel is None else self._pixel * whole / (width * height)
-            self.reading = Reading(values, pixel, whole > width * height)
+            self.reading = _read(layer, zones, self._pixel)._replace(unit=_unit(source, provider))
             return not self.isCanceled()
         except Exception:  # noqa: BLE001 - whatever the provider raises: the widget stays without bars
             logger.warning("The pixels of a raster could not be read for a panel", exc_info=True)
@@ -228,8 +275,8 @@ class _ReadTask(QgsTask):
         self._done(self, result)
 
 
-def pixel_area(layer: Any) -> Optional[float]:
-    """The square metres of a pixel of ``layer``, in its middle; None without a CRS."""
+def pixel_area(layer: Any, zones: Sequence[str] = ()) -> Optional[float]:
+    """The square metres of a pixel of ``layer``, in its middle or in that of ``zones``; None without a CRS."""
     from qgis.core import QgsRectangle
     from ..qgis.coverage_layers.segmentation import ground_area
     extent = layer.extent()
@@ -237,36 +284,45 @@ def pixel_area(layer: Any) -> Optional[float]:
         return None
     wide, high = extent.width() / layer.width(), extent.height() / layer.height()
     middle = extent.center()
+    if zones:
+        from ..qgis.coverage_layers.zoned_selection import crossed
+        drawn = crossed(zones)
+        middle = drawn.boundingBox().center() if not drawn.isEmpty() else middle
     cell = QgsRectangle(middle.x() - wide / 2, middle.y() - high / 2, middle.x() + wide / 2, middle.y() + high / 2)
     area = ground_area(QgsGeometry.fromRect(cell), layer.crs())
     return area if area and area > 0 else None
 
 
 class RasterReadings(QObject):
-    """The pixels of the rasters the widgets read, each read once in the background."""
+    """The pixels of the rasters the widgets read, and those of each zone drawn, read once in the background."""
 
     ready = pyqtSignal()
 
     def __init__(self, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
-        self._held: Dict[Tuple[str, str], Optional[Reading]] = {}
-        self._tasks: Dict[Tuple[str, str], _ReadTask] = {}
+        self._held: Dict[Tuple[str, str, Tuple[str, ...]], Optional[Reading]] = {}
+        self._tasks: Dict[Tuple[str, str, Tuple[str, ...]], _ReadTask] = {}
 
-    def of(self, layer: Any) -> Optional[Reading]:
-        """The pixels of ``layer`` as the user opened it; None while they are read (``ready`` says when they are), or
-        when they cannot be."""
-        key = base_of(layer)
+    def of(self, layer: Any, zones: Sequence[str] = ()) -> Optional[Reading]:
+        """The pixels of ``layer`` as the user opened it, in ``zones`` alone when there are; None while they are read
+        (``ready`` says when they are), or when they cannot be."""
+        key = (*base_of(layer), tuple(zones))
         if key in self._held:
+            self._held[key] = self._held.pop(key)  # the last one used goes last
             return self._held[key]
         if key not in self._tasks and not refusal(layer):
-            task = self._tasks[key] = _ReadTask(key, pixel_area(_base_layer(layer) or layer), self._finished)
+            task = self._tasks[key] = _ReadTask(key, pixel_area(_base_layer(layer) or layer, zones), self._finished)
             QgsApplication.taskManager().addTask(task)
         return None
 
+    def reading(self, layer: Any, zones: Sequence[str] = ()) -> bool:
+        """Whether they are being read now."""
+        return (*base_of(layer), tuple(zones)) in self._tasks
+
     def forget(self, layer: Any = None) -> None:
         """The file of ``layer`` changed; None: another project."""
-        keys = [base_of(layer)] if layer is not None else list({**self._held, **self._tasks})
-        for key in keys:
+        base = base_of(layer) if layer is not None else None
+        for key in [key for key in {**self._held, **self._tasks} if base is None or key[:2] == base]:
             self._held.pop(key, None)
             task = self._tasks.pop(key, None)
             if task is not None:
@@ -280,6 +336,12 @@ class RasterReadings(QObject):
             return  # forgotten meanwhile
         del self._tasks[task.key]
         self._held[task.key] = task.reading if result else None
-        while len(self._held) > KEPT:
+        while len(self._held) > KEPT or len(self._held) > LEAST_KEPT and self._bytes() > MOST_BYTES:
             self._held.pop(next(iter(self._held)))
-        self.ready.emit()
+        try:
+            self.ready.emit()
+        except RuntimeError:  # the dock went with the plugin while the pixels were read
+            logger.debug("The pixels of a raster were read for nobody")
+
+    def _bytes(self) -> int:
+        return sum(reading.values.nbytes + reading.slopes.nbytes for reading in self._held.values() if reading is not None)

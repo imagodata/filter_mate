@@ -12,6 +12,8 @@ from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
 from .chart_picks import pick_expression
 from .errors import WidgetError
+from .map_zone import MAP_ZONE
+from .zone_values import ZONE_VALUES
 
 RANGE, VALUES, STAT, CHART = "range", "values", "stat", "chart"
 KINDS = (RANGE, VALUES, STAT, CHART)
@@ -23,7 +25,8 @@ PIXELS = "pixels"  # ``coding`` too: the classes of a raster (a land cover), sho
 CODED = (LAS, PIXELS)  # drawn as in EXPLORING, none kept is all of them
 # The widgets a raster of one band takes: their condition goes into the selection of pixels FilterMate keeps of it, and
 # what they show comes from its pixels (adapters/modules/raster_rows.py).
-RASTER_KINDS = (RANGE, VALUES)
+PIXEL_KINDS = (MAP_ZONE, ZONE_VALUES)  # a raster only: nothing in them is read in features
+RASTER_KINDS = (RANGE, VALUES) + PIXEL_KINDS
 # Widgets that show the layer; a chart filters only with a choice that Filtrer applied (``applied_pick``).
 SHOWING = (STAT, CHART)
 CATEGORIES, HISTOGRAM = "categories", "histogram"

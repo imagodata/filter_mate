@@ -8,8 +8,19 @@ All notable changes to FilterMate will be documented in this file.
   of its pixels, or the classes of its legend with their names, their colours and the area of each. Filter, Unfilter,
   Undo and Redo serve it with the other layers of the panel, the project keeps its filter, and the band says the area
   kept ("625 m² Heights"). A bar far above the others, as the ground of a raster of heights, is cut and its area
-  written. EXPLORING shows the range or the classes a panel filters a raster with. A raster of several bands, or read
-  through the network, is filtered in EXPLORING as before.
+  written. EXPLORING shows the range a panel filters a raster with, and says its classes in its strip. A raster of
+  several bands, or read through the network, is filtered in EXPLORING as before.
+- A zone is drawn on the map for the rasters of a panel, from its margin: a rectangle, a polygon, a freehand line or a
+  radius (right-click on the button). It is a choice of the panel as a range is: its outline stays on the map, the band
+  says its area, Filter cuts the pixels to it, Undo, Redo and the project keep it, and "Clear the zone" or its cross
+  takes it back. One zone cuts every raster of the two panels, and selects the features it touches in their other
+  layers. The bars of a range and the areas of the classes are those of the zone as soon as it is drawn.
+- "Values of the zone", a new widget for a raster: the lowest, the median and the highest value of the pixels the zone
+  and the range keep, the area they cover and, when a value is given, the share of it from that value up ("100 % from
+  3 m up"). Its second segment gives the same for the slope. The last line says the value under the pointer of the map,
+  of a pixel the filter hides too. The unit is the one the file gives its values ("m").
+- Two panels that filter the same raster each still know their filter after the project is opened again, and the Undo
+  of a panel takes away the preview EXPLORING was showing on that raster: a veil stayed over it.
 - A filtered raster is transparent around the pixels kept in QGIS 3.22 to 3.34 too: they were drawn in black.
 - Custom panels open in pairs. "Opens with" in the menu of a panel names the panel of the other side of the splitter
   that comes with it: opening one opens the other, whether in the dock or in panels of QGIS of their own. A new panel

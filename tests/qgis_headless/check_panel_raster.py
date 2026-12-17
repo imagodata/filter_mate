@@ -8,7 +8,9 @@ Same harness as check_panel_cloud.py; its rasters are made here. What it holds:
 - the classes of a land cover are those of its legend: their names, colours and areas;
 - one click filters a raster and a vector layer; EXPLORING says the filter of the panel, and reads its own;
 - a raster of three bands is refused, with the reason; the form offers the other two, with the widgets they take;
-- saved and opened again, the panel shows what it filtered and still unfilters it.
+- saved and opened again, the panel shows what it filtered and still unfilters it;
+- a zone drawn with the margin is a choice of the panel: « Values of the zone » and the bars follow it at once, Filter
+  cuts the pixels, Undo and Redo go with it, it is kept in the project; the value under the pointer is said.
 """
 import faulthandler
 import json
@@ -22,10 +24,11 @@ import numpy as np
 from osgeo import gdal, osr
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings,
-    QgsPalettedRasterRenderer, QgsPointXY, QgsProject, QgsRasterLayer, QgsVectorFileWriter, QgsVectorLayer,
+    QgsPalettedRasterRenderer, QgsPointXY, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorFileWriter,
+    QgsVectorLayer,
 )
 from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, QSize, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, QSize, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QComboBox
 import qgis.utils
@@ -147,6 +150,7 @@ def raster(name, *bands):
     for number, values in enumerate(bands, 1):
         if kind == gdal.GDT_Float32:  # before the pixels: GDAL leaves out the blocks of zeros, read back as NoData
             made.GetRasterBand(number).SetNoDataValue(-9999)
+            made.GetRasterBand(number).SetUnitType("metre")
         made.GetRasterBand(number).WriteArray(values)
     made = None
     layer = QgsRasterLayer(path, name, "gdal")
@@ -384,7 +388,23 @@ def main():
     qgis.utils.iface.setActiveLayer(height)
     settle(800)
     check("and no more once the panel took it away", panel_of.selection() is None, panel_of.selection())
+
+    # Its preview, a transparency, over a raster whose source the Undo of the panel changes
+    from filter_mate.filtermate_core.domain.raster_filter_criteria import RasterSelection
+    panel_of.set_selection(RasterSelection(minimum=5))
+    coverage._on_raster_preview_toggled(True)
+    settle(300)
+    tree = 75, 155  # 4 m: kept by the filter of the panel, not by the preview
+    check("EXPLORING previews what it would keep", drawn(height, *tree) == "#ff0000" != drawn(height, 110, 110),
+          (drawn(height, *tree), drawn(height, 110, 110)))
     click(key)
+    qgis.utils.iface.setActiveLayer(height)
+    press("undo")
+    check("Undo of the panel takes the preview away", layer_filter.read(height) and not panel_of.preview_enabled()
+          and drawn(height, *tree) != "#ff0000" == drawn(height, 150, 180),
+          (layer_filter.read(height), panel_of.preview_enabled(), drawn(height, *tree), drawn(height, 150, 180)))
+    unfilter(height)
+    check("and the raster is whole again", drawn(height, 150, 180) == whole_drawn, drawn(height, 150, 180))
     unfilter(cover, vector)
     check("Unfilter gives the three back", vector.featureCount() == 48 and len(pixels(height)) == len(whole)
           and len(pixels(cover)) == SIDE * SIDE, (vector.subsetString(), layer_filter.read(height), layer_filter.read(cover)))
@@ -413,7 +433,8 @@ def main():
         combo = form.field.findChild(QComboBox)
         return ([form.kind.itemData(n) for n in range(form.kind.count()) if form.kind.model().item(n).isEnabled()],
                 [combo.itemText(n) for n in range(combo.count()) if combo.itemText(n)])
-    check("heights take a range", offered(height) == (["range"], ["@1"]), offered(height))
+    check("heights take a range and the values of a zone", offered(height) == (["range", "zone_values"], ["@1"]),
+          offered(height))
     check("a land cover a range or its classes", offered(cover) == (["range", "values"], ["@1"]), offered(cover))
     form.field.setField("@1")
     settle(100)
@@ -456,7 +477,237 @@ def main():
     check("which it still unfilters", not layer_filter.read(height) and not layer_filter.read(cover)
           and len(pixels(height)) == len(whole), (layer_filter.read(height), layer_filter.read(cover)))
 
+    # --- a zone -----------------------------------------------------------------------------------------------------
+    unfilter(vector)
+    canvas, margin = qgis.utils.iface.mapCanvas(), modules._margin
+    below = modules.create("Canopée", widget=dict(kind="range", layer=height.id(), title="Plage de valeurs"))
+    above = modules.create("Valeurs", place="top", mate=below, widget=dict(
+        kind="zone_values", layer=height.id(), above=3))
+    key = model.section_key(above)
+    settle(1200)
+    canvas.setExtent(QgsRectangle(650000, 6860000, 650100, 6860100))
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+    from filter_mate.adapters.modules import raster_rows
+    values, ground = heights(), raster_rows.pixel_area(height)  # of a pixel, on the ellipsoid: 0.25 m² on the plan
+    values[values == -9999] = np.nan
+
+    def plain(label):
+        return label.text().replace("\u202f", " ").replace("\u00a0", " ")
+
+    def zone():
+        """What « Values of the zone » shows: its figures, the area, the share, the note."""
+        shown = control(above, "zone_values")[0]
+        return [plain(shown.figures[end]) for end in ("low", "middle", "high")] + [
+            plain(shown.area), plain(shown.share), shown.note.text()]
+
+    def at(x, y):
+        point = canvas.getCoordinateTransform().transform(QgsPointXY(x, y))
+        return QPoint(round(point.x()), round(point.y()))
+
+    def drag(*corners):
+        """The mouse pressed on the map at the first corner, released at the last."""
+        view, none = canvas.viewport(), Qt.KeyboardModifier.NoModifier
+        QTest.mousePress(view, Qt.MouseButton.LeftButton, none, at(*corners[0]))
+        for corner in corners[1:]:
+            QTest.mouseMove(view, at(*corner))
+            QTest.qWait(30)
+        QTest.mouseRelease(view, Qt.MouseButton.LeftButton, none, at(*corners[-1]))
+        settle(400)
+
+    def zones(module=above):
+        return [row for item in store.read_modules(project) if item["id"] == module for row in item["rows"]
+                if row["kind"] == "map_zone" and row["wkt"]]
+
+    def inside(wkt):
+        """Which pixels have their centre in ``wkt``, one by one."""
+        shape = QgsGeometry.fromWkt(wkt)
+        engine = QgsGeometry.createGeometryEngine(shape.constGet())
+        engine.prepareGeometry()
+        box, found = shape.boundingBox(), np.zeros((SIDE, SIDE), bool)
+        for line in range(SIDE):
+            for column in range(SIDE):
+                point = QgsPointXY(650000 + (column + 0.5) * PIXEL, 6860100 - (line + 0.5) * PIXEL)
+                held = QgsGeometry.fromPointXY(point)  # kept while the engine reads it
+                found[line, column] = box.contains(point) and engine.contains(held.constGet())
+        return found
+
+    def metres(count):
+        return f"{round(count * ground):,} m²".replace(",", " ")
+    check("without a zone, the figures are those of the whole raster", until(lambda: zone()[0] == "0.0 m", 20)
+          and zone()[:4] == ["0.0 m", "0.0 m", "11.5 m", metres(SIDE * SIDE - 100)] and "no zone" in zone()[5], zone())
+    check("and the share from the value asked up", zone()[4] == (
+        f"{round(100 * np.count_nonzero(values >= 3) / (SIDE * SIDE - 100))} % from 3 m up"), zone())
+    check("the range says the unit of the file", plain(control(below, "range")[0].ends[1]) == "11.5 m",
+          plain(control(below, "range")[0].ends[1]))
+    shot("07_no_zone.png")
+    button = modules.tab(above).actions.buttons["zone"]
+    check("the margin draws a zone on the raster", button.isEnabled() and "Hauteurs" in button.toolTip(), button.toolTip())
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("its tool is on the map", margin._zones().is_on() and button.isChecked(), canvas.mapTool())
+    drag((650005, 6860085), (650020, 6860075), (650040, 6860065))
+    require("the zone is a choice of the panel", len(zones()) == 1, zones())
+    cut = inside(zones()[0]["wkt"])
+    chosen = values[cut]
+    check("it has its place and its area", abs(zones()[0]["area"] - 700) < 30 and abs(len(chosen) / 4 - 700) < 30,
+          (zones()[0], len(chosen)))
+    check("the figures are those of its pixels", until(lambda: zone()[5] == "", 20) and zone() == [
+        "0.0 m", f"{np.median(chosen):.1f} m", "6.0 m", metres(len(chosen)),
+        f"{round(100 * np.count_nonzero(chosen >= 3) / len(chosen))} % from 3 m up", ""], (zone(), len(chosen)))
+    check("the criterion says its area", any("Zone" in text and "m²" in text for text in criteria()), criteria())
+    check("its outline is on the map", len(margin._zones()._bands) == 1, margin._zones()._bands)
+    check("the raster is not cut before Filter", len(pixels(height)) == len(whole) and bar["filter"].isEnabled())
+    ranged = control(below, "range")[0]
+    check("the bars are those of the zone", sum(ranged.bars["counts"]) <= len(chosen) and max(ranged.bars["counts"]) > 0
+          and not any(ranged.bars["counts"][-3:]), ranged.bars)
+    ranged.low.setValue(3)
+    ranged.flush()
+    settle(700)
+    high = chosen[chosen >= 3]
+    check("the range narrows the figures, before Filter", until(lambda: zone()[0] == "6.0 m", 10) and zone()[:5] == [
+        "6.0 m", "6.0 m", "6.0 m", metres(len(high)), "100 % from 3 m up"], (zone(), len(high)))
+    shot("08_zone.png")
+    canvas.grab().save(str(SHOTS / "08_map.png"))
+    press("filter")
+    check("Filter keeps the pixels of the zone and of the range", np.array_equal(pixels(height), np.sort(high)),
+          (len(pixels(height)), len(high), layer_filter.read(height)))
+    check("the band says the area they cover", until(lambda: figures(key) == f"Shown: {metres(len(high))} Hauteurs", 5),
+          (figures(key), len(high) / 4))
+    check("the figures are the same after it", zone()[:4] == ["6.0 m", "6.0 m", "6.0 m", metres(len(high))], zone())
+    shot("09_zone_filtered.png")
+    press("undo")
+    check("Undo takes the zone away", len(pixels(height)) == len(whole), layer_filter.read(height))
+    press("redo")
+    check("Redo gives it back", len(pixels(height)) == len(high) and len(zones()) == 1, (layer_filter.read(height), zones()))
+
+    # the pointer
+    line = control(above, "zone_values")[0].pointer
+    QTest.mouseMove(canvas.viewport(), at(650045, 6860045))
+    QTest.mouseMove(canvas.viewport(), at(650025, 6860080))
+    check("the value under the pointer is said", until(lambda: plain(line) == "Value 6.0 m", 5), plain(line))
+    QTest.mouseMove(canvas.viewport(), at(650055, 6860045))
+    check("that of a pixel the filter hides too", until(lambda: plain(line) == "Value 11.5 m", 5), plain(line))
+    control(above, "zone_values")[0].segments.chosen.emit("slope")
+    settle(400)
+    line = control(above, "zone_values")[0].pointer
+    QTest.mouseMove(canvas.viewport(), at(650056, 6860046))
+    check("its slope with the other segment", until(lambda: plain(line) == "Slope 0.0°", 5) and zone()[2].endswith("°"),
+          (plain(line), zone()))
+    shot("10_slope.png")
+    QCoreApplication.sendEvent(canvas.viewport(), QEvent(QEvent.Type.Leave))
+    check("off the map, nothing", until(lambda: "pointer over" in plain(line), 5), plain(line))
+    control(above, "zone_values")[0].segments.chosen.emit("value")
+    settle(300)
+    check("the segment is no change to apply", not modules.tab(above)._status.text().startswith("Changes"),
+          modules.tab(above)._status.text())
+
+    # another shape, beside, cleared
+    margin._draw_shape(above, "radius")
+    drag((650055, 6860045), (650060, 6860045), (650065, 6860045))
+    cut = inside(zones()[0]["wkt"])
+    check("a second zone takes the place of the first", len(zones()) == 1 and abs(zones()[0]["area"] - 314) < 25
+          and until(lambda: zone()[2] == "11.5 m", 10), (zones()[0]["area"], zone()))
+    press("filter")
+    round_one = values[cut]
+    check("and cuts as its pixels do", np.array_equal(pixels(height), np.sort(round_one[round_one >= 3])),
+          (len(pixels(height)), np.count_nonzero(round_one >= 3)))
+    modules._margin.act(above, "zoom", False)
+    settle(600)
+    check("Zoom goes to the zone", canvas.extent().contains(QgsGeometry.fromWkt(zones()[0]["wkt"]).boundingBox())
+          and canvas.extent().height() < 60, canvas.extent().toString())
+    canvas.setExtent(QgsRectangle(649900, 6859950, 650200, 6860150))
+    until(lambda: not canvas.isDrawing(), 20)
+    drag((650150, 6860100), (650170, 6860080))
+    status = modules.tab(above)._status
+    check("beside the raster, it is said and no zone is kept", not zones() and "beside Hauteurs" in status.text(),
+          (zones(), status.text()))
+    margin._draw_shape(above, "polygon")
+    for corner in ((650010, 6860090), (650060, 6860090), (650035, 6860050)):
+        QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at(*corner))
+    QTest.mouseClick(canvas.viewport(), Qt.MouseButton.RightButton, Qt.KeyboardModifier.NoModifier, at(650035, 6860060))
+    settle(500)
+    check("a polygon is closed by a right click", len(zones()) == 1 and abs(zones()[0]["area"] - 1000) < 60
+          and not status.text().startswith("The zone"), (zones(), status.text()))
+    margin.clear_zone(above)
+    settle(500)
+    check("cleared, its outline goes", not zones() and not margin._zones()._bands, (zones(), margin._zones()._bands))
+
+    # with the classes of another raster and the features of a layer
+    modules.save_widget(below, dict(kind="values", layer=cover.id(), title="Occupation"))
+    modules.save_widget(below, dict(kind="values", layer=vector.id(), field="type", title="Types"))
+    ranged = control(below, "range", height)[0]
+    ranged.low.setValue(ranged.low.minimum())
+    ranged.flush()
+    settle(1000)
+    margin._draw_shape(above, "rectangle")
+    drag((650009.6, 6860020.2), (650020.4, 6859990))
+    check("one zone cuts the two rasters", len(zones()) == 2, zones())
+    cut = inside(next(row for row in zones() if row["layer_id"] == cover.id())["wkt"])
+    codes = land_cover()[cut]
+    expected = [metres(np.count_nonzero(codes == code)) if code in codes else "" for code in sorted(CLASSES)]
+    check("the areas of the classes are those of the zone", until(lambda: [item[2] for item in rows_of(
+        control(below, "values", cover)[0])] == expected, 10), (rows_of(control(below, "values", cover)[0]), expected))
+    check("and chooses the places it touches", sorted(item["id"] for item in vector.selectedFeatures()) == list(range(10, 21)),
+          sorted(item["id"] for item in vector.selectedFeatures()))
+    shot("11_zone_three_layers.png")
+    press("filter")
+    check("one click filters the three", vector.featureCount() == 11 and len(pixels(cover)) == len(codes)
+          and len(pixels(height)) == np.count_nonzero(cut), (vector.featureCount(), len(pixels(cover)), len(codes)))
+
+    # saved and opened again
+    held, kept_zones = layer_filter.read(height), [row["wkt"] for row in zones()]
+    require("the project is saved with its zones", project.write(path))
+    project.clear()
+    settle(1500)
+    check("another project shows no outline", not margin._zones()._bands, margin._zones()._bands)
+    require("and opened again with them", project.read(path))
+    settle(3000)
+    found = {layer.name(): layer for layer in project.mapLayers().values()}
+    height, cover, vector = found["Hauteurs"], found["Occupation"], found["places"]
+    click(key)
+    settle(1500)
+    check("the rasters keep their zones", layer_filter.read(height) == held and [row["wkt"] for row in zones()] == kept_zones
+          and len(pixels(height)) == np.count_nonzero(cut), (layer_filter.read(height), held, len(pixels(height))))
+    check("the panel its figures and its outlines", until(lambda: zone()[3] == metres(np.count_nonzero(cut)), 20)
+          and len(margin._zones()._bands) == 2, (zone(), margin._zones()._bands))
+    unfilter(height, cover, vector)
+    check("which it unfilters", len(pixels(height)) == len(whole) and vector.featureCount() == 48,
+          (layer_filter.read(height), vector.subsetString()))
+
+    # --- two panels on one raster -----------------------------------------------------------------------------------
+    from filter_mate.adapters.modules import runner
+    margin.clear_zone(above)
+
+    def states():
+        return [runner.state_of(item) for item in store.read_modules(project) if item["id"] in (panel, below)]
+
+    def least(name, value):
+        ranged = control(name, "range", height)[0]
+        ranged.low.setValue(value)
+        ranged.flush()
+        settle(600)
+    for name, where, value in ((panel, model.section_key(panel), 3), (below, key, 5)):
+        click(where)
+        least(name, value)
+        press("filter")
+    check("each adds its own", states() == ["applied", "applied"] and pixels(height)[0] >= 5, (states(), layer_filter.read(height)))
+    require("saved with the two", project.write(path))
+    project.clear()
+    settle(1500)
+    require("and opened again with the two", project.read(path))
+    settle(3500)
+    found = {layer.name(): layer for layer in project.mapLayers().values()}
+    height, cover, vector = found["Hauteurs"], found["Occupation"], found["places"]
+    check("each still knows its filter", states() == ["applied", "applied"], (states(), layer_filter.read(height)))
+    modules.run(below, "unfilter")
+    until(lambda: idle() and not modules._duos.running, 30)
+    settle(600)
+    check("one unfiltered leaves the filter of the other", pixels(height)[0] >= 3 and pixels(height)[0] < 5,
+          (layer_filter.read(height), pixels(height)[:1]))
+
     # --- the raster goes --------------------------------------------------------------------------------------------
+    click(model.section_key(panel))
     project.removeMapLayer(height.id())
     settle(1500)
     error = modules.tab(panel).row_error(control(panel, "range")[1]["id"])
@@ -477,9 +728,9 @@ def run():
 
 
 def watchdog():
-    check("watchdog", False, "The recipe exceeded five minutes")
+    check("watchdog", False, "The recipe exceeded eight minutes")
     os._exit(2)
 
 
-QTimer.singleShot(5 * 60 * 1000, watchdog)
+QTimer.singleShot(8 * 60 * 1000, watchdog)
 QTimer.singleShot(0, run)
