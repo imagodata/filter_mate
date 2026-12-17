@@ -506,6 +506,8 @@ class DockSections(QObject):
             if self._apart():
                 if key not in self.detached:
                     self.view.beside(key)
+                if key in self.detached or self._mates.get(key) in self.detached:
+                    self._bring_mate(key)  # out of the dock, a duo stays one
                 return
             if key not in self.detached:
                 self._open_beside(key)
@@ -548,7 +550,8 @@ class DockSections(QObject):
                 self._open_top(mate)
             else:
                 self._toolbox.setCurrentWidget(self._pages[mate])
-            self._open_beside(mate)
+            if not self._apart():
+                self._open_beside(mate)
 
     def rest_top(self) -> None:
         """What was open above left: EXPLORING comes in its place, except above a custom panel, which does without."""
@@ -776,7 +779,10 @@ class DockSections(QObject):
         if area is not None:
             area.hide()
         filtering_open = self._toolbox.currentWidget() is getattr(self._dock, "FILTERING", None)
-        if key == "exploring" and filtering_open:
+        if self._apart() and (self.view.showing()[0] or not self._anything_open()):
+            if not self._anything_open():
+                self.rest_top()
+        elif key == "exploring" and filtering_open:
             # While it was away AGENT and FILTERING could be open together. Back in the dock, FILTERING works on
             # EXPLORING again, which folds AGENT: the dock as it always is, its buttons those of FILTERING.
             self._open_top("exploring")

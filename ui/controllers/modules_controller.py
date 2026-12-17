@@ -204,13 +204,17 @@ class ModulesController(QObject):
         return (*self._duos.operations(module_id), *self._duos.clicks(module_id),
                 " · ".join(titles.get(name, name) for name in names))
 
-    def served_titles(self):
-        """The titles of the panels a button of the bar acts on, the upper one first; none for a section."""
+    def served_titles(self, applied=False):
+        """The titles of the panels a button of the bar acts on, the upper one first; none for a section.
+
+        Args:
+            applied: Those that filter their layers only: what Unfilter acts on.
+        """
         module_id = self.active_id()
         if module_id is None:
             return []
         modules = self.modules()
-        titles = {module["id"]: module["title"] for module in modules}
+        titles = {module["id"]: module["title"] for module in modules if module.get("applied") or not applied}
         return [titles[name] for name in self._duos.acting(module_id, modules) if titles.get(name)]
 
     @staticmethod
@@ -231,7 +235,8 @@ class ModulesController(QObject):
             active = key[7:]
         elif key == "exploring" and self.active_id() is not None:
             return
-        elif key in ("agent", None) and self._served():
+        elif (key in ("agent", None) or key == "exploring" and self._view is not None and self._view.apart) \
+                and self._served():
             served = self._served()  # the bar filters by the criteria the band keeps in view
             active = self._active if "module_" + str(self._active) in served else served[-1][7:]
         else:
@@ -1093,6 +1098,8 @@ class ModulesController(QObject):
             sections = self._dock._fm_sections
             # The one asked from stays, or opens: the other one comes beside it, even when it was open already
             sections.open_section(model.section_key(module_id))
+            if self._view is not None and self._view.apart:  # each half is opened by itself
+                sections.open_section(model.section_key(mate_id))
             sections.pair(model.section_key(module_id))
 
     def fill_mates(self, menu, module_id):

@@ -323,6 +323,9 @@ def main():
     check("the lower half folds to its row", shown() == (the_shops, None) and view.lower_row.isVisible(), shown())
     whole("folded below")
     shot("05_folded_below.png")
+    click("exporting")
+    click("exporting")
+    check("EXPORTING opened and closed leaves it folded", shown() == (the_shops, None), shown())
     click(species)
     check("and opens again", shown() == (the_shops, species), shown())
 
@@ -334,6 +337,12 @@ def main():
           and view.row.chip("exploring").width() == 32 and view.row.chip(the_shops).isVisible(),
           [view.row.chip(key).geometry() for key in tabs(view.row)])
     check("the bar serves the panel", modules.active_id() == ids["Tree species"], modules.active_id())
+    click(species)
+    click(species)
+    click("exploring")
+    click("exploring")
+    check("the bar serves it still, EXPLORING opened last", shown() == ("exploring", species)
+          and modules.active_id() == ids["Tree species"], (shown(), modules.active_id()))
     whole("EXPLORING above a panel")
     shot("06_exploring_panel.png")
     click(the_shops)
@@ -383,6 +392,11 @@ def main():
           and not chain.isVisible() and handle.height() == before, (shown(), chain.isVisible(), handle.height()))
     check("no tab is cut to three dots", not [chip.text() for chip in view.row._chips.values() if chip.isVisible()
                                               and chip.text() == "…"], view.row.chip(the_shops).text())
+    menu = view.row.more_menu()
+    names = [action.objectName() for action in menu.actions()]
+    check("the list names the panels of the row that is away", {"action_duo_" + species, "action_duo_" + shop_types}
+          <= set(names), names)
+    menu.deleteLater()
     whole("EXPORTING")
     shot("10_exporting.png")
     click("exporting")

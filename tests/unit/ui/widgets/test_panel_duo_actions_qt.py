@@ -388,6 +388,7 @@ def test_the_bar_names_the_panels_it_acts_on(apart):
     apart.ctrl.section_opened("module_m2")
     titles = {module["id"]: module["title"] for module in apart.ctrl.modules()}
     assert apart.ctrl.served_titles() == [titles["m3"], titles["m2"]]
+    assert apart.ctrl.served_titles(applied=True) == []  # Unfilter names those that filter only
     apart.ctrl.section_opened("filtering")
     assert apart.ctrl.served_titles() == []
 

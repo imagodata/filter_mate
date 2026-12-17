@@ -149,9 +149,11 @@ class ActionTips(QObject):
         if panel is not None:
             if not panel:
                 return ""
-            served = getattr(self._dock._fm_modules, "served_titles", list)()  # both, when they act as one
-            tip = filter_tip if name == FILTER_BUTTON else unfilter_tip
-            return tip(panel=panel, panels=served)
+            served = getattr(self._dock._fm_modules, "served_titles", None)  # both, when they act as one
+            if name == FILTER_BUTTON:
+                return filter_tip(panel=panel, panels=served() if served is not None else ())
+            filtered = served(applied=True) if served is not None else []
+            return unfilter_tip(panel=filtered[0] if filtered else panel, panels=filtered)
         source = getattr(self._dock, "current_layer", None)
         if source is None or self._infos(source.id()).get("layer_provider_type") in COVERAGE_PROVIDERS:
             return ""

@@ -91,6 +91,7 @@ def _tabs_class():
             self._counts: Dict[str, int] = {}
             self._below = False  # the row of the lower half
             self._halved = False  # each half is chosen separately: EXPLORING and FILTERING have their own icons
+            self._elsewhere: List[Tuple[str, str]] = []  # the panels of the other half, while its row is hidden
             self._chain: Any = None  # (whether the halves open together, what parts them or puts them together)
             super().__init__(*args, **options)
             self.setObjectName("widget_duo_tabs")
@@ -140,6 +141,10 @@ def _tabs_class():
                 if redrawn:
                     self._draw_icons(bool(self._dark()))
                 self.set_current(current)
+
+        def set_elsewhere(self, entries: Iterable[Tuple[str, str]]) -> None:
+            """``(section, name)`` of the panels of the other half while its row is not there: the list has them."""
+            self._elsewhere = list(entries)
 
         def set_counts(self, counts: Mapping[str, int]) -> None:
             """Only the numbers changed: a choice was made, or taken back."""
@@ -328,6 +333,12 @@ def _tabs_class():
                 action.setObjectName("action_duo_" + key)
                 action.setCheckable(True)
                 action.setChecked(key == self._current)
+                action.triggered.connect(lambda _checked=False, chosen=key: self._on_clicked(chosen))
+            if tabs and self._elsewhere:
+                menu.addSeparator()
+            for key, name in self._elsewhere:
+                action = menu.addAction(_plain(name))
+                action.setObjectName("action_duo_" + key)
                 action.triggered.connect(lambda _checked=False, chosen=key: self._on_clicked(chosen))
             others = [key for key in self._order if key in FIXED and key not in self._fixed_shown()]
             if others:

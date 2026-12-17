@@ -182,7 +182,7 @@ def test_a_panel_that_has_the_buttons_is_named(tips):
     watcher = _watcher(tips, dock)
     assert watcher.text_for("pushButton_action_filter") == "Filter the panel Zones"
     assert watcher.text_for("pushButton_action_unfilter") == "Remove the filter of the panel Zones"
-    modules.served_titles = lambda: ["Zones", "Trees"]  # two panels that act as one
+    modules.served_titles = lambda applied=False: ["Zones", "Trees"]  # two panels that act as one
     assert watcher.text_for("pushButton_action_filter") == "Filter the panels Zones, Trees"
     assert watcher.text_for("pushButton_action_unfilter") == "Remove the filters of the panels Zones, Trees"
     dock._fm_modules = types.SimpleNamespace(active_id=lambda: "m3", modules=lambda: [{"id": "m3", "title": ""}])

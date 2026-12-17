@@ -60,6 +60,8 @@ class ChainButton(QPushButton):
             self.hide()
             return
         if handle is not self._handle:
+            if self._handle is None:
+                self._splitter.installEventFilter(self)  # moved in the dock, its handle says nothing
             self._handle = handle
             handle.installEventFilter(self)
         corner = handle.mapTo(self.parentWidget(), handle.rect().topRight())

@@ -50,6 +50,9 @@ class DuoView(QObject):
         self._last = EXPLORING  # the tab to come back to from AGENT, EXPORTING or CONFIGURATION
         self.unchained = str(QSettings().value(APART_KEY, "")).lower() in ("true", "1")
         self._rest = [EXPLORING, FILTERING]  # what each half shows, or comes back to
+        self._unfolded = [True, True]  # whether it was open before AGENT, EXPORTING or CONFIGURATION took its place
+        self._agent_whole = False
+        self._told: tuple = ()  # what ``_tell_halves`` said last; nothing while the halves open together
         self.criteria: Any = None  # ui/controllers/panel_criteria.py: what the custom panels choose (``set_panels``)
         self.row, self.lower_row = (
             make_tabs(parent, accepts=lambda key, place=stack: self._takes(key, place), dark=sections._dark,
@@ -101,6 +104,7 @@ class DuoView(QObject):
         self.on = on
         self.row.setVisible(on)
         if not on:
+            self._tell_halves()
             for widget in (self.upper_line, self.lower_line, self.band, self.slot, self.export_band, self.lower_row):
                 widget.hide()
             self._hold_chain(False)
@@ -145,15 +149,15 @@ class DuoView(QObject):
         self.unchained = apart
         QSettings().setValue(APART_KEY, apart)
         if not apart and self.on:
-            tab = rules.current(self.listed(), self._rest[0] or None, self._rest[1] or None)
+            under = top == AGENT and bottom is not None and bottom not in rules.ALONE
+            # Under AGENT the panel below is the one that shows: it stays
+            tab = rules.current(self.listed(), None if under else self._rest[0] or None, self._rest[1] or None)
             if tab is not None:
                 self._last = tab.key
                 if bottom not in rules.ALONE and top != AGENT:
                     self.open_tab(tab.key)
-                elif bottom is not None and bottom not in rules.ALONE:
-                    self._open_below(tab.bottom)  # under AGENT
         sections.refresh_rails()
-        sections.halves_changed()
+        self._tell_halves()
         sections._told_open()
 
     def showing(self) -> Tuple[str, str]:
@@ -177,6 +181,14 @@ class DuoView(QObject):
             found.update({top: bottom, bottom: top})
         return found
 
+    def _tell_halves(self) -> None:
+        """The controllers are told once what shows, and what works together, changed: another panel in a half, one
+        taken out of the dock, the chain, the row of tabs left for the rails."""
+        state = (*self._rest, *sorted(self._sections.detached)) if self.apart else ()
+        if state != self._told:
+            self._told = state
+            self._sections.halves_changed()
+
     def beside(self, key: str) -> None:
         """Chosen separately, ``key`` has just opened: the other half stays as it is. EXPORTING and CONFIGURATION
         alone take the dock, and the other half comes back when they go."""
@@ -185,7 +197,7 @@ class DuoView(QObject):
             if top not in (None, AGENT):
                 sections._open_top(None, fold=True)
         elif key == top:
-            if bottom in rules.ALONE and key != AGENT:
+            if key != AGENT and self._unfolded[1] and (bottom in rules.ALONE or bottom is None and self._agent_whole):
                 self._open_below(self._rest[1])
         elif top is None and self._rest[0] and self.below in rules.ALONE:  # what showed until now
             sections._open_top(self._rest[0])
@@ -193,7 +205,10 @@ class DuoView(QObject):
     def _settle(self, top: Optional[str], bottom: Optional[str]) -> None:
         """What each half shows is what it comes back to; a panel that went leaves its place to none."""
         above, below = self.halves()
-        before = tuple(self._rest)
+        self._agent_whole = top == AGENT and bottom is None
+        if bottom not in rules.ALONE and not self._agent_whole:
+            # A half folded by the user stays folded when AGENT, EXPORTING or CONFIGURATION gives the dock back
+            self._unfolded = [self._unfolded[0] if top == AGENT else top is not None, bottom is not None]
         if top is not None and top != AGENT:
             self._rest[0] = top
         if bottom is not None and bottom not in rules.ALONE:
@@ -201,8 +216,6 @@ class DuoView(QObject):
         for index, listed in ((0, above), (1, below)):
             if self._rest[index] not in {tab.key for tab in listed}:
                 self._rest[index] = ""
-        if tuple(self._rest) != before:
-            self._sections.halves_changed()
 
     def _refresh_apart(self, top: Optional[str], bottom: Optional[str]) -> None:
         sections, dark = self._sections, self._sections._dark()
@@ -220,7 +233,11 @@ class DuoView(QObject):
             order = [tab.key for tab in tabs]
             row.set_tabs(fixed_order(self._fixed(), order) if row is self.row else order,
                          rules.labels(tabs, titles, ""), shown, self._counts(tabs, found), resting, halved=True)
-        self.lower_row.setVisible(bool(below) and not alone and not whole)
+        lower = bool(below) and not alone and not whole
+        self.lower_row.setVisible(lower)
+        # Without the row of the lower half, the list of the other one names its panels too
+        names = {} if lower else rules.labels(below, titles, "")
+        self.row.set_elsewhere([(tab.key, names[tab.key][0]) for tab in below if tab.key in names])
         for line, key, other in ((self.upper_line, top, bottom), (self.lower_line, bottom, top)):
             named = key is not None and not sections._is_custom(key)  # the rows of tabs name the others
             line.setVisible(named)
@@ -254,6 +271,10 @@ class DuoView(QObject):
         top, bottom = self.showing()
         if not top and not bottom:
             top, bottom = (above[0].key if above else ""), (below[0].key if below and not above else "")
+        elif self._unfolded == [True, False] and top:
+            bottom = ""
+        elif self._unfolded == [False, True] and bottom:
+            top = ""
         self._open_below(bottom)
         if top:
             sections._open_top(top)
@@ -294,8 +315,10 @@ class DuoView(QObject):
         if self.apart:
             self._refresh_apart(top, bottom)
             self._refreshed(top, bottom)
+            self._tell_halves()
             return
         self.lower_row.hide()
+        self.row.set_elsewhere(())
         listed = self.listed()
         tab = rules.current(listed, top, bottom, self._last)
         if tab is not None and top != AGENT and bottom not in rules.ALONE:
@@ -318,6 +341,7 @@ class DuoView(QObject):
         self.upper_line.above.setEnabled(last is not None and bool(last.bottom))
         self._say_criteria(listed, found)
         self._refreshed(top, bottom)
+        self._tell_halves()
 
     def _refreshed(self, top: Optional[str], bottom: Optional[str]) -> None:
         label = getattr(self._sections, "_agent_trailer", None)
@@ -587,14 +611,15 @@ class DuoView(QObject):
     def _takes(self, key: str, stack: str) -> bool:
         """A section in its own panel comes back by any row; chosen separately, a panel of widgets also goes from one
         half to the other."""
-        if self.apart:
-            return bool(self._sections._takes_section(key, stack))
-        return key in self._sections.detached
+        if key in self._sections.detached:
+            return True
+        return self.apart and bool(self._sections._takes_section(key, stack))
 
     def _on_dropped_in(self, key: str, index: int, stack: str = "top") -> None:
         """The chip of a section apart was dropped on the row: it comes back."""
         if self.apart:
             self._sections._on_dropped_in(key, index, stack)
-            (self.row if stack == "top" else self.lower_row).move(key, index)
+            if key in self._in_stacks()[0 if stack == "top" else 1]:  # a section of FilterMate keeps its own half
+                (self.row if stack == "top" else self.lower_row).move(key, index)
         elif self._sections.on_dropped is not None:
             self._sections.on_dropped(key, index)
