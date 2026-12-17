@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Custom panels filter rasters. A raster of one band (heights, a land cover) takes a range of its values, over the bars
+  of its pixels, or the classes of its legend with their names, their colours and the area of each. Filter, Unfilter,
+  Undo and Redo serve it with the other layers of the panel, the project keeps its filter, and the band says the area
+  kept ("625 m² Heights"). A bar far above the others, as the ground of a raster of heights, is cut and its area
+  written. EXPLORING shows the range or the classes a panel filters a raster with. A raster of several bands, or read
+  through the network, is filtered in EXPLORING as before.
+- A filtered raster is transparent around the pixels kept in QGIS 3.22 to 3.34 too: they were drawn in black.
 - Custom panels open in pairs. "Opens with" in the menu of a panel names the panel of the other side of the splitter
   that comes with it: opening one opens the other, whether in the dock or in panels of QGIS of their own. A new panel
   can be made straight as the other half of one, and the Agent can pair the panels it makes. The project keeps the
