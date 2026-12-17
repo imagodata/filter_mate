@@ -1,0 +1,189 @@
+# -*- coding: utf-8 -*-
+"""« Add » offers what the filter of the layer hides.
+
+The lists of EXPLORING read the active layer, its filter included: once it is filtered, everything they offer is already
+shown, and there is nothing left to add. While « Add » is the word of the layer, they read a copy of it without its
+filter (``adapters/qgis/whole_layer.py``), where the features have the same ids; so do the readings of what is chosen
+there. The engines already read the whole layer for the choice of an « Add ». With the three other words nothing is read
+otherwise than before.
+
+Not for a web service, which would be asked for everything, nor for a layer being edited: its copy is what is saved.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Dict, Optional, Tuple
+
+from qgis.core import QgsProject, QgsVectorLayer
+from qgis.PyQt.QtCore import QObject, QTimer
+
+from ...adapters.qgis.whole_layer import shows, whole_copy
+from ...infrastructure.utils import is_layer_valid
+from ..widgets.custom_widgets import clear_feature_picker_feature, feature_picker_is_empty
+
+logger = logging.getLogger("FilterMate")
+
+ADD = 2  # the place of OR in the list of the operators
+COMBINE_KEY = "pushButton_checkable_filtering_current_layer_combine_operator"
+SOURCE_OPERATOR = "comboBox_filtering_source_layer_combine_operator"
+PICKER = "mFeaturePickerWidget_exploring_single_selection"
+GROUPS = ("single_selection", "multiple_selection", "custom_selection")
+
+
+class WholeChoices(QObject):
+    def __init__(self, dock: Any) -> None:
+        super().__init__(dock)
+        self._dock = dock
+        self._copies: Dict[str, Tuple[Any, Any]] = {}  # {layer id: (the state it was made in, the copy or None)}
+        self._followed: Dict[str, bool] = {}
+        self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
+        self._named: Any = None  # the layer the list of one feature answers for
+        self._read: Any = None  # the one it reads: kept as long as QGIS reads it
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(0)
+        self._timer.timeout.connect(self.follow)
+        picker = getattr(dock, PICKER)
+        self._picker_set, self._picker_layer = picker.setLayer, picker.layer
+        picker.setLayer, picker.layer = self._set_picker_layer, self._layer_of_picker
+        self._several().reads = self.of
+        getattr(dock, COMBINE_KEY).toggled.connect(self._changed)
+        # Not the signal the dock takes off and puts back at each change of layer (ui/layout/native_filtering.py).
+        getattr(dock, SOURCE_OPERATOR).currentTextChanged.connect(self._changed)
+
+    def _several(self) -> Any:
+        return self._dock.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
+
+    # --- what is read ---------------------------------------------------------------------------
+
+    def adds(self, layer: Any) -> bool:
+        """« Add » is the word of ``layer``."""
+        props = self._dock.PROJECT_LAYERS.get(layer.id(), {}).get("filtering", {})
+        return props.get("has_combine_operator") is True \
+            and self._dock._combine_operator_to_index(props.get("source_layer_combine_operator")) == ADD
+
+    def wanted(self, layer: Any) -> bool:
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        return (isinstance(layer, QgsVectorLayer) and is_layer_valid(layer) and bool(layer.subsetString())
+                and not layer.isEditable() and self.adds(layer) and counts_cheaply(layer))
+
+    def of(self, layer: Any) -> Any:
+        """The layer to read the features of ``layer`` from, to choose among them: itself, but for an « Add »."""
+        try:
+            return (self._copy(layer) if self.wanted(layer) else None) or layer
+        except RuntimeError:  # the layer went away
+            return layer
+
+    def hides(self, layer: Any) -> bool:
+        """What is read for ``layer`` holds features its filter hides."""
+        return self.of(layer) is not layer
+
+    def _copy(self, layer: Any) -> Any:
+        # The features of a memory layer are handed over to its copy: another copy once they may have changed.
+        state = layer.subsetString() if layer.providerType() == "memory" else None
+        known = self._copies.get(layer.id())
+        if known is None or known[0] != state:
+            known = self._copies[layer.id()] = (state, whole_copy(layer))
+            self._follow_layer(layer)
+        return known[1]
+
+    def _follow_layer(self, layer: Any) -> None:
+        if self._followed.get(layer.id()):
+            return
+        self._followed[layer.id()] = True
+        for name in ("dataChanged", "editingStopped", "updatedFields", "dataSourceChanged"):
+            getattr(layer, name).connect(self._stale)
+
+    def _stale(self) -> None:
+        layer = self.sender()
+        if layer is not None:
+            self._copies.pop(layer.id(), None)
+
+    def forget_layers(self) -> None:
+        for kept in (self._copies, self._followed, self._listed):
+            for layer_id in [layer_id for layer_id in kept if QgsProject.instance().mapLayer(layer_id) is None]:
+                del kept[layer_id]
+
+    # --- the list of one feature ----------------------------------------------------------------
+
+    def _set_picker_layer(self, layer: Any) -> None:
+        """Every path of the dock gives this list the layer of the project: it reads the one the choice is made in."""
+        read = self.of(layer) if layer is not None else None
+        self._picker_set(read)
+        self._named, self._read = layer, read
+
+    def _layer_of_picker(self) -> Any:
+        """The layer of the project, whichever is read: the dock compares it with the active one."""
+        read = self._picker_layer()
+        return self._named if read is not None and read is self._read and read is not self._named else read
+
+    # --- when the word changes --------------------------------------------------------------------
+
+    def _changed(self, *_args: Any) -> None:
+        self._timer.start()
+
+    def schedule(self) -> None:
+        self._timer.start()
+
+    def follow(self) -> None:
+        """The lists read again when they no longer hold what there is to choose from."""
+        dock = self._dock
+        layer = getattr(dock, "current_layer", None)
+        if not getattr(dock, "widgets_initialized", False) or not isinstance(layer, QgsVectorLayer) \
+                or not is_layer_valid(layer):
+            return
+        if getattr(dock, "_filtering_in_progress", False) is True:
+            self._timer.start(300)
+            return
+        self._timer.setInterval(0)
+        self.forget_layers()
+        hides = self.hides(layer)
+        if hides == self._listed.get(layer.id(), False):
+            return
+        self._listed[layer.id()] = hides
+        cache = getattr(dock, "_exploring_cache", None)
+        if cache is not None:
+            for group in GROUPS:
+                cache.invalidate(layer.id(), group)
+        dock.invalidate_expression_cache(layer.id())
+        try:
+            self._read_one_again(layer)
+            self._read_several_again()
+        except (RuntimeError, KeyError, AttributeError):  # a layer change in between: it reads them itself
+            logger.debug("The lists of EXPLORING were not read again", exc_info=True)
+
+    def _read_one_again(self, layer: Any) -> None:
+        picker, controller = getattr(self._dock, PICKER), self._dock._exploring_ctrl
+        feature = picker.feature()
+        chosen = feature.id() if feature is not None and feature.isValid() and not feature_picker_is_empty(picker) \
+            else None
+        shown_by = picker.displayExpression()
+        picker.setLayer(None)
+        picker.setLayer(layer)
+        picker.setDisplayExpression(shown_by)
+        if chosen is None:
+            return
+        if shows(self.of(layer), chosen):
+            picker.setFeature(chosen)
+            return
+        clear_feature_picker_feature(picker)  # one the filter hides, and it cannot be added any more
+        if controller is not None:
+            controller.single_selection_emptied()
+
+    def _read_several_again(self) -> None:
+        self._several().read_again()
+        controller = self._dock._exploring_ctrl
+        if controller is not None:
+            controller.exploring_link_widgets()  # the list of one feature follows what the other offers
+
+
+def whole_choices(dock: Any) -> Optional[WholeChoices]:
+    """The one of ``dock``; None for a dock without it (a test)."""
+    found = getattr(dock, "_fm_whole", None)
+    return found if isinstance(found, WholeChoices) else None
+
+
+def choice_layer(dock: Any, layer: Any) -> Any:
+    """The layer what is chosen in EXPLORING is read from (``WholeChoices.of``)."""
+    whole = whole_choices(dock)
+    return whole.of(layer) if whole is not None and layer is not None else layer

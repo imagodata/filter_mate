@@ -18,7 +18,7 @@ MOST_CHOSEN = 2000  # features chosen
 MOST_READ = 60000  # features of one target read around the choice
 MOST_SECONDS = 6.0  # for all the targets
 
-REPLACE, REFINE, ADD, EXCLUDE = "replace", "refine", "add", "exclude"
+REPLACE, REFINE, ADD, EXCLUDE = WAYS = "replace", "refine", "add", "exclude"
 METRIC = "EPSG:3857"
 
 
@@ -36,7 +36,7 @@ class Relation:
 class Target:
     layer_id: str
     shown: Any  # QgsVectorLayerFeatureSource of the layer as it is filtered now
-    whole: Any  # the same without its filter, when Filter looks there; None: ``shown`` is all there is to read
+    whole: Any  # the same without its filter; None: ``shown`` is all there is to read
     to_target: Any  # QgsCoordinateTransform from the source geometry to the layer, None when they share their CRS
     centroid: bool = False
     by_box: bool = True  # its provider answers a rectangle with the features whose box meets it, not their shape
@@ -47,10 +47,36 @@ class Target:
 class Match:
     count: Optional[int] = None  # those that have the relation; None: not counted
     ids: Optional[Set[int]] = field(default=None)  # those among the features shown now
+    everywhere: Optional[int] = None  # those that have it without the filter of the layer too
+
+
+def left(way: str, shown: Optional[int], kept: Optional[int], everywhere: Optional[int],
+         filtered: bool) -> Optional[int]:
+    """How many features a layer shows once a choice is combined with its filter by the word ``way``.
+
+    Args:
+        shown: The features it shows now.
+        kept: Those among them the choice keeps.
+        everywhere: Those the choice keeps in the layer without its filter.
+        filtered: It has a filter. Without one, the first is set as it is; « Exclude » takes the choice away.
+
+    Returns:
+        None when a number this word needs is not known.
+    """
+    if way == EXCLUDE:
+        return None if shown is None or kept is None else shown - kept
+    if way == REFINE or not filtered:
+        return kept
+    if way == REPLACE:
+        return everywhere
+    return None if shown is None or kept is None or everywhere is None else shown + everywhere - kept
 
 
 class _NotSure(Exception):
     """Too long to read, or read otherwise by one engine or the other."""
+
+
+_NOT_READ = (_NotSure, TimeoutError)
 
 
 class Source:
@@ -191,8 +217,15 @@ def match(task: Any, target: Target, source: Source, until: float) -> Match:
     matcher = _Matcher(source, target)
     shown = _read(task, target.shown, matcher, target, until)
     if target.whole is None:
-        return Match(len(shown), shown)
-    return Match(len(_read(task, target.whole, matcher, target, until)), shown)
+        return Match(len(shown), shown, len(shown))
+    if source.relation.way in (REPLACE, ADD):  # Filter looks in what the filter of the target hides too
+        everywhere = len(_read(task, target.whole, matcher, target, until))
+        return Match(everywhere, shown, everywhere)
+    try:
+        everywhere = len(_read(task, target.whole, matcher, target, until))
+    except _NOT_READ:  # what another word would give
+        everywhere = None
+    return Match(len(shown), shown, everywhere)
 
 
 def match_all(task: Any, geometries: Sequence[Any], targets: Sequence[Target], relation: Relation,

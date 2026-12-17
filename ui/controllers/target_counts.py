@@ -5,9 +5,13 @@ The numbers stand beside the layers to filter and in the band over the splitter 
 on, those features are selected on the map too, as what is chosen in EXPLORING is: the map shows the choice, on every
 layer, and Filter filters by it. They are read in the background (adapters/qgis/target_matches.py), once the user stops
 changing the choice.
+
+The same reading says what each word of « With the filter already set » would leave, in the active layer and in the
+layers to filter: « 36 → 12 ».
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
 import time
 from typing import Any, Dict, Iterable, List, Optional, Tuple
@@ -17,7 +21,9 @@ from qgis.core import QgsFeatureRequest, QgsVectorLayerFeatureSource
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
 from ...adapters.qgis import target_matches as reads
-from ..layout.native_filtering import TARGETS, TARGETS_KEY
+from ...adapters.qgis.whole_layer import among
+from ..layout.native_filtering import TARGETS, TARGETS_KEY, number
+from .whole_choices import choice_layer
 
 logger = logging.getLogger("FilterMate")
 
@@ -30,8 +36,25 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 
-def number(value: int) -> str:
-    return f"{int(value):,}".replace(",", " ")
+@dataclass
+class Choice:
+    """What is chosen in the active layer, and where it is read."""
+
+    key: Any  # what tells it from another choice
+    shapes: Any = None  # the geometries of the features chosen; None: ``request`` reads them
+    request: Any = None
+    read_from: Any = None  # what ``request`` reads: None for the layer as it is filtered
+    ids: Any = None  # of the features chosen, when they are known here
+    whole: Any = None  # the layer without its filter; None when it has none, or cannot be read
+    all: bool = False  # nothing is chosen: every feature of the layer counts, and its filter does not change
+
+
+@dataclass
+class Chosen:
+    """How many features the choice keeps in the active layer: among those it shows, and without its filter."""
+
+    kept: Optional[int] = None
+    everywhere: Optional[int] = None
 
 
 class ShownCounts:
@@ -80,6 +103,8 @@ class TargetCounts(QObject):
         self._timer.timeout.connect(self._read)
         self._key: Any = None  # what the numbers answer to, or are being read for
         self._found: Dict[str, reads.Match] = {}
+        self._chosen_count: Optional[Chosen] = None
+        self._said_for: Any = None  # the active layer and the word the numbers are for
         self._answered: Any = None  # the question the numbers answer
         self._dropping = self._unsaid = False
         self._asked: Any = None  # the choice and the relation alone, without the state of the layers
@@ -98,7 +123,7 @@ class TargetCounts(QObject):
         """The band went away: nothing is counted nor selected any more."""
         self._timer.stop()
         self._drop_read()
-        self._key = self._asked = None
+        self._key = self._asked = self._chosen_count = None
         self._found, self._bare = {}, {}
         self._clear_selections()
 
@@ -115,7 +140,7 @@ class TargetCounts(QObject):
         """A read that ended without an answer (a layer changed meanwhile): the numbers of the question before it are
         not the ones of this one, and it is asked again."""
         if not on and not self._dropping and self._answered != self._key:
-            self._key, self._found = None, {}
+            self._key, self._found, self._chosen_count = None, {}, None
             self._unsaid = True  # said with the next read: a layer may be going away under this call
             self.schedule()
 
@@ -143,40 +168,62 @@ class TargetCounts(QObject):
         if wanted is None:
             changed = bool(self._found) or self._key is not None
             self._drop_read()
-            self._key = self._asked = None
+            self._key = self._asked = self._chosen_count = None
             self._found = {}
             self._clear_selections()
             if changed:
                 self._say()
             return
-        key, asked, source, targets, relation, (geometries, request, read_from) = wanted
+        key, asked, source, targets, relation, way, choice = wanted
         if key == self._key:
             return
         self._key, self._asked = key, asked
         if self._done is not None and self._done != asked:
             self._done = None
         layers = [source] + targets
-        snapshots, to_metric = self._snapshots(source, targets, relation)
+        snapshots, to_metric = self._snapshots(source, targets, relation) if targets else ([], None)
+        filtered = bool(source.subsetString())
 
-        def compute(task: Any) -> Dict[str, reads.Match]:
+        def count(task: Any, request: Any, read: Any) -> Optional[int]:
+            request = QgsFeatureRequest(request).setLimit(reads.MOST_CHOSEN + 1)
+            number_read = sum(1 for _feature in task.features(request, read))
+            return number_read if number_read <= reads.MOST_CHOSEN else None
+
+        def chosen(task: Any) -> Optional[Chosen]:
+            if choice.all:
+                return None
+            if choice.ids is not None:
+                number_chosen = len(choice.ids)
+                return Chosen(number_chosen if choice.whole is None else count(task, among(choice.ids), None),
+                              number_chosen)
+            kept = count(task, choice.request, None)
+            return Chosen(kept, count(task, choice.request, choice.whole) if choice.whole is not None
+                          else None if filtered else kept)
+
+        def compute(task: Any) -> Tuple[Dict[str, reads.Match], Optional[Chosen]]:
+            counted = None
             try:
-                shapes = geometries
+                counted = chosen(task)
+                if not snapshots:
+                    return {}, counted
+                shapes = choice.shapes
                 if shapes is None:
                     shapes = []
-                    for feature in task.features(QgsFeatureRequest(request), read_from):
+                    for feature in task.features(QgsFeatureRequest(choice.request), choice.read_from):
                         if len(shapes) >= reads.MOST_CHOSEN:
-                            return {}
+                            return {}, counted
                         if feature.hasGeometry():
                             shapes.append(feature.geometry())
-                return reads.match_all(task, shapes, snapshots, relation, to_metric)
+                return reads.match_all(task, shapes, snapshots, relation, to_metric), counted
             except Exception as error:  # an expression that cannot be read in a worker, a provider that failed
                 logger.debug("The layers to filter were not counted: %s", error)
-                return {}
+                return {}, counted
 
-        def deliver(found: Dict[str, reads.Match]) -> None:
+        def deliver(read: Tuple[Dict[str, reads.Match], Optional[Chosen]]) -> None:
             if self._key == key:
                 self._answered = key
-                self._found = found or {}
+                self._found, self._chosen_count = read
+                self._said_for = source.id(), way
                 self._select()
                 self._say()
 
@@ -188,24 +235,27 @@ class TargetCounts(QObject):
 
     def _question(self, layer: Any, cards: Any) -> Optional[tuple]:
         """Everything the numbers depend on, read again at each look of the dock: nothing is opened nor copied here.
-        None when there is nothing to count: no layer to filter, no relation, nothing chosen, or a source read over the
-        network."""
+        None when there is nothing to count: nothing chosen, two sides combined in two ways, or a source read over the
+        network. Without a layer to filter, or without a relation, the active layer alone is counted."""
         from ...adapters.qgis.source_capability_probe import counts_cheaply
-        targets = self._targets()
+        targets, way = self._targets(), cards.way()
         self._watch(targets)
-        if not targets or not counts_cheaply(layer) or not layer.isValid() or layer.isModified():
+        if not way or not counts_cheaply(layer) or not layer.isValid() or layer.isModified():
             return None
-        relation = cards.relation()
+        relation = cards.relation() if targets else None
         if relation is None:
+            targets = []
+        choice = self._chosen(layer, way)
+        if choice is None or (choice.all and not targets):
             return None
-        chosen = self._chosen(layer, relation.way)
-        if chosen is None:
-            return None
+        asked = (layer.id(), choice.key, relation or way, tuple(sorted(target.id() for target in targets)))
+        key = (asked, self._states(targets), layer.source(), layer.featureCount())
+        return key, asked, layer, targets, relation, way, choice
+
+    def _states(self, targets: List[Any]) -> tuple:
         centroids = set(getattr(self._dock, TARGETS).centroid_layer_ids())
-        states = tuple((target.id(), target.source(), target.featureCount(), target.id() in centroids)
-                       for target in targets)
-        asked = (layer.id(), chosen[0], relation, tuple(sorted(target.id() for target in targets)))
-        return (asked, states, layer.source(), layer.featureCount()), asked, layer, targets, relation, chosen[1:]
+        return tuple((target.id(), target.source(), target.featureCount(), target.id() in centroids)
+                     for target in targets)
 
     def _snapshots(self, layer: Any, targets: List[Any], relation: Any) -> Tuple[List[Any], Any]:
         """``(what the worker reads of each target, the transform of the features chosen before their buffer)``."""
@@ -221,14 +271,13 @@ class TargetCounts(QObject):
             shapes_crs = QgsCoordinateReferenceSystem("EPSG:3857")
             metric = QgsCoordinateTransform(layer.crs(), shapes_crs, project.transformContext())
         centroids = set(getattr(self._dock, TARGETS).centroid_layer_ids())
-        everywhere = relation.way in (reads.REPLACE, reads.ADD)  # in what the filter of the target hides too
         snapshots = []
         for target in targets:
             provider = provider_key_of(target)
             to_target = None if target.crs() == shapes_crs else \
                 QgsCoordinateTransform(shapes_crs, target.crs(), project.transformContext())
             snapshots.append(reads.Target(
-                target.id(), QgsVectorLayerFeatureSource(target), self._unfiltered(target) if everywhere else None,
+                target.id(), QgsVectorLayerFeatureSource(target), self._unfiltered(target),
                 to_target, target.id() in centroids, reads_rectangles_by_box(provider), provider == "postgres"))
         return snapshots, metric
 
@@ -262,9 +311,7 @@ class TargetCounts(QObject):
         return [layer for layer in layers if isinstance(layer, QgsVectorLayer) and layer.isValid()
                 and layer.isSpatial() and counts_cheaply(layer) and not layer.isModified()]
 
-    def _chosen(self, layer: Any, way: str) -> Optional[Tuple[Any, Any, Any, Any]]:
-        """``(what identifies the choice, its geometries, or None with the request that reads them and what it reads:
-        None for the layer as it is filtered)``."""
+    def _chosen(self, layer: Any, way: str) -> Optional[Choice]:
         group = getattr(self._dock, "current_exploring_groupbox", "") or ""
         if group == "custom_selection":
             widget = self._dock.widgets["EXPLORING"]["CUSTOM_SELECTION_EXPRESSION"]["WIDGET"]
@@ -275,24 +322,28 @@ class TargetCounts(QObject):
                 from filtermate_core.domain.expression_kind import is_filter_expression
             if is_filter_expression(text):
                 request = reads.read_request(layer, text)
-                if request is None or (layer.subsetString() and way not in (reads.REPLACE, reads.REFINE)):
+                if request is None:
                     return None
-                whole = self._unfiltered(layer) if way == reads.REPLACE else None
-                return ("custom", text), None, request, whole
+                whole = self._unfiltered(layer)
+                # the engines look for the choice of these two words in the whole layer
+                return Choice(("custom", text), request=request, whole=whole,
+                              read_from=whole if way in (reads.REPLACE, reads.ADD) else None)
         else:
             features, _expression = self._dock.get_current_features()
-            shapes = [feature for feature in features if hasattr(feature, "geometry") and feature.hasGeometry()]
-            if len(shapes) > reads.MOST_CHOSEN:
+            features = [feature for feature in features if hasattr(feature, "geometry")]
+            shapes = [feature.geometry() for feature in features if feature.hasGeometry()]
+            if len(features) > reads.MOST_CHOSEN:
                 return None
             if shapes:
-                return ((group, tuple(sorted(feature.id() for feature in shapes))),
-                        [feature.geometry() for feature in shapes], None, None)
+                ids = sorted(feature.id() for feature in features)
+                hides = choice_layer(self._dock, layer) is not layer
+                return Choice((group, tuple(ids)), shapes, ids=ids, whole=self._unfiltered(layer) if hides else None)
             if group != "multiple_selection":
                 return None  # one feature: nothing is filtered without it
         if not 0 <= layer.featureCount() <= reads.MOST_CHOSEN or layer.selectedFeatureCount():
             return None  # the engines take what is selected in QGIS first
         # no choice: every feature of the source layer
-        return ("whole",), None, QgsFeatureRequest().setNoAttributes(), None
+        return Choice(("whole",), request=QgsFeatureRequest().setNoAttributes(), all=True)
 
     def _watch(self, targets: List[Any]) -> None:
         """A filter set or taken off a target."""
@@ -399,3 +450,32 @@ class TargetCounts(QObject):
         layers = [QgsProject.instance().mapLayer(layer_id) for layer_id in self._found]
         shown = list(self._native.shown.of([layer for layer in layers if layer is not None]).values())
         return _tr("{count} shown").format(count=number(sum(shown))) if shown and None not in shown else ""
+
+    def outcomes(self) -> Dict[str, List[Tuple[str, int, int]]]:
+        """``{word: [(name of a layer, the features it shows, those it would show)]}``, the active layer first.
+
+        The word chosen, and the others when they would filter by the same features: « Refine » and « Exclude » look for
+        an expression, or for features the filter hides, in what is shown only."""
+        if self._key is None or self._answered != self._key or self._said_for is None:
+            return {}
+        project = QgsProject.instance()
+        source, way = project.mapLayer(self._said_for[0]), self._said_for[1]
+        targets = [project.mapLayer(layer_id) for layer_id in self._found]
+        if source is None or None in targets or self._key[2] != source.source() \
+                or {state[:2] for state in self._key[1]} != {(target.id(), target.source()) for target in targets}:
+            return {}  # a layer changed: the numbers are being read again
+        counted = self._chosen_count
+        numbers = [] if counted is None else [(source, counted.kept, counted.everywhere)]
+        for target in targets:
+            match = self._found[target.id()]
+            numbers.append((target, None if match.ids is None else len(match.ids), match.everywhere))
+        same = counted is None or (counted.kept is not None and counted.kept == counted.everywhere)
+        shown = self._native.shown.of([layer for layer, _kept, _everywhere in numbers])
+        said: Dict[str, List[Tuple[str, int, int]]] = {}
+        for word in reads.WAYS if same else (way,):
+            for layer, kept, everywhere in numbers:
+                before = shown.get(layer.id())
+                after = reads.left(word, before, kept, everywhere, bool(layer.subsetString()))
+                if before is not None and after is not None:
+                    said.setdefault(word, []).append((layer.name(), before, after))
+        return said

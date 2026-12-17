@@ -26,15 +26,13 @@ from ...core.modules.facets import Criterion, Facets, Follow, Link, ancestors, c
 from ...core.modules.selection_summary import selected_counts
 from ...core.agent.widgets import category_bars, histogram_bars, label_bars, read_range
 from ..agent import agent_widgets
+from ..qgis.whole_layer import keeps_ids
 
 logger = logging.getLogger("FilterMate.Modules")
 
 Key = Tuple[str, str]  # (panel, widget)
 MOST_TABLES = 12
 MOST_LINKED = 3  # the features linked to the one a card shows, told one by one
-# Their features keep their ids in a copy of the layer; elsewhere an id may be given as the features are met.
-_STEADY = ("ogr", "spatialite", "memory")
-_STEADY_KEYS = ("int2", "int4", "serial", "smallint", "integer")
 
 
 class Table:
@@ -64,17 +62,6 @@ def _cut(text: str) -> Tuple[str, ...]:
 def _without(text: str, parts: Tuple[str, ...]) -> str:
     """The filter ``text`` without the conditions ``parts`` of the panels, wherever they still stand."""
     return recomposed(text, parts, ())
-
-
-def _keeps_ids(layer) -> bool:
-    """Whether a feature has the same id in a copy of ``layer``."""
-    provider = layer.providerType()
-    if provider in _STEADY:
-        return True
-    if provider != "postgres":
-        return False
-    keys = layer.primaryKeyAttributes()
-    return len(keys) == 1 and layer.fields().at(keys[0]).typeName().lower() in _STEADY_KEYS
 
 
 def _stored(layer, column: Column) -> bool:
@@ -188,7 +175,7 @@ class Tables:
     def _filled(self, layer, base, text, missing, stamp, table, most) -> Optional[Table]:
         source, exact = layer, True
         if base != text:
-            source = _copy_of(layer, base) if not layer.isEditable() and _keeps_ids(layer) else None
+            source = _copy_of(layer, base) if not layer.isEditable() and keeps_ids(layer) else None
             exact = source is not None
             source = layer if source is None else source
         read = _read(source, missing, most)
