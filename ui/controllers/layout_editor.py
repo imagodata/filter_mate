@@ -17,7 +17,7 @@ from qgis.PyQt.QtWidgets import (
 from ...adapters.modules import layout_store
 from ...core.modules import panel_layout
 from ...core.modules.model import section_key as model_section_key
-from ..layout.exploring_layout import GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
+from ..layout.exploring_layout import BESIDE_THE_CHOICE, GROUPS, ExploringDrag, alt_alone as _alt_alone, arrange_groups
 from ..layout.section_registry import REGISTRY
 from ..layout.mockup_layout import BAND as ROW_BAND
 from ..layout.widget_rows import NATIVE_KEYS, module_host, module_rows, native_hosts, tr
@@ -465,11 +465,22 @@ class LayoutEditor(QObject):
     def exploring_group_order(self, kind):
         return panel_layout.ordered(self._state.get("groups", {}).get(kind, ()), GROUPS[kind])
 
+    def chosen_group_order(self, kind):
+        """The order the user gave the groups, empty when they never moved one."""
+        return tuple(self.exploring_group_order(kind)) if self._state.get("groups", {}).get(kind) else ()
+
     def apply_exploring_groups(self):
         for kind in GROUPS:
-            layout = self.exploring_group_layout(kind)
-            if layout is not None:
-                arrange_groups(layout, self.exploring_group_order(kind))
+            self.arrange_exploring_groups(kind)
+
+    def arrange_exploring_groups(self, kind):
+        layout = self.exploring_group_layout(kind)
+        if layout is not None:
+            native = getattr(self.dock, "_fm_native", None)
+            order = self.exploring_group_order(kind)
+            if native is not None and native.cards:  # what goes with the choice comes after it
+                order = sorted(order, key=lambda name: name in BESIDE_THE_CHOICE)
+            arrange_groups(layout, order)
 
     def exploring_panels_ready(self):
         self.apply_exploring_groups()

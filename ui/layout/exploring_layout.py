@@ -14,6 +14,9 @@ GROUPS = {
                     "mGroupBox_point_cloud_height", "mGroupBox_point_cloud_expression"),
 }
 
+# Not a way to choose: the cards of the mockup show them after the choice.
+BESIDE_THE_CHOICE = ("mGroupBox_raster_bands", "mGroupBox_point_cloud_height")
+
 # Keys that would press a handle. The others pass: Tab leaves it, Escape reaches the session.
 _PRESS_KEYS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Select)
 

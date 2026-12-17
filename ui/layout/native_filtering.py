@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import Any, List, Optional, Sequence
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, QSize, Qt, QTimer
 from qgis.PyQt.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ..widgets.row_card import BAND, RowCard
@@ -177,6 +177,29 @@ class _Anchor(QWidget):
         self.lower()
 
 
+class _Phrase(QLabel):
+    """A line that wraps, as high as the width it has asks. Qt asks a card that holds one for the height of a narrower
+    card: the page kept a line empty."""
+
+    def __init__(self, parent: Any) -> None:
+        super().__init__(parent)
+        self.setWordWrap(True)
+
+    def hasHeightForWidth(self) -> bool:  # noqa: N802 - Qt name
+        return False
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return QSize(super().sizeHint().width(), self.heightForWidth(max(1, self.width())))
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return QSize(super().minimumSizeHint().width(), self.heightForWidth(max(1, self.width())))
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        if event.oldSize().width() != event.size().width():
+            self.updateGeometry()
+
+
 class FilterCard(RowCard):
     def __init__(self, title: str, name: str, parent: Any) -> None:
         super().__init__(parent)
@@ -290,10 +313,9 @@ class FilteringCards(QObject):
         self.combine = FilterCard("With the filter already set", "groupBox_filtering_combine", combine.holder)
         self.ways = Segments([(key, _tr(key.capitalize()), self.phrase(key)) for key, _index in WAYS], self.combine)
         self.ways.chosen.connect(self.choose_way)
-        self.said = QLabel(self.combine)
+        self.said = _Phrase(self.combine)
         self.said.setObjectName("label_filtering_combine")
         self.said.setProperty("fm_muted", "true")
-        self.said.setWordWrap(True)
         self.combine.body.addWidget(self.ways)
         self.combine.body.addWidget(self.said)
         combine.holder.layout().addWidget(self.combine)

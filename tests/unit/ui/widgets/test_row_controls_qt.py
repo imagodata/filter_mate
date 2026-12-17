@@ -168,3 +168,26 @@ def test_a_summary_without_statistics_named_shows_the_defaults_of_its_type():
 ])
 def test_a_span_of_dates_is_said_in_days_and_hours(seconds, text):
     assert controls.duration_text(seconds) == text
+
+
+class TestNumberBoxOfARaster:
+    """Without the ends of a field: those of the box, and the unit of a slope in it."""
+
+    def test_it_writes_no_useless_zeros(self):
+        box = controls.NumberBox()
+        box.setDecimals(3)
+        box.setRange(-1e9, 1e9)
+        box.setValue(145.0)
+        assert box.text() == "145"
+        box.setValue(153.915)
+        assert box.text() == "153.915"
+
+    def test_a_unit_is_read_back(self):
+        box = controls.NumberBox()
+        box.setDecimals(1)
+        box.setRange(0, 90)
+        box.setSuffix(" °")
+        box.setValue(12.5)
+        assert box.text() == "12.5 °" and box.valueFromText("30 °") == 30.0
+        assert box.validate("30 °", 0)[0] == QtGui.QValidator.State.Acceptable
+        assert box.validate("3x °", 0)[0] == QtGui.QValidator.State.Invalid

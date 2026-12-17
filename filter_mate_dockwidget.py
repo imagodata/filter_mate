@@ -8184,6 +8184,9 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 combo.setToolTip(QCoreApplication.translate("FilterMate", "Current layer: {0}").format(t))
             else:
                 combo.setToolTip(QCoreApplication.translate("FilterMate", "No layer selected"))
+            details = combo.property("fm_details")  # of the layer: CoverageDockExtras._say_details
+            if t and details:
+                combo.setToolTip(combo.toolTip() + "\n" + str(details))
         except Exception:  # nosec B110 - Tooltip update is cosmetic - non-critical
             pass
 

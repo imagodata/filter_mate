@@ -11,7 +11,8 @@ be called at any time:
   FILTERING is three cards (``native_filtering.py``); and with the two sections in the dock, the band over the splitter
   names the choice and holds the relation and the distance.
 
-A raster or a point cloud has its own groups in EXPLORING (``CoverageModeController``): the card gives them its place.
+A raster or a point cloud has its own groups in EXPLORING (``CoverageModeController``): the card gives them its place,
+and they are cards as well (``ui/widgets/coverage_panels/panel_cards.py``).
 """
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ from typing import Any, Dict, List, Optional
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolButton
 
-from .mockup_layout import BAND, BARE
+from ..widgets.card_titles import CardTitles
+from .mockup_layout import BARE
 
 logger = logging.getLogger("FilterMate")
 
@@ -40,17 +42,10 @@ FIELDS = {key: "mFieldExpressionWidget_exploring_" + key for key in GROUPS}
 FOLLOW = "pushButton_checkable_filtering_auto_current_layer"
 SELECT = "pushButton_checkable_exploring_selecting"
 BAND_ROWS = ("filtering.predicates", "filtering.buffer")  # their fields are in the band
-PRESS = (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter)
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
-
-
-def _repolish(widget: Any) -> None:
-    widget.style().unpolish(widget)
-    widget.style().polish(widget)
-    widget.update()
 
 
 class _Hand(QObject):
@@ -66,7 +61,7 @@ class _Hand(QObject):
         return False
 
 
-class ChoiceCard(QObject):
+class ChoiceCard(CardTitles):
     """The three groups of EXPLORING as one card, « Choose »: the group in use is shown, its segments name the three.
 
     The groups stay where they are and what they are (checked, folded, their fields): the dock, the agent and the
@@ -79,11 +74,9 @@ class ChoiceCard(QObject):
     def __init__(self, dock: Any) -> None:
         super().__init__(dock)
         self._dock = dock
-        self.on = False
         self._titles: Dict[str, str] = {}
         self._segments: Dict[str, Any] = {}
         self._lines: Dict[str, Any] = {}
-        self._pressed: Any = None
         self._follows_list = False
         self.several: Any = None  # the field of the features checked one by one
         self._later = QTimer(self)
@@ -109,12 +102,7 @@ class ChoiceCard(QObject):
             if key == "multiple_selection" and self.several is not None:
                 self.several.setVisible(on)
             group.setTitle(_tr("Choose") if on else self._titles.get(key, group.title()))
-            group.setProperty("fm_choice", "true" if on else "false")
-            _repolish(group)
-            if on:
-                group.installEventFilter(self)
-            else:
-                group.removeEventFilter(self)
+            self.dress(group, on)
             self._name_the_list(key, on)
         self._arrows_around(on)
         self.sync()
@@ -369,34 +357,6 @@ class ChoiceCard(QObject):
                 if arrow.isEnabled() != ready and picker.isEnabled():
                     arrow.setEnabled(ready)
 
-    # --- the band of the card folds it ------------------------------------------------------
-
-    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
-        """The box QGIS checks is not drawn: a click on the title folds the card, it does not uncheck its group."""
-        kind = event.type()
-        if not self.on:
-            return False
-        if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
-            if event.button() == Qt.MouseButton.LeftButton and event.pos().y() <= BAND:
-                self._pressed = watched
-                return True
-        elif kind == QEvent.Type.MouseButtonRelease and self._pressed is watched:
-            self._pressed = None
-            if event.pos().y() <= BAND and watched.rect().contains(event.pos()):
-                self._fold(watched)
-            return True
-        elif kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease) and event.key() in PRESS:
-            # a button of the card lets Return go up to the group: it folds only for a key of its own
-            if kind == QEvent.Type.KeyPress and not event.isAutoRepeat() and watched.hasFocus():
-                self._fold(watched)
-            return True
-        return False
-
-    @staticmethod
-    def _fold(group: Any) -> None:
-        if hasattr(group, "setCollapsed"):
-            group.setCollapsed(not group.isCollapsed())
-
 
 def said_count(count: int) -> str:
     from ..controllers.target_counts import number
@@ -419,6 +379,7 @@ class NativeDuo(QObject):
         self._told: Any = None  # what EXPLORING was last told of ``cards``
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
         self._follows_targets = False
+        self._covered_panels: List[Any] = []  # those of a raster and of a point cloud, followed
         self.choice.used.connect(self.choose_here)
         self.choice.switched.connect(lambda _group: self.follow_expression())
         button = getattr(dock, SELECT, None)
@@ -443,7 +404,7 @@ class NativeDuo(QObject):
         try:
             self.cards = self._sections._has_tabs() and not self._edited()
             self.joined = self.cards and self._sections.together()
-            for step in (lambda: self.choice.set_on(self.cards), self.choice.sync, self._place_source,
+            for step in (lambda: self.choice.set_on(self.cards), self.choice.sync, self.place_coverage, self._place_source,
                          self._tell_exploring, self._place_filtering, self._place_export):
                 try:
                     step()
@@ -537,8 +498,30 @@ class NativeDuo(QObject):
                      lambda task: [feature.id() for feature in task.features(QgsFeatureRequest(request))], deliver)
 
     def extras(self) -> Any:
-        integration = getattr(self._dock, "_controller_integration", None)
-        return getattr(getattr(integration, "coverage_controller", None), "_extras", None)
+        return getattr(self._coverage(), "_extras", None)
+
+    def place_coverage(self) -> None:
+        """The groups of a raster and of a point cloud, as those of a vector layer."""
+        coverage, editor = self._coverage(), self._editor()
+        for kind, panel in (coverage.coverage_panels() if coverage is not None else {}).items():
+            if panel not in self._covered_panels:
+                self._covered_panels.append(panel)
+                panel.cardChanged.connect(self.fit_cards)
+            if not self.cards:
+                panel.set_cards(False)
+            if editor is not None:
+                editor.arrange_exploring_groups(kind)  # before the cards: what they add goes between the groups
+            if self.cards:
+                panel.set_cards(True, editor.chosen_group_order(kind) if editor is not None else ())
+
+    def fit_cards(self) -> None:
+        """The cards of EXPLORING are higher or lower than they were: FILTERING starts under them."""
+        room = getattr(self._sections, "room", None)
+        if room is not None and self.cards:
+            room.changed("exploring", True)
+
+    def _coverage(self) -> Any:
+        return getattr(getattr(self._dock, "_controller_integration", None), "coverage_controller", None)
 
     def _tell_exploring(self) -> None:
         """The card of the layer and the buttons of the margin, which depend on ``cards``."""
@@ -564,7 +547,7 @@ class NativeDuo(QObject):
             self.counts = TargetCounts(self._dock, self)
             self.counts.on_figures = self._say_figures
         cards = self.filtering
-        coverage = getattr(getattr(self._dock, "_controller_integration", None), "coverage_controller", None)
+        coverage = self._coverage()
         if self.cards and coverage is not None:
             coverage._ensure_coverage_spin()  # beside the relation, before the relation goes to the band
         strip = extras._strip if extras is not None else None

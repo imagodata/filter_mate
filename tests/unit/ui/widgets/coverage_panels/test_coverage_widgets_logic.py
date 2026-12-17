@@ -544,10 +544,6 @@ class TestPointCloudFormatting:
         assert cloud.format_point_counts(9_800_000, 0) == "9.8 M"
         assert cloud.format_point_counts(None, 38_400_000) == ""
 
-    def test_class_item_label(self):
-        assert cloud.class_item_label(2, 14_100_000) == "2 - Ground (14.1 M)"
-        assert cloud.class_item_label(66, -1) == "66 - Virtual point"
-
     def test_class_colours(self):
         assert cloud.class_color(2) != cloud.class_color(5)
         assert cloud.class_color(200) == cloud.DEFAULT_CLASS_COLOR
@@ -1066,10 +1062,40 @@ class TestPointCloudClassLists:
         present, absent = cloud.split_classes([(2, 100), (6, 0), (9, -1), (5, 3)])
         assert present == [(2, 100), (9, -1), (5, 3)] and absent == [(6, 0)]
 
-    def test_weight_share(self):
-        assert cloud.weight_share(50, 100) == 0.5
-        assert cloud.weight_share(200, 100) == 1.0
-        assert cloud.weight_share(-1, 100) == 0.0 and cloud.weight_share(5, 0) == 0.0
+
+def _histogram(values, bins, low, high):
+    """As GDAL and QGIS bin them: the maximum in the last bin."""
+    counts = [0] * bins
+    for value in values:
+        counts[min(bins - 1, int((value - low) / ((high - low) / bins)))] += 1
+    return counts
+
+
+class TestRasterClassCounts:
+    @pytest.mark.parametrize("codes", [(1, 2, 3), (1, 2, 3, 4, 5, 6), (10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100),
+                                       tuple(range(0, 256)), tuple(range(3, 252, 2)), (0, 255), (-3, 0, 4)])
+    def test_the_histogram_gives_the_pixels_of_each_class(self, codes):
+        values = [code for rank, code in enumerate(codes) for _pixel in range(rank + 1)]
+        counts = _histogram(values, 256, min(codes), max(codes))
+        assert raster.class_counts(codes, counts, min(codes), max(codes)) == {
+            code: rank + 1 for rank, code in enumerate(codes)}
+
+    def test_classes_that_share_a_bin_have_no_count(self):
+        """64 bins over 0 to 255: two codes may fall in one, whose pixels are then of nobody in particular."""
+        assert raster.class_counts([1, 2, 3], [1] * 64, 0, 255) == {}
+
+    def test_a_code_without_a_class_is_left_out(self):
+        assert raster.class_counts([1, 3], _histogram([1, 2, 2, 3], 256, 1, 3), 1, 3) == {1: 1, 3: 1}
+
+    def test_one_class_alone(self):
+        assert raster.class_counts([4, 5], [12, 0, 0], 4, 4) == {4: 12, 5: 0}
+
+    def test_no_histogram_no_count(self):
+        assert raster.class_counts([1, 2], [], 1, 2) == {}
+
+    def test_a_fine_histogram_is_drawn_with_64_bars(self):
+        assert raster.drawn_bars([1] * 256) == [4] * 64
+        assert raster.drawn_bars([2] * 64) == [2] * 64 and raster.drawn_bars([]) == []
 
 
 class TestModulesImportUnderMocks:

@@ -9,9 +9,9 @@ EXPLORING selection hands over to FILTERING:
 * raster: ``Selection → source geometry    200 – 260 · 38.9 %``
 * point cloud: ``Kept points    18.9 M / 38.4 M (49.1 %)``
 
-With EXPLORING and FILTERING together under the row of tabs (``set_joined``), it names the choice and what it keeps of
-the layers to filter, « Centre → 33 chosen », and holds the relation and the distance (ui/layout/native_filtering.py),
-that its arrow folds.
+With EXPLORING and FILTERING together under the row of tabs (``set_joined``), it has one colour for every kind of layer,
+names the choice and what it keeps, « Centre → 33 chosen », « 3 – 8 → 12.0 % », « Building → 89.0 k points », and
+holds the relation and the distance (ui/layout/native_filtering.py), that its arrow folds.
 
 The texts are built by pure functions of this module (testable without Qt);
 :class:`~ui.controllers.coverage_dock_extras.CoverageDockExtras` owns the widget,
@@ -19,7 +19,7 @@ translates the texts and refreshes it.
 """
 import math
 from decimal import Decimal
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence, Tuple
 
 try:
     from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt, pyqtSignal
@@ -137,6 +137,65 @@ def raster_strip_value(selection, kept_ratio: Optional[float],
         if area_text:
             text += f" · {area_text}"
     return text
+
+
+def names_text(names: Sequence[str], most: int = 3) -> str:
+    """``"Ground, Water"``, ``"Ground, Water, Building + 2"``."""
+    said = ", ".join(str(name) for name in names[:most])
+    return f"{said} + {len(names) - most}" if len(names) > most else said
+
+
+def raster_band(selection, kept_ratio: Optional[float], translate: Callable[[str], str] = _identity, detected=None,
+                names: Sequence[str] = (), picks: int = 0) -> Tuple[str, str]:
+    """``(what is chosen, what it keeps)`` of a raster: ``("3 – 8", "12.0 %")``; the first is empty without a choice.
+
+    Args:
+        names: The labels of the classes kept.
+        picks: The colours clicked with the pipette; 0 for an expression typed by the user, shown itself.
+    """
+    if selection is None:
+        return "", ""
+    kept = [percent_text(kept_ratio)] if kept_ratio is not None else []
+    if detected is not None and detected[0] is not None:
+        area = _area_text(detected[1] if len(detected) > 1 else None)
+        return translate("{0} object(s)").format(int(detected[0])), area or " ".join(kept)
+    mode = getattr(getattr(selection, 'mode', None), 'value', '')
+    if mode == 'classes' and names:
+        chosen = names_text(names)
+    elif mode == 'expression' and not getattr(selection, 'segments', ()):
+        chosen = translate("{0} colour(s) picked").format(picks) if picks else " ".join(selection.expression.split())
+    else:
+        chosen = raster_strip_value(selection, None, translate)
+    return chosen, " ".join(kept)
+
+
+def point_cloud_band(names: Sequence[str], kept: Optional[int], total: Optional[int], expression: str = "",
+                     height: Optional[float] = None, translate: Callable[[str], str] = _identity,
+                     detected=None) -> Tuple[str, str]:
+    """``(what is chosen, what it keeps)`` of a point cloud: ``("Building", "89.0 k points · 1.2 %")``.
+
+    Args:
+        names: The classes kept, when the classes are the choice.
+        height: The lowest height above the ground kept, None without one.
+    """
+    from .coverage_panels.point_cloud_exploring_panel import format_count
+    points = translate("{0} points")
+    if detected is not None and detected[0] is not None:
+        chosen, said = translate("{0} object(s)").format(int(detected[0])), _area_text(detected[1])
+    elif names or (expression or "").strip():
+        chosen = names_text(names) if names else " ".join(expression.split())
+        said = points.format(format_count(kept)) if kept is not None and kept >= 0 else ""
+        if said and total:
+            said += f" · {percent_text(kept / total)}"
+        if said and height is not None:
+            said = f"≤ {said}"
+    else:
+        counted = format_count(total) if total is not None and height is None else ""
+        chosen, said = "", points.format(counted) if counted else ""
+    if height is not None:
+        above = translate("height ≥ {0} m").format(_number(height))
+        chosen = f"{chosen} · {above}" if chosen else above
+    return chosen, said
 
 
 def _area_text(square_metres: Optional[float]) -> str:

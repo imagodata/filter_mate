@@ -659,6 +659,7 @@ class CoverageDockExtras(QObject):
         if layer_id != self._layer_id:
             self.leave()
             self._guarded(self._stop_vector_selection)
+            self._guarded(self._show_top)
         self._layer_id = layer_id
         self._update_card(layer, kind_value)
         self._hide_vector_buttons(RASTER_HIDDEN_BUTTONS if kind_value == 'raster' else ())
@@ -696,6 +697,16 @@ class CoverageDockExtras(QObject):
         self._guarded(self._watch_strip_panels)
         self._strip_kind = kind_value
         self.schedule_strip()
+        self._guarded(self._fit_cards)
+
+    def _show_top(self) -> None:
+        """Another layer is read from its first card, not from where the last one was scrolled to."""
+        self.dockwidget.scrollArea_frame_exploring.verticalScrollBar().setValue(0)
+
+    def _fit_cards(self) -> None:
+        """The cards of another layer are higher or lower: FILTERING starts under them."""
+        if self._native() is not None:
+            self._native().fit_cards()
 
     def _watch_panel(self) -> None:
         """Keep the tools in step with the quantity the range applies to (connected once)."""
@@ -762,6 +773,7 @@ class CoverageDockExtras(QObject):
         self._strip_kind = 'vector'
         self._guarded(self.ensure_strip)
         self.schedule_strip()  # deferred: the dock makes the layer current after this call
+        self._guarded(self._fit_cards)
 
     def _translator(self, text: str) -> str:
         """``self.tr`` for the text helpers: a bare ``self.tr`` misleads pylupdate5 (context ``self.self``)."""
@@ -921,13 +933,32 @@ class CoverageDockExtras(QObject):
         caption, value, tooltip = content if content is not None else (self.tr("no feature selected"), '', '')
         if joined and content is not None:
             if self._strip_kind in builders:
-                # The relation is under it: what is chosen, without what it is for
-                caption, value = (self._native().whole(self._strip_layer_name()) if value == self.tr("no constraint")
-                                  else value), ''
+                # The relation is under it: what is chosen and what it keeps, without what it is for
+                chosen, value = (self._joined_raster if self._strip_kind == 'raster' else self._joined_cloud)()
+                caption = chosen or native.whole(self._strip_layer_name())
+                if chosen:
+                    tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
                 caption, value = self._joined_vector()
-        strip.set_content(self._strip_kind if self._strip_kind in builders else 'vector', caption, value, tooltip)
+        one_colour = native is not None and native.cards is True
+        strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
+                          caption, value, tooltip)
         host.setVisible(True)
+
+    def _joined_raster(self) -> Tuple[str, str]:
+        from ..widgets.selection_strip import raster_band
+        panel = self._controller._raster_panel
+        return raster_band(panel.selection(), panel.kept_ratio(), self._translator, panel.detected_objects(),
+                           panel.class_names(), panel.pick_count())
+
+    def _joined_cloud(self) -> Tuple[str, str]:
+        from ..widgets.selection_strip import point_cloud_band
+        panel = self._controller._pc_panel
+        kept, total = panel.class_point_counts()
+        height = panel.hag_settings()
+        return point_cloud_band(panel.class_names(), kept, total if total is not None else panel.point_counts()[1],
+                                panel.expression(), height[1] if height is not None else None, self._translator,
+                                panel.detected_objects())
 
     def _strip_layer_name(self) -> str:
         layer = getattr(self._controller, 'active_layer', None)
@@ -1043,18 +1074,29 @@ class CoverageDockExtras(QObject):
         labels = {'raster': self.tr("Raster"), 'point_cloud': self.tr("Point cloud"), 'vector': self.tr("Vector")}
         self._card.setText(card_html(layer.name() if layer is not None else '', labels.get(kind_value, ''), meta,
                                      KIND_COLORS.get(kind_value, KIND_COLORS['vector']), kind_value == 'raster'))
-        self._card.setToolTip(layer.publicSource() if layer is not None else '')  # no password
+        source = layer.publicSource() if layer is not None else ''  # no password
+        self._card.setToolTip(source)
         self._card_kind = kind_value
+        self._say_details(" · ".join(part for part in (labels.get(kind_value, ''), meta) if part), source)
         self.show_card()
+
+    def _say_details(self, *lines: str) -> None:
+        """What the card of the layer says, in the tooltip of the list the layer is chosen in: the card is not shown
+        with the row of tabs."""
+        combo = getattr(self.dockwidget, 'comboBox_filtering_current_layer', None)
+        if combo is not None:
+            combo.setProperty('fm_details', "\n".join(line for line in lines if line))
+            self.dockwidget._update_combo_tooltip(combo)
 
     def _native(self) -> Any:
         return getattr(self.dockwidget, '_fm_native', None)
 
     def show_card(self) -> None:
-        """The card of the layer; not for a vector layer whose chooser stands above its choices (``NativeDuo``)."""
+        """The card of the layer; not with the row of tabs, where the list the layer is chosen in stands above the
+        choices (``NativeDuo``) and says the rest in its tooltip."""
         native = self._native()
         if self._card is not None and self._card_kind:
-            self._card.setVisible(self._card_kind != 'vector' or native is None or not native.cards)
+            self._card.setVisible(native is None or not native.cards)
 
     def _vector_meta(self, layer: Any) -> str:
         geometry = ''

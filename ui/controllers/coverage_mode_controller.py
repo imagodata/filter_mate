@@ -728,7 +728,15 @@ class CoverageModeController(BaseController):
         editor = getattr(self.dockwidget, '_fm_layout_editor', None)
         if editor is not None:
             editor.exploring_panels_ready()
+        native = getattr(self.dockwidget, '_fm_native', None)
+        if native is not None:
+            native.place_coverage()  # as the cards of a vector layer
         return True
+
+    def coverage_panels(self) -> Dict[str, Any]:
+        """``{kind: panel}`` of the raster and of the point cloud, once they are built."""
+        panels = {'raster': self._raster_panel, 'point_cloud': self._pc_panel}
+        return {kind: panel for kind, panel in panels.items() if panel is not None}
 
     def _extras_call(self, method: str, *args) -> None:
         """Run a :class:`CoverageDockExtras` method; the dock additions never break the mode."""
@@ -1267,7 +1275,7 @@ class CoverageModeController(BaseController):
             if derivative.is_terrain:
                 cached = derivative_histogram(self._base_raster(layer), band, derivative, bins=64)
             else:
-                cached = band_histogram(self._base_raster(layer), band, bins=64)
+                cached = band_histogram(self._base_raster(layer), band)
             if cached[0]:  # statistics unavailable (yet): read them again next time
                 self._histogram_cache[key] = cached
             while len(self._histogram_cache) > HISTOGRAM_CACHE_SIZE:

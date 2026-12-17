@@ -925,15 +925,15 @@ class NumberBox(QDoubleSpinBox):
     language, no zeros after the last digit), at its ends the end of the field itself with the decimals of the data
     (4 at most: the box holds its value rounded, see RangeControl._bound), rounded outward so that the minimum is
     never shown above the field nor the maximum below it; read as parse_number reads, with the signs of the language
-    (an Arabic box writes 0٫5 and reads it back)."""
+    (an Arabic box writes 0٫5 and reads it back). Without ``ends``, those of the box."""
 
-    def __init__(self, ends: Tuple[float, float], parent=None) -> None:
+    def __init__(self, ends: Optional[Tuple[float, float]] = None, parent=None) -> None:
         super().__init__(parent)
         self._ends = ends
 
     def textFromValue(self, value: float) -> str:  # noqa: N802 - Qt
         places = self.decimals()
-        if value <= self.minimum() or value >= self.maximum():
+        if self._ends is not None and (value <= self.minimum() or value >= self.maximum()):
             low = value <= self.minimum()
             value = self._ends[0] if low else self._ends[1]
             places = max(places, _places(value))
@@ -941,8 +941,13 @@ class NumberBox(QDoubleSpinBox):
                 value = Decimal(repr(value)).quantize(Decimal(1).scaleb(-places), ROUND_FLOOR if low else ROUND_CEILING)
         return box_text(value, places)
 
+    def _without_suffix(self, text: str) -> str:
+        suffix = self.suffix()
+        return str(text)[:-len(suffix)] if suffix and str(text).endswith(suffix) else str(text)
+
     def valueFromText(self, text: str) -> float:  # noqa: N802 - Qt
-        typed = "".join(str(text).split())
+        text = self._without_suffix(text)
+        typed = "".join(text.split())
         for end in (self.minimum(), self.maximum()):
             if typed == "".join(self.textFromValue(end).split()):
                 return end  # an end as shown: not rounded twice to its neighbour
@@ -951,10 +956,11 @@ class NumberBox(QDoubleSpinBox):
 
     def validate(self, text: str, position: int):
         _point, _group, signs = _separators()
-        bare = _minus("".join(str(text).split()))
+        number = self._without_suffix(text)
+        bare = _minus("".join(number.split()))
         if any(not (char.isdecimal() or char in signs or char in "+-eE") for char in bare):
             return QValidator.State.Invalid, text, position
-        state = QValidator.State.Acceptable if parse_number(text) is not None else QValidator.State.Intermediate
+        state = QValidator.State.Acceptable if parse_number(number) is not None else QValidator.State.Intermediate
         return state, text, position
 
 

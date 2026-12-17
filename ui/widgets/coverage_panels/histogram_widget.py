@@ -321,6 +321,10 @@ class RangeHistogramWidget(QWidget):
         """Smallest readable size of the plot."""
         return QSize(200, 72)
 
+    def has_bars(self) -> bool:
+        """Whether a histogram was given: without one the plot says « No histogram »."""
+        return any(self._counts)
+
     # === Geometry ===
 
     def _has_extent(self) -> bool:

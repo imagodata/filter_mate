@@ -326,8 +326,8 @@ def test_tool_flow(layer):
     panel.set_segmentation_readiness(False, False)
     check("without SAM the objects wait, the colour engine works", panel.object_engine() == panels.ENGINE_COLOR
           and panel.selection() is None and len(panel._segments) == 1)
-    check("and the panel offers SAM", not panel._segment_install_label.isHidden() and not panel._segment_install_button.isHidden()
-          and "SAM" in panel._segment_install_button.text())
+    check("and the panel offers SAM", not panel._segment_install_button.isHidden() and "SAM" in panel._segment_install_button.text()
+          and "SAM" in panel._segment_install_button.toolTip())
     test_sam_confirmation(panel)
     panel.set_segmentation_readiness(True, False, True)
     check("during a download the button waits", not panel._segment_install_button.isEnabled())

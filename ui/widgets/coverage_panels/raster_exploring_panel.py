@@ -24,8 +24,12 @@ raster. The panel is organised as the FilterMate 5 audit of 2026-10-18 asks:
 
 The three checkable groups are exclusive like the vector ones. The resulting
 :class:`RasterSelection` becomes the source geometry of FILTERING. A paletted
-raster has no CLASSES group any more: a class value is a value like another,
-the pipette picks it (its palette label names the chip).
+raster lists its classes in the PIPETTE group: a click on a row, or on the map
+with the pipette, keeps the class.
+
+With the row of tabs (:meth:`RasterExploringPanel.set_cards`), the three groups
+are one card, « Choose », whose words name them; the bands come after it, folded,
+and the last pixel read and the figures of a zone stand between the two.
 
 The panel never reads the layer: the controller feeds it a ``RasterSummary``,
 histograms and picked pixel values, and listens to its signals. The state
@@ -43,8 +47,8 @@ try:
     from qgis.PyQt.QtCore import Qt, QTimer, pyqtSignal
     from qgis.PyQt.QtGui import QColor, QFont, QFontDatabase, QIcon, QPixmap
     from qgis.PyQt.QtWidgets import (
-        QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
-        QMenu, QPlainTextEdit, QPushButton, QRadioButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
+        QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+        QMenu, QPlainTextEdit, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
     )
     QT_AVAILABLE = True
 except ImportError:
@@ -65,7 +69,7 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.raster_filter_criteria import DERIVATIVE_BOUNDS, RasterDerivative, RasterSelection, RasterSelectionMode
 from ..selection_strip import percent_text
-from .histogram_widget import RangeHistogramWidget, histogram_quantile, normalize_range, spin_bounds
+from .histogram_widget import histogram_quantile, normalize_range, spin_bounds
 
 try:
     from ...styles.mockup_design import SPACING as _SPACING
@@ -84,6 +88,8 @@ HISTORY_SIZE = 5
 DEBOUNCE_MS = 250
 SPIN_MIN_WIDTH = 64
 EXPRESSION_LINES = 3
+MOST_BARS = 64  # of a histogram drawn
+HISTOGRAM_HEIGHT = 64  # px: the fields under it are seen too in a dock of 800 px
 DEFAULT_REFERENCE = "raster"
 DISPLAY_MODES = ("original", "active", "selected")
 _STATUS_OK_COLOR = "#2e7d32"
@@ -93,6 +99,34 @@ _STATUS_ERROR_COLOR = "#c62828"
 # ---------------------------------------------------------------------------
 # Pure helpers (no Qt)
 # ---------------------------------------------------------------------------
+
+def class_counts(codes: Sequence[int], counts: Sequence[int], minimum: float, maximum: float) -> Dict[int, int]:
+    """Pixels of each class in a histogram of the band: empty when two classes may share one of its bins."""
+    if not counts or maximum < minimum:
+        return {}
+    if maximum == minimum:
+        return {int(code): sum(counts) if code == minimum else 0 for code in codes}
+    width = (maximum - minimum) / len(counts)
+    if width >= 1:
+        return {}
+    found = {int(code): 0 for code in codes}
+    for index, count in enumerate(counts):
+        if not count:
+            continue
+        low, high = minimum + index * width, minimum + (index + 1) * width
+        code = math.ceil(high - 1e-6) - 1  # the one whole number below its upper end, if any
+        if index == len(counts) - 1 or code < low - width / 10 - 1e-6:
+            code = int(round(high))  # the maximum is in the last bin; or an end rounded down into the bin before its own
+        if code in found:
+            found[code] += int(count)
+    return found
+
+
+def drawn_bars(counts: Sequence[int], most: int = MOST_BARS) -> List[int]:
+    """``counts`` as no more than ``most`` bars, each the sum of as many bins."""
+    group = math.ceil(len(counts) / most) if counts else 1
+    return [sum(counts[start:start + group]) for start in range(0, len(counts), group)]
+
 
 def decimals_for(data_type: str) -> int:
     """Decimals shown for a band: 0 for integer data types, 3 otherwise."""
@@ -704,6 +738,12 @@ def previous_group_formula(selection: Optional[RasterSelection], reference: str)
     return "" if formula in ("0", "1") else formula
 
 
+def _say(label: Any, text: str) -> None:
+    """``text`` in ``label``, which takes no room in its card while it has nothing to say."""
+    label.setText(text)
+    label.setVisible(bool(text))
+
+
 @contextmanager
 def _signals_blocked(*widgets):
     """Block the signals of ``widgets`` for the duration of the block."""
@@ -751,6 +791,7 @@ class RasterExploringPanel(QWidget):
     segmentRuntimeInstallRequested = pyqtSignal()
     segmentsLayerRequested = pyqtSignal()  # turn the objects drawn by SAM into a polygon layer
     displayChanged = pyqtSignal()
+    cardChanged = pyqtSignal()  # the user opened, folded or changed a card: it has another height
 
     def __init__(self, parent=None):
         """Build the panel.
@@ -800,6 +841,7 @@ class RasterExploringPanel(QWidget):
         self._kept_ratio: Optional[float] = None
         self._band_rows: Dict[int, Dict[str, Any]] = {}  # band -> its row widgets
         self._preset_name = ""
+        self._cards: Any = None  # the groups as cards, see set_cards
         self.setObjectName("widget_raster_exploring_panel")
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
@@ -824,15 +866,22 @@ class RasterExploringPanel(QWidget):
         group.setObjectName(object_name)
         group.setFlat(True)
         group.setCheckable(checkable)
-        layout = QVBoxLayout(group)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(GAP)
+        # All it holds in one child: QGIS 3.28 shows every child of a group it unfolds, even one hidden on purpose.
+        outer = QVBoxLayout(group)
+        outer.setContentsMargins(0, 0, 0, 0)
+        held = QWidget(group)
+        held.setObjectName("widget_group_body")
+        outer.addWidget(held)
+        group.body = QVBoxLayout(held)
+        group.body.setContentsMargins(0, 0, 0, 0)
+        group.body.setSpacing(GAP)
         return group
 
     @staticmethod
     def _menu_button(parent: Any, text: str, tip: str, object_name: str) -> Any:
         button = QToolButton(parent)
         button.setObjectName(object_name)
+        button.setProperty("fm_word_menu", "true")  # its word ends with the arrow
         button.setText(text)
         button.setToolTip(tip)
         button.setAccessibleName(tip)
@@ -868,13 +917,104 @@ class RasterExploringPanel(QWidget):
             group.toggled.connect(lambda checked, m=mode: self._on_group_toggled(m, checked))
             if hasattr(group, "collapsedStateChanged"):
                 group.collapsedStateChanged.connect(lambda collapsed, m=mode: self._on_group_collapsed(m, collapsed))
+        for group in (self._bands_group, *self._mode_groups.values()):
+            if hasattr(group, "collapsedStateChanged"):
+                group.collapsedStateChanged.connect(lambda _collapsed: self._on_fold())
+        from .panel_cards import PanelCards
+        order = (RasterSelectionMode.RANGE, PIPETTE, RasterSelectionMode.EXPRESSION)
+        self._cards = PanelCards(self, self._card_words, {mode.value: self._mode_groups[mode] for mode in order},
+                                 lambda: self._mode.value, lambda key: not self._rendered_only or key == PIPETTE.value,
+                                 self._choose_card, self._write_titles)
+
+    # --- the groups as cards ---
+
+    def _on_fold(self) -> None:
+        if not self._switching_mode:
+            self.cardChanged.emit()
+
+    def set_cards(self, on: bool, order: Sequence[str] = ()) -> None:
+        """The three ways to select as one card and the bands after it, or a box for each, as in 5.1.1; ``order``: the
+        names of the groups as the user ordered them."""
+        self._cards.set_order(order)
+        if on == self._cards.on:
+            return
+        self._cards.dress(self._bands_group, on)
+        self._cards.set_on(on)
+        home = self.layout() if on else self._bands_group.body
+        home.insertWidget(home.indexOf(self._bands_group) if on else home.count(), self._readings)
+        if hasattr(self._bands_group, "setCollapsed"):
+            self._bands_group.setCollapsed(on)
+        self._show_readings()
+        self._sync_groups()
+
+    def _in_cards(self) -> bool:
+        return self._cards is not None and self._cards.on
+
+    def _card_words(self) -> List[Tuple[str, str, str]]:
+        from .panel_cards import card_text
+        pipette = ((card_text("Classes"), card_text("The classes kept, in the list or with the pipette"))
+                   if self._by_class() else
+                   (card_text("Pipette"), card_text("What looks like the pixel clicked, or the object under the click")))
+        words = [(RasterSelectionMode.RANGE.value, card_text("Values"), card_text("The pixels whose value is in a range")),
+                 (PIPETTE.value, *pipette),
+                 (RasterSelectionMode.EXPRESSION.value, card_text("Expression"),
+                  card_text("The pixels an expression keeps"))]
+        return [words[1], words[0], words[2]] if self._by_class() else words
+
+    def _choose_card(self, key: str) -> None:
+        self._on_group_toggled(next(mode for mode in self._mode_groups if mode.value == key), True)
+        self.cardChanged.emit()
+
+    def _write_titles(self) -> None:
+        if self._in_cards():
+            from .panel_cards import card_text
+            for group in self._mode_groups.values():
+                group.setTitle(card_text("Choose"))
+            self._bands_group.setTitle(card_text("Bands"))
+        else:
+            self._bands_group.setTitle(self.tr("BANDS"))
+            self._pipette_group.setTitle(self.tr("PIPETTE"))
+            self._range_group.setTitle(self.tr("VALUE RANGE — selected bands") if self._all_bands else
+                                       self.tr("VALUE RANGE — band {0}").format(self.current_band())
+                                       if len(self._band_rows) > 1 else self.tr("VALUE RANGE"))
+            self._expression_group.setTitle(self.tr("RASTER EXPRESSION"))
+        several = len(self._band_rows) > 1
+        self._band_note.setText((self.tr("{0} bands").format(len(self._pipette_bands)) if self._all_bands else
+                                 self.tr("Band {0}").format(self.current_band())) if several else "")
+        self._band_note.setVisible(self._in_cards() and several)
+        self._quantity_word.setVisible(not self._in_cards())
+
+    def _sync_groups(self) -> None:
+        """The groups the layer has a use for. One band alone has nothing to choose: no card for it."""
+        if self._cards is None:
+            return  # still being built
+        self._cards.sync()
+        bands = not self._rendered_only and (not self._cards.on or len(self._selectable_bands()) > 1
+                                             or self._display_combo.currentData() != "original")
+        if self._bands_group.isHidden() == bands:
+            self._bands_group.setVisible(bands)
+        self._settle_bands()
+
+    def _settle_bands(self) -> None:
+        if self._bands_group.isVisible() and hasattr(self._bands_group, "setCollapsed"):
+            self._bands_group.setCollapsed(self._bands_group.isCollapsed())  # folded out of sight: see PanelCards.sync
+
+    def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().showEvent(event)
+        if self._in_cards():
+            self._sync_groups()
+
+    def _open_bands(self) -> None:
+        """What was just read is in the rows of the bands; with the cards, in the line before them."""
+        if not self._in_cards() and hasattr(self._bands_group, "setCollapsed"):
+            self._bands_group.setCollapsed(False)
 
     # --- BANDS ---
 
     def _build_bands_group(self) -> Any:
         group = self._make_group(self.tr("BANDS"), "mGroupBox_raster_bands", checkable=False)
         self._bands_group = group
-        group_layout = group.layout()
+        group_layout = group.body
         self._bands_holder = QWidget(group)
         self._bands_holder.setObjectName("widget_raster_bands")
         self._bands_grid = QGridLayout(self._bands_holder)
@@ -887,6 +1027,8 @@ class RasterExploringPanel(QWidget):
         display_row.addWidget(display_label)
         self._display_combo = QComboBox(group)
         self._display_combo.setObjectName("comboBox_raster_band_display")
+        self._display_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self._display_combo.setMinimumContentsLength(5)
         self._display_combo.addItem(self.tr("Layer style"), "original")
         self._display_combo.addItem(self.tr("First checked band"), "active")
         self._display_combo.addItem(self.tr("Selected bands"), "selected")
@@ -905,23 +1047,72 @@ class RasterExploringPanel(QWidget):
 
         # The last click (coordinates, slope... and the last picks) is the tooltip of the values; the
         # roles note ("guessed") is in the tooltip of the chips: the block is the band rows, nothing else.
-        self._pixel_coordinates_label = QLabel("", group)  # kept for the benches: text of the last click, never shown
+        self._pixel_coordinates_label = QLabel("", self._bands_holder)  # kept for the benches: text of the last click, never shown
         self._pixel_coordinates_label.setObjectName("label_raster_pixel_coordinates")
         self._pixel_coordinates_label.setVisible(False)
-        self._roles_note = QLabel("", group)
+        self._roles_note = QLabel("", self._bands_holder)
         self._roles_note.setObjectName("label_raster_roles_note")
         self._roles_note.setVisible(False)
 
-        # Statistics of the zone drawn on the map.
+        # The last pixel read (with the cards, where the rows of the bands are folded) and the zone drawn on the map.
+        self._readings = QWidget(group)
+        self._readings.setObjectName("widget_raster_readings")
+        readings = QVBoxLayout(self._readings)
+        readings.setContentsMargins(0, 0, 0, 0)
+        readings.setSpacing(GAP)
+        self._readout = QLabel("", self._readings)
+        self._readout.setObjectName("label_raster_readout")
+        self._readout.setProperty("fm_readout", "true")
+        self._readout.setWordWrap(True)
+        self._readout.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self._readout.setVisible(False)
+        readings.addWidget(self._readout)
         self._zone_wkt = ""  # the shape of the Zone tool (layer CRS): the selected pixels are cut by it
-        self._zone_label = QLabel("", group)
+        self._zone_label = QLabel("", self._readings)
+        self._zone_label.setProperty("fm_readout", "true")
         self._zone_label.setWordWrap(True)
         self._zone_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self._zone_label.setToolTip(self.tr("Statistics of the active band in the box of the last zone drawn on the map; "
                                             "only the pixels inside the zone are selected"))
         self._zone_label.setVisible(False)
-        group_layout.addWidget(self._zone_label)
+        readings.addWidget(self._zone_label)
+        self._readings.setVisible(False)
+        group_layout.addWidget(self._readings)
         return group
+
+    def _show_readings(self) -> None:
+        """The values of the last pixel read, one for each band, each with its colour; what else is known of it is in
+        the tooltip, as for the rows of the bands."""
+        shown = self._in_cards() and self._last_pixel is not None
+        if shown:
+            self._readout.setText(self._read_text())
+            self._readout.setToolTip(self._pixel_coordinates_label.toolTip())
+        self._readout.setVisible(shown)
+        self._readings.setVisible(shown or bool(self._zone_label.text()))
+
+    def _read_text(self) -> str:
+        _x, _y, values, terrain = self._last_pixel
+        nodata, parts = self.tr("NoData"), []
+        if self._by_class():
+            value = values.get(self.current_band())
+            known = value is not None and math.isfinite(value)
+            return (self._class_label(int(round(value))) or format_class_value(value)) if known else nodata
+        for number, value in sorted(values.items()):
+            info = self._band_info(number)
+            if info is None or getattr(info, "is_alpha", False):
+                continue
+            text = format_pixel_value(value, decimals_for(info.data_type), nodata)
+            text = text.rstrip("0").rstrip(".") if "." in text else text
+            parts.append(f"{self._role_short(self._roles.get(number, ROLE_NONE)) or number} {text}"
+                         if len(values) > 1 else text)
+        for derivative, value in terrain.items():
+            parts.append(self.tr("Derived value: {0}").format(format_pixel_value(value, self._range_decimals(), nodata))
+                         if derivative == "custom" else
+                         f"{self._quantity_name(derivative)}: {format_derived_value(derivative, value, nodata)}")
+        return " · ".join(parts)
+
+    def _quantity_name(self, derivative: RasterDerivative) -> str:
+        return self._derivative_combo.itemText(max(0, self._derivative_combo.findData(derivative.value)))
 
     # Colour of each role chip (also the swatch of the picks).
     ROLE_COLOURS = {ROLE_RED: "#d9443a", ROLE_GREEN: "#4caf50", ROLE_BLUE: "#2f7fd8", ROLE_NIR: "#8e24aa"}
@@ -971,6 +1162,7 @@ class RasterExploringPanel(QWidget):
             chip = self._menu_button(self._bands_holder, "—",
                                      self.tr("Colour the band holds: the spectral indexes and the chips use it. Click to change it"),
                                      f"toolButton_raster_band_role_{number}")
+            chip.setProperty("fm_word_menu", "false")  # a chip, not a word
             chip.setFixedHeight(self.CHIP_HEIGHT)
             chip.setVisible(colours)
             if colours:
@@ -978,7 +1170,7 @@ class RasterExploringPanel(QWidget):
             name = QLabel(self._band_text(info), self._bands_holder)
             name.setObjectName(f"label_raster_band_name_{number}")
             name.setToolTip(f"{info.name or ''} ({info.data_type})".strip())
-            name.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+            name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)  # whole in its tooltip
             name.setFixedHeight(self.ROW_CONTROL + 2)
             kind = QLabel(info.data_type, self._bands_holder)
             kind.setEnabled(False)
@@ -1148,45 +1340,42 @@ class RasterExploringPanel(QWidget):
     def _build_pipette_group(self) -> Any:
         """The settings of the pipette and of the object detector: target, tolerance, picks."""
         self._pipette_group = self._make_group(self.tr("PIPETTE"), "mGroupBox_raster_pipette", checkable=True)
-        group_layout = self._pipette_group.layout()
-        # Two columns under the label: on one row the last targets ran past a 300 px dock, hidden without a scroll bar.
-        target_row = QGridLayout()
-        target_row.setHorizontalSpacing(GAP)
-        target_row.setVerticalSpacing(GAP)
-        target_row.addWidget(QLabel(self.tr("Select"), self._pipette_group), 0, 0, 1, 2)
+        group_layout = self._pipette_group.body
+        from ..class_rows import ClassRows
+        from ..segments import Segments
+        self._class_rows = ClassRows(self._pipette_group)  # of a paletted raster
+        self._class_rows.setObjectName("listWidget_raster_classes")
+        self._class_rows.setAccessibleName(self.tr("Classes of the raster"))
+        self._class_rows.itemChanged.connect(self._on_class_row_changed)
+        self._class_rows.hide()
+        group_layout.addWidget(self._class_rows)
+        targets = ((PICK_SIMILAR, self.tr("Pixels"), self.tr("Similar pixels"),
+                    self.tr("Every pixel of the raster close to the picked colour or value (the pipette of the rail)")),
+                   (PICK_OBJECT, self.tr("Object"), self.tr("Clicked object"),
+                    self.tr("The object under the click: a roof, a pool, a field (the object detector of "
+                            "the rail). With SAM: a click adds an object, Shift+click extends the last one, "
+                            "a right click trims it, a box frames one, Escape removes it. With the colour "
+                            "engine: the patch of such pixels, Ctrl+click adds another one")),
+                   (PICK_SIMILAR_OBJECTS, self.tr("Similar"), self.tr("Similar objects"),
+                    self.tr("Every object like the clicked one, whose area is within the ratios below (the "
+                            "similar objects tool of the rail). With SAM: the patches of a similar colour in "
+                            "the visible area are redrawn by the model, then compared with the clicked "
+                            "object. With the colour engine: the patches of such pixels")))
+        self._target_segments = Segments([(key, word, tip) for key, word, _name, tip in targets], self._pipette_group)
+        self._target_segments.setAccessibleName(self.tr("Select"))
         self._target_buttons: Dict[str, Any] = {}
-        self._target_group = QButtonGroup(self)
-        self._target_group.setExclusive(True)
-        targets = ((PICK_SIMILAR, self.tr("Similar pixels"),
-                                 self.tr("Every pixel of the raster close to the picked colour or value (the pipette of the rail)")),
-                                (PICK_OBJECT, self.tr("Clicked object"),
-                                 self.tr("The object under the click: a roof, a pool, a field (the object detector of "
-                                         "the rail). With SAM: a click adds an object, Shift+click extends the last one, "
-                                         "a right click trims it, a box frames one, Escape removes it. With the colour "
-                                         "engine: the patch of such pixels, Ctrl+click adds another one")),
-                                (PICK_SIMILAR_OBJECTS, self.tr("Similar objects"),
-                                 self.tr("Every object like the clicked one, whose area is within the ratios below (the "
-                                         "similar objects tool of the rail). With SAM: the patches of a similar colour in "
-                                         "the visible area are redrawn by the model, then compared with the clicked "
-                                         "object. With the colour engine: the patches of such pixels")))
-        for index, (key, label, tip) in enumerate(targets):
-            button = QRadioButton(label, self._pipette_group)
-            button.setObjectName(f"radioButton_raster_pipette_{key}")
-            button.setToolTip(tip)
+        for key, _word, name, _tip in targets:
+            button = self._target_segments.button(key)
+            button.setObjectName(f"pushButton_raster_pipette_{key}")
+            button.setAccessibleName(name)
             button.toggled.connect(lambda checked, k=key: self._on_target_button(k, checked))
-            self._target_group.addButton(button)
             self._target_buttons[key] = button
-            target_row.addWidget(button, 1 + index // 2, index % 2)
-        target_row.setColumnStretch(2, 1)
-        group_layout.addLayout(target_row)
+        group_layout.addWidget(self._target_segments)
         self._segment_widget = QWidget(self._pipette_group)
         self._segment_widget.setObjectName("widget_raster_segmentation")
         segment_layout = QVBoxLayout(self._segment_widget)
         segment_layout.setContentsMargins(0, 0, 0, 0)
         segment_layout.setSpacing(GAP)
-        engine_row = QHBoxLayout()
-        engine_row.setSpacing(GAP)
-        engine_row.addWidget(QLabel(self.tr("Engine"), self._segment_widget))
         self._engine_combo = QComboBox(self._segment_widget)
         self._engine_combo.setObjectName("comboBox_raster_object_engine")
         self._engine_combo.addItem("SAM 2.1", ENGINE_SAM)
@@ -1194,9 +1383,13 @@ class RasterExploringPanel(QWidget):
         self._engine_combo.setToolTip(self.tr("SAM draws the object from the image, locally on the CPU; the colour "
                                               "engine grows the patch of pixels of the clicked colour"))
         self._engine_combo.currentIndexChanged.connect(self._on_engine_changed)
-        engine_row.addWidget(self._engine_combo)
-        engine_row.addStretch(1)
-        segment_layout.addLayout(engine_row)
+        self._engine_combo.hide()  # it holds the engine; the words beside it choose it
+        self._engine_segments = Segments(
+            [(key, self._engine_combo.itemText(self._engine_combo.findData(key)), self._engine_combo.toolTip())
+             for key in ENGINES], self._segment_widget)
+        self._engine_segments.chosen.connect(self._on_engine_segment)
+        self._engine_segments.setAccessibleName(self.tr("Engine"))
+        segment_layout.addWidget(self._engine_segments)
         # What is missing for SAM: the runtime and the model, installed once the user agreed.
         self._segment_install_label = QLabel("", self._segment_widget)
         self._segment_install_label.setObjectName("label_raster_segment_install")
@@ -1252,15 +1445,19 @@ class RasterExploringPanel(QWidget):
         self._segment_status = QLabel("", self._segment_widget)
         self._segment_status.setObjectName("label_raster_segment_status")
         self._segment_status.setWordWrap(True)
+        self._segment_status.hide()
         segment_layout.addWidget(self._segment_status)
         self._segment_widget.setVisible(False)
         group_layout.addWidget(self._segment_widget)
         # Similar objects: how far from the clicked object's area a patch may be (shown in that target only).
         self._similar_widget = QWidget(self._pipette_group)
         self._similar_widget.setObjectName("widget_raster_similar_ratio")
-        similar_row = QHBoxLayout(self._similar_widget)
-        similar_row.setContentsMargins(0, 0, 0, 0)
+        similar_lines = QVBoxLayout(self._similar_widget)
+        similar_lines.setContentsMargins(0, 0, 0, 0)
+        similar_lines.setSpacing(GAP)
+        similar_row = QHBoxLayout()
         similar_row.setSpacing(GAP)
+        similar_lines.addLayout(similar_row)
         similar_row.addWidget(QLabel(self.tr("Area ×"), self._similar_widget))
         self._similar_low_spin = QDoubleSpinBox(self._similar_widget)
         self._similar_high_spin = QDoubleSpinBox(self._similar_widget)
@@ -1276,9 +1473,9 @@ class RasterExploringPanel(QWidget):
             spin.setToolTip(tip)
             spin.setMinimumWidth(SPIN_MIN_WIDTH)
             spin.valueChanged.connect(self._on_similar_ratio_changed)
-        similar_row.addWidget(self._similar_low_spin)
+        similar_row.addWidget(self._similar_low_spin, 1)
         similar_row.addWidget(QLabel(self.tr("to ×"), self._similar_widget))
-        similar_row.addWidget(self._similar_high_spin)
+        similar_row.addWidget(self._similar_high_spin, 1)
         # Shape too: a road of the colour and area of a pool is not a pool (compactness within the same ratios).
         self._similar_shape_check = QCheckBox(self.tr("same shape"), self._similar_widget)
         self._similar_shape_check.setObjectName("checkBox_raster_similar_shape")
@@ -1287,18 +1484,22 @@ class RasterExploringPanel(QWidget):
                                                      "compactness (4π × area / perimeter², 1 for a disc) within the "
                                                      "same ratios; off, a road of the area of a pool is a pool"))
         self._similar_shape_check.toggled.connect(self._on_similar_ratio_changed)
-        similar_row.addWidget(self._similar_shape_check)
-        similar_row.addStretch(1)
+        similar_lines.addWidget(self._similar_shape_check)
         self._similar_widget.setVisible(False)
         group_layout.addWidget(self._similar_widget)
         self._object_settings = QWidget(self._pipette_group)
         self._object_settings.setObjectName("widget_raster_object_settings")
-        object_row = QHBoxLayout(self._object_settings)
-        object_row.setContentsMargins(0, 0, 0, 0)
+        object_lines = QVBoxLayout(self._object_settings)
+        object_lines.setContentsMargins(0, 0, 0, 0)
+        object_lines.setSpacing(GAP)
+        object_row = QHBoxLayout()
         object_row.setSpacing(GAP)
+        object_lines.addLayout(object_row)
         object_row.addWidget(QLabel(self.tr("Separation"), self._object_settings))
         self._opening_combo = QComboBox(self._object_settings)
         self._opening_combo.setObjectName("comboBox_raster_object_opening")
+        self._opening_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self._opening_combo.setMinimumContentsLength(5)
         self._opening_combo.addItem(self.tr("Connected pixels"), 0)
         for radius in range(1, 5):
             self._opening_combo.addItem(self.tr("Bridge removal: {0} px").format(radius), radius)
@@ -1311,13 +1512,16 @@ class RasterExploringPanel(QWidget):
         self._fill_holes_check.setChecked(True)
         self._fill_holes_check.setToolTip(self.tr("Fill enclosed gaps in the clicked object; clear to preserve courtyards and inner rings"))
         self._fill_holes_check.toggled.connect(self._on_object_settings_changed)
-        object_row.addWidget(self._fill_holes_check)
+        object_lines.addWidget(self._fill_holes_check)
         self._object_settings.setVisible(False)
         group_layout.addWidget(self._object_settings)
-        tolerance_row = QHBoxLayout()
+        self._tolerance_widget = QWidget(self._pipette_group)
+        self._tolerance_widget.setObjectName("widget_raster_tolerance")
+        tolerance_row = QHBoxLayout(self._tolerance_widget)
+        tolerance_row.setContentsMargins(0, 0, 0, 0)
         tolerance_row.setSpacing(GAP)
-        tolerance_row.addWidget(QLabel(self.tr("Tolerance ±"), self._pipette_group))
-        self._tolerance_spin = QDoubleSpinBox(self._pipette_group)
+        tolerance_row.addWidget(QLabel(self.tr("Tolerance ±"), self._tolerance_widget))
+        self._tolerance_spin = QDoubleSpinBox(self._tolerance_widget)
         self._tolerance_spin.setRange(0.0, 100.0)
         self._tolerance_spin.setDecimals(1)
         self._tolerance_spin.setSuffix(" %")
@@ -1327,11 +1531,11 @@ class RasterExploringPanel(QWidget):
         self._tolerance_spin.setAccessibleName(self.tr("Pipette tolerance"))
         self._tolerance_spin.valueChanged.connect(self._on_tolerance_changed)
         tolerance_row.addWidget(self._tolerance_spin)
-        self._quantity_label = QLabel("", self._pipette_group)
+        self._quantity_label = QLabel("", self._tolerance_widget)
         self._quantity_label.setEnabled(False)
         self._quantity_label.setWordWrap(True)
         tolerance_row.addWidget(self._quantity_label, 1)
-        group_layout.addLayout(tolerance_row)
+        group_layout.addWidget(self._tolerance_widget)
         self._chips_widget = QWidget(self._pipette_group)
         self._chips_widget.setObjectName("widget_raster_pipette_picks")
         self._chips_layout = QVBoxLayout(self._chips_widget)
@@ -1341,6 +1545,7 @@ class RasterExploringPanel(QWidget):
         self._sample_label = QLabel("", self._pipette_group)
         self._sample_label.setObjectName("label_raster_pipette_status")
         self._sample_label.setWordWrap(True)
+        self._sample_label.hide()
         group_layout.addWidget(self._sample_label)
         self._set_pick_target(PICK_SIMILAR)
         return self._pipette_group
@@ -1356,7 +1561,7 @@ class RasterExploringPanel(QWidget):
         for index, pick in enumerate(self._picks):
             chip = QPushButton(self._chips_widget)
             chip.setObjectName(f"pushButton_raster_pick_{index}")
-            chip.setFlat(True)
+            chip.setProperty("fm_chip", "true")
             chip.setToolTip(self.tr("Remove this pick"))
             chip.setText(f"{self._chip_text(pick)}   ✕")
             colour = self._chip_colour(pick)
@@ -1367,7 +1572,79 @@ class RasterExploringPanel(QWidget):
             chip.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
             chip.clicked.connect(lambda _checked=False, i=index: self._remove_pick(i))
             self._chips_layout.addWidget(chip, 0, Qt.AlignmentFlag.AlignLeft)
-        self._chips_widget.setVisible(bool(self._picks))
+        self._chips_widget.setVisible(bool(self._picks) and not (self._by_class() and self._pick_kind == "classes"))
+        self._sync_class_rows()
+
+    # --- the classes of a paletted raster ---
+
+    def _by_class(self) -> bool:
+        """A click of the pipette reads a class: a paletted raster, its own values."""
+        return self._has_classes() and len(self._pipette_bands) < 2 and not self._derivative.is_terrain \
+            and not self._custom_quantity and not self._rendered_only
+
+    def _fill_class_rows(self) -> None:
+        """One row per class, with its share of the pixels sampled for the histogram where it tells the classes apart."""
+        if not hasattr(self, "_class_rows"):
+            return
+        from ..row_controls import number_text
+        classes = {}
+        for value, label, colour in (self._summary.classes if self._summary is not None else ()):
+            classes.setdefault(int(round(float(value))), (label or format_class_value(value), colour or None))
+        counts, minimum, maximum = self._histograms.get((self.current_band(), RasterDerivative.VALUE), ([], 0.0, 0.0))
+        found = class_counts(list(classes), counts, minimum, maximum)
+        whole = sum(found.values())
+        with _signals_blocked(self._class_rows):
+            self._class_rows.clear()
+            for code, (label, colour) in classes.items():
+                count = found.get(code, -1) if whole else -1
+                tip = [f"{label} ({code})" if label != str(code) else label]
+                if whole:
+                    tip.append(self.tr("{0} sampled pixels").format(number_text(count)))
+                self._class_rows.add(code, label, colour, count, percent_text(count / whole) if whole else "",
+                                     "\n".join(tip))
+            self._class_rows.set_most(max(found.values()) if whole else 0)
+        self._class_rows.settle()
+        self._sync_class_rows()
+
+    def _sync_class_rows(self) -> None:
+        """The rows checked are the classes picked, whoever picked them."""
+        if not hasattr(self, "_class_rows"):
+            return
+        picked = set(self._picks) if self._pick_kind == "classes" else set()
+        with _signals_blocked(self._class_rows):
+            for row in range(self._class_rows.count()):
+                item = self._class_rows.item(row)
+                kept = item.data(Qt.ItemDataRole.UserRole) in picked
+                item.setCheckState(Qt.CheckState.Checked if kept else Qt.CheckState.Unchecked)
+        self._class_rows.viewport().update()
+        self._class_rows.setVisible(self._by_class() and self._class_rows.count() > 0)
+        self._tolerance_widget.setVisible(not self._by_class())
+
+    def class_names(self) -> List[str]:
+        """The labels of the classes kept, when the classes are the choice."""
+        if self._mode is not PIPETTE or self._pick_kind != "classes":
+            return []
+        return [self._class_label(code) or format_class_value(code) for code in self._picks]
+
+    def pick_count(self) -> int:
+        """The colours or the values clicked with the pipette, when they are the choice."""
+        return len(self._picks) if self._mode is PIPETTE and self._pick_kind != "classes" else 0
+
+    def _on_class_row_changed(self, item: Any) -> None:
+        """A row clicked: its class on the whole raster, so what a click selects is the pixels again, not an object."""
+        code = int(item.data(Qt.ItemDataRole.UserRole))
+        kept = list(self._picks) if self._pick_kind == "classes" else []
+        if item.checkState() == Qt.CheckState.Checked:
+            kept = kept + [code] if code not in kept else kept
+        else:
+            kept = [pick for pick in kept if pick != code]
+        if self._set_pick_target(PICK_SIMILAR):
+            self.targetChanged.emit(self._pick_target)
+        self._picks, self._seeds, self._pick_kind = kept, [], "classes" if kept else ""
+        if kept:
+            self._apply_picks()
+        else:
+            self._set_pipette_selection(None)
 
     def _chip_text(self, pick: Any) -> str:
         if self._pick_kind == "color" and isinstance(pick, tuple):
@@ -1426,24 +1703,32 @@ class RasterExploringPanel(QWidget):
 
     def show_picker_active(self, active: bool) -> None:
         """The pixel picker is on the map: the bands open so the next click is seen."""
-        if active and hasattr(self._bands_group, 'setCollapsed'):
-            self._bands_group.setCollapsed(False)
+        if active:
+            self._open_bands()
 
     # --- VALUE RANGE ---
 
     def _build_range_group(self) -> Any:
         self._range_group = self._make_group(self.tr("VALUE RANGE"), "mGroupBox_raster_value_range", checkable=True)
-        group_layout = self._range_group.layout()
+        group_layout = self._range_group.body
         quantity_row = QHBoxLayout()
         quantity_row.setSpacing(GAP)
-        quantity_row.addWidget(QLabel(self.tr("Quantity"), self._range_group))
+        self._quantity_word = QLabel(self.tr("Quantity"), self._range_group)
+        quantity_row.addWidget(self._quantity_word)
+        self._band_note = QLabel("", self._range_group)
+        self._band_note.setObjectName("label_raster_range_band")
+        self._band_note.setProperty("fm_muted", "true")
+        self._band_note.setToolTip(self.tr("The bands the range applies to, checked in Bands"))
+        self._band_note.hide()
+        quantity_row.addWidget(self._band_note)
         self._derivative_combo = QComboBox(self._range_group)
         self._derivative_combo.setObjectName("comboBox_raster_derivative")
+        self._derivative_combo.setAccessibleName(self.tr("Quantity"))
         self._derivative_combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._derivative_combo.setToolTip(self.tr(
             "Quantity the range applies to. Slope, aspect, hillshade and roughness read the active band as a DTM."))
         self._derivative_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self._derivative_combo.setMinimumContentsLength(8)
+        self._derivative_combo.setMinimumContentsLength(2)  # beside the bands and the thresholds, in a narrow dock
         for derivative, label in ((RasterDerivative.VALUE, self.tr("Pixel value")),
                                   (RasterDerivative.SLOPE_DEGREES, self.tr("Slope (degrees)")),
                                   (RasterDerivative.SLOPE_PERCENT, self.tr("Slope (%)")),
@@ -1475,20 +1760,33 @@ class RasterExploringPanel(QWidget):
         self._quantity_status.setVisible(False)
         group_layout.addWidget(self._quantity_status)
 
-        self._histogram = RangeHistogramWidget(self._range_group)
+        from ..row_controls import NumberBox, RangeBars
+        from ..row_controls import _tr as range_text
+        self._histogram = RangeBars(self._range_group)
+        self._histogram.setObjectName("widget_raster_range_histogram")
+        self._histogram.setFixedHeight(HISTOGRAM_HEIGHT)
         self._histogram.rangeChanged.connect(self._on_histogram_range_changed)
         group_layout.addWidget(self._histogram)
-        self._histogram_status = QLabel("", self._range_group)
-        self._histogram_status.setObjectName("label_raster_histogram_status")
-        self._histogram_status.setWordWrap(True)
-        group_layout.addWidget(self._histogram_status)
+        ends_row = QHBoxLayout()  # the ends of the histogram under it, what it was read from between them
+        ends_row.setSpacing(GAP)
+        self._histogram_low, self._histogram_status, self._histogram_high = (
+            QLabel("", self._range_group) for _place in range(3))
+        for label, name in ((self._histogram_low, "label_raster_histogram_low"),
+                            (self._histogram_status, "label_raster_histogram_status"),
+                            (self._histogram_high, "label_raster_histogram_high")):
+            label.setObjectName(name)
+            label.setProperty("fm_muted", "true")
+            ends_row.addWidget(label, 1 if label is self._histogram_status else 0)
+        self._histogram_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._histogram_status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        group_layout.addLayout(ends_row)
 
         spins_row = QHBoxLayout()
         spins_row.setSpacing(GAP)
-        self._min_spin = QDoubleSpinBox(self._range_group)
-        self._max_spin = QDoubleSpinBox(self._range_group)
-        for spin, label, tip in ((self._min_spin, self.tr("Min"), self.tr("Lowest value kept")),
-                                 (self._max_spin, self.tr("Max"), self.tr("Highest value kept"))):
+        self._min_spin = NumberBox(None, self._range_group)
+        self._max_spin = NumberBox(None, self._range_group)
+        for spin, label, tip in ((self._min_spin, range_text("from"), self.tr("Lowest value kept")),
+                                 (self._max_spin, range_text("to"), self.tr("Highest value kept"))):
             spin.setDecimals(self._decimals)
             spin.setRange(*spin_bounds(None, None, self._decimals))
             spin.setKeyboardTracking(False)
@@ -1497,7 +1795,7 @@ class RasterExploringPanel(QWidget):
             spin.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             spin.setMinimumWidth(SPIN_MIN_WIDTH)  # the size hint covers ±1e9
             spins_row.addWidget(QLabel(label, self._range_group))
-            spins_row.addWidget(spin)
+            spins_row.addWidget(spin, 1)
         self._min_spin.valueChanged.connect(self._on_min_spin_changed)
         self._max_spin.valueChanged.connect(self._on_max_spin_changed)
         group_layout.addLayout(spins_row)
@@ -1508,7 +1806,7 @@ class RasterExploringPanel(QWidget):
 
     def _build_expression_group(self) -> Any:
         self._expression_group = self._make_group(self.tr("RASTER EXPRESSION"), "mGroupBox_raster_expression", checkable=True)
-        group_layout = self._expression_group.layout()
+        group_layout = self._expression_group.body
         self._expression_edit = QPlainTextEdit(self._expression_group)
         self._expression_edit.setObjectName("plainTextEdit_raster_expression")
         self._expression_edit.setToolTip(self.tr("Raster calculator expression; a pixel is kept where it is not 0"))
@@ -1518,27 +1816,31 @@ class RasterExploringPanel(QWidget):
         self._expression_edit.setFixedHeight(metrics.lineSpacing() * EXPRESSION_LINES + 12)
         self._expression_edit.textChanged.connect(self._schedule_selection_changed)
         group_layout.addWidget(self._expression_edit)
-        self._expression_histogram = RangeHistogramWidget(self._expression_group)
+        from ..row_controls import RangeBars
+        self._expression_histogram = RangeBars(self._expression_group)
+        self._expression_histogram.setFixedHeight(HISTOGRAM_HEIGHT)
+        self._expression_histogram.hide()  # until the expression is read
         self._expression_histogram.setObjectName("widget_raster_expression_histogram")
         self._expression_histogram.set_decimals(None)
         self._expression_histogram.setToolTip(self.tr("Computed expression values. Drag the handles to use this expression as a derived value with thresholds."))
         self._expression_histogram.rangeChanged.connect(self._on_expression_histogram_changed)
         group_layout.addWidget(self._expression_histogram)
-        buttons_row = QHBoxLayout()
-        buttons_row.setSpacing(GAP)
-        self._insert_button = self._menu_button(self._expression_group, self.tr("Insert ▾"),
-                                                self.tr("Insert a band reference, a usual spectral index or the current range"),
-                                                "toolButton_raster_insert")
-        buttons_row.addWidget(self._insert_button)
         self._as_quantity_button = QPushButton(self.tr("Use as derived value"), self._expression_group)
         self._as_quantity_button.setObjectName("pushButton_raster_expression_as_quantity")
         self._as_quantity_button.clicked.connect(self._use_expression_as_quantity)
-        buttons_row.addWidget(self._as_quantity_button)
+        self._as_quantity_button.hide()
+        group_layout.addWidget(self._as_quantity_button, 0, Qt.AlignmentFlag.AlignLeft)
+        insert_row = QHBoxLayout()
+        insert_row.setSpacing(GAP)
+        self._insert_button = self._menu_button(self._expression_group, self.tr("Insert ▾"),
+                                                self.tr("Insert a band reference, a usual spectral index or the current range"),
+                                                "toolButton_raster_insert")
+        insert_row.addWidget(self._insert_button)
         self._expression_status = QLabel("", self._expression_group)
         self._expression_status.setObjectName("label_raster_expression_status")
         self._expression_status.setWordWrap(True)
-        buttons_row.addWidget(self._expression_status, 1)
-        group_layout.addLayout(buttons_row)
+        insert_row.addWidget(self._expression_status, 1)
+        group_layout.insertLayout(1, insert_row)  # under the text it writes in
         self._fill_insert_menu()
         return self._expression_group
 
@@ -1660,6 +1962,7 @@ class RasterExploringPanel(QWidget):
         self._coordinate_decimals = coordinate_decimals(min(summary.pixel_size_x, summary.pixel_size_y))
         self._default_bands()
         self._rebuild_band_rows()
+        self._fill_class_rows()
         self._fill_insert_menu()
         if saved is not None:
             self.restore_state(saved)
@@ -1689,7 +1992,6 @@ class RasterExploringPanel(QWidget):
         changed = self._rendered_only != enabled
         self._rendered_only = enabled
         for widget in (self._bands_group, self._range_group, self._expression_group):
-            widget.setVisible(not enabled)
             widget.setEnabled(not enabled)
         if changed:
             self._pipette_selection, self._picks, self._pick_kind, self._seeds = None, [], "", []
@@ -1707,6 +2009,7 @@ class RasterExploringPanel(QWidget):
             self._default_bands()
             self._rebuild_band_rows()
             self._activate_mode(self._default_mode(), emit=False)
+        self._sync_groups()
         self._refresh_stream_notice()
 
     def _rendered_rgb_bands(self) -> None:
@@ -1732,6 +2035,8 @@ class RasterExploringPanel(QWidget):
         """
         self._histograms[(int(band), expression or derivative)] = ([int(count) for count in counts or ()],
                                                      float(minimum), float(maximum))
+        if self._has_classes() and int(band) == self.current_band() and not expression and derivative is RasterDerivative.VALUE:
+            self._fill_class_rows()
         if int(band) == self.current_band() and (expression or derivative) == self._histogram_quantity():
             self._show_band_histogram()
             if self._mode is not RasterSelectionMode.EXPRESSION:
@@ -1864,8 +2169,7 @@ class RasterExploringPanel(QWidget):
             shown = format_derived_value(self._derivative, terrain.get(self._derivative), self.tr("NoData"))
         self._history = push_history(self._history, (float(x), float(y), values.get(band), band, shown))
         self._refresh_pixel_display()
-        if hasattr(self._bands_group, 'setCollapsed'):
-            self._bands_group.setCollapsed(False)
+        self._open_bands()
         value = terrain.get("custom") if self._custom_quantity else terrain.get(self._derivative) if self._derivative.is_terrain else values.get(band)
         if extend and value is not None and self._mode is RasterSelectionMode.RANGE:
             self._set_range(*extend_range(self._low, self._high, value))
@@ -1877,8 +2181,8 @@ class RasterExploringPanel(QWidget):
         text = format_zone_statistics(minimum, maximum, mean, count, self._range_decimals())
         self._zone_label.setText(self.tr("Zone: {0}").format(text or self.tr("no pixel")))
         self._zone_label.setVisible(True)
-        if hasattr(self._bands_group, 'setCollapsed'):
-            self._bands_group.setCollapsed(False)
+        self._show_readings()
+        self._open_bands()
 
     def set_zone_shape(self, wkt: str) -> None:
         """Keep the shape drawn with the Zone tool (layer CRS, WKT): the selected pixels are cut by it."""
@@ -1893,6 +2197,7 @@ class RasterExploringPanel(QWidget):
         self._zone_wkt = ""
         self._zone_label.setVisible(False)
         self._zone_label.setText("")
+        self._show_readings()
 
     def reset(self) -> None:
         """Back to the defaults: first band, roles from the layer, no range, no pick, no expression. Does not emit."""
@@ -1914,7 +2219,7 @@ class RasterExploringPanel(QWidget):
         self._pipette_selection, self._picks, self._pick_kind, self._seeds = None, [], "", []
         self._forget_segments()
         self._detected = None
-        self._sample_label.setText("")
+        _say(self._sample_label, "")
         self._all_bands = False
         self._default_bands()
         self._set_pick_target(PICK_SIMILAR)
@@ -2058,7 +2363,7 @@ class RasterExploringPanel(QWidget):
         return bool(self._summary is not None and self._summary.classes)
 
     def _default_mode(self) -> RasterSelectionMode:
-        return PIPETTE if self._rendered_only else RasterSelectionMode.RANGE
+        return PIPETTE if self._rendered_only or self._by_class() else RasterSelectionMode.RANGE
 
     def _activate_mode(self, mode: RasterSelectionMode, emit: bool = True) -> None:
         """Check the group of ``mode``, uncheck and collapse the others."""
@@ -2078,6 +2383,7 @@ class RasterExploringPanel(QWidget):
             self._switching_mode = False
         changed = mode is not self._mode
         self._mode = mode
+        self._sync_groups()
         self._update_mode_controls()
         if changed:
             self._show_band_histogram()
@@ -2158,19 +2464,19 @@ class RasterExploringPanel(QWidget):
             self._max_spin.setDecimals(range_decimals)
         self._show_band_histogram()
         self._refresh_band_rows()
-        if self._all_bands:
-            self._range_group.setTitle(self.tr("VALUE RANGE — selected bands"))
-        elif len(self._band_rows) > 1:
-            self._range_group.setTitle(self.tr("VALUE RANGE — band {0}").format(self.current_band()))
-        else:
-            self._range_group.setTitle(self.tr("VALUE RANGE"))
+        self._write_titles()
+        self._sync_class_rows()
+        self._sync_groups()  # the pipette reads classes or colours: its word says so
 
     def _show_band_histogram(self) -> None:
         counts, minimum, maximum = self._histograms.get((self.current_band(), self._histogram_quantity()), ([], 0.0, 0.0))
+        counts = drawn_bars(counts)
         self._histogram.set_histogram(counts, minimum, maximum)
         if hasattr(self, "_expression_histogram"):
             self._expression_histogram.set_histogram(counts, minimum, maximum)
             self._expression_histogram.set_range(None, None)
+            for widget in (self._expression_histogram, self._as_quantity_button):  # the values it computes, once read
+                widget.setVisible(self._expression_histogram.has_bars())
         if self.current_quantity_expression():
             self._histogram.set_decimals(None)
             if maximum > minimum:
@@ -2178,15 +2484,24 @@ class RasterExploringPanel(QWidget):
                 with _signals_blocked(self._min_spin, self._max_spin):
                     self._min_spin.setDecimals(decimals)
                     self._max_spin.setDecimals(decimals)
-        self._histogram_status.setText(
-            self.tr("No histogram available") if not counts else
-            self.tr("Constant value: {0}").format(f"{minimum:g}") if minimum == maximum else
-            self.tr("{0} sampled pixels · {1} to {2}").format(sum(counts), f"{minimum:g}", f"{maximum:g}"))
+        self._say_histogram(counts, minimum, maximum)
         low, high = spin_bounds(*self._data_bounds(), self._range_decimals(), low=self._low, high=self._high)
         with _signals_blocked(self._min_spin, self._max_spin):
             for spin in (self._min_spin, self._max_spin):
                 spin.setRange(low, high)
         self._fill_presets()
+
+    def _say_histogram(self, counts: Sequence[int], minimum: float, maximum: float) -> None:
+        from ..row_controls import number_text
+        ends = bool(counts) and maximum > minimum
+        suffix = DERIVATIVE_SUFFIXES.get(self._derivative, "")
+        self._histogram_low.setText(number_text(minimum) + suffix if ends else "")
+        self._histogram_high.setText(number_text(maximum) + suffix if ends else "")
+        self._histogram_status.setText(
+            self.tr("No histogram available") if not counts else
+            self.tr("Constant value: {0}").format(number_text(minimum)) if not ends else
+            self.tr("{0} pixels").format(number_text(sum(counts))))
+        self._histogram_status.setToolTip(self.tr("The histogram is read from a sample of the pixels") if counts else "")
 
     def _range_decimals(self) -> int:
         if self.current_quantity_expression():
@@ -2222,7 +2537,7 @@ class RasterExploringPanel(QWidget):
         self._refresh_pixel_display()
         self.clear_zone()
         if not self._pipette_bands:
-            self._sample_label.setText(self.tr("Choose at least one band in BANDS before using the pipette."))
+            _say(self._sample_label, self.tr("Choose at least one band in BANDS before using the pipette."))
         self.bandChanged.emit(self.current_band())
         self.displayChanged.emit()
         self._emit_now()
@@ -2437,7 +2752,7 @@ class RasterExploringPanel(QWidget):
         """
         kind, pick, problem = self._read_pick(values, terrain)
         if problem:
-            self._sample_label.setText(problem)
+            _say(self._sample_label, problem)
             return
         if not extend or kind != self._pick_kind:
             self._picks, self._seeds = [], []
@@ -2581,7 +2896,7 @@ class RasterExploringPanel(QWidget):
         self._show_pipette_result()
         if self._pipette_selection is None and self._picks and not self._sam_active():
             # A range over every value is no constraint (A7): say why nothing is selected.
-            self._sample_label.setText(self.tr("The tolerance covers every value: lower it"))
+            _say(self._sample_label, self.tr("The tolerance covers every value: lower it"))
         self._activate_mode(PIPETTE, emit=False)
         if debounced:
             self._schedule_selection_changed()
@@ -2592,10 +2907,10 @@ class RasterExploringPanel(QWidget):
         """The status line of the pipette: empty when the chips say it all; the expression as tooltip of the group."""
         selection = self._pipette_selection
         if selection is None:
-            self._sample_label.setText("" if not self._picks else self._sample_label.text())
+            _say(self._sample_label, "" if not self._picks else self._sample_label.text())
             self._pipette_group.setToolTip("")
             return
-        self._sample_label.setText("")
+        _say(self._sample_label, "")
         self._pipette_group.setToolTip(selection.describe())
 
     def show_detected_objects(self, count: Optional[int], area: Optional[float] = None, truncated: bool = False) -> None:
@@ -2623,7 +2938,7 @@ class RasterExploringPanel(QWidget):
             text = self.tr("An object is larger than the window read and was cut: lower the tolerance")
         else:
             text = ""
-        self._sample_label.setText(text)
+        _say(self._sample_label, text)
         self.summaryChanged.emit()
 
     def detected_objects(self) -> Optional[Tuple[Optional[int], Optional[float], bool]]:
@@ -2667,6 +2982,7 @@ class RasterExploringPanel(QWidget):
         self._segment_layer_button.setVisible(sam)
         with _signals_blocked(self._engine_combo):
             self._engine_combo.setCurrentIndex(self._engine_combo.findData(self.object_engine()))
+        self._engine_segments.set_current(self.object_engine())
 
     def _on_target_button(self, target: str, checked: bool) -> None:
         if not checked or target == self._pick_target:
@@ -2675,6 +2991,7 @@ class RasterExploringPanel(QWidget):
         self._set_pick_target(target)
         self.targetChanged.emit(self._pick_target)
         self._follow_engine(was_sam)
+        self.cardChanged.emit()
         if target in OBJECT_TARGETS:
             self._offer_sam()
 
@@ -2706,6 +3023,16 @@ class RasterExploringPanel(QWidget):
 
     def _sam_active(self) -> bool:
         return self._pick_target in OBJECT_TARGETS and self.object_engine() == ENGINE_SAM
+
+    def _on_engine_segment(self, engine: str) -> None:
+        with _signals_blocked(self._engine_combo):
+            self._engine_combo.setCurrentIndex(self._engine_combo.findData(engine))
+        if engine == self._engine == ENGINE_SAM and not self.segmentation_ready():
+            self._offer_sam(force=True)  # already wanted, it only lacks its files
+        else:
+            self._on_engine_changed(self._engine_combo.currentIndex())
+        self._refresh_object_widgets()  # the word of the engine in use: SAM once it is installed
+        self.cardChanged.emit()
 
     def _on_engine_changed(self, _index: int) -> None:
         engine = self._engine_combo.currentData()
@@ -2751,10 +3078,11 @@ class RasterExploringPanel(QWidget):
                 "onnxruntime could not be installed automatically (see the FilterMate log). In a terminal "
                 "(the OSGeo4W Shell on Windows), run {0} then restart QGIS.").format(manual_command()))
         elif not ready:
-            self._segment_install_label.setText(self.tr(
+            self._segment_install_button.setToolTip(self.tr(
                 "Objects are found by their colour. SAM draws them from the image, far better on buildings "
                 "(about {0} MB to install).").format(self._sam_megabytes()))
-        self._segment_install_label.setVisible(not ready)
+        busy = installing_runtime or downloading
+        self._segment_install_label.setVisible(not ready and bool(busy or runtime_failed))
         self._segment_install_button.setText(self.tr("Install SAM ({0} MB)…").format(self._sam_megabytes()))
         self._segment_install_button.setEnabled(not installing_runtime and not downloading)
         self._segment_install_button.setVisible(not ready)
@@ -2807,7 +3135,7 @@ class RasterExploringPanel(QWidget):
 
     def _leave_segments(self) -> None:
         """The colour engine took over: its picks select again; SAM's objects wait for SAM to come back."""
-        self._segment_status.setText("")
+        _say(self._segment_status, "")
         if self._pick_kind == "preset":
             preset, self._stashed_preset = self._stashed_preset, None
             self._set_pipette_selection(preset)
@@ -2820,7 +3148,7 @@ class RasterExploringPanel(QWidget):
         """Drop the objects without signalling (a reset, another layer)."""
         self._segments = []
         self._stashed_preset = None
-        self._segment_status.setText("")
+        _say(self._segment_status, "")
         self._refresh_segment_buttons()
 
     def set_proposal_count(self, count: int) -> None:
@@ -2829,7 +3157,7 @@ class RasterExploringPanel(QWidget):
         self._proposal_widget.setVisible(count > 0)
 
     def set_segmentation_status(self, text: str) -> None:
-        self._segment_status.setText(text)
+        _say(self._segment_status, text)
 
     def add_segment(self, wkt: str) -> None:
         """Add an object (WKT, layer CRS) to the selection and signal it."""
@@ -2917,6 +3245,7 @@ class RasterExploringPanel(QWidget):
             self._pixel_coordinates_label.setToolTip("")
             self._quantity_label.setText("")
             self._refresh_band_rows()
+            self._show_readings()
             return
         x, y, _values, terrain = self._last_pixel
         digits = self._coordinate_decimals
@@ -2926,8 +3255,7 @@ class RasterExploringPanel(QWidget):
             if derivative == "custom":
                 parts.append(self.tr("Derived value: {0}").format(format_pixel_value(value, self._range_decimals(), nodata)))
                 continue
-            name = self._derivative_combo.itemText(max(0, self._derivative_combo.findData(derivative.value)))
-            parts.append(f"{name}: {format_derived_value(derivative, value, nodata)}")
+            parts.append(f"{self._quantity_name(derivative)}: {format_derived_value(derivative, value, nodata)}")
         self._pixel_coordinates_label.setText("  ·  ".join(parts))
         rows = []
         for hx, hy, value, band, shown in self._history:
@@ -2950,3 +3278,4 @@ class RasterExploringPanel(QWidget):
         else:
             self._quantity_label.setText("")
         self._refresh_band_rows()
+        self._show_readings()

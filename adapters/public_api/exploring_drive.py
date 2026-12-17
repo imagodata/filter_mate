@@ -314,9 +314,8 @@ def _point_cloud_facts(panel) -> Tuple[List[int], List[str]]:
     and the attributes of its conditions."""
     from qgis.PyQt.QtCore import Qt
     # A cloud without a Classification attribute has no CLASSES group: no class to set.
-    group = getattr(panel, "_classes_group", None)
-    classes = [] if group is not None and group.isHidden() else sorted(
-        {int(item.data(Qt.ItemDataRole.UserRole)) for item in panel._class_items()})
+    classes = sorted({int(item.data(Qt.ItemDataRole.UserRole)) for item in panel._class_items()}) \
+        if panel.has_classes() else []
     attributes = [name for name, _label in (getattr(panel, "_condition_choices", None) or ())]
     return classes, attributes
 

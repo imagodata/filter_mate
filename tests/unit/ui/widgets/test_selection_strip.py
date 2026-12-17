@@ -118,6 +118,53 @@ class TestPointCloudValue:
         assert strip.point_cloud_strip_value(None, None, "") == "all points"
 
 
+class TestBand:
+    """What is chosen, then what it keeps: the band over FILTERING with the cards."""
+
+    def test_names(self):
+        assert strip.names_text(["Ground", "Water"]) == "Ground, Water"
+        assert strip.names_text(["Ground", "Water", "Building", "Rail", "Noise"]) == "Ground, Water, Building + 2"
+        assert strip.names_text([]) == ""
+
+    def test_a_range_and_its_share(self):
+        selection = RasterSelection(mode=Mode.RANGE, minimum=3, maximum=8)
+        assert strip.raster_band(selection, 0.12) == ("3 – 8", "12.0 %")
+        assert strip.raster_band(selection, None) == ("3 – 8", "")
+        assert strip.raster_band(None, 0.5) == ("", "")
+
+    def test_classes_are_named(self):
+        selection = RasterSelection(mode=Mode.CLASSES, classes=(1, 3))
+        assert strip.raster_band(selection, 0.333, names=["Water", "Forest"]) == ("Water, Forest", "33.3 %")
+
+    def test_the_pipette_is_not_a_formula(self):
+        selection = RasterSelection(mode=Mode.EXPRESSION, expression='"r@1"  >\n 3')
+        assert strip.raster_band(selection, None, picks=2) == ("2 colour(s) picked", "")
+        assert strip.raster_band(selection, None) == ('"r@1" > 3', "")
+
+    def test_objects_of_a_raster(self):
+        selection = RasterSelection(mode=Mode.RANGE, minimum=3, maximum=8)
+        assert strip.raster_band(selection, 0.1, detected=(4, 125.0, False)) == ("4 object(s)", "125 m²")
+
+    def test_a_whole_cloud(self):
+        assert strip.point_cloud_band([], None, 146_906) == ("", "146.9 k points")
+        assert strip.point_cloud_band([], None, None) == ("", "")
+
+    def test_the_classes_of_a_cloud(self):
+        assert strip.point_cloud_band(["Building"], 89_000, 1_000_000) == ("Building", "89.0 k points · 8.9 %")
+        assert strip.point_cloud_band(["Building"], None, None) == ("Building", "")
+
+    def test_a_height_above_the_ground_is_an_upper_bound(self):
+        assert strip.point_cloud_band(["Building"], 100, 1000, height=2.5) == ("Building · height ≥ 2.5 m",
+                                                                              "≤ 100 points · 10.0 %")
+        assert strip.point_cloud_band([], None, 1000, height=2.0) == ("height ≥ 2 m", "")
+
+    def test_an_expression_of_a_cloud(self):
+        assert strip.point_cloud_band([], None, 1000, "Z > 3  AND\n Z < 8") == ("Z > 3 AND Z < 8", "")
+
+    def test_objects_of_a_cloud(self):
+        assert strip.point_cloud_band(["Building"], 10, 100, detected=(1, 120.0, False)) == ("1 object(s)", "120 m²")
+
+
 def test_names_match_the_dock_style_selectors():
     qss = (_ROOT / "resources" / "styles" / "mockup.qss").read_text(encoding="utf-8")
     for name in (strip.STRIP_NAME, strip.VALUE_NAME):

@@ -205,13 +205,16 @@ class StackRoom(QObject):
                     elastic=self._elastic(key))
 
     def _elastic(self, key: str) -> bool:
-        """The section uses any height. EXPLORING does with a raster or a point cloud, or while a list of features is in
-        it; with the fields of a vector layer, what is left is for FILTERING too."""
+        """The section uses any height. EXPLORING does while a list of features is in it; with the fields of a vector
+        layer, or the cards of a raster or of a point cloud, what is left is for FILTERING too."""
         if key == "exploring" and self._sections._has_tabs():
             groups = [getattr(self._sections._dock, name, None) for name in EXPLORING_GROUPS]
             shown = [group for group in groups if group is not None and not group.isHidden()]
             if shown:  # of a vector layer: the list of several features alone uses any height, when it is in its group
                 return groups[1] in shown and not groups[1].isCollapsed() and groups[1].property("fm_choice") != "true"
+            native = getattr(self._sections._dock, "_fm_native", None)
+            if native is not None and native.cards:  # of a raster or a point cloud: as high as its cards
+                return False
         return key in ELASTIC
 
     def _watch_groups(self) -> None:

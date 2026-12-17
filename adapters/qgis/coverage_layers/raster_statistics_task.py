@@ -76,7 +76,7 @@ class RasterStatisticsTask(QgsTask):
             elif self.derivative.is_terrain:
                 self.histogram = derivative_histogram(layer, self.band, self.derivative, bins=64)
             else:
-                self.histogram = band_histogram(layer, self.band, bins=64)
+                self.histogram = band_histogram(layer, self.band)
             return not self.isCanceled()
         except Exception:
             # Provider exceptions may include credentials in their URI.
