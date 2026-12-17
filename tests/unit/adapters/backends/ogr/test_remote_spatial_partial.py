@@ -94,10 +94,7 @@ class _Builder:
         return "intersects(" in (subset or "").lower()
 
     def _keeps_old_subset(self, old_subset, combine_operator):
-        # 2026-11-12: a spatial filter is combined under AND / OR, replaced under AND NOT only
-        if not old_subset or not combine_operator:
-            return False
-        return not (combine_operator == "AND NOT" and self._is_geometric_filter(old_subset))
+        return bool(old_subset and combine_operator)  # a spatial filter too, under any operator (2026-12-17)
 
     def _listed_keys(self, layer, old_subset, combine_operator, key_count, through_old=False, complement=False):
         return key_count
@@ -108,7 +105,7 @@ class _Builder:
     def _combine_with_old_subset(self, old_subset, combine_operator, new_filter):
         if self._keeps_old_subset(old_subset, combine_operator):
             return f"({old_subset}) {combine_operator} ({new_filter})"
-        if combine_operator == "AND NOT":  # no filter, or a spatial one replaced (the builder's rule)
+        if combine_operator == "AND NOT":  # no filter (the builder's rule)
             return f"NOT (\n{new_filter}\n)"
         return new_filter
 
@@ -197,9 +194,9 @@ def test_and_not_without_a_filter_refuses_a_partial_result(remote, old_subset):
     assert builder.last_error.endswith("AND NOT would keep the features not read; the previous filter is kept.")
 
 
-def test_and_not_that_replaces_a_spatial_filter_refuses_a_partial_result(remote):
-    """2026-11-12 (review): a previous spatial filter is replaced, and AND NOT then writes NOT (keys): partial
-    keys would keep the features never read. It used to write the partial keys themselves (the opposite)."""
+def test_and_not_after_a_spatial_filter_refuses_a_partial_result(remote):
+    """2026-11-12 (review), then 2026-12-17 (the spatial filter is kept): (old) AND NOT (partial keys) would keep the
+    features never read. It used to write the partial keys themselves (the opposite)."""
     old_subset = 'intersects($geometry, geom_from_wkt(\'POINT(0 0)\'))'
     applied, queued, builder = _apply(remote, PARTIAL, old_subset, "AND NOT")
     assert applied is False and queued == []

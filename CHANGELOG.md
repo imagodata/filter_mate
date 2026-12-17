@@ -38,6 +38,13 @@ All notable changes to FilterMate will be documented in this file.
   One feature clicked on the map no longer reduces the list of EXPLORING to that feature.
 - The bar says what it does: Filter is written at the left, Export takes its place while EXPORTING is open, and the
   other buttons stand at the right. A bar on a side keeps its icons.
+- "Exclude" takes the choice away from what each layer shows, whatever its format. After a filter by a relation, it
+  started again from the whole layer in GeoPackage, SpatiaLite and PostgreSQL, and from the features shown in a
+  Shapefile or a temporary layer. AND NOT already worked this way in the Processing tools, the API and the Agent.
+  Excluding the same choice twice no longer makes the filter longer (on PostgreSQL it still does when the distance is
+  given by an expression).
+- On PostgreSQL, a layer filtered by "Exclude" without a distance, then used as a source with a distance given by an
+  expression, passed on the features it had excluded.
 - Filtering a GeoPackage or SpatiaLite layer by one feature made of several parts (an island and its mainland) used its
   first part only. All of them count now.
 - "Replace" and "Add" on a temporary layer that already had a filter tested only the features the filter showed: those it

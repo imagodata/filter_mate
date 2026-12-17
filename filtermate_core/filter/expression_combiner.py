@@ -337,29 +337,44 @@ def is_exists_conjunction(expression: str) -> bool:
 
     Returns:
         True when, literals masked, subqueries and prefilters removed, only
-        EXISTS / NOT / AND keywords and parentheses remain (at least one EXISTS).
+        EXISTS / NOT / AND keywords and parentheses remain (at least one EXISTS),
+        and each NOT covers one EXISTS alone.
     """
     if not expression:
         return False
     masked, _ = mask_quoted(expression)
     rest = _PREFILTER_LEFT.sub(' ', _outside_subqueries(masked))
-    return bool(re.search(r'\bEXISTS\b', rest, re.IGNORECASE)) and bool(_EXISTS_CONJUNCTION_REST.fullmatch(rest))
+    if not re.search(r'\bEXISTS\b', rest, re.IGNORECASE) or not _EXISTS_CONJUNCTION_REST.fullmatch(rest):
+        return False
+    # 2026-12-17: NOT (EXISTS a AND EXISTS b) and NOT (<envelope> AND EXISTS a) (AND NOT without a buffer) are no
+    # conjunction of EXISTS: the chain, which puts a NOT back in front of the EXISTS it directly precedes, kept the
+    # opposite features. Nor is NOT (NOT EXISTS a) (AND NOT of a Disjoint).
+    for match in re.finditer(r'\bNOT\b\s*(\()', rest, re.IGNORECASE):
+        close = matching_close(rest, match.start(1))
+        if close < 0 or re.search(r'\b(?:AND|NOT)\b', rest[match.end():close], re.IGNORECASE):
+            return False
+    return True
 
 
 def _top_level_operands(masked: str, operator: str) -> List[str]:
-    """Masked operands of ``masked`` joined by ``operator`` (AND / OR) at depth 0, nested ones flattened."""
+    """Masked operands of ``masked`` joined by ``operator`` (AND / OR) at depth 0, nested ones flattened.
+
+    An operand of ``AND NOT`` keeps its NOT. Under AND, a text with an OR at depth 0 is one operand: in
+    ``a OR b AND c``, ``c`` does not bind the whole.
+    """
     text = strip_outer_parens(masked)
-    pattern = re.compile(r'\bAND\b(?!\s+NOT\b)' if operator == 'AND' else r'\bOR\b', re.IGNORECASE)
     operands, depth, start = [], 0, 0
-    for match in re.finditer(r'[()]|' + pattern.pattern, text, re.IGNORECASE):
-        part = match.group()
+    for match in re.finditer(r'[()]|\bAND\b|\bOR\b', text, re.IGNORECASE):
+        part = match.group().upper()
         if part == '(':
             depth += 1
         elif part == ')':
             depth -= 1
-        elif depth == 0:
+        elif depth == 0 and part == operator:
             operands.append(text[start:match.start()])
             start = match.end()
+        elif depth == 0 and part == 'OR':
+            return [text]
     if not operands:
         return [text]
     operands.append(text[start:])
@@ -378,6 +393,8 @@ def combine_target_subset(old_subset: str, combine_operator: str, new_expression
     already one of its top-level operands joined by the same operator, or the
     whole old subset. A new selection still adds an operand at each step: the
     subset grows with the number of different filters combined (no cap).
+    2026-12-17: so does AND NOT when the old subset already takes the new
+    expression out, ``(E) AND NOT (N)`` or ``NOT (N)`` alone.
 
     Args:
         old_subset: Subset of the target, kept.
@@ -389,11 +406,28 @@ def combine_target_subset(old_subset: str, combine_operator: str, new_expression
     """
     operator = (combine_operator or '').strip().upper()
     if operator in ('AND', 'OR'):
+        if _same_expression(old_subset, new_expression):  # its own top level may be cut in operands too
+            return old_subset
         masked, parts = mask_quoted(old_subset)
         for operand in _top_level_operands(masked, operator):
             if _same_expression(unmask_quoted(operand, parts), new_expression):
                 return old_subset
-    return f"({old_subset}) {combine_operator} ({new_expression})"
+    elif operator == 'AND NOT':
+        masked, parts = mask_quoted(old_subset)
+        for operand in _top_level_operands(masked, 'AND'):
+            taken_out = re.match(r'\s*NOT\s*(?=\()', operand, re.IGNORECASE)
+            body = operand[taken_out.end():].rstrip() if taken_out else ''
+            if body and matching_close(body, 0) == len(body) - 1 \
+                    and _same_expression(unmask_quoted(body, parts), new_expression):
+                return old_subset
+    return f"({_closable(old_subset)}) {combine_operator} ({_closable(new_expression)})"
+
+
+def _closable(expression: str) -> str:
+    """``expression``, its line ended when a ``--`` comment ends it: the comment would take what closes it."""
+    _, parts = mask_quoted(expression)
+    ends_in_comment = bool(parts) and parts[-1].startswith('--') and not parts[-1].endswith('\n')
+    return f"{expression}\n" if ends_in_comment else expression
 
 
 def adapt_exists_for_nested_context(

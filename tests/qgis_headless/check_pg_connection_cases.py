@@ -25,8 +25,9 @@ FilterMate on PostGIS: three cases of the 2026-11-12 PostgreSQL fixes (QGIS GUI 
 - ``and_buffer`` (2026-11-12): a first filter with a buffer expression to two targets, then a second
   selection that only partly overlaps the first, with AND to one target and OR to the other: the
   intersection and the union of both geometric filters (they replaced each other: three different
-  counts here), then AND NOT (still the whole layer minus the new selection). The buffer tables the
-  combined subsets read are still there, the layers readable.
+  counts here), then AND NOT (2026-12-17: the new selection taken out of that intersection, no longer
+  out of the whole layer). The buffer tables the combined subsets read are still there, the layers
+  readable.
 
 The source is made of 12 m squares (no target point ever lies on an edge), the targets of points on
 grids; each expected count is a SQL count, the buffers with 5 segments per quarter circle.
@@ -41,6 +42,7 @@ grids; each expected count is a SQL count, the buffers with 5 segments per quart
 ``--init``: without it ``xvfb-run`` runs as PID 1 and waits for ever for the signal of Xvfb. With
 ``qgis/qgis:ltr`` (3.44) add ``-e DBUS_SESSION_BUS_ADDRESS=disabled:``: D-Bus autolaunch starts a
 GNOME keyring prompt that QGIS waits for, and the script never runs.
+With QGIS 4.4 add ``-e QTWEBENGINE_DISABLE_SANDBOX=1``: its web engine refuses to start as root.
 """
 import faulthandler
 import logging
@@ -80,6 +82,7 @@ SECOND_SELECTION = '"id" BETWEEN 221 AND 250'
 OVERLAP_SELECTION = '"id" BETWEEN 231 AND 300'   # partly inside FIRST_SELECTION
 THIRD_SELECTION = '"id" BETWEEN 241 AND 260'
 PLAIN_SELECTION = '"id" <= 100'
+INNER_SELECTION = '"id" BETWEEN 226 AND 245'     # on both sides of THIRD_SELECTION, inside the two first ones
 BUFFER_EXPRESSION = '"radius"'
 
 
@@ -683,25 +686,50 @@ def s_and_not_configure():
 
 
 def s_and_not_check():
-    # Unchanged: AND NOT after a geometric filter writes NOT (new), the whole layer minus the new selection
-    check_count('fourth filter, AND NOT: the whole layer minus the new selection', TGT_A,
-                STATE['total'][TGT_A] - expected(TGT_A, THIRD_SELECTION, buffered=True))
+    # 2026-12-17: taken out of what the two first filters show (it was NOT (new): the whole layer minus it)
+    print(f"   (the whole layer minus the new selection: "
+          f"{STATE['total'][TGT_A] - expected(TGT_A, THIRD_SELECTION, buffered=True)})", flush=True)
+    check_count('fourth filter, AND NOT: the two previous ones minus the new selection', TGT_A,
+                count_where(TGT_A, f"({kept(FIRST_SELECTION)}) AND ({kept(OVERLAP_SELECTION)}) "
+                                   f"AND NOT ({kept(THIRD_SELECTION)})"))
 
 
 def s_plain_and_configure():
     layer(SRC).setSubsetString('')  # the whole selection visible (see s_and_second_configure)
-    return configure(PLAIN_SELECTION, (TGT_A,), buffered=False, operator='AND', source_operator='OR')
+    return configure(INNER_SELECTION, (TGT_A,), buffered=False, operator='AND', source_operator='OR')
 
 
 def s_plain_and_check():
     # No buffer: the EXISTS on the source table (envelope prefilter, __source), combined under AND
-    # with the NOT (EXISTS ...) the AND NOT step left
-    print(f"   (replace: {expected(TGT_A, PLAIN_SELECTION, buffered=False)})", flush=True)
-    check_count('fifth filter without buffer, AND: the intersection with NOT (previous)', TGT_A,
-                count_where(TGT_A, f"NOT ({kept(THIRD_SELECTION)}) AND ({kept(PLAIN_SELECTION, False)})"))
+    # with the AND NOT (EXISTS ...) the previous step left
+    print(f"   (replace: {expected(TGT_A, INNER_SELECTION, buffered=False)})", flush=True)
+    before = f"({kept(FIRST_SELECTION)}) AND ({kept(OVERLAP_SELECTION)}) AND NOT ({kept(THIRD_SELECTION)})"
+    wanted = count_where(TGT_A, f"{before} AND ({kept(INNER_SELECTION, False)})")
+    check('the fifth filter keeps something', wanted > 0, f"expected={wanted}")
+    check_count('fifth filter without buffer, AND: the intersection with what the fourth left', TGT_A, wanted)
+
+
+def s_plain_not_configure():
+    layer(SRC).setSubsetString('')
+    return configure(PLAIN_SELECTION, (TGT_B,), buffered=False, operator='AND NOT', source_operator='OR')
+
+
+def s_plain_not_check():
+    # The same selection as the sixth filter, without a buffer: (envelope prefilter AND EXISTS) under AND NOT
+    wanted = count_where(TGT_B, f"(({kept(FIRST_SELECTION)}) OR ({kept(OVERLAP_SELECTION)})) "
+                                f"AND NOT ({kept(PLAIN_SELECTION, False)})")
+    check('the seventh filter keeps something', wanted > 0, f"expected={wanted}")
+    check_count('seventh filter without buffer, AND NOT: the first two minus the sixth', TGT_B, wanted)
+    STATE['subset_once'] = layer(TGT_B).subsetString()
+
+
+def s_plain_not_again_check():
+    check('AND NOT with the same selection again: the same subset',
+          layer(TGT_B).subsetString() == STATE['subset_once'], layer(TGT_B).subsetString()[-160:])
 
 
 def s_plain_or_configure():
+    layer(SRC).setSubsetString('')  # the whole selection visible (see s_and_second_configure)
     return configure(PLAIN_SELECTION, (TGT_B,), buffered=False, operator='OR', source_operator='OR')
 
 
@@ -750,7 +778,9 @@ CASES = {
                    s_or_third_configure, s_second_filter, s_or_third_check, s_temp_objects_check,
                    s_and_not_configure, s_second_filter, s_and_not_check, s_temp_objects_check,
                    s_plain_and_configure, s_second_filter, s_plain_and_check,
-                   s_plain_or_configure, s_second_filter, s_plain_or_check, s_temp_objects_check],
+                   s_plain_or_configure, s_second_filter, s_plain_or_check, s_temp_objects_check,
+                   s_plain_not_configure, s_second_filter, s_plain_not_check, s_temp_objects_check,
+                   s_plain_not_configure, s_second_filter, s_plain_not_again_check],
 }
 if CASE not in CASES:
     print(f"FAIL   unknown FM_PG_CASE {CASE!r}: {', '.join(CASES)}", flush=True)

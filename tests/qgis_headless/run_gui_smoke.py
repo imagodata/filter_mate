@@ -9166,10 +9166,9 @@ def s_temp_cases():
                     ('A then B, no operator', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, None)], ids['B']),
                     ('A then OR B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')], ids['A'] | ids['B']),
                     ('A then AND B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND')], ids['A'] & ids['B']),
-                    # A GeoPackage subset of a geometric filter is replaced by NOT (new) under AND NOT (the rule of
-                    # 2026-11-12, check_geo_combine.py); a key list (memory) gives (keys) AND NOT (new).
+                    # What the layer shows, less the new selection, in every format (2026-12-17, check_geo_combine.py).
                     ('A then AND NOT B', [('A', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'AND NOT')],
-                     (ids['A'] if kind == 'memory' else {bid for bid, _wkt in rows}) - ids['B']),
+                     ids['A'] - ids['B']),
                     ('BIG then OR B', [('BIG', 'Intersect', 0.0, None), ('B', 'Intersect', 0.0, 'OR')],
                      ids['BIG'] | ids['B'])]
             for name, runs, wanted in cases:

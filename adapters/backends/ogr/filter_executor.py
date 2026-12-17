@@ -1340,7 +1340,7 @@ def apply_remote_spatial_filter(builder, layer, source, names, buffer_value, buf
                 # 2026-10-20: (old) AND NOT (partial keys) keeps the matching
                 # features never read. Same refusal as the API (VectorTargetJob).
                 # 2026-11-12: so does NOT (partial keys), written without a
-                # previous filter or in place of a spatial one.
+                # previous filter.
                 from qgis.PyQt.QtCore import QCoreApplication
                 builder.last_error = QCoreApplication.translate(
                     'VectorTargetJob', '{0} AND NOT would keep the features not read; the previous filter is kept.'

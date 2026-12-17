@@ -216,10 +216,7 @@ def steps(dock, layers):
         marked = {layer.name(): {feature["id"] for feature in layer.selectedFeatures()} for layer in targets}
         filter_now()
         kept = {layer.name(): ids(layer) for layer in targets}
-        # « Exclude » over a spatial filter starts from the whole layer in a database and from the filter in a file (the
-        # rule of 2026-11-12 is for the subsets that hold a spatial predicate; a list of keys holds none): left out.
-        ruled = case["way"] == "exclude" and case["before"] == "filter"
-        if case["distance"] == 0 and not ruled and not kept["Shapes"] == kept["File"] == kept["Memory"]:
+        if case["distance"] == 0 and not kept["Shapes"] == kept["File"] == kept["Memory"]:
             apart.append((turn, {name: len(numbers) for name, numbers in kept.items()}, case))
         for layer in targets:
             name, after, match = layer.name(), ids(layer), found[layer.name()]

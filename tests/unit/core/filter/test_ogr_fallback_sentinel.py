@@ -362,8 +362,9 @@ def test_a_target_without_filter_gets_the_operator(operator):
     ('NOT ( "fid" IN (1, 2) )', ('NOT ( "fid" IN (1, 2) )', "AND NOT")),   # keys: combined, old minus new
     ('"fid" IN (1, 2)', ('"fid" IN (1, 2)', "AND NOT")),
     ('NOT ($id IN (1, 2))', ('NOT ($id IN (1, 2))', "AND NOT")),
-    ('ST_Intersects("geom", X)', (None, "AND NOT")),                    # spatial: replaced, then NOT (new)
-    ('NOT ( EXISTS (SELECT 1 FROM "s" AS __source WHERE ST_Intersects(a, b)) )', (None, "AND NOT")),
+    ('ST_Intersects("geom", X)', ('ST_Intersects("geom", X)', "AND NOT")),   # 2026-12-17: spatial, combined too
+    ('NOT ( EXISTS (SELECT 1 FROM "s" AS __source WHERE ST_Intersects(a, b)) )',
+     ('NOT ( EXISTS (SELECT 1 FROM "s" AS __source WHERE ST_Intersects(a, b)) )', "AND NOT")),
     ("coalesce(\"nom\", '')", (None, "AND NOT")),                        # style: replaced, then NOT (new)
 ])
 def test_and_not_after_a_previous_spatial_step_still_excludes(subset, expected):
@@ -376,8 +377,8 @@ def test_and_not_after_a_previous_spatial_step_still_excludes(subset, expected):
 # ---------------------------------------------------------------------------
 # 2026-11-12 (user decision): a new geometric filter combines with the subset of
 # a previous spatial step under OR and AND (it replaced it: OR and AND then kept
-# the new selection only). No operator still replaces; AND NOT is unchanged
-# (above); a style expression is still replaced.
+# the new selection only). No operator still replaces; a style expression is
+# still replaced. 2026-12-17: AND NOT combines too.
 # ---------------------------------------------------------------------------
 
 _PREVIOUS_SPATIAL_SUBSETS = [
@@ -395,9 +396,9 @@ _PREVIOUS_SPATIAL_SUBSETS = [
 ]
 
 
-@pytest.mark.parametrize("operator", ["OR", "AND"])
+@pytest.mark.parametrize("operator", ["OR", "AND", "AND NOT"])
 @pytest.mark.parametrize("subset", _PREVIOUS_SPATIAL_SUBSETS)
-def test_previous_spatial_filter_is_combined_under_or_and_and(subset, operator):
+def test_previous_spatial_filter_is_combined_under_each_operator(subset, operator):
     orchestrator = _orchestrator_with_operator(operator)
     assert orchestrator._determine_subset_strategy(_layer(subset)) == (subset, operator)
 
@@ -449,15 +450,6 @@ def test_an_ogc_api_features_target_combines_under_and():
     assert _orchestrator_with_operator("AND")._determine_subset_strategy(_oapif_layer(subset)) == (subset, "AND")
 
 
-# The SpatiaLite inline form (Intersects(...), no ST_ name) is no geometric subset for the
-# orchestrator: it goes with its operator, and the SpatiaLite / OGR builders replace it under
-# AND NOT themselves (_is_geometric_filter), as before.
-@pytest.mark.parametrize("subset", [s for s in _PREVIOUS_SPATIAL_SUBSETS if 'EXISTS' in s or 'ST_' in s])
-def test_and_not_still_replaces_a_previous_geometric_filter(subset):
-    orchestrator = _orchestrator_with_operator("AND NOT")
-    assert orchestrator._determine_subset_strategy(_layer(subset)) == (None, "AND NOT")
-
-
 @pytest.mark.parametrize("operator", ["OR", "AND"])
 @pytest.mark.parametrize("subset", ["coalesce(\"nom\", '')", "COALESCE(\"nom\", 'sans nom')"])
 def test_a_display_expression_is_still_replaced_under_or_and_and(subset, operator):
@@ -468,7 +460,7 @@ def test_a_display_expression_is_still_replaced_under_or_and_and(subset, operato
 @pytest.mark.parametrize("operator, expected", [
     ("OR", '(EXISTS (old)) OR (EXISTS (x))'),
     ("AND", '(EXISTS (old)) AND (EXISTS (x))'),
-    ("AND NOT", 'NOT (\nEXISTS (x)\n)'),
+    ("AND NOT", '(EXISTS (old)) AND NOT (EXISTS (x))'),
     (None, 'EXISTS (x)'),
 ])
 def test_postgresql_adapter_combines_a_previous_geometric_filter(pg_adapter, operator, expected):
@@ -552,7 +544,9 @@ def test_the_stable_key_list_is_a_key_list(monkeypatch, stable, subset, key_list
     ("AND", '(EXISTS (old)) AND (EXISTS (x))', '(EXISTS (old)) AND (EXISTS (x))'),
     ("AND", '((EXISTS (a)) AND (EXISTS (x))) AND (EXISTS (b))', '((EXISTS (a)) AND (EXISTS (x))) AND (EXISTS (b))'),
     ("OR", '(EXISTS (old)) AND (EXISTS (x))', '((EXISTS (old)) AND (EXISTS (x))) OR (EXISTS (x))'),   # other operator
-    ("AND NOT", 'EXISTS (x)', '(EXISTS (x)) AND NOT (EXISTS (x))'),                                 # not idempotent
+    ("AND NOT", 'EXISTS (x)', '(EXISTS (x)) AND NOT (EXISTS (x))'),                                 # nothing is left
+    ("AND NOT", '(EXISTS (old)) AND NOT (EXISTS (x))', '(EXISTS (old)) AND NOT (EXISTS (x))'),       # 2026-12-17
+    ("AND NOT", 'NOT (\nEXISTS (x)\n)', 'NOT (\nEXISTS (x)\n)'),
 ])
 def test_postgresql_adapter_adds_no_duplicate_operand(pg_adapter, operator, old, expected):
     """2026-11-12 (review): the same filter again wrote (E) AND (E), then ((E) AND (E)) AND (E)."""

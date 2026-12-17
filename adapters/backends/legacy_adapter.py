@@ -277,7 +277,7 @@ class BaseLegacyAdapter(GeometricFilterBackend):
             # Combine with old subset if needed. combine_operator None means
             # REPLACE (combination unchecked: see
             # FilterOrchestrator._determine_subset_strategy, which also sends a
-            # previous geometric filter under AND / OR since 2026-11-12), as in the
+            # previous geometric filter: AND / OR since 2026-11-12, AND NOT since 2026-12-17), as in the
             # SpatiaLite and OGR builders; 2026-10-17: it was combined with AND.
             try:
                 from ...filtermate_core.filter.expression_combiner import (

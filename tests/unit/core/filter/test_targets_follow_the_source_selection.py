@@ -592,6 +592,31 @@ def test_the_chain_keeps_an_exists_behind_its_envelope_prefilter(monkeypatch, re
     assert requests == []
 
 
+def test_the_chain_keeps_the_not_of_an_excluded_selection(monkeypatch, refusal):
+    """2026-12-17: AND NOT combines with a previous geometric filter, (EXISTS a) AND NOT (EXISTS b)."""
+    layer, requests = _source_layer(kept=[], subset=f"({EXISTS_OLD}) AND NOT ({EXISTS_OTHER})")
+    builder = _builder(monkeypatch, _all_features_task(), layer)
+    builder.buffer_expression = '"radius"'
+
+    assert builder._prepare_source_filter("PostgreSQL") == f"({EXISTS_OLD}) AND (NOT {EXISTS_OTHER})"
+    assert requests == []
+
+
+@pytest.mark.parametrize("subset", [
+    f"({EXISTS_OTHER}) AND NOT (({PREFILTER} AND {EXISTS_OLD}))",   # without a buffer: the envelope stands between
+    f"NOT (\n({PREFILTER} AND {EXISTS_OLD})\n)",
+    f"({EXISTS_OTHER}) AND NOT (NOT {EXISTS_OLD})",                  # a Disjoint taken out
+])
+def test_the_chain_reads_by_its_features_a_not_it_cannot_carry(monkeypatch, refusal, subset):
+    """2026-12-17: the EXISTS lost its NOT, the next layers kept what had been excluded."""
+    layer, requests = _source_layer(kept=[4, 7], subset=subset)
+    builder = _builder(monkeypatch, _all_features_task(), layer)
+    builder.buffer_expression = '"radius"'
+
+    assert builder._prepare_source_filter("PostgreSQL") == "<FIDS [4, 7]>"
+    assert [request.expression for request in requests] == [None]
+
+
 @pytest.mark.parametrize("subset", [
     f"({KEYS}) AND ({EXISTS_OTHER})",     # the key list lost, __buffer undefined outside its EXISTS
     EXISTS_OTHER,                          # a lone buffer-table EXISTS: __buffer undefined

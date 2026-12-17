@@ -511,11 +511,10 @@ class FilterOrchestrator:
         Strategy:
         - NO OPERATOR (combination unchecked): REPLACE, whatever the subset
           (a key list of a previous step is returned with ``None``)
-        - COMBINE under AND / OR: an attribute filter, the subset of a previous
-          geometric filter (EXISTS, ST_*, __source) and the key list of a
-          previous spatial step alike (2026-11-12, user decision)
-        - AND NOT: a previous geometric filter is REPLACED by ``NOT (new)``; a
-          key list or an attribute filter gives ``(old) AND NOT (new)``
+        - COMBINE under AND / OR / AND NOT: an attribute filter, the subset of a
+          previous geometric filter (EXISTS, ST_*, __source) and the key list of a
+          previous spatial step alike (2026-11-12, user decision, for AND / OR;
+          2026-12-17 for AND NOT, ``(old) AND NOT (new)``)
         - REPLACE: If subset is a style/display expression (returns no boolean)
         - NO SUBSET: ``(None, operator)``; the backends write ``NOT (new)`` under AND NOT
 
@@ -580,10 +579,14 @@ class FilterOrchestrator:
 
         # 2026-11-12 (review): a replaced subset went with no operator, and the
         # backends wrote the new selection itself: under AND NOT a second step
-        # kept what it was asked to remove. AND NOT keeps excluding: the keys of
-        # a previous step are combined, ``(keys) AND NOT (new)`` (plain SQL,
-        # exact); a spatial or style subset is replaced by ``NOT (new)``
-        # (combine_without_old_subset), never by ``new``.
+        # kept what it was asked to remove. AND NOT keeps excluding: a style
+        # subset is replaced by ``NOT (new)`` (combine_without_old_subset), never
+        # by ``new``.
+        # 2026-12-17: AND NOT combines with a previous geometric filter too. It
+        # started again from the whole layer, so the same two filters kept 89
+        # polygons of a GeoPackage (a spatial predicate in its subset) and 23 of
+        # the same layer as a Shapefile (a key list, which combined): what is
+        # excluded is taken out of what is shown, whatever the format.
         and_not = (combine_operator or '').strip().upper() == 'AND NOT'
 
         # 2026-11-12 (user decision): a new geometric filter COMBINES with the
@@ -596,7 +599,7 @@ class FilterOrchestrator:
         # are not dropped by a later filter task: only by reset / unfilter, by
         # the session cleanup, and those of a canceled task when no subset in
         # place names them (FinishedHandler.handle_finished, _drop_deferred_views).
-        combines = (combine_operator or '').strip().upper() in ('AND', 'OR')
+        combines = (combine_operator or '').strip().upper() in ('AND', 'OR', 'AND NOT')
         # 2026-11-12 (review): an OGC API - Features target cannot get a verified
         # (old) OR (keys) filter (apply_remote_spatial_filter refuses it): the
         # previous spatial filter is replaced under OR there, as before. AND
@@ -611,13 +614,13 @@ class FilterOrchestrator:
             if combines:
                 logger.debug(f"  → Strategy: COMBINED with {combine_operator}")
                 return old_subset, combine_operator
-            logger.debug("  → Strategy: REPLACED (no combine operator, or AND NOT: NOT (new))")
-            return None, (combine_operator if and_not else None)
+            logger.debug("  → Strategy: REPLACED (no combine operator)")
+            return None, None
 
         elif is_fid_only_filter:
             logger.debug(f"🔄 Existing subset on {name_of(layer)} is FID filter from PREVIOUS spatial step")
             logger.debug(f"  → Existing: '{old_subset[:100]}...'")
-            if and_not or combines:
+            if combines:
                 logger.debug(f"  → Strategy: COMBINED with {combine_operator}")
                 return old_subset, combine_operator
             logger.debug("  → Strategy: REPLACED (no combine operator)")
