@@ -196,7 +196,7 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
     layer = widget_layer(widget)
-    if not isinstance(layer, QgsVectorLayer):  # none, or points or pixels: no feature to read
+    if layer is None or is_point_cloud_layer(layer) or is_raster_layer(layer):  # points, pixels: no feature to read
         return None
     fields = layer.fields()
     index = fields.lookupField(widget.get("field", ""))

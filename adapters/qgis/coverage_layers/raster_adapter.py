@@ -1524,6 +1524,12 @@ def selection_virtual_layer(layer: QgsRasterLayer, selection: RasterSelection,
     return virtual if virtual.isValid() else None
 
 
+# What the raster calculator writes for a pixel without a value (a division by zero: a pixel left out). Up to QGIS 3.34
+# its virtual raster does not say so (read in 3.22, 3.28 and 3.34: hasNoDataValue() False, the pixels drawn in black and
+# counted in the statistics); 3.44 gives NaN. Declared on every version: a project goes from one to another.
+CALCULATOR_NODATA = -3.4028234663852886e+38
+
+
 def selection_virtual_uri(layer_source: str, layer_provider: str, layer: QgsRasterLayer, selection: RasterSelection,
                           nodata: float = DEFAULT_NODATA) -> Tuple[str, Optional[float]]:
     """URI of a virtual raster keeping the selected pixels of band ``selection.band``.
@@ -1541,22 +1547,48 @@ def selection_virtual_uri(layer_source: str, layer_provider: str, layer: QgsRast
         nodata: Unused, kept for compatibility.
 
     Returns:
-        ``(uri, None)``: no NoData value to declare.
+        ``(uri, nodata)``: the value to declare as NoData on the layer (:func:`set_user_nodata`).
     """
     reference = raster_reference(layer)
     condition = selection.to_calc_formula(reference)
     value = f'"{reference}@{selection.band}"'
     formula = f"{value} / ( {condition} )"
     params = _virtual_parameters(layer, formula, reference, layer_source, layer_provider)
-    return _encode_virtual_uri(params), None
+    return _encode_virtual_uri(params), CALCULATOR_NODATA
 
 
 def set_user_nodata(layer: QgsRasterLayer, nodata: Optional[float]) -> None:
-    """Declare (or clear) a user NoData value on band 1 of ``layer``."""
+    """Declare (or clear) a user NoData value on every band of ``layer``, and draw it as such."""
     from qgis.core import QgsRasterRange
     provider = layer.dataProvider()
     for band in range(1, layer.bandCount() + 1):
         provider.setUserNoDataValue(band, [QgsRasterRange(nodata, nodata)] if nodata is not None else [])
+    draw_calculator_nodata(layer, nodata == CALCULATOR_NODATA)
+
+
+_CALCULATOR_GAP = (-sys.float_info.max, CALCULATOR_NODATA * 0.999999)  # no pixel of a raster is down there
+
+
+def draw_calculator_nodata(layer: QgsRasterLayer, transparent: bool) -> None:
+    """The pixels a virtual raster leaves out are transparent, whatever the version of QGIS.
+
+    Up to 3.34 its provider ignores the NoData value declared on it: a filtered raster was black around the pixels
+    kept. The renderer makes that value transparent there, beside the transparent values of the user, and no more once
+    the raster is back on its own source.
+    """
+    from qgis.core import Qgis, QgsRasterTransparency
+    renderer = layer.renderer()
+    if renderer is None or not hasattr(renderer, 'setRasterTransparency'):
+        return
+    held = _transparency_to_list(renderer.rasterTransparency())
+    others = [item for item in held if not (item[0] == _CALCULATOR_GAP[0] and item[1] == _CALCULATOR_GAP[1])]
+    wanted = transparent and Qgis.QGIS_VERSION_INT < 34400
+    if wanted == (len(others) < len(held)):
+        return
+    pixels = [_transparent_pixel(*_CALCULATOR_GAP, True, True)] if wanted else []
+    transparency = QgsRasterTransparency()
+    transparency.setTransparentSingleValuePixelList(pixels + _pixels_from_list(others))
+    renderer.setRasterTransparency(transparency)
 
 
 # --- live preview of a selection (EXPLORING) -------------------------------

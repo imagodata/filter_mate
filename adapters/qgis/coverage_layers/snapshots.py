@@ -400,7 +400,9 @@ class DerivedSourceRegistry:
                            f"{_redacted_source(snapshot.pristine_source)}")
         else:
             if snapshot.kind == LayerKind.RASTER.value:
+                from .raster_adapter import draw_calculator_nodata
                 _restore_alpha_band(layer, alpha)
+                draw_calculator_nodata(layer, False)
             if subset and not _set_subset(layer, subset):
                 # HeightAboveGround of an enriched cloud, unknown to the original: the other terms stay.
                 reduced = without_terms(subset, HAG_DIMENSION)
@@ -642,6 +644,9 @@ def restore_snapshot(layer: QgsMapLayer, snapshot: LayerSnapshot,
             if snapshot.provider == 'virtualraster' and snapshot.nodata is not None:
                 from .raster_adapter import set_user_nodata
                 set_user_nodata(layer, snapshot.nodata)
+            elif not snapshot.derived:
+                from .raster_adapter import draw_calculator_nodata
+                draw_calculator_nodata(layer, False)
     if _supports_subset(layer) and layer.subsetString() != (snapshot.subset or ''):
         _set_subset(layer, snapshot.subset or '')
         changed = True

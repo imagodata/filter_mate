@@ -167,6 +167,7 @@ class CoverageModeController(BaseController):
         self._swapping_pick_tool = False
         self._pc_pick_mode = 'class'  # what a click of the point cloud picker does: one of PC_PICK_MODES
         self._detected: Any = None  # (key, SelectionGeometryResult) of the last object detection
+        self._held_filter: Any = None  # shows the filter a panel wrote on the raster (raster_held_filter.HeldFilter)
         # (layer id, source, filter, class) -> footprint of the class, for the similar point cloud objects
         self._pc_footprints: 'OrderedDict[tuple, Any]' = OrderedDict()
         self._pc_outline_wkt = ''  # the point cloud objects drawn by the outline ('' when it shows none)
@@ -583,6 +584,8 @@ class CoverageModeController(BaseController):
             self._populate_point_cloud(layer)
         if not again:
             self._restore_panel_state(layer)
+            if kind is LayerKind.RASTER:
+                self._watch_held_filter(layer)
         self._sync_layer_combo(layer)
         self._sync_legend_tree(layer)
         self._populate_filtering_targets(layer)
@@ -606,8 +609,24 @@ class CoverageModeController(BaseController):
             sync()  # the group of EXPLORING in use now, which may not be the one left for the raster
         logger.debug("[FM5] coverage mode deactivated")
 
+    def _watch_held_filter(self, layer: Any) -> None:
+        """A range or classes a custom panel (or the agent) filters the raster with are shown in EXPLORING."""
+        try:
+            if self._held_filter is None:
+                from .raster_held_filter import HeldFilter
+
+                def shown(raster: Any) -> None:
+                    self._refresh_histogram(raster, self._raster_panel.current_band())
+                    self._extras_call('schedule_strip')
+                self._held_filter = HeldFilter(lambda: self._raster_panel, shown)
+            self._held_filter.watch(layer)
+        except Exception as exc:
+            logger.debug(f"[FM5] filter of the raster not shown: {exc}")
+
     def _leave_layer(self) -> None:
         """Save the panel input of the outgoing layer and drop its live previews."""
+        if self._held_filter is not None:
+            self._held_filter.leave()
         self._cancel_raster_statistics()
         self._cancel_rendered_capture()
         self._cancel_raster_surface()

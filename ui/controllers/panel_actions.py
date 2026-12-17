@@ -18,7 +18,7 @@ from qgis.core import QgsFeatureRequest, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtWidgets import QMenu
 
-from ...adapters.modules import store
+from ...adapters.modules import layer_filter, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.modules import model
 from ...core.modules.cross import MAX_CHOSEN
@@ -113,8 +113,8 @@ class PanelActions(QObject):
 
     def layers(self, module_id: str) -> List[QgsVectorLayer]:
         """Those with features: the only ones something is chosen in on the map, followed, or written to a layer. A
-        point cloud has none."""
-        return [layer for layer in self.shown(module_id) if not is_point_cloud_layer(layer)]
+        point cloud and a raster have none."""
+        return [layer for layer in self.shown(module_id) if layer_filter.has_features(layer)]
 
     def _layer(self, layers: List[QgsVectorLayer]) -> Optional[QgsVectorLayer]:
         """The one the tools work on: the active layer of QGIS when the duo reads it, else the first."""
@@ -146,8 +146,12 @@ class PanelActions(QObject):
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
-        none = (_tr("The points of a cloud are not chosen on the map: the widgets of the panel filter them") if shown
-                else _tr("No widget of these panels reads a layer drawn on the map"))
+        if not shown:
+            none = _tr("No widget of these panels reads a layer drawn on the map")
+        elif any(map(is_point_cloud_layer, shown)):
+            none = _tr("The points of a cloud are not chosen on the map: the widgets of the panel filter them")
+        else:
+            none = _tr("The pixels of a raster are not chosen on the map: the widgets of the panel filter them")
         margin.say(ZOOM, _tr("Zoom to what is chosen") if picked else _tr("Zoom to what is shown") if shown else none,
                    bool(shown))
         margin.say(FOLLOW, _tr("Follow the choice: the map goes to it each time it changes"), bool(layers),
@@ -196,8 +200,8 @@ class PanelActions(QObject):
 
     def zoom(self, module_id: str, chosen: bool = False, clouds: bool = False) -> bool:
         """To what is selected in the layers of the duo, else to what they show (not when ``chosen``). Its ``clouds``
-        count when the user asks for it only: a cloud does not say where the points its filter keeps are, and a map
-        that follows the choice must not go back to the whole of it."""
+        and its rasters count when the user asks for it only: neither says where the points or the pixels its filter
+        keeps are, and a map that follows the choice must not go back to the whole of it."""
         from ...adapters.modules.result_zoom import zoom_to_layers
         layers = self.layers(module_id)
         picked = self._picked(layers)
@@ -205,7 +209,7 @@ class PanelActions(QObject):
             layers = self.shown(module_id)
         if not picked and chosen:
             return False
-        filtered = [layer for layer in layers if layer.subsetString()]
+        filtered = [layer for layer in layers if layer_filter.read(layer)]
         return zoom_to_layers(picked or filtered or layers, bool(picked), self._panels._project, self._iface)
 
     def _use(self, module_id: str, name: str, on: bool) -> None:

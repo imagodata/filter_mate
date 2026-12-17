@@ -9,6 +9,7 @@ FilterMate keeps of a raster (``layer_filter``).
 from __future__ import annotations
 
 import logging
+from functools import lru_cache
 from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Tuple
 
 from qgis.core import QgsApplication, QgsField, QgsFields, QgsGeometry, QgsRasterLayer, QgsTask
@@ -43,6 +44,31 @@ def base_of(layer: Any) -> Tuple[str, str]:
     return held.base_source, held.base_provider
 
 
+def _base_layer(layer: Any) -> Optional[QgsRasterLayer]:
+    """``layer``, or the raster under it opened again while a filter is in its place (its bands, its extent and the
+    kind of its numbers are those of the filter); None when it cannot be."""
+    base = base_of(layer)
+    return layer if base == (layer.source(), layer.providerType()) else _opened(*base)
+
+
+def _bands(layer: Any) -> Tuple[int, bool]:
+    """``(how many, whether the first holds whole numbers)``, of the raster the user opened."""
+    base = base_of(layer)
+    return _bands_of(layer) if base == (layer.source(), layer.providerType()) else _bands_under(*base)
+
+
+@lru_cache(maxsize=64)
+def _bands_under(source: str, provider: str) -> Tuple[int, bool]:
+    under = _opened(source, provider)
+    return _bands_of(under) if under is not None else (0, False)
+
+
+def _bands_of(layer: Any) -> Tuple[int, bool]:
+    from ..qgis.coverage_layers.raster_adapter import _data_type_name
+    kind = _data_type_name(layer.dataProvider().sourceDataType(1))
+    return layer.bandCount(), kind == "Byte" or "Int" in kind and not kind.startswith("C")
+
+
 def refusal(layer: Any) -> str:
     """Why no widget filters ``layer``, in the words of the user; "" when one can."""
     from ..qgis.coverage_layers.raster_materialization import raster_reads_remotely
@@ -53,9 +79,12 @@ def refusal(layer: Any) -> str:
     if raster_reads_remotely(provider, source):
         return _tr("“{0}” is read through the network: make a local copy of it to filter it in a panel.").format(
             layer.name())
-    if layer.bandCount() != 1:
+    count = _bands(layer)[0]
+    if not count:
+        return _tr("The file of “{0}” cannot be read.").format(layer.name())
+    if count != 1:
         return _tr("“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING "
-                   "filters this one.").format(layer.name(), layer.bandCount())
+                   "filters this one.").format(layer.name(), count)
     return ""
 
 
@@ -72,17 +101,11 @@ def names(layer: Any, kind: str = "") -> List[str]:
     return [raster_filter.band_field(1)]
 
 
-def _whole(layer: Any) -> bool:
-    from ..qgis.coverage_layers.raster_adapter import _data_type_name
-    kind = _data_type_name(layer.dataProvider().sourceDataType(1))
-    return kind == "Byte" or "Int" in kind and not kind.startswith("C")
-
-
 def fields(layer: Any, kind: str = "") -> QgsFields:
     """``names`` as fields, for the field picker of QGIS."""
     found = QgsFields()
     for name in names(layer, kind):
-        found.append(QgsField(name, QVariant.Int if _whole(layer) else QVariant.Double))
+        found.append(QgsField(name, QVariant.Int if _bands(layer)[1] else QVariant.Double))
     return found
 
 
@@ -122,13 +145,13 @@ def options(layer: Any, kind: str, field: str) -> Dict[str, Any]:
     low, high = _ends(layer)
     if low is None or high is None:
         raise WidgetError(_tr("No value could be read in “{0}”.").format(layer.name()))
-    return dict(minimum=low, maximum=high, integer=_whole(layer) and low.is_integer() and high.is_integer())
+    return dict(minimum=low, maximum=high, integer=_bands(layer)[1] and low.is_integer() and high.is_integer())
 
 
 def _ends(layer: Any) -> Tuple[Optional[float], Optional[float]]:
     """The least and the greatest value of the raster the user opened, as EXPLORING estimates them."""
     from ..qgis.coverage_layers.raster_adapter import band_range
-    base = _opened(*base_of(layer)) if layer.providerType() == "virtualraster" else layer
+    base = _base_layer(layer)
     return band_range(base, 1)[:2] if base is not None else (None, None)
 
 
@@ -234,7 +257,7 @@ class RasterReadings(QObject):
         if key in self._held:
             return self._held[key]
         if key not in self._tasks and not refusal(layer):
-            task = self._tasks[key] = _ReadTask(key, pixel_area(layer), self._finished)
+            task = self._tasks[key] = _ReadTask(key, pixel_area(_base_layer(layer) or layer), self._finished)
             QgsApplication.taskManager().addTask(task)
         return None
 

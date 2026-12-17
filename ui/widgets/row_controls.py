@@ -28,9 +28,10 @@ from qgis.PyQt.QtWidgets import (
 
 from ...core.modules.chart_picks import picked_bars
 from ...core.modules.choosers import PERIOD, PICK, RECORD, RESULTS
+from ...core.modules.raster_filter import band_of
 from ...core.modules.widget_types import (
-    BARS, CATEGORIES, COLUMNS, COMPARE, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, SEGMENTS, SELECTION, SUMMARY,
-    decimals, summary_keys,
+    BARS, CATEGORIES, COLUMNS, COMPARE, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, PIXELS, SEGMENTS, SELECTION,
+    SUMMARY, decimals, summary_keys,
 )
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
@@ -927,6 +928,8 @@ class RowControl(QWidget):
                 parts.append(_tr("{} outside the range").format(number_text(bars["outside"])))
             if bars and bars["empty"]:
                 parts.append(_tr("{} without value").format(number_text(bars["empty"])))
+            if bars and bars.get("note"):
+                parts.append(bars["note"])  # of a raster: the bars cut
             self.note.setText(" · ".join(parts))
             self.note.setVisible(bool(parts))
 
@@ -1330,8 +1333,7 @@ class ClassesControl(ValuesControl):
         self.values = ClassRows(self)
         self.values.setObjectName("listWidget_agent_widget_values")
         chosen, codes = self.widget["chosen"], self.widget["values"]
-        self._names = class_labels(codes)
-        self._standard = [class_color(code) for code in codes]
+        self._names, self._standard = self._class_names(codes)
         for code, color in zip(codes, self._standard):
             item = self.values.add(code, self._names[code][0], color, tip=self._names[code][1])
             if code in chosen and len(chosen) < len(codes):
@@ -1342,6 +1344,10 @@ class ClassesControl(ValuesControl):
         self.values.itemChanged.connect(self._on_values)
         self._values_menu = CheckableMenu(self.values, self._on_values)
         return self.values
+
+    def _class_names(self, codes):
+        """``({code: (name, words of its tip)}, the colour of each until the legend gives one)``."""
+        return class_labels(codes), [class_color(code) for code in codes]
 
     def _opens(self) -> bool:
         return False
@@ -1736,13 +1742,23 @@ def kinds() -> Tuple[str, ...]:
     return tuple(_BUILDERS)
 
 
-register("range", RangeControl)
+def _range_control(widget, parent):
+    if band_of(widget.get("field")):
+        from .raster_controls import PixelRangeControl
+        return PixelRangeControl(widget, parent)
+    return RangeControl(widget, parent)
+
+
+register("range", _range_control)
 
 
 def _values_control(widget, parent):
     if widget.get("look") == SEGMENTS:
         from .segments_control import SegmentsControl
         return SegmentsControl(widget, parent)
+    if widget.get("coding") == PIXELS:
+        from .raster_controls import SurfacesControl
+        return SurfacesControl(widget, parent)
     return (ClassesControl if widget.get("coding") == LAS else ValuesControl)(widget, parent)
 
 

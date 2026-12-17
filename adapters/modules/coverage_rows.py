@@ -1,0 +1,40 @@
+# -*- coding: utf-8 -*-
+"""What a point cloud or a raster offers the widgets of a panel, the same questions to both: neither has a field nor a
+feature (``cloud_rows``, ``raster_rows``)."""
+from __future__ import annotations
+
+from typing import Any, List, Tuple
+
+from qgis.core import QgsFields
+
+from ...core.modules.widget_types import CLOUD_KINDS, RANGE, VALUES
+from . import cloud_rows, raster_rows
+
+
+def is_coverage(layer: Any) -> bool:
+    return cloud_rows.is_cloud(layer) or raster_rows.is_raster(layer)
+
+
+def offered(layer: Any) -> bool:
+    """Whether a widget can read ``layer``: every cloud; a raster whose values a panel filters."""
+    return cloud_rows.is_cloud(layer) or raster_rows.is_raster(layer) and not raster_rows.refusal(layer)
+
+
+def kinds(layer: Any) -> Tuple[str, ...]:
+    """The widgets ``layer`` takes: no list of classes for a raster whose legend names none."""
+    if raster_rows.is_raster(layer):
+        return (RANGE, VALUES) if raster_rows.classes(layer) else (RANGE,)
+    return CLOUD_KINDS
+
+
+def names(layer: Any, kind: str = "") -> List[str]:
+    return (raster_rows if raster_rows.is_raster(layer) else cloud_rows).names(layer, kind)
+
+
+def fields(layer: Any, kind: str = "") -> QgsFields:
+    return (raster_rows if raster_rows.is_raster(layer) else cloud_rows).fields(layer, kind)
+
+
+def kind_for(layer: Any, name: str) -> str:
+    """The widget that suits the attribute ``name`` of a cloud, or a raster."""
+    return raster_rows.kind_for(layer) if raster_rows.is_raster(layer) else cloud_rows.kind_for(name)

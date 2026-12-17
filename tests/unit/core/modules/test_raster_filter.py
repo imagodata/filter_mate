@@ -104,3 +104,12 @@ def test_both_ends_are_kept():
     (55_000.0, ("5.5", "ha")), (12_400_000.0, ("12.4", "km²")), (None, ("", "")), (float("nan"), ("", ""))])
 def test_an_area_is_short(area, said):
     assert subject.area_text(area) == said
+
+
+@pytest.mark.parametrize("counts, drawn, over", [
+    ([36_500, 0, 200, 2000, 400], [8000, 0, 200, 2000, 400], [0]),  # the ground under the roofs
+    ([900, 800, 10, 5], [40, 40, 10, 5], [0, 1]),
+    ([30, 20, 10], [30, 20, 10], []), ([5], [5], []), ([], [], []), ([0, 0], [0, 0], []),
+    ([900, 900, 900, 900, 1], [900, 900, 900, 900, 1], [])])  # four tall ones: the raster is made of them
+def test_a_bar_far_above_the_others_is_cut(counts, drawn, over):
+    assert subject.cut(counts) == (drawn, over)

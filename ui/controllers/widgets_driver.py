@@ -13,7 +13,8 @@ from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
 from ...adapters.agent import agent_widgets
-from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
+from ...adapters.modules import layer_filter
+from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
@@ -84,6 +85,7 @@ class WidgetsDriver(QObject):
         self._selection_timer.setSingleShot(True)
         self._selection_timer.setInterval(150)
         self._selection_timer.timeout.connect(self.refresh_stats)
+        self._rasters = None
         iface = getattr(dock, "iface", None)
         self._canvas = iface.mapCanvas() if iface is not None else None
         self._canvas_slots = []
@@ -174,8 +176,9 @@ class WidgetsDriver(QObject):
     def select_waiting(self, host_id, layer):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects
         there. With nothing asked, only a selection made by the panels is taken back, never that of the user. The
-        points of a cloud are not selected: its choices wait for Filter without a word on the map."""
-        if not self._closed and layer is not None and host_id in self._hosts and not is_point_cloud_layer(layer):
+        points of a cloud, the pixels of a raster are not selected: their choices wait for Filter without a word on
+        the map."""
+        if not self._closed and layer is not None and host_id in self._hosts and layer_filter.has_features(layer):
             self._select_choices(host_id, layer, layer.id(), own=True)
 
     def _select_choices(self, host_id, layer, layer_id, own=False):
@@ -491,6 +494,8 @@ class WidgetsDriver(QObject):
         self._style_changes.clear()
         self._data_changes.clear()
         self._data_subsets.clear()
+        if self._rasters is not None:
+            self._rasters.readings.forget()
         if self.facets is not None:
             self.facets.forget()
         self.refresh()
@@ -756,6 +761,9 @@ class WidgetsDriver(QObject):
         if is_point_cloud_layer(layer):
             from ...adapters.modules import cloud_rows
             return cloud_rows.value_colors(layer, row.get("field") or "", values)  # a reading of its legend: not kept
+        if is_raster_layer(layer):
+            from ...adapters.modules import raster_rows
+            return raster_rows.value_colors(layer, values)
         try:
             layer_id, subset = layer.id(), layer.subsetString() or ""
         except RuntimeError:
@@ -793,11 +801,20 @@ class WidgetsDriver(QObject):
             self._colors[key] = (stamp, known)
         return {value: known[value][0] for value in values if value in known}
 
-    @staticmethod
-    def _class_points(row):
-        """The points of each class of the list of a cloud (``cloud_rows.points``), the length of its bars."""
+    def rasters(self):
+        """The figures of the rasters, made for the first widget that shows one (``raster_figures``)."""
+        if self._rasters is None:
+            from .raster_figures import RasterFigures
+            self._rasters = RasterFigures(self._stat_timer.start, self)
+        return self._rasters
+
+    def _class_points(self, row):
+        """The points of each class of the list of a cloud (``cloud_rows.points``), or the area of each class of a
+        raster: the length of its bars."""
         from ...adapters.modules import cloud_rows
         layer = agent_widgets.widget_layer(row)
+        if layer is not None and is_raster_layer(layer):
+            return self.rasters().class_areas(row, layer)
         return cloud_rows.points(layer, row.get("field") or "") if layer is not None else None
 
     def _bar_colors(self, row, bars):
@@ -815,8 +832,7 @@ class WidgetsDriver(QObject):
         known = self._value_colors(row, [bar.get("value") for bar in bars if not bar.get("others")])
         return [None if bar.get("others") else known.get(bar.get("value")) for bar in bars]
 
-    @staticmethod
-    def _range_colors(row):
+    def _range_colors(self, row):
         """The colours of the bins of the histogram of a range, as those of a chart histogram (``_bar_colors``):
         the class of a graduated style on its field, the colour of a single symbol; None without a colour."""
         if not row.get("maximum", 0) > row.get("minimum", 0):
@@ -824,6 +840,8 @@ class WidgetsDriver(QObject):
         layer = agent_widgets.widget_layer(row)
         if layer is None or is_point_cloud_layer(layer):  # a cloud shows no histogram: its points are not read
             return None
+        if is_raster_layer(layer):
+            return self.rasters().range_colors(row, layer)
         from ...adapters.modules import symbology
         edges = range_edges(row["minimum"], row["maximum"])
         return symbology.bin_colors(layer, row.get("field") or "", list(zip(edges, edges[1:])),
@@ -959,6 +977,8 @@ class WidgetsDriver(QObject):
         layer = agent_widgets.widget_layer(widget)
         if layer is None or is_point_cloud_layer(layer):
             return None
+        if is_raster_layer(layer):
+            return self.rasters().range_bars(widget, layer)
         changes = self._layer_changes.get(widget["layer_id"], 0)
         subset = layer.subsetString() or ""
         read_key = (widget["layer_id"], widget["field"], widget["minimum"], widget["maximum"], subset, changes)

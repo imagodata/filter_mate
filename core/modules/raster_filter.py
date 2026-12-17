@@ -130,3 +130,17 @@ def area_text(square_metres: Optional[float]) -> Tuple[str, str]:
         if round(size, places) < limit:
             return f"{square_metres / (1 if unit == 'm²' else 10_000):.{places}f}", unit
     return f"{square_metres / 1_000_000:.{1 if size < 1e9 else 0}f}", "km²"
+
+
+MOST_OVER = 4  # a bar this many times the next one is cut: the pixels of the ground would leave the roofs no bar
+
+
+def cut(counts: List[int]) -> Tuple[List[int], List[int]]:
+    """The bars to draw, and the places of those cut: up to three bars far above all the others (the ground of a raster
+    of heights, the sea) are drawn a little above them, for these to be seen."""
+    ranked = sorted((count for count in counts if count), reverse=True)
+    for over in range(1, min(4, len(ranked))):
+        if ranked[over - 1] > MOST_OVER * ranked[over]:
+            most = int(MOST_OVER * ranked[over])
+            return [min(count, most) for count in counts], [index for index, count in enumerate(counts) if count > most]
+    return list(counts), []
