@@ -20,8 +20,9 @@ def label_of(words: Words, field: str) -> str:
     return words[field].label if field in words else field
 
 
-def told(words: Words, field: str, value: Any) -> str:
-    return said_field(value, field in words and words[field].date)
+def told(words: Words, field: str, value: Any, name: bool = False) -> str:
+    """Args: name: the value names a feature (``pick_control.said``)."""
+    return said_field(value, field in words and words[field].date, name)
 
 
 def linked_words(row: Mapping[str, Any], count: Optional[int], among: Optional[int]) -> str:
@@ -111,7 +112,7 @@ class RecordControl(RowControl):
             widget.setVisible(record is not None)
         if record is None:
             return
-        self.title.setText(said_field(record.title))
+        self.title.setText(told(words, self.widget["field"], record.title, True))
         self.subtitle.setText("" if record.subtitle is None else str(record.subtitle))
         self.subtitle.setVisible(bool(self.subtitle.text()))
         self.place.setText(f"{number_text(record.place + 1)} / {number_text(record.count)}"
@@ -145,7 +146,7 @@ class RecordControl(RowControl):
 
     def _go(self, feature: Optional[Tuple[Any, Any]]) -> None:
         if feature is not None:
-            self.ask(feature[0], said_field(feature[1]))
+            self.ask(feature[0], said_field(feature[1], name=True))
 
     def take_row(self, row: Dict[str, Any]) -> None:
         """Another choice, made elsewhere; the host gives its feature right after."""

@@ -10,16 +10,16 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from qgis.core import QgsVectorLayer
 from qgis.gui import QgsFieldExpressionWidget
 from qgis.PyQt.QtCore import QCoreApplication, Qt
-from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QLineEdit, QListWidget, QListWidgetItem, QSpinBox, QWidget
+from qgis.PyQt.QtWidgets import QCheckBox, QComboBox, QLabel, QLineEdit, QListWidget, QListWidgetItem, QSpinBox, QWidget
 
 from ...core.modules import model
 from ...core.modules.choosers import (
     CHOOSE_ONE, LEAST_LINES, LINES, MAX_COLUMNS, MAX_FIELDS, MAX_RELATED, MOST_LINES, PERIOD, PICK, RECORD, RELATED,
     RESULTS, TITLE,
 )
+from ...core.modules.spatial import SPATIAL
 from ...core.modules.widget_types import COMPARE, PER, SEGMENTS, SHARE
 from ...adapters.modules import chooser_rows, links
 from ..widgets.check_field import CheckField
@@ -113,6 +113,7 @@ class ChooserFields:
     def __init__(self, editor: Any) -> None:
         self._editor = editor
         self._read: Dict[str, Tuple] = {}  # what each list was filled for
+        self._labels: Dict[QWidget, QWidget] = {}  # of the rows out of the form
         self.among = Ticks(editor, "comboBox_module_among", _tr("Values counted"), self._changed)
         self.per = self._combo("comboBox_module_per")
         self.look = self._combo("comboBox_module_look")
@@ -150,6 +151,34 @@ class ChooserFields:
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         return combo
 
+    def _put(self, control: QWidget, shown: bool) -> None:
+        """A row of the form, or out of it: with Qt 5 a hidden row keeps its spacing, and these are eleven."""
+        form, place = self._editor.form, self._editor.form.getWidgetPosition(control)[0]
+        if shown == (place >= 0):
+            return
+        if not shown:
+            taken = form.takeRow(control)
+            self._labels[control] = taken.labelItem.widget() if taken.labelItem is not None else None
+        else:
+            controls = self._controls
+            after = [*controls[controls.index(control) + 1:], self._editor.show_title]
+            form.insertRow(next(row for row in (form.getWidgetPosition(other)[0] for other in after) if row >= 0),
+                           self._labels[control], control)
+        for widget in (control, self._labels[control]):
+            if widget is not None:
+                widget.setVisible(shown)
+
+    @property
+    def _controls(self) -> List[QWidget]:
+        return [self.among, self.per, self.look, self.fields, self.subtitle, self.related, self.related_fields,
+                self.sort, self.descending, self.lines, self.card]
+
+    def wrap_labels(self) -> None:
+        """The labels on several lines when they need it, those out of the form too."""
+        for label in self._labels.values():
+            if isinstance(label, QLabel):
+                label.setWordWrap(True)
+
     def rows(self) -> List[Tuple[str, QWidget]]:
         """``(label, control)``, in the order of the form."""
         return [(_tr("Values counted"), self.among), (_tr("For each feature of"), self.per),
@@ -170,6 +199,7 @@ class ChooserFields:
         self.card.textChanged.connect(self._changed)
 
     _validate = _edited = None
+    _unlinked = ""  # the linked layer of the widget edited, when nothing links it any more
 
     def _changed(self, *_args: Any) -> None:
         if self._validate is not None:
@@ -195,7 +225,7 @@ class ChooserFields:
         layer = editor._layers.get(editor.layer.currentData())
         text, is_expression, _valid = editor.field.currentField()
         return kind, aggregate if kind == STAT else "", (
-            layer if isinstance(layer, QgsVectorLayer) else None), "" if is_expression else text
+            layer if hasattr(layer, "fields") else None), "" if is_expression else text
 
     def _once(self, what: str, *about: Any) -> bool:
         """Whether a list is to be filled again: not for a change that says nothing new about it."""
@@ -212,10 +242,11 @@ class ChooserFields:
     def show(self) -> None:
         """The settings the widget takes, filled for its layer and its field."""
         kind, aggregate, layer, field = self._state()
-        show, known = self._editor._visible, layer is not None
+        show, known = self._put, layer is not None
         show(self.among, aggregate == SHARE)
         show(self.per, aggregate == PER)
         show(self.look, kind in (STAT, VALUES) and known)
+        show(self.card, kind != SPATIAL)  # a form of its own, as wide as the panel
         for control, wanted in ((self.fields, (RECORD, RESULTS)), (self.subtitle, (RECORD,)), (self.sort, (RESULTS,)),
                                 (self.descending, (RESULTS,)), (self.lines, (RESULTS,))):
             show(control, kind in wanted)
@@ -234,8 +265,8 @@ class ChooserFields:
     def _show_related(self) -> None:
         kind = self._state()[0]
         linked = kind in (RECORD, RESULTS) and self.related.count() > 1
-        self._editor._visible(self.related, linked)
-        self._editor._visible(self.related_fields, linked and kind == RECORD and bool(self.related.currentData()))
+        self._put(self.related, linked)
+        self._put(self.related_fields, linked and kind == RECORD and bool(self.related.currentData()))
 
     @staticmethod
     def _fill(combo: QComboBox, choices: Sequence[Tuple[str, Any]], chosen: Any) -> None:
@@ -271,7 +302,7 @@ class ChooserFields:
     def _offer_per(self, layer: Optional[Any]) -> None:
         own = layer.id() if layer is not None else ""
         others = sorted((other.name(), other.id()) for other in self._editor._layers.values()
-                        if isinstance(other, QgsVectorLayer) and other.id() != own)
+                        if hasattr(other, "fields") and other.id() != own)
         if self._once("per", own, tuple(others)):
             held = self.per.currentData() or (self._stored(layer, STAT).get("per") or {}).get("layer_id")
             self._fill(self.per, [(_tr("Select a layer"), "")] + others, held)
@@ -302,11 +333,13 @@ class ChooserFields:
         """The layers linked under this one: the relations of the project, the foreign keys of its database."""
         if not self._once("related", kind, layer.id() if layer is not None else ""):
             return
-        vectors = [other for other in self._editor._layers.values() if isinstance(other, QgsVectorLayer)]
+        vectors = [other for other in self._editor._layers.values() if hasattr(other, "fields")]
         linked = {link.child for link in links.between(vectors, self._editor._project)
                   if link.parent == layer.id()} if layer is not None else ()
-        names = sorted((other.name(), other.id()) for other in vectors if other.id() in linked)
         held = (self._stored(layer, RECORD, RESULTS).get("related") or {}).get("layer_id", "")
+        # The one it had stays offered when its relation is gone: the widget keeps it until the relation is back
+        self._unlinked = held if held and held not in linked else ""
+        names = sorted((other.name(), other.id()) for other in vectors if other.id() in (*linked, held))
         self._fill(self.related, [(_tr("None"), "")] + names, held)
 
     def _offer_related_fields(self) -> None:
@@ -380,7 +413,8 @@ class ChooserFields:
         chosen, held = self.related.currentData(), self._row.get("related") or {}
         kept = {name: held[name] for name in ("field", "among", "title") if name in held} \
             if held.get("layer_id") == chosen else {}
-        return dict(kept, layer=chosen, fields=self.related_fields.values() if kind == RECORD else [])
+        return dict(kept, layer=chosen, fields=self.related_fields.values() if kind == RECORD else [],
+                    **({"held": True} if chosen == self._unlinked else {}))
 
 
 def _plain(value: Any) -> bool:

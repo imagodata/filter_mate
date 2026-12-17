@@ -85,6 +85,7 @@ def _stored(layer, column: Column) -> bool:
     names = expression.referencedColumns()
     return (not expression.hasParserError() and not expression.referencedVariables()
             and expression.referencedFunctions() <= _STEADY_FUNCTIONS
+            and not (layer.isEditable() and expression.needsGeometry())  # a vertex moved says nothing of it
             and QgsFeatureRequest.ALL_ATTRIBUTES not in names and all(own(name) for name in names))
 
 
@@ -176,7 +177,7 @@ class Tables:
         text = agent_widgets.filter_of(layer)
         base = _without(text, parts) if parts else text
         key = (layer.id(), cut(base))
-        state = (stamp, base == text, layer.isEditable())
+        state = (stamp, text, layer.isEditable())
         if self._refused.get(key) == state:
             return None
         table = self._kept.get(key)
@@ -300,12 +301,13 @@ class Results(NamedTuple):
 
 class Panel(NamedTuple):
     """A panel as it is read: its widgets found in their layers, the choices its charts show, the conditions it has
-    on each layer."""
+    on each layer; ``auto``: it filters by itself, its choices never wait for Filter."""
 
     name: str
     rows: Sequence[Dict[str, Any]]
     picks: Mapping[str, dict]
     applied: Mapping[str, Mapping[str, Any]]
+    auto: bool = False
 
 
 class Reading:
@@ -475,8 +477,14 @@ class Reading:
                        if other["kind"] == RESULTS and same_choice(row, other)), (panel, dict(
                            row, kind=RESULTS, fields=[], related=None, sort=TITLE, descending=False)))
         order = self._sorted(*beside)[0]
-        chosen = row["chosen"][0] if row.get("chosen") else None
+        holder = next((other for other in (row, beside[1]) if other.get("chosen")), None)
+        chosen = holder["chosen"][0] if holder is not None else None
         shown = next((feature for feature, key in keys.items() if key == chosen), None) if chosen is not None else None
+        if shown is None and chosen is not None:
+            # The feature chosen is gone: nothing is left of it but its name, and the way to the others
+            first = (keys[order[0]], names.get(order[0])) if order else None
+            return Record(chosen, holder.get("name") or chosen, None, [], None, len(order), None, first, [], None,
+                          None)
         shown = shown if shown is not None else order[0] if order else None
         if shown is None:
             return None
@@ -501,7 +509,9 @@ class Reading:
         found, columns = groups.get(feature, []), self._tables[related["layer_id"]].columns
         shown = [columns.get((False, field), {}) for field in related["fields"]]
         if shown:
-            found = sorted(found, key=lambda other: in_order(shown[0].get(other)), reverse=True)
+            known = [other for other in found if shown[0].get(other) is not None]
+            known.sort(key=lambda other: in_order(shown[0].get(other)), reverse=True)
+            found = known + [other for other in found if shown[0].get(other) is None]  # without a value: at the end
         among = None
         if related.get("among"):
             wanted, values = set(related["among"]), columns.get((False, related["field"]), {})
@@ -588,7 +598,7 @@ class Reading:
 
 def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Callable[[List[Any]], Sequence[Link]],
          tables: Tables, stamp_of: Callable[[str], Hashable], written: Callable[[dict], bool],
-         refused: Callable[[dict, Optional[dict]], bool]) -> Optional[Reading]:
+         refused: Callable[[dict, Optional[dict]], bool], beside: Sequence[Panel] = ()) -> Optional[Reading]:
     """What the choices of ``panels`` leave; None when a layer of theirs is filtered by what they intersect: only
     QGIS can say what another place would leave.
 
@@ -599,6 +609,8 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         tables: The layers read so far.
         stamp_of: What tells two states of the data of a layer apart.
         written: ``written(row)``: the filter of its layer holds what a widget asks.
+        beside: The other panels of the project: what they choose counts here too, and what they wrote is told apart
+            as well. Not one with a spatial filter, which stays part of the filter of each layer.
         refused: ``refused(row, choice)``: Filter leaves this choice of a chart out (``widget_types.pick_refusal``).
     """
     from ...core.modules.spatial import chooses
@@ -615,6 +627,8 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
                     return None
                 continue
             rows[panel.name, row["id"]] = row
+    beside = [panel for panel in beside if not any(state.get("spatial") for state in panel.applied.values())]
+    panels = [*panels, *beside]
     picks = {(panel.name, row_id): pick for panel in panels for row_id, pick in panel.picks.items()}
     aside = {row["layer_id"] for key, row in rows.items() if not facet_rows.told(row, picks.get(key))}
     wanted: Dict[str, List[Column]] = {}
@@ -624,6 +638,15 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
             other = facet_rows.linked_to(row)
             if other is not None and other[0] not in aside:
                 wanted.setdefault(other[0], []).extend(other[1])
+    own = dict(rows)
+    for panel in beside:
+        for row in panel.rows:
+            key, column = (panel.name, row["id"]), facet_rows.column_of(row)
+            if (kinds.get(row.get("kind")) is None or not row.get("layer_id") or row["layer_id"] in aside or column is None
+                    or facet_rows.test_of(row, picks.get(key)) is None or not facet_rows.told(row, picks.get(key))):
+                continue
+            rows[key] = row
+            wanted.setdefault(row["layer_id"], []).append(column)
     layers = {key: layer for key, layer in ((key, layer_of(key)) for key in wanted) if layer is not None}
     links: List[Link] = []
     try:
@@ -635,7 +658,10 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         wanted[link.child].append((False, link.child_field))
     read_tables: Dict[str, Table] = {}
     together = 0
-    for key, layer in layers.items():
+    about = subject_of([(row["layer_id"], facet_rows.chooses_only(row)) for row in own.values()
+                        if row["layer_id"] in layers], links)
+    # The layer the duo is about first: it is the last one to count by itself when they are too many together
+    for key, layer in sorted(layers.items(), key=lambda item: item[0] != about):
         parts = tuple(part for panel in panels for condition in (panel.applied.get(key) or {}).get("conditions") or ()
                       for part in cut(condition))
         try:
@@ -654,6 +680,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
              and (False, link.child_field) in read_tables[link.child].columns]
     criteria: Dict[str, List[Criterion]] = {panel.name: [] for panel in panels}
     waiting, unwritten, names = set(), set(), {}
+    auto = {panel.name for panel in panels if panel.auto}
     for key, row in rows.items():
         table = read_tables.get(row["layer_id"])
         column = facet_rows.column_of(row)
@@ -666,14 +693,16 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         criteria[key[0]].append(Criterion(name, row["layer_id"], frozenset(
             feature for feature, value in table.columns[column].items() if test(value))))
         chart = row["kind"] == facet_rows.CHART
-        if not written(row) or chart and picks.get(key) != row.get("applied_pick"):
+        if key[0] not in auto and (not written(row) or chart and picks.get(key) != row.get("applied_pick")):
             waiting.add(name)
         if chart and refused(row, picks.get(key)):
             unwritten.add(name)
-    subject = subject_of([(row["layer_id"], facet_rows.chooses_only(row)) for row in rows.values()
+    subject = subject_of([(row["layer_id"], facet_rows.chooses_only(row)) for row in own.values()
                           if row["layer_id"] in read_tables], links)
     ids = {key: table.ids for key, table in read_tables.items()}
     facets = {name: Facets(ids, links, lambda layer_id, field: read_tables[layer_id].columns[False, field], asked, subject)
-              for name, asked in criteria.items()}
+              for name, asked in criteria.items() if asked or any(name == panel for panel, _row_id in own)}
+    if not facets:
+        return None
     return Reading(facets, read_tables, lambda key: tables.shown(layers[key], stamp_of(key)), frozenset(waiting),
                    frozenset(unwritten), names, rows, links)

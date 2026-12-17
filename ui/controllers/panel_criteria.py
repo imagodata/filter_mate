@@ -42,11 +42,11 @@ class PanelCriteria:
         return panels._feedback is not None or panels._duos.running
 
     def figures(self, keys: Sequence[str]) -> str:
-        """What the criteria of the panels ``keys`` keep: the features they select while they wait for Filter, then
+        """What the criteria of the panels keep, those of ``keys`` first: the features they select while they wait for Filter, then
         those their layers still show, whoever filtered them. "" when no layer tells."""
         panels = self._panels
         shown = {model.section_key(name): module for name, module in self._shown().items()}
-        modules = [shown[key] for key in keys if key in shown]
+        modules = [shown[key] for key in dict.fromkeys((*keys, *shown)) if key in shown]  # one choice for all of them
         waiting = any(module.get("applied_settings", settings(dict(module, rows=[]))) != settings(module)
                       for module in modules)
         layers = {}
@@ -102,6 +102,10 @@ class PanelCriteria:
                 logger.debug("A layer of a panel was not counted", exc_info=True)
         return list(said.values())
 
+    def title(self, key: str) -> str:
+        """The name of the panel ``key``, that the tooltip of a criterion chosen in another tab says."""
+        return next((module["title"] for module in self._panels.modules() if model.section_key(module["id"]) == key), "")
+
     # --- taken back -----------------------------------------------------------------------
 
     def drop(self, key: str, row_id: str) -> None:
@@ -131,8 +135,15 @@ class PanelCriteria:
         panels.refresh_status()
 
     def clear(self, key: str) -> None:
-        """« Clear »: « Reset all » of the panel and of its mate, one step of Undo."""
-        panels = self._panels
-        name = next((module["id"] for module in panels.modules() if model.section_key(module["id"]) == key), None)
-        if name is not None and not panels._closed and not self.is_busy():
-            panels.act(name, "reset")
+        """« Clear »: « Reset all » of the panel and of its mate, then of the others that choose something: the band
+        says their criteria too."""
+        panels, choosing = self._panels, {name for name, found in self.every().items() if found}
+        names = {model.section_key(module["id"]): module["id"] for module in panels.modules()}
+        done: set = set()
+        for other in dict.fromkeys((key, *names)):
+            if other not in names or names[other] in done or other != key and other not in choosing:
+                continue
+            if panels._closed or self.is_busy():
+                return
+            done.update(panels._duos.acting(names[other]))
+            panels.act(names[other], "reset")

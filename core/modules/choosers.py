@@ -21,7 +21,8 @@ MAX_FIELDS, MAX_COLUMNS, MAX_RELATED = 12, 3, 3
 MAX_AMONG = 50
 MAX_NAME, MAX_FIELD, MAX_SUBTITLE = 200, 200, 2000
 LEAST_LINES, LINES, MOST_LINES = 3, 5, 50
-TITLE, RELATED = "title", "related"  # what the results are sorted by, beside their fields
+# What the results are sorted by, beside their fields: no field is named so
+TITLE, RELATED = ":title", ":related"
 
 Quote = Callable[[Any], str]
 
@@ -38,7 +39,8 @@ def _text(value: Any, most: int) -> str:
 
 
 def _plain(value: Any) -> bool:
-    return isinstance(value, (str, int, float)) and not isinstance(value, bool) and value == value
+    """A text, a number, yes or no: what a field holds and a filter can compare."""
+    return isinstance(value, (str, int, float)) and value == value
 
 
 def _names(values: Any, most: int) -> List[str]:
@@ -115,15 +117,17 @@ def make_period(entry: Dict[str, Any], low: Any = None, high: Any = None, preset
 
 
 def clean_period(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """« 30 days » is the last thirty whenever the panel is read: its days are counted again from today, and Filter
+    writes them when they changed."""
     if not entry.get("field"):
         return None
     low, high = periods.day_of(stored.get("low")), periods.day_of(stored.get("high"))
     if low and high and low > high:
         low, high = high, low
-    row = dict(entry, low=low, high=high)
     if (low or high) and stored.get("preset") in periods.PRESETS:
-        row["preset"] = stored["preset"]
-    return row
+        low, high = periods.bounds(stored["preset"], periods.today())
+        return dict(entry, low=low, high=high, preset=stored["preset"])
+    return dict(entry, low=low, high=high)
 
 
 def condition_period(row: Dict[str, Any], quote_field: Quote, quote_value: Quote) -> str:
@@ -196,6 +200,8 @@ def clean_results(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dic
                      stored, 0)
     row.pop("subtitle", None)
     sort, lines = stored.get("sort"), stored.get("lines")
+    if sort not in row["fields"]:
+        sort = {"title": TITLE, "related": RELATED}.get(sort, sort)  # as they were first written
     row["sort"] = sort if sort in row["fields"] or sort == RELATED and row.get("related") else TITLE
     row["descending"] = bool(stored.get("descending"))
     row["lines"] = max(LEAST_LINES, min(MOST_LINES, lines)) if isinstance(lines, int) and not isinstance(
@@ -205,7 +211,7 @@ def clean_results(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dic
 
 def summary_results(row: Dict[str, Any], share_values: bool) -> Dict[str, Any]:
     told = summary_record(row, share_values)
-    told.update(sort=row["sort"], descending=row["descending"])
+    told.update(sort=row["sort"].lstrip(":"), descending=row["descending"])
     return told
 
 
@@ -231,6 +237,13 @@ def under(row: Dict[str, Any], rows: List[Dict[str, Any]]) -> List[Dict[str, Any
         if other.get("kind") == PICK:
             found.append(other)
     return found
+
+
+def other_views(row: Dict[str, Any], rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The results and the cards that show the choice of ``row`` and hold one of their own: a feature is chosen in one
+    of them, the others follow it and ask nothing else."""
+    return [other for other in rows if other.get("id") != row.get("id") and same_choice(row, other)
+            and other.get("chosen")]
 
 
 def choose(row: Dict[str, Any], key: Any = None, name: str = "") -> Dict[str, Any]:

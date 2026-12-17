@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """What the choices of the panels leave, for their widgets, the map and Filter (``adapters/modules/facets.py``).
 
-The two panels that work together are read as one (``DuoActions.of``); a panel alone, by itself. The widgets driver asks
+The panels of a project share one choice: the two that work together are read as one (``DuoActions.of``), and what the
+others choose counts in them too, whether their tab is open or not. The widgets driver asks
 for the figures (``WidgetsDriver.facets``), the pass of a panel for what it adds to the layers linked to its own.
 """
 from __future__ import annotations
@@ -50,16 +51,19 @@ class PanelFacets:
         self._panels = panels
         self._tables = Tables()
         self._held: Dict[Tuple[str, ...], Optional[Reading]] = {}
+        self._last: Dict[Tuple[str, ...], Optional[Reading]] = {}  # as ``_held`` before the last turn
 
     def turn(self) -> None:
         """Another refresh, or another choice: what was worked out for the last one is done again, the layers read
         stay."""
+        self._last.update(self._held)
         self._held.clear()
         self._tables.turn()
 
     def forget(self) -> None:
         """Another project."""
         self._held.clear()
+        self._last.clear()
         self._tables.forget()
         links.forget()
 
@@ -73,7 +77,8 @@ class PanelFacets:
             return None
         names = tuple(panels._duos.of(name, list(modules.values())))
         if names not in self._held:
-            self._held[names] = self._read([modules[key] for key in names if key in modules])
+            self._held[names] = self._read([modules[key] for key in names if key in modules],
+                                           [module for key, module in modules.items() if key not in names])
         return self._held[names]
 
     def alone(self, row: dict) -> Optional[Reading]:
@@ -89,18 +94,23 @@ class PanelFacets:
             return None
         return found if found is not None and found.counts(row) else None
 
-    def _read(self, modules: List[dict]) -> Optional[Reading]:
-        panels = self._panels
-        shown = []
-        for module in modules:
-            tab = panels.tab(module["id"])
-            if tab is not None:
-                shown.append(Panel(module["id"], tab.choices(), tab.picks(), module.get("applied") or {}))
+    def known(self, host_id: str) -> Optional[Reading]:
+        """What ``of`` found last for the panel shown as ``host_id``, without reading anything; None for nothing."""
+        return next((reading for kept in (self._held, self._last) for names, reading in kept.items()
+                     if any(model.section_key(name) == host_id for name in names)), None)
+
+    def _shown(self, modules: List[dict]) -> List[Panel]:
+        tabs = [(module, self._panels.tab(module["id"])) for module in modules]
+        return [Panel(module["id"], tab.choices(), tab.picks(), module.get("applied") or {}, bool(module.get("auto")))
+                for module, tab in tabs if tab is not None]
+
+    def _read(self, modules: List[dict], beside: List[dict]) -> Optional[Reading]:
+        panels, shown = self._panels, self._shown(modules)
         try:
             return read(shown, lambda key: agent_widgets.widget_layer({"layer_id": key}),
                         lambda layers: links.between(layers, panels._project), self._tables, panels._driver.stamp,
                         self._written, lambda row, pick: clean_chart_filter(pick) is None or bool(pick_refusal(
-                            row, lambda item: pick_field_refusal(item, panels._project))))
+                            row, lambda item: pick_field_refusal(item, panels._project))), self._shown(beside))
         except (AttributeError, RuntimeError, TypeError, ValueError):
             logger.debug("The panels were not read together", exc_info=True)
             return None

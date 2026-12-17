@@ -311,7 +311,8 @@ def test_a_selection_of_exploring_is_drawn_and_not_announced(before, wanted, dra
 
 
 def test_what_filter_would_leave_is_said_for_each_layer():
-    outcomes = native_filtering.Outcomes(None)
+    card = QtWidgets.QWidget()  # never shown: the lines must not open a window of their own
+    outcomes = native_filtering.Outcomes(card)
     assert outcomes.isHidden()
     outcomes.show_lines([("Quartiers", 6, 1), ("Arbres", 12345, 12)])
     assert outcomes.said() == [("Quartiers", "6 → 1"), ("Arbres", "12 345 → 12")] and not outcomes.isHidden()

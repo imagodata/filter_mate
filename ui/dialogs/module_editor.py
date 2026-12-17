@@ -455,6 +455,7 @@ class WidgetEditor(_Editor):
             self.column.setSpacing(ROW_GAP)
             self.form.setVerticalSpacing(ROW_GAP)
             self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            self.choosers.wrap_labels()
             for form in (self.form, self.spatial_form):
                 for index in range(form.rowCount()):
                     item = form.itemAt(index, QFormLayout.ItemRole.LabelRole)

@@ -92,6 +92,7 @@ class ModulesController(QObject):
         from .panel_facets import PanelFacets
         self._facets = PanelFacets(self)  # what the choices of the panels leave: their figures, the links Filter writes
         driver.facets = self._facets
+        driver.shares = lambda host_id: host_id[len("module_"):] in self._tabs  # one choice for all the panels
         self._passes = 0  # started since the dock opened
         self._margin = PanelActions(self)  # the margin of the upper panels: what they do on the map
         from .choice_follower import ChoiceFollower
@@ -913,6 +914,9 @@ class ModulesController(QObject):
                 runner.hold_first_rows(module_id, before["rows"])
         try:
             modules = model.replaced_row(self.modules(), row)
+            followers = [] if result else self._one_choice(modules, module_id, before, row)
+            for other in followers:
+                modules = model.replaced_row(modules, other)
             if self._handing_stages == module_id:
                 modules = self._keep_applied(modules, module_id)
             self.save(modules)
@@ -934,12 +938,26 @@ class ModulesController(QObject):
                 or settings(before) == settings(after)):
             return
         self._follower.chosen(tab.host_id(), row.get("layer_id") or "")
-        if before.get("auto"):
-            self._tries.pop(module_id, None)
-            self._auto[module_id] = None
+        mates = {module["id"] for module in modules if module.get("auto") and module["id"] != module_id
+                 and any(other["id"] in {item["id"] for item in module["rows"]} for other in followers)}
+        for name in (module_id, *mates) if before.get("auto") else mates:
+            self._tries.pop(name, None)
+            self._auto[name] = None
             self._auto_timer.start(0)
-        else:  # it waits for Filter: the map shows what it would keep
+        if not before.get("auto"):  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
+
+    def _one_choice(self, modules, module_id, before, row):
+        """The results and the cards of the duo that show the choice of ``row``, without the one they held: a feature
+        chosen in one of them is the only one asked, or the filter would keep what both chose, nothing."""
+        if row.get("kind") not in choosers.CARDS:
+            return []
+        was = next((item for item in (before or {}).get("rows", ()) if item["id"] == row["id"]), None)
+        if was is None or was.get("chosen") == row.get("chosen"):
+            return []  # sorted, or shown otherwise: no other choice
+        panels = self._duos.of(module_id, modules)
+        return [choosers.choose(other) for module in modules if module["id"] in panels
+                for other in choosers.other_views(row, module["rows"])]
 
     def _feature_asked(self, generation, tab, row_id, key, name):
         """A line of the results clicked: the card of a feature beside them shows it, in this panel or in the one it
@@ -950,9 +968,14 @@ class ModulesController(QObject):
         asking = next((row for row in modules[tab.module_id()]["rows"] if row["id"] == row_id), None)
         if asking is None:
             return
-        page, row = next(((self._tabs[panel], row) for panel in self._duos.of(tab.module_id(), list(modules.values()))
-                          if panel in self._tabs for row in modules[panel]["rows"]
-                          if row["kind"] == choosers.RECORD and choosers.same_choice(asking, row)), (tab, asking))
+        views = [(self._tabs[panel], row) for panel in self._duos.of(tab.module_id(), list(modules.values()))
+                 if panel in self._tabs for row in modules[panel]["rows"] if choosers.same_choice(asking, row)]
+        if key is None:  # clicked again: none, whichever of them held it (``_one_choice`` takes the others back)
+            page, row = next((view for view in views if view[1].get("chosen")), (None, None))
+            if row is not None:
+                self._row_changed(generation, page, choosers.choose(row))
+            return
+        page, row = next((view for view in views if view[1]["kind"] == choosers.RECORD), (tab, asking))
         self._row_changed(generation, page, choosers.choose(row, key, name))
 
     def _pick_changed(self, generation, tab, row_id):

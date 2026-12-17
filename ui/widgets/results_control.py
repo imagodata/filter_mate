@@ -198,7 +198,7 @@ class ResultsControl(RowControl):
             headings.append(linked_heading(row["related"]))
         sorted_by = (0 if row["sort"] == TITLE else len(headings) - 1 if row["sort"] == RELATED
                      else fields.index(row["sort"], 1))
-        texts = [[told(words, field, value) for field, value in zip(fields, values)]
+        texts = [[told(words, field, value, not place) for place, (field, value) in enumerate(zip(fields, values))]
                  + [number_text(count) for count in values[len(fields):]] for _key, values in lines]
         current = next((index for index, (key, _values) in enumerate(lines) if key == shown), -1)
         self.table.show_lines(headings, texts, sorted_by, row["descending"], current)
@@ -226,7 +226,7 @@ class ResultsControl(RowControl):
         if index == self.table.current:
             self.asked.emit(None, "")  # clicked again: none
         else:
-            self.asked.emit(key, told({}, "", values[0]))
+            self.asked.emit(key, told({}, "", values[0], True))
 
     def _sort(self, index: int) -> None:
         """By the heading clicked; clicked again, the other way."""
