@@ -1,8 +1,8 @@
 """The height a panel leaves free goes to the widgets that show more with it.
 
-A list stops at eight values and scrolls, a histogram is drawn 64 px high: in a panel with room to spare, the list
-scrolled over an empty band. What is left is shared between the lists that hide values and the charts that draw larger
-(``RowControl.offer_height``), and taken back as soon as the panel needs it: a panel never scrolls because of it.
+What is left is shared between the controls that hide lines (``RowControl.more_height``), and taken back as soon as the
+panel needs it: a panel never scrolls because of it. A chart is not one of them: stretched, a histogram says nothing
+more (the mockup of 16/12/2026), the room stays under the cards.
 """
 from qgis.PyQt.QtCore import QEvent, QObject, QTimer
 from qgis.PyQt.QtWidgets import QAbstractScrollArea

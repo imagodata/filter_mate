@@ -41,7 +41,8 @@ APPLY_DELAY_MS = 400
 VALUES_LINES = 10  # the values a list shows before it scrolls; a shorter list is as tall as its values
 FEW_VALUES = 3  # in view with their boxes; more than that, a field opens them and the panel stays short
 _VALUE_ROLE = Qt.ItemDataRole.UserRole
-CHART_ROW = 16
+CHART_ROW = 22  # px: a line of horizontal bars, its bar BAR thick in the middle
+BAR = 12
 TICK_SCALE = 0.85  # the ticks of an axis (the bounds under a histogram, the labels under columns) are small print
 COLUMN_STEP = 50  # a column of categories is at most 48 px wide, the columns to the left: three values, three columns
 GROUP = "\u202f"  # thousands apart by a narrow no-break space in every language: neither "," nor "." is misread
@@ -56,10 +57,10 @@ PIE_COLORS_DARK = ("#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac
 VALUE_DOT = 10  # the dot of a value drawn in the colour the map gives it
 # A colour whose lightness is this close to the background's is outlined: a pale category stays a bar one can see.
 FAINT_CONTRAST = 0.16
+LEGEND_MOST = 220  # px: the legend of a pie in a wide tile, its counts not far from their names
 LEGEND_NAME = 9  # the average characters of a name of the legend of a pie it keeps before its counts and shares
-HISTOGRAM_HEIGHT = 64
+HISTOGRAM_HEIGHT = 48
 RANGE_HISTOGRAM_HEIGHT = HISTOGRAM_HEIGHT + 11
-CHART_MORE = 96  # the height beyond what it needs a histogram, columns or a pie still draws well in (more_height)
 RANGE_HISTOGRAM_MIN_WIDTH = 60
 
 
@@ -284,7 +285,7 @@ class ChartView(QWidget):
         self._fit()
 
     def row(self) -> int:
-        return max(CHART_ROW, self.fontMetrics().height() + 4)
+        return max(CHART_ROW, self.fontMetrics().height() + 6)
 
     def grows(self) -> bool:
         """Whether a taller chart draws larger: a histogram, columns, a pie. Bars keep their thickness, and show
@@ -300,9 +301,6 @@ class ChartView(QWidget):
             self._fit()
             self.update()
         return offered
-
-    def more_height(self) -> int:
-        return CHART_MORE if self.grows() and (self.bars or self.read is None) else 0
 
     def taken_height(self) -> int:
         return self.offered if self.bars or self.read is None else 0  # nothing to draw: one line (_fit)
@@ -466,7 +464,8 @@ class ChartView(QWidget):
         label, count = self._bar_columns()
         room = max(4, self.width() - label - count - 8)
         top = max((bar["count"] for bar in self.bars), default=0) or 1
-        return [QRectF(label, index * self.row() + 3, max(1.0, room * bar["count"] / top), self.row() - 6)
+        return [QRectF(label, index * self.row() + (self.row() - BAR) / 2,
+                       max(1.0, room * bar["count"] / top) if bar["count"] else 0.0, BAR)
                 for index, bar in enumerate(self.bars)]
 
     def selection_rects(self):
@@ -550,7 +549,7 @@ class ChartView(QWidget):
 
     def _legend_columns(self, room: float) -> Tuple[int, int, int]:
         """The width of the names, of the counts and of the shares of the legend of a pie (0: a column left out): the
-        count right after the longest name (elided when the room is short), not at the far edge of the panel. A
+        counts at the right edge of the card, as those of bars, LEGEND_MOST away in a wide one at most. A
         narrow pie keeps its names (LEGEND_NAME average characters at least): it leaves out the shares first, then the
         counts, which its tooltips still give."""
         metrics = self.fontMetrics()
@@ -562,7 +561,8 @@ class ChartView(QWidget):
         for count, share in ((count, share), (count, 0), (0, 0)):
             name = room - 12 - (8 + count if count else 0) - (6 + share if share else 0)
             if name >= least or not count:
-                return int(max(0, min(widest, name))), count, share
+                spread = name - max(0, room - LEGEND_MOST) if isfinite(room) else 0  # inf: the least it needs
+                return int(max(0, min(max(widest, spread), name))), count, share
 
     def highlighted(self):
         """The current bars represented by the choice, matched by value or exact numeric endpoints."""
@@ -710,8 +710,10 @@ class ChartView(QWidget):
                 painter.setBrush(color)
                 span = round((end - start) * min(self.selected[index], bar["count"]) / bar["count"])
                 painter.drawPie(circle, 1440 - start, -span)
-            self._fill(painter, QRectF(rect.x(), rect.center().y() - 4, 8, 8), color, self._faint(color))
-            painter.setPen(self.palette().text().color())
+            out = self.picked is not None and index not in highlighted  # left out of the choice: pale, name and count too
+            self._fill(painter, QRectF(rect.x(), rect.center().y() - 4, 8, 8), base if out else color,
+                       self._faint(color))
+            painter.setPen(self.muted if out else self.palette().text().color())
             text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width)
             painter.drawText(QRectF(rect.x() + 12, rect.y(), label_width, rect.height()),
                              int(Qt.AlignmentFlag.AlignVCenter), text)
@@ -747,7 +749,6 @@ class ChartView(QWidget):
             self._paint_pie(painter, highlighted)
             painter.end()
             return
-        top = max(bar["count"] for bar in self.bars) or 1
         width = self.width()
         metrics = self.fontMetrics()
         rectangles = self.bar_rects()
@@ -770,14 +771,12 @@ class ChartView(QWidget):
 
         if self.mode == CATEGORIES and self.shape == BARS:
             label_width, count_width = self._bar_columns()
-            room = max(4, width - label_width - count_width - 8)
             line = self.row()
             for row, bar in enumerate(self.bars):
                 y = rectangles[row].y()
                 painter.setPen(self.muted if bar.get("others") else self.palette().text().color())
                 text = metrics.elidedText(self.label(bar), Qt.TextElideMode.ElideRight, label_width - 6)
                 painter.drawText(QRectF(0, y, label_width - 6, line), int(Qt.AlignmentFlag.AlignVCenter), text)
-                length = room * bar["count"] / top
                 self._fill(painter, fills[row], color(row, bar), outlined(row))
                 if selection:
                     painter.fillRect(selection[row], selected_color(row))
@@ -785,9 +784,10 @@ class ChartView(QWidget):
                     painter.setPen(self.accent)
                     painter.setBrush(Qt.BrushStyle.NoBrush)
                     painter.drawRect(rectangles[row].adjusted(0.5, 0.5, -0.5, -0.5))
-                painter.setPen(self.muted)
-                painter.drawText(QRectF(label_width + length + 4, y, count_width, line),
-                                 int(Qt.AlignmentFlag.AlignVCenter), number_text(bar["count"]))
+                painter.setPen(self.muted if row not in highlighted else self.palette().text().color())
+                painter.drawText(QRectF(width - count_width, y, count_width, line),
+                                 int(Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight),
+                                 number_text(bar["count"]))
         else:
             for index, bar in enumerate(self.bars):
                 self._fill(painter, fills[index], color(index, bar), outlined(index))
@@ -1062,9 +1062,6 @@ class RangeControl(RowControl):
             self._offered = extra
             self.histogram.setFixedHeight(RANGE_HISTOGRAM_HEIGHT + extra)
         return extra
-
-    def more_height(self) -> int:
-        return CHART_MORE if self.histogram is not None and not self.histogram.isHidden() else 0
 
     def taken_height(self) -> int:
         return self._offered if self.histogram is not None and not self.histogram.isHidden() else 0
@@ -1466,9 +1463,6 @@ class ChartControl(RowControl):
 
     def offer_height(self, extra: int) -> int:
         return self.chart.offer_height(extra)
-
-    def more_height(self) -> int:
-        return self.chart.more_height()
 
     def taken_height(self) -> int:
         return self.chart.taken_height()

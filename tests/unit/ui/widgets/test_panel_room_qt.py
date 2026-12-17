@@ -64,13 +64,13 @@ def drawn(tab, row):
     return tab.control(row).chart.height()
 
 
-def test_a_chart_draws_larger_in_a_taller_panel_and_never_makes_it_scroll(shown):
+def test_a_chart_keeps_its_height_in_a_taller_panel(shown):
+    """The mockup of 16/12/2026: the room left stays under the cards, a histogram is not stretched over it."""
     area, tab = shown(160, CHART)
     short, needed = drawn(tab, "m1.w1"), tab.natural_height()
     area.resize(320, 600)
     settled()
-    assert drawn(tab, "m1.w1") > short + 30 and bar(area) == 0
-    assert tab.natural_height() == needed  # what it was given is not what it needs
+    assert drawn(tab, "m1.w1") == short and tab.natural_height() == needed and bar(area) == 0
     area.resize(320, needed)
     settled()
     assert bar(area) == 0 and tab.control("m1.w1").taken_height() == 0
@@ -84,11 +84,11 @@ def test_a_panel_too_short_gives_everything_back(shown):
     assert tab.control("m1.w1").taken_height() == tab.control("m1.w2").taken_height() == 0 and bar(area) > 0
 
 
-def test_a_long_list_takes_one_line_and_leaves_the_room_to_the_charts(shown):
+def test_a_long_list_takes_one_line(shown):
     area, tab = shown(700, LIST, CHART)
     listed = tab.control("m1.w1")
     assert listed.more_height() == 0 and listed.height() < 50 and not listed.values.isVisible()
-    assert tab.control("m1.w2").taken_height() > 60 and bar(area) == 0
+    assert tab.control("m1.w2").taken_height() == 0 and bar(area) == 0
 
 
 def test_an_edited_panel_keeps_the_heights_it_has(shown):

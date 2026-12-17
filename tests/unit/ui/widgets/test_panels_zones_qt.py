@@ -650,8 +650,7 @@ def test_what_the_user_set_comes_back_after_the_columns_and_the_dock_sees_nothin
     assert chart.offered > 0 and chart.height() > in_dock
     window.resize(600, 700)  # too narrow: columns, every control as in the dock
     _flush()
-    # What the free height of its column gives it (ui/widgets/panel_room.py), not the height of its tile.
-    assert not zones.active and chart.offered <= chart.more_height() and chart.height() == in_dock
+    assert not zones.active and chart.offered == 0 and chart.height() == in_dock  # not the height of its tile
     window.resize(1300, 700)
     _flush()
     assert zones.active and chart.offered > 0 and window.adjustments["tiles"]["m3.w1"] == {"span": 2, "height": 480}

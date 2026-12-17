@@ -238,12 +238,14 @@ def test_the_labels_of_bars_take_the_room_of_the_longest_and_the_counts_theirs()
     view.close()
 
 
-def test_the_count_of_a_pie_follows_its_legend_with_its_share():
+def test_the_counts_of_a_pie_stand_at_the_right_edge_of_its_card_with_their_shares():
     view = chart("pie", bars=[dict(value="oui", count=199), dict(value="non", count=100), dict(value=None, count=1)])
     circle, _angles, legend = view._pie_layout()
     label, count, share = view._legend_columns(view.width() - circle.right() - 8)
-    assert label == max(view.fontMetrics().horizontalAdvance(view.label(bar)) for bar in view.bars) + 2
-    assert legend[0].width() == 12 + label + 8 + count + 6 + share < view.width() - circle.right() - 8
+    room = view.width() - circle.right() - 8
+    assert label >= max(view.fontMetrics().horizontalAdvance(view.label(bar)) for bar in view.bars) + 2
+    assert legend[0].width() == 12 + label + 8 + count + 6 + share
+    assert abs(legend[0].width() - min(room, controls.LEGEND_MOST)) <= 1  # in a wide tile, not far from the names
     assert view.bar_at(legend[0].center().toPoint()) == 0
     view.grab()  # paints without error
     view.close()
