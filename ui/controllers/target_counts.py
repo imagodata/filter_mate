@@ -17,7 +17,7 @@ import time
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject, QgsVectorLayer
-from qgis.core import QgsFeatureRequest, QgsVectorLayerFeatureSource
+from qgis.core import QgsExpression, QgsFeatureRequest, QgsVectorLayerFeatureSource
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
 from ...adapters.qgis import target_matches as reads
@@ -46,6 +46,7 @@ class Choice:
     read_from: Any = None  # what ``request`` reads: None for the layer as it is filtered
     ids: Any = None  # of the features chosen, when they are known here
     whole: Any = None  # the layer without its filter; None when it has none, or cannot be read
+    without: Any = None  # the request of the features an expression taken away leaves (``NOT (…)``)
     all: bool = False  # nothing is chosen: every feature of the layer counts, and its filter does not change
 
 
@@ -55,6 +56,7 @@ class Chosen:
 
     kept: Optional[int] = None
     everywhere: Optional[int] = None
+    rest: Optional[int] = None  # those shown that « Exclude » leaves, for an expression: not all the others (NULL)
 
 
 class ShownCounts:
@@ -193,12 +195,14 @@ class TargetCounts(QObject):
             if choice.all:
                 return None
             if choice.ids is not None:
+                # Counted among those shown as soon as the layer is filtered: a selection of the map, a favourite or
+                # an « Add » may hold features its filter hides, whatever the lists read
                 number_chosen = len(choice.ids)
-                return Chosen(number_chosen if choice.whole is None else count(task, among(choice.ids), None),
-                              number_chosen)
+                return Chosen(count(task, among(choice.ids), None) if filtered else number_chosen, number_chosen)
             kept = count(task, choice.request, None)
             return Chosen(kept, count(task, choice.request, choice.whole) if choice.whole is not None
-                          else None if filtered else kept)
+                          else None if filtered else kept,
+                          count(task, choice.without, None) if choice.without is not None else None)
 
         def compute(task: Any) -> Tuple[Dict[str, reads.Match], Optional[Chosen]]:
             counted = None
@@ -324,10 +328,15 @@ class TargetCounts(QObject):
                 request = reads.read_request(layer, text)
                 if request is None:
                     return None
-                whole = self._unfiltered(layer)
-                # the engines look for the choice of these two words in the whole layer
-                return Choice(("custom", text), request=request, whole=whole,
-                              read_from=whole if way in (reads.REPLACE, reads.ADD) else None)
+                whole, everywhere = self._unfiltered(layer), choice_layer(self._dock, layer) is not layer
+                if layer.subsetString() and (not self._of_the_source(layer, text) or everywhere and whole is None):
+                    # The layer read without its filter is its bare source: neither its joins nor its virtual fields.
+                    return None
+                # The features that filter the other layers are read where the dock reads them: in the whole layer
+                # for « Add » alone (``WholeChoices.of``); the three other words read what is shown.
+                return Choice(("custom", text, everywhere), request=request, whole=whole,
+                              read_from=whole if everywhere else None,
+                              without=reads.read_request(layer, f"NOT ({text})"))
         else:
             features, _expression = self._dock.get_current_features()
             features = [feature for feature in features if hasattr(feature, "geometry")]
@@ -336,14 +345,22 @@ class TargetCounts(QObject):
                 return None
             if shapes:
                 ids = sorted(feature.id() for feature in features)
-                hides = choice_layer(self._dock, layer) is not layer
-                return Choice((group, tuple(ids)), shapes, ids=ids, whole=self._unfiltered(layer) if hides else None)
+                return Choice((group, tuple(ids)), shapes, ids=ids)
             if group != "multiple_selection":
                 return None  # one feature: nothing is filtered without it
         if not 0 <= layer.featureCount() <= reads.MOST_CHOSEN or layer.selectedFeatureCount():
             return None  # the engines take what is selected in QGIS first
         # no choice: every feature of the source layer
         return Choice(("whole",), request=QgsFeatureRequest().setNoAttributes(), all=True)
+
+    @staticmethod
+    def _of_the_source(layer: Any, text: str) -> bool:
+        """Whether every field ``text`` reads is one of the source of ``layer``: not a join, not a virtual field."""
+        fields, names = layer.fields(), QgsExpression(text).referencedColumns()
+        if QgsFeatureRequest.ALL_ATTRIBUTES in names:
+            return False
+        origins = [fields.fieldOrigin(fields.lookupField(name)) for name in names if fields.lookupField(name) >= 0]
+        return all(int(getattr(origin, "value", origin)) == 1 for origin in origins)  # OriginProvider
 
     def _watch(self, targets: List[Any]) -> None:
         """A filter set or taken off a target."""
@@ -465,17 +482,17 @@ class TargetCounts(QObject):
                 or {state[:2] for state in self._key[1]} != {(target.id(), target.source()) for target in targets}:
             return {}  # a layer changed: the numbers are being read again
         counted = self._chosen_count
-        numbers = [] if counted is None else [(source, counted.kept, counted.everywhere)]
+        numbers = [] if counted is None else [(source, counted.kept, counted.everywhere, counted.rest)]
         for target in targets:
             match = self._found[target.id()]
-            numbers.append((target, None if match.ids is None else len(match.ids), match.everywhere))
+            numbers.append((target, None if match.ids is None else len(match.ids), match.everywhere, None))
         same = counted is None or (counted.kept is not None and counted.kept == counted.everywhere)
-        shown = self._native.shown.of([layer for layer, _kept, _everywhere in numbers])
+        shown = self._native.shown.of([layer for layer, *_numbers in numbers])
         said: Dict[str, List[Tuple[str, int, int]]] = {}
         for word in reads.WAYS if same else (way,):
-            for layer, kept, everywhere in numbers:
+            for layer, kept, everywhere, rest in numbers:
                 before = shown.get(layer.id())
-                after = reads.left(word, before, kept, everywhere, bool(layer.subsetString()))
+                after = reads.left(word, before, kept, everywhere, bool(layer.subsetString()), rest)
                 if before is not None and after is not None:
                     said.setdefault(word, []).append((layer.name(), before, after))
         return said

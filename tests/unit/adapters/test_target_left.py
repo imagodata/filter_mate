@@ -44,3 +44,22 @@ def test_it_is_the_number_the_filter_leaves(way, before, choice):
 ])
 def test_a_number_that_is_not_known_gives_none(way, shown, kept, everywhere, filtered, said):
     assert reads.left(way, shown, kept, everywhere, filtered) == said
+
+
+@pytest.mark.parametrize("way, shown, kept, everywhere, rest, said", [
+    ("exclude", 8, 3, 3, 2, 2),  # an expression says nothing of three features (NULL): they go with those it keeps
+    ("exclude", 8, 3, 3, None, 5),  # features chosen one by one: all the others stay
+    ("refine", 8, 3, 3, 2, 3),  # the other words do not read it
+])
+def test_an_expression_taken_away_leaves_what_it_says_no_of(way, shown, kept, everywhere, rest, said):
+    assert reads.left(way, shown, kept, everywhere, True, rest) == said
+    assert reads.left(way, shown, kept, everywhere, False, rest) == said
+
+
+@pytest.mark.parametrize("way, shown, kept, everywhere, filtered", [
+    ("add", 6, 2, 0, True),  # the whole layer was read without a field of the layer: « Add » would hide features
+    ("refine", 6, 7, 7, True),
+    ("exclude", 6, 7, 7, True),
+])
+def test_a_number_that_contradicts_its_word_is_not_said(way, shown, kept, everywhere, filtered):
+    assert reads.left(way, shown, kept, everywhere, filtered) is None

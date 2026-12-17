@@ -34,8 +34,10 @@ class WholeChoices(QObject):
     def __init__(self, dock: Any) -> None:
         super().__init__(dock)
         self._dock = dock
-        self._copies: Dict[str, Tuple[Any, Any]] = {}  # {layer id: (the state it was made in, the copy or None)}
-        self._followed: Dict[str, bool] = {}
+        # {layer id: (the layer, the state it was made in, the copy or None)}: another project may give another layer
+        # the same id, on other data
+        self._copies: Dict[str, Tuple[Any, Any, Any]] = {}
+        self._followed: Dict[str, Any] = {}  # {layer id: the layer whose changes are heard}
         self._listed: Dict[str, bool] = {}  # {layer id: its lists hold the features its filter hides}
         self._named: Any = None  # the layer the list of one feature answers for
         self._read: Any = None  # the one it reads: kept as long as QGIS reads it
@@ -50,6 +52,10 @@ class WholeChoices(QObject):
         getattr(dock, COMBINE_KEY).toggled.connect(self._changed)
         # Not the signal the dock takes off and puts back at each change of layer (ui/layout/native_filtering.py).
         getattr(dock, SOURCE_OPERATOR).currentTextChanged.connect(self._changed)
+        # A copy keeps its file open: none outlives its layer, nor the project
+        project = QgsProject.instance()
+        project.layersWillBeRemoved.connect(self._layers_leave)
+        project.cleared.connect(self.forget)
 
     def _several(self) -> Any:
         return self._dock.widgets["EXPLORING"]["MULTIPLE_SELECTION_FEATURES"]["WIDGET"]
@@ -82,22 +88,36 @@ class WholeChoices(QObject):
         # The features of a memory layer are handed over to its copy: another copy once they may have changed.
         state = layer.subsetString() if layer.providerType() == "memory" else None
         known = self._copies.get(layer.id())
-        if known is None or known[0] != state:
-            known = self._copies[layer.id()] = (state, whole_copy(layer))
+        if known is None or known[0] is not layer or known[1] != state:
+            known = self._copies[layer.id()] = (layer, state, whole_copy(layer))
             self._follow_layer(layer)
-        return known[1]
+        return known[2]
 
     def _follow_layer(self, layer: Any) -> None:
-        if self._followed.get(layer.id()):
+        if self._followed.get(layer.id()) is layer:
             return
-        self._followed[layer.id()] = True
-        for name in ("dataChanged", "editingStopped", "updatedFields", "dataSourceChanged"):
+        self._followed[layer.id()] = layer
+        # editingStarted: a copy would keep the file open under the edits, and is not read then (``wanted``)
+        for name in ("dataChanged", "editingStarted", "editingStopped", "updatedFields", "dataSourceChanged"):
             getattr(layer, name).connect(self._stale)
 
     def _stale(self) -> None:
-        layer = self.sender()
-        if layer is not None:
-            self._copies.pop(layer.id(), None)
+        try:
+            layer = self.sender()
+            layer_id = layer.id() if layer is not None else None
+        except RuntimeError:  # the layer is being deleted
+            return
+        self._copies.pop(layer_id, None)
+
+    def _layers_leave(self, layer_ids: Any) -> None:
+        for kept in (self._copies, self._followed, self._listed):
+            for layer_id in layer_ids:
+                kept.pop(layer_id, None)
+
+    def forget(self) -> None:
+        """Another project, or the dock closes: no copy is kept, no file left open."""
+        for kept in (self._copies, self._followed, self._listed):
+            kept.clear()
 
     def forget_layers(self) -> None:
         for kept in (self._copies, self._followed, self._listed):

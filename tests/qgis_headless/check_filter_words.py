@@ -355,6 +355,35 @@ def steps(dock, layers, click, shot, view):
     check("and it is offered, told apart", rows() == {name: name == "Gare" for name in NAMES}, rows())
     shot("05_alone.png")
 
+    # --- Unfilter of the active layer is a step Undo takes back ---------------------------------------------------
+    undo, unfilter = dock.pushButton_action_undo_filter, dock.pushButton_action_unfilter
+    press(unfilter)
+    until(lambda: not quarters.subsetString() and idle(), 60)
+    settle(900)
+    check("Unfilter takes the filter of the active layer away", names() == sorted(NAMES), names())
+    press(undo)
+    until(lambda: names() == ["Gare"] and idle(), 60)
+    settle(800)
+    check("and Undo gives it back", names() == ["Gare"], names())
+    free()
+    if not key.isChecked():
+        key.click()
+    settle(400)
+    press(cards.ways.button("replace"))
+    choose("Port")
+    announced("the layers to filter with it again")
+    held = now()
+    press(unfilter)
+    until(lambda: not quarters.subsetString() and idle(), 60)
+    settle(900)
+    check("Unfilter leaves the other layers as they are", names() == sorted(NAMES) and {
+        name: count for name, count in now().items() if name != "Quartiers"} == {
+        name: count for name, count in held.items() if name != "Quartiers"}, (held, now()))
+    press(undo)
+    until(lambda: names() == ["Port"] and idle(), 60)
+    settle(800)
+    check("Undo gives the active layer its filter back, and leaves the others filtered", now() == held, (held, now()))
+
 
 def main():
     require("disposable QGIS profile", Path(QgsApplication.qgisSettingsDirPath()).is_relative_to(WORK))

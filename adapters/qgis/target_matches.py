@@ -51,7 +51,7 @@ class Match:
 
 
 def left(way: str, shown: Optional[int], kept: Optional[int], everywhere: Optional[int],
-         filtered: bool) -> Optional[int]:
+         filtered: bool, rest: Optional[int] = None) -> Optional[int]:
     """How many features a layer shows once a choice is combined with its filter by the word ``way``.
 
     Args:
@@ -59,17 +59,26 @@ def left(way: str, shown: Optional[int], kept: Optional[int], everywhere: Option
         kept: Those among them the choice keeps.
         everywhere: Those the choice keeps in the layer without its filter.
         filtered: It has a filter. Without one, the first is set as it is; « Exclude » takes the choice away.
+        rest: Those among the features shown that an expression taken away leaves, when they were counted: not
+            ``shown - kept``, the features it says nothing of (NULL) go with those it keeps.
 
     Returns:
-        None when a number this word needs is not known.
+        None when a number this word needs is not known, or when the number found contradicts the word (« Add » that
+        would hide features, « Refine » that would show more): something was not read as the engines read it.
     """
     if way == EXCLUDE:
-        return None if shown is None or kept is None else shown - kept
-    if way == REFINE or not filtered:
-        return kept
-    if way == REPLACE:
+        found = rest if rest is not None else None if shown is None or kept is None else shown - kept
+    elif way == REFINE or not filtered:
+        found = kept
+    elif way == REPLACE:
         return everywhere
-    return None if shown is None or kept is None or everywhere is None else shown + everywhere - kept
+    else:
+        found = None if shown is None or kept is None or everywhere is None else shown + everywhere - kept
+    if found is None or shown is None:
+        return found
+    if found < 0 or (found < shown if way == ADD and filtered else found > shown):
+        return None
+    return found
 
 
 class _NotSure(Exception):

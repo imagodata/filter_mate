@@ -2353,8 +2353,13 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             # Every visible row was read through the current subset in the population task.
             return True
         try:
-            request = self._build_identifier_lookup_request(
-                self._identifier_field_of_layer(identifier_field_name), [id_value], self._identifier_is_numeric())
+            identifier = self._identifier_field_of_layer(identifier_field_name)
+            if identifier:
+                request = self._build_identifier_lookup_request(identifier, [id_value], self._identifier_is_numeric())
+            else:
+                # Without a key the row is its feature id: asked by id, OGR answers a feature its filter hides too
+                from ...adapters.qgis.whole_layer import among
+                request = among([int(id_value)])
             request.setLimit(1)
             try:
                 filter_expression = request.filterExpression()

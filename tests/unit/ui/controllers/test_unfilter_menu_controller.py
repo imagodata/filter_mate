@@ -154,6 +154,50 @@ def test_a_click_unfilters_the_active_layer_alone(ctrl, ops, monkeypatch):
     assert opened == []
 
 
+def _filtering_layer(dock, layer_id="id2", subset='"a" = 1'):
+    layer = MagicMock()
+    layer.id.return_value = layer_id
+    layer.subsetString.return_value = subset
+    layer.featureCount.return_value = 7
+    layer.providerType.return_value = "ogr"
+    dock.current_layer, dock.PROJECT_LAYERS = layer, {layer_id: {}}
+    return layer
+
+
+def test_unfilter_of_the_layer_of_filtering_is_a_step_undo_takes_back(ctrl, ops, dock, monkeypatch):
+    """Review of 18/12/2026: the click emptied the layer without a word to the history; Undo then went back before
+    the filter, and emptied the layers filtered with it."""
+    _opened(ctrl, monkeypatch)
+    monkeypatch.setattr(module, "_before_run_key", lambda: "before_run")
+    layer = _filtering_layer(dock)
+    ctrl.state.active = "id2"
+    ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
+    assert ctrl.handle_click() is True
+    push = dock.filter_mate_app._push_filter_to_history
+    push.assert_called_once()
+    source, parameters, count, provider, layers = push.call_args.args
+    assert source is layer and (count, provider, layers) == (7, "ogr", 1)
+    assert parameters["task"]["history_label"] == "Unfilter" and parameters["task"]["layers"] == []
+    assert parameters["task"]["before_run"] == {"id2": '"a" = 1'}  # what the layer held, for Undo
+    dock.filter_mate_app.update_undo_redo_buttons.assert_called_once()
+
+
+@pytest.mark.parametrize("done, known, subset", [
+    ({"id1": "L1"}, True, '"a" = 1'),  # the layer was not unfiltered
+    ({"id2": "L2"}, False, '"a" = 1'),  # the dock keeps no history of it
+    ({"id2": "L2"}, True, ""),  # it held no filter
+])
+def test_nothing_is_recorded_for_a_layer_the_history_is_not_about(ctrl, ops, dock, monkeypatch, done, known, subset):
+    _opened(ctrl, monkeypatch)
+    _filtering_layer(dock, subset=subset)
+    if not known:
+        dock.PROJECT_LAYERS = {}
+    ctrl.state.active = "id2"
+    ops.clear_filters.return_value = SimpleNamespace(done=done, skipped={}, error="")
+    ctrl.handle_click()
+    dock.filter_mate_app._push_filter_to_history.assert_not_called()
+
+
 def test_the_choice_of_a_click_is_read_without_acting(ctrl, ops, monkeypatch):
     """Friction 15: the tooltip says what a click would do; reading it does nothing."""
     opened = _opened(ctrl, monkeypatch)
@@ -317,6 +361,21 @@ def test_filtered_layers_enable_and_give_back_the_original_tooltip(ctrl, dock):
     ctrl.state.rows = [ROW1]
     ctrl.refresh_enabled()
     button.setEnabled.assert_called_with(True)
+    button.setToolTip.assert_called_with("Unfilter")
+
+
+def test_a_button_a_panel_turned_on_does_not_say_no_active_filter(ctrl, dock, monkeypatch):
+    """Nothing is filtered, but the panel shown has choices to give back: its button is on, and says what it does."""
+    button = dock.pushButton_action_unfilter
+    ctrl.state.rows = []
+    ctrl.refresh_enabled()  # FILTERING shown: greyed, « No active filter »
+    button.toolTip.return_value = "No active filter"
+    button.isEnabled.return_value = True  # the panel turns it on (``update_actions``)
+    dock._fm_modules = MagicMock()
+    import importlib
+    context = importlib.import_module(_PKG + ".ui.layout.action_context")
+    monkeypatch.setattr(context, "active_module_id", lambda _dock: "m1")
+    ctrl.refresh_enabled()
     button.setToolTip.assert_called_with("Unfilter")
 
 
