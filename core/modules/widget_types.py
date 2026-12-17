@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 from decimal import ROUND_HALF_UP, Context, Decimal
-from typing import Any, Callable, Dict, Iterable, Optional, Tuple
+from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
 from .chart_picks import pick_expression
 from .errors import WidgetError
@@ -177,11 +177,13 @@ def side_by_side(values: Any) -> bool:
 
 
 def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, coding: str = "", look: str = "",
-                **_args) -> Dict[str, Any]:
+                labels: Optional[Mapping[str, str]] = None, **_args) -> Dict[str, Any]:
     """Construct the type-specific fields without changing the supplied base row.
 
     Args:
-        coding: What the values are codes of (``LAS``), for the widget to show their names; "" for plain values.
+        coding: What the values are codes of (``LAS``, ``PIXELS``), for the widget to show their names; "" for plain
+            values.
+        labels: The names of the classes of a raster (``PIXELS``), by their code written as a text.
         look: ``SEGMENTS`` for a few short values side by side.
     """
     entry = dict(entry)
@@ -195,6 +197,8 @@ def make_values(entry: Dict[str, Any], values: Optional[Iterable[Any]] = None, c
     entry.update(values=ordered, chosen=list(ordered))
     if coding:
         entry["coding"] = coding
+    if labels:
+        entry["labels"] = dict(labels)
     entry["look"] = look
     return _checked(entry, clean_values)
 
@@ -209,8 +213,13 @@ def clean_values(widget: Dict[str, Any], base: Dict[str, Any]) -> Optional[Dict[
     chosen = widget.get("chosen")
     chosen = list(values) if not isinstance(chosen, list) else [value for value in chosen if value in values]
     out.update(values=values, chosen=chosen)
-    if widget.get("coding") == LAS:
-        out.update(coding=LAS, chosen=chosen or list(values))  # shown as in EXPLORING: no class kept is all of them
+    if widget.get("coding") in CODED:
+        # shown as in EXPLORING: no class kept is all of them
+        out.update(coding=widget["coding"], chosen=chosen or list(values))
+        if widget["coding"] == PIXELS:
+            labels = widget.get("labels")
+            labels = labels if isinstance(labels, dict) else {}
+            out["labels"] = {str(value): str(labels.get(str(value)) or value)[:MAX_TITLE] for value in values}
     elif widget.get("look") == SEGMENTS and side_by_side(values):
         out["look"] = SEGMENTS
     else:

@@ -17,9 +17,9 @@ from ...core.agent.widgets import (
     rest_of_filter, widget_conditions,
 )
 from ...core.modules.widget_types import (
-    CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, PER, SHARE, TEXT, _number,
+    CLOUD_KINDS, DATE, MAX_WIDGET_EXPRESSION, NUMBER, PER, RASTER_KINDS, SHARE, TEXT, _number,
 )
-from ..qgis.point_cloud_capability import is_point_cloud_layer
+from ..qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 
 logger = logging.getLogger("FilterMate.agent")
 
@@ -54,12 +54,15 @@ def value_quoter(layer) -> Callable[[Any], str]:
 
 
 def widget_layer(widget: Dict[str, Any]):
-    """The layer a widget reads: a vector layer, or a point cloud for those that take one (``CLOUD_KINDS``: their
-    callers ask ``is_point_cloud_layer`` before they read a feature); None when it is gone."""
+    """The layer a widget reads: a vector layer, or a point cloud or a raster for those that take one
+    (``CLOUD_KINDS``, ``RASTER_KINDS``: their callers ask what it is before they read a feature); None when it is
+    gone."""
     layer = QgsProject.instance().mapLayer(widget.get("layer_id", ""))
     if isinstance(layer, QgsVectorLayer):
         return layer if layer.isValid() else None
-    return layer if (widget.get("kind") in CLOUD_KINDS and is_point_cloud_layer(layer) and layer.isValid()) else None
+    kind = widget.get("kind")
+    taken = kind in CLOUD_KINDS and is_point_cloud_layer(layer) or kind in RASTER_KINDS and is_raster_layer(layer)
+    return layer if taken and layer.isValid() else None
 
 
 def _plain(value: Any) -> Any:
@@ -119,7 +122,8 @@ _WRITTEN: Dict[str, Tuple[str, str]] = {}
 
 def filter_of(layer) -> str:
     """The filter of a layer in the words the widgets wrote it with."""
-    held = layer.subsetString() or ""
+    from ..modules import layer_filter
+    held = layer_filter.read(layer)
     asked, answered = _WRITTEN.get(layer.id(), ("", None))
     return asked if held == answered and asked else held
 
@@ -192,7 +196,7 @@ def _field_values(widget: Dict[str, Any], selected_only: bool = False, *, extent
     from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
     from ..qgis.feature_count import features_to_read
     layer = widget_layer(widget)
-    if layer is None or is_point_cloud_layer(layer):
+    if not isinstance(layer, QgsVectorLayer):  # none, or points or pixels: no feature to read
         return None
     fields = layer.fields()
     index = fields.lookupField(widget.get("field", ""))

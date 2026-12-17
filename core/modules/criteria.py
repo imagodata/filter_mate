@@ -11,6 +11,7 @@ from . import model
 from .choosers import CHOOSE_ONE, PERIOD
 from .map_choice import MAP_CHOICE
 from .spatial import chooses
+from .widget_types import PIXELS
 
 NAMED = 2  # the values written one by one; beyond, how many of them
 
@@ -69,6 +70,14 @@ def _values(row: Mapping[str, Any], values: List[Any], total: int = 0, said: Cal
     return f"{_title(row)}: {len(values)}" + (f" / {total}" if total else "")
 
 
+def _namer(row: Mapping[str, Any], named: Optional[Callable[[Any], str]]) -> Callable[[Any], str]:
+    """How the values of a list are said: a class of a raster by the name its legend gives it, one of LiDAR points by
+    ``named``, a plain value as it is."""
+    if row.get("coding") == PIXELS:
+        return lambda value: str((row.get("labels") or {}).get(str(value)) or number(value))
+    return named if named is not None and row.get("coding") else number
+
+
 def _days(row: Mapping[str, Any]) -> str:
     low, high = row.get("low"), row.get("high")
     return f"{low} – {high}" if low and high else f"≥ {low}" if low else f"≤ {high}"
@@ -86,7 +95,7 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
         return f"{_title(row)} ≤ {number(high)}" if high is not None else ""
     if kind == "values":
         return _values(row, list(row.get("chosen") or []), len(row.get("values") or []),
-                       named if named is not None and row.get("coding") else number)
+                       _namer(row, named))
     if kind in CHOOSE_ONE:
         return str(row.get("name") or row["chosen"][0]) if row.get("chosen") else ""
     if kind == PERIOD:
