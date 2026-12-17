@@ -11,20 +11,14 @@ from typing import Any, Iterable
 
 logger = logging.getLogger("FilterMate")
 
-# Their features keep their ids in a copy of the layer; elsewhere an id may be given as the features are met.
-STEADY = ("ogr", "spatialite", "memory")
-STEADY_KEYS = ("int2", "int4", "serial", "smallint", "integer")
+# The features of a clone keep their ids. PostgreSQL numbers a bigint, a text, a uuid or several fields as it meets them,
+# and a clone shares that numbering with its layer (measured on 17/12/2026, 3.28 to 4.4); another provider may not.
+STEADY = ("ogr", "spatialite", "memory", "postgres")
 
 
 def keeps_ids(layer: Any) -> bool:
-    """Whether a feature has the same id in a copy of ``layer``."""
-    provider = layer.providerType()
-    if provider in STEADY:
-        return True
-    if provider != "postgres":
-        return False
-    keys = layer.primaryKeyAttributes()
-    return len(keys) == 1 and layer.fields().at(keys[0]).typeName().lower() in STEADY_KEYS
+    """Whether a feature has the same id in a clone of ``layer``."""
+    return layer.providerType() in STEADY
 
 
 def whole_copy(layer: Any) -> Any:

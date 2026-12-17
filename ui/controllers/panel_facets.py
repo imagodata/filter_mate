@@ -11,13 +11,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from ...adapters.agent import agent_widgets
 from ...adapters.modules import links
-from ...adapters.modules.facets import Panel, Reading, Tables, read
+from ...adapters.modules.facets import Panel, Reading, Tables, cut, read
 from ...adapters.modules.rows import pick_field_refusal
-from ...adapters.modules.runner import _cut
+from ...adapters.modules.panel_pass import LINKED_EDITED, TOO_MANY_KEYS
 from ...core.modules import kinds, model
 from ...core.modules.apply_plan import FieldStep
 from ...core.modules.map_choice import CHUNK
-from ...core.modules.widget_types import NOTHING, pick_refusal
+from ...core.modules.widget_types import NOTHING, clean_chart_filter, pick_refusal
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -83,16 +83,11 @@ class PanelFacets:
         try:
             found = read([Panel("", [row], {}, {})], lambda key: agent_widgets.widget_layer({"layer_id": key}),
                          lambda layers: links.between(layers, panels._project), self._tables, panels._driver.stamp,
-                         self._written, lambda _row: False)
+                         self._written, lambda _row, _pick: False)
         except (AttributeError, RuntimeError, TypeError, ValueError):
             logger.debug("A layer was not read for its widget", exc_info=True)
             return None
         return found if found is not None and found.counts(row) else None
-
-    def known(self, host_id: str) -> Optional[Reading]:
-        """What ``of`` found last for the panel shown as ``host_id``, without reading anything; None for nothing."""
-        return next((reading for names, reading in self._held.items()
-                     if any(model.section_key(name) == host_id for name in names)), None)
 
     def _read(self, modules: List[dict]) -> Optional[Reading]:
         panels = self._panels
@@ -104,7 +99,7 @@ class PanelFacets:
         try:
             return read(shown, lambda key: agent_widgets.widget_layer({"layer_id": key}),
                         lambda layers: links.between(layers, panels._project), self._tables, panels._driver.stamp,
-                        self._written, lambda row: bool(pick_refusal(
+                        self._written, lambda row, pick: clean_chart_filter(pick) is None or bool(pick_refusal(
                             row, lambda item: pick_field_refusal(item, panels._project))))
         except (AttributeError, RuntimeError, TypeError, ValueError):
             logger.debug("The panels were not read together", exc_info=True)
@@ -116,22 +111,26 @@ class PanelFacets:
         layer, kind = agent_widgets.widget_layer(row), kinds.get(row.get("kind"))
         if layer is None or kind is None or kind.condition is None:
             return False
-        own = _cut(kind.condition(row, agent_widgets.quote_field, agent_widgets.value_quoter(layer)))
-        held = _cut(agent_widgets.filter_of(layer)) if own else ()
+        own = cut(kind.condition(row, agent_widgets.quote_field, agent_widgets.value_quoter(layer)))
+        held = cut(agent_widgets.filter_of(layer)) if own else ()
         return bool(own) and all(part in held for part in own)
 
-    def links_of(self, module_id: str) -> Tuple[List[FieldStep], List[str]]:
-        """What Filter of a panel writes on the layers linked to those of its choices: the steps, and the names of the
-        layers left as they are, for which the keys are too many."""
+    def links_of(self, module_id: str) -> Tuple[List[FieldStep], Dict[str, str]]:
+        """What Filter of a panel writes on the layers linked to those of its choices: the steps, and the layers left as
+        they are, ``{name: why}``. One being edited holds the pass back only when the panel filters it already."""
         self.turn()
         reading = self.of(model.section_key(module_id))
-        steps, left = [], []
+        applied = next((module.get("applied") or {} for module in self._panels.modules() if module["id"] == module_id), {})
+        steps: List[FieldStep] = []
+        left: Dict[str, str] = {}
         for follow in reading.links(module_id) if reading is not None else ():
             layer = agent_widgets.widget_layer({"layer_id": follow.layer_id})
             if layer is None:
                 continue
-            if len(follow.values) > most_keys(layer):
-                left.append(layer.name())
+            if layer.isEditable() and follow.layer_id not in applied:
+                left[layer.name()] = LINKED_EDITED
+            elif len(follow.values) > most_keys(layer):
+                left[layer.name()] = TOO_MANY_KEYS
             else:
                 steps.append(FieldStep(follow.layer_id, condition(layer, follow.field, follow.values)))
-        return steps, list(dict.fromkeys(left))
+        return steps, left

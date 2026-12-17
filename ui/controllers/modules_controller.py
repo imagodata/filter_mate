@@ -1606,15 +1606,21 @@ class ModulesController(QObject):
                 if current.get("auto") and saved is not None and settings(saved) != settings(updated):
                     self._tries.pop(module_id, None)
                     self._auto[module_id] = None  # its pass follows (``_release``)
-        from ...adapters.modules.panel_pass import CANCELED, REFUSED
+        from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, REFUSED, TOO_MANY_KEYS
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
+        linked = {reason: [name for name, why in report.skipped.items() if why == reason]
+                  for reason in (TOO_MANY_KEYS, LINKED_EDITED)}
         text, reason = report.error, getattr(report, "reason", None) or (report.error,)
         if text and text.startswith(REFUSED):  # the reasons are the provider's
             text = _tr("The filter was refused: {reasons}").format(reasons=text[len(REFUSED):])
         elif text:
             text = self._words(text, reason)
-        if left:
-            text = (text + " " if text else "") + _tr("Left as they are: {names}").format(names=", ".join(left))
+        for said, names in (
+                (_tr("Left as they are: {names}"), [name for name in left if name not in sum(linked.values(), [])]),
+                (_tr("Too many linked features to filter these layers with the others: {names}"), linked[TOO_MANY_KEYS]),
+                (_tr("Not filtered with the others, being edited: {names}"), linked[LINKED_EDITED])):
+            if names:
+                text = (text + " " if text else "") + said.format(names=", ".join(names))
         # A cancel (the user's: Cancel, the dialog of the layers in edit mode) is said, not as an error.
         blamed = left + ([str(value) for value in reason[1:]] if report.error else [])
         tab.set_status(text, bool(text) and (bool(left) or reason[0] != CANCELED), cause=self._row_about(tab, blamed))
@@ -1677,10 +1683,10 @@ class ModulesController(QObject):
             tab.set_status(_tr("Wait for filtering to finish."), True)
             return None
         module_id, generation, run, error = module["id"], self._generation, None, None
-        links, unlinked = self._facets.links_of(module_id)
         self._passes += 1
         self._feedback = QgsFeedback()
         try:
+            links, unlinked = self._facets.links_of(module_id)
             run = panel_pass.PanelPass(
                 module, project=self._project, launch=self._launch, environment=self._environment,
                 on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto, ran=module),

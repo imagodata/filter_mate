@@ -216,7 +216,7 @@ def run(driver, suffix):
 
     compare("nothing chosen", reading())
     check(f"{tag}: nothing is selected", all(reading().chosen(key) is None for key in (d, p, v)))
-    check(f"{tag}: nothing is linked", facets.links_of(UP) == ([], []) and facets.links_of(LOW) == ([], []))
+    check(f"{tag}: nothing is linked", facets.links_of(UP) == ([], {}) and facets.links_of(LOW) == ([], {}))
     check(f"{tag}: the list counts its districts", reading().value_counts(UP, district, district["values"]) == [1] * 5)
 
     def ids(layer, items):
@@ -264,7 +264,7 @@ def run(driver, suffix):
     facets._tables = Tables()
     filters = [layer.subsetString() for layer in (districts, places, visits)]
     compare("opened filtered", reading(), **choice)
-    check(f"{tag}: the layers are read as they are, on a copy", all(reading().exact(key) for key in (d, p, v))
+    check(f"{tag}: the layers are read as they are, on a copy", all(reading().covers(key) for key in (d, p, v))
           and filters == [layer.subsetString() for layer in (districts, places, visits)] and len(project.mapLayers()) == 3)
 
     low.rows[1]["low"] = 0
@@ -294,6 +294,79 @@ def run(driver, suffix):
         panels._driver.changes += 1
         check(f"{tag}: an edit is read", reading().figure(UP, count)[:2] == (59, 59), reading().figure(UP, count))
     check(f"{tag}: the keys a filter can hold", most_keys(places) == (20000 if driver in ("GPKG", "SQLite") else 2000))
+
+
+def edges():
+    """What cannot be read, linked or written with the others is left to itself."""
+    from qgis.core import QgsPolymorphicRelation
+    from filter_mate.adapters.modules import facets as engine, links
+    from filter_mate.adapters.modules.panel_pass import LINKED_EDITED
+    from filter_mate.ui.controllers.panel_facets import PanelFacets
+    project = QgsProject.instance()
+    project.clear()
+    links.forget()
+    places = memory("places", ("id:integer", "day:date", "type:string(20)"),
+                    [dict(id=k, day="2026-12-17", type=TYPES[k % 3]) for k in range(1, 7)])
+    visits = memory("visits", ("place:integer", "day:date", "about:string(20)", "status:string(20)"),
+                    [dict(place=k if k < 7 else None, day="2026-12-17", about="places", status=STATUS[k % 3])
+                     for k in range(1, 10)])
+    project.addMapLayers([places, visits])
+    related(places, "day", visits, "day")
+    check("a date is not followed as a key", links.declared() == [], links.declared())
+    several = QgsPolymorphicRelation()
+    several.setId("several")
+    several.setReferencingLayer(visits.id())
+    several.setReferencedLayerField("about")
+    several.setReferencedLayerExpression("@layer_name")
+    several.setReferencedLayerIds([places.id()])
+    several.addFieldPair("place", "id")
+    project.relationManager().addPolymorphicRelation(several)
+    check("nor the relations made for a polymorphic one", len(project.relationManager().relations()) == 2
+          and links.declared() == [], project.relationManager().relations())
+    project.relationManager().removePolymorphicRelation("several")
+    related(places, "id", visits, "place")
+
+    types = dict(id="w1", kind="chart", layer_id=places.id(), field="type", on=True, mode="categories")
+    status = dict(id="w2", kind="chart", layer_id=visits.id(), field="status", on=True, mode="categories")
+    panels = Panels([types], [status])
+    facets = PanelFacets(panels)
+    panels.tabs[LOW].shown = {"w2": dict(values=["todo"])}
+    found = facets.of(f"module_{LOW}")
+    wanted = {feature.id() for feature in visits.getFeatures() if feature["status"] == "todo"}
+    check("a visit of no place is chosen with the others", found.chosen(visits.id()) == wanted
+          and len(found.chosen(places.id())) == 2, (found.chosen(visits.id()), wanted))
+    steps, left = facets.links_of(LOW)
+    check("the places follow, the visits have their own condition", [step.layer_id for step in steps] == [places.id()]
+          and not left, steps)
+    places.startEditing()
+    steps, left = facets.links_of(LOW)
+    check("a linked layer being edited is left aside, and named", steps == [] and left == {"places": LINKED_EDITED}, left)
+    panels.applied[LOW] = {places.id(): {"conditions": ['"id" IN (3, 6)']}}
+    steps, left = facets.links_of(LOW)
+    check("not when the panel filters it already", len(steps) == 1 and not left, (steps, left))
+    places.rollBack()
+
+    lasting = {text: engine._stored(places, (True, text)) for text in (
+        'upper("type")', 'coalesce("type", \'?\') || "id"', "now()", "@project_title", 'count("id")', '"gone"', "$area")}
+    check("an expression is kept while it only depends on its feature", lasting == {
+        text: rank < 2 for rank, text in enumerate(lasting)}, lasting)
+
+    path = HOLD / "places.csv"
+    path.write_text("id,type\n" + "\n".join(f"{k},{TYPES[k % 3]}" for k in range(1, 7)), encoding="utf-8")
+    texts = QgsVectorLayer(path.as_uri() + "?delimiter=,&detectTypes=yes&geomType=none", "texts", "delimitedtext")
+    project.addMapLayer(texts)
+    types["layer_id"] = texts.id()
+    panels.applied = {UP: {texts.id(): {"conditions": ['"type" = \'cafe\'']}}, LOW: {}}
+    texts.setSubsetString('"type" = \'cafe\'')
+    asked = []
+    copy_of, engine._read = engine._read, lambda *args: asked.append(args[0].name()) or copy_of(*args)
+    facets.turn()
+    covered = [facets.of(f"module_{UP}").covers(texts.id())]
+    facets.turn()
+    covered.append(facets.of(f"module_{UP}").covers(texts.id()))
+    engine._read = copy_of
+    check("a file whose features may change ids is not counted with the others", texts.isValid()
+          and covered == [False, False] and "texts" not in asked, (covered, asked))
 
 
 def speed():
@@ -333,10 +406,11 @@ if __name__ == "__main__":
             run(name, ending)
         except Exception:
             check(f"{name}: no error", False, traceback.format_exc()[-1500:])
-    try:
-        speed()
-    except Exception:
-        check("speed: no error", False, traceback.format_exc()[-1500:])
+    for one in (edges, speed):
+        try:
+            one()
+        except Exception:
+            check(f"{one.__name__}: no error", False, traceback.format_exc()[-1500:])
     print(f"{len(FAILED)} failed", flush=True)
     sys.stdout.flush()
     os._exit(1 if FAILED else 0)

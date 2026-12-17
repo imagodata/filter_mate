@@ -32,28 +32,24 @@ logger = logging.getLogger("FilterMate.Modules")
 
 Key = Tuple[str, str]  # (panel, widget)
 MOST_TABLES = 12
+MOST_TOGETHER = 300_000  # features of the layers crossed at each click: the next layers count by themselves
 MOST_LINKED = 3  # the features linked to the one a card shows, told one by one
 
 
 class Table:
-    """The values of a layer, by feature: those of the filter ``base``.
+    """The values of a layer, by feature: those of the filter ``base``, the features the panels filtered out too."""
 
-    Attributes:
-        exact: The features the panels filtered out are there too. Else the copy could not be read, and ``ids`` are
-            those the layer shows now.
-    """
+    __slots__ = ("base", "stamp", "ids", "columns", "notes")
 
-    __slots__ = ("base", "stamp", "ids", "columns", "exact", "notes")
-
-    def __init__(self, base: str, stamp: Hashable, exact: bool) -> None:
-        self.base, self.stamp, self.exact = base, stamp, exact
+    def __init__(self, base: str, stamp: Hashable) -> None:
+        self.base, self.stamp = base, stamp
         self.ids: Optional[FrozenSet[int]] = None
         self.columns: Dict[Column, Dict[int, Any]] = {}
         self.notes: Dict[Hashable, Any] = {}  # what was worked out on the whole table: the bars of a chart
 
 
 @lru_cache(maxsize=128)
-def _cut(text: str) -> Tuple[str, ...]:
+def cut(text: str) -> Tuple[str, ...]:
     """``conjuncts``: a filter on the keys of a linked layer is long, and read at each click."""
     return tuple(conjuncts(text))
 
@@ -64,19 +60,51 @@ def _without(text: str, parts: Tuple[str, ...]) -> str:
     return recomposed(text, parts, ())
 
 
+# Their result only depends on their arguments
+_STEADY_FUNCTIONS = frozenset("""
+    abs area asin atan atan2 acos bounds_height bounds_width ceil centroid char coalesce concat cos day day_of_week degrees
+    exp floor format format_date format_number geom_to_wkt hour if left length ln log log10 lower lpad make_date
+    max min minute month num_geometries num_points nullif perimeter radians regexp_match regexp_replace regexp_substr
+    replace right round rpad second sin sqrt strpos substr tan title to_bool to_date to_datetime to_int to_real to_string
+    to_time trim try upper week x x_max x_min y y_max y_min year $geometry $id $x $y""".split())
+
+
 def _stored(layer, column: Column) -> bool:
-    """Whether the values of ``column`` only change with the layer: not an expression, a join or a virtual field."""
-    expression, name = column
-    if expression:
-        return False
+    """Whether the values of ``column`` only change with the layer: a field of its own, or an expression that reads
+    nothing else (no join, no virtual field, no variable, no aggregate, no date of the day)."""
+    is_expression, text = column
     fields = layer.fields()
-    index = fields.lookupField(name)
-    origin = fields.fieldOrigin(index) if index >= 0 else None
-    return origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
+
+    def own(name: str) -> bool:
+        index = fields.lookupField(name)
+        origin = fields.fieldOrigin(index) if index >= 0 else None
+        return origin is not None and int(getattr(origin, "value", origin)) in (1, 3)
+    if not is_expression:
+        return own(text)
+    expression = QgsExpression(text)
+    names = expression.referencedColumns()
+    return (not expression.hasParserError() and not expression.referencedVariables()
+            and expression.referencedFunctions() <= _STEADY_FUNCTIONS
+            and QgsFeatureRequest.ALL_ATTRIBUTES not in names and all(own(name) for name in names))
 
 
-def _read(layer, columns: Sequence[Column], most: int) -> Optional[Dict[Column, Dict[int, Any]]]:
-    """The values of ``columns`` in one pass over ``layer``; without a column, its features alone (under None)."""
+def _context(layer, fields) -> QgsExpressionContext:
+    context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
+    context.setFields(fields)
+    return context
+
+
+def _readable(layer, column: Column) -> bool:
+    """Whether ``layer`` still has what ``column`` reads."""
+    is_expression, text = column
+    if not is_expression:
+        return layer.fields().lookupField(text) >= 0
+    return QgsExpression(text).prepare(_context(layer, layer.fields()))
+
+
+def _read(layer, columns: Sequence[Column], most: int, asked=None) -> Optional[Dict[Column, Dict[int, Any]]]:
+    """The values of ``columns`` in one pass over ``layer``; without a column, its features alone (under None).
+    ``asked``: the layer of the project ``layer`` is a copy of: expressions are about that one (@layer, aggregates)."""
     fields = layer.fields()
     request = QgsFeatureRequest().setLimit(most + 1)
     readers: List[Tuple[Optional[Column], Callable]] = []
@@ -91,8 +119,7 @@ def _read(layer, columns: Sequence[Column], most: int) -> Optional[Dict[Column, 
             readers.append((column, lambda feature, index=index: feature.attribute(index)))
             continue
         if context is None:
-            context = QgsExpressionContext(QgsExpressionContextUtils.globalProjectLayerScopes(layer))
-            context.setFields(fields)
+            context = _context(layer if asked is None else asked, fields)
         expression = QgsExpression(text)
         if not expression.prepare(context):
             return None
@@ -129,6 +156,7 @@ class Tables:
         self._kept: "OrderedDict[Tuple[str, Tuple[str, ...]], Table]" = OrderedDict()
         self._shown: Dict[str, Tuple[Hashable, FrozenSet[int]]] = {}
         self._fresh: set = set()  # the (table, column) that change without a word, read since ``turn``
+        self._refused: Dict[Hashable, Hashable] = {}  # {what was not read: the state it was in}
 
     def turn(self) -> None:
         """Another refresh: the values of an expression or of a join are read again."""
@@ -138,32 +166,36 @@ class Tables:
         self._kept.clear()
         self._shown.clear()
         self._fresh.clear()
+        self._refused.clear()
 
     def table(self, layer, parts: Tuple[str, ...], columns: Iterable[Column], stamp: Hashable) -> Optional[Table]:
         """``layer`` without the conditions ``parts``, with the values of ``columns``; None when it is not read: a web
-        service, too many features, a field it no longer has."""
+        service, too many features, or features hidden by the panels that cannot be read under the ids the layer
+        gives them. ``columns``: those it has (``_readable``)."""
         from ..public_api.introspection import MAX_STAT_FEATURES, _refuse_web_service
-        from ..qgis.feature_count import features_to_read
         text = agent_widgets.filter_of(layer)
         base = _without(text, parts) if parts else text
-        key = (layer.id(), _cut(base))
+        key = (layer.id(), cut(base))
+        state = (stamp, base == text, layer.isEditable())
+        if self._refused.get(key) == state:
+            return None
         table = self._kept.get(key)
-        if table is not None and (table.stamp != stamp or not table.exact and base != text):
-            del self._kept[key]  # its data changed; or read without what the filter of then was hiding
+        if table is not None and table.stamp != stamp:
+            del self._kept[key]  # its data changed
             table = None
         columns = list(dict.fromkeys(columns))
         missing = [column for column in columns if table is None or column not in table.columns
-                   or not _stored(layer, column) and (key, column) not in self._fresh]
-        if table is None or missing or table.ids is None:
+                   or (key, column) not in self._fresh and not _stored(layer, column)]
+        if table is None or missing:
             try:
                 _refuse_web_service(layer)
             except ValueError:
                 return None
-            count = features_to_read(layer)
-            if isinstance(count, int) and count > MAX_STAT_FEATURES:
-                return None
             table = self._filled(layer, base, text, missing, stamp, table, MAX_STAT_FEATURES)
             if table is None:
+                while len(self._refused) >= MOST_TABLES:
+                    self._refused.pop(next(iter(self._refused)))
+                self._refused[key] = state
                 return None
             self._kept[key] = table
             self._fresh.update((key, column) for column in missing)
@@ -173,29 +205,30 @@ class Tables:
         return table
 
     def _filled(self, layer, base, text, missing, stamp, table, most) -> Optional[Table]:
-        source, exact = layer, True
+        from ..qgis.feature_count import features_to_read
+        source = layer
         if base != text:
             source = _copy_of(layer, base) if not layer.isEditable() and keeps_ids(layer) else None
-            exact = source is not None
-            source = layer if source is None else source
-        read = _read(source, missing, most)
+            if source is None:
+                return None
+        count = features_to_read(source)
+        if isinstance(count, int) and count > most:
+            return None
+        read = _read(source, missing, most, layer)
         if read is None:
             return None
         ids = frozenset(next(iter(read.values())))
         if source is not layer and not self.shown(layer, stamp) <= ids:
             logger.debug("The copy of %s does not name its features as it does", layer.name())
-            exact, read = False, _read(layer, missing, most)
-            if read is None:
-                return None
-            ids = frozenset(next(iter(read.values())))
+            return None
         if table is None or table.ids != ids:
             if table is not None and any(column not in read for column in table.columns):
                 # Its features changed without a signal: what was read before is not theirs
-                read = _read(source if exact else layer, list(dict.fromkeys([*table.columns, *missing])), most)
+                read = _read(source, list(dict.fromkeys([*table.columns, *missing])), most, layer)
                 if read is None:
                     return None
                 ids = frozenset(next(iter(read.values())))
-            table = Table(base, stamp, exact)
+            table = Table(base, stamp)
             table.ids = ids
         table.columns.update((column, values) for column, values in read.items() if column is not None)
         if any(column is not None for column in read):
@@ -207,6 +240,7 @@ class Tables:
         key = (layer.subsetString() or "", stamp)
         held = self._shown.get(layer.id())
         if held is None or held[0] != key:
+            self._shown.pop(layer.id(), None)
             while len(self._shown) >= MOST_TABLES:
                 self._shown.pop(next(iter(self._shown)))
             held = self._shown[layer.id()] = (key, frozenset(layer.allFeatureIds()))
@@ -314,9 +348,6 @@ class Reading:
 
     def covers(self, layer_id: str) -> bool:
         return layer_id in self._tables
-
-    def exact(self, layer_id: str) -> bool:
-        return self._tables[layer_id].exact
 
     def counts(self, row: Mapping[str, Any]) -> bool:
         """Whether the figures of ``row`` are counted here."""
@@ -557,7 +588,7 @@ class Reading:
 
 def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Callable[[List[Any]], Sequence[Link]],
          tables: Tables, stamp_of: Callable[[str], Hashable], written: Callable[[dict], bool],
-         refused: Callable[[dict], bool]) -> Optional[Reading]:
+         refused: Callable[[dict, Optional[dict]], bool]) -> Optional[Reading]:
     """What the choices of ``panels`` leave; None when a layer of theirs is filtered by what they intersect: only
     QGIS can say what another place would leave.
 
@@ -568,7 +599,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         tables: The layers read so far.
         stamp_of: What tells two states of the data of a layer apart.
         written: ``written(row)``: the filter of its layer holds what a widget asks.
-        refused: ``refused(row)``: Filter leaves the choice of this chart out (``widget_types.pick_refusal``).
+        refused: ``refused(row, choice)``: Filter leaves this choice of a chart out (``widget_types.pick_refusal``).
     """
     from ...core.modules.spatial import chooses
     rows: Dict[Key, dict] = {}
@@ -594,25 +625,27 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
             if other is not None and other[0] not in aside:
                 wanted.setdefault(other[0], []).extend(other[1])
     layers = {key: layer for key, layer in ((key, layer_of(key)) for key in wanted) if layer is not None}
-    links = [link for link in (links_of(list(layers.values())) if len(layers) > 1 else ())]
+    links: List[Link] = []
+    try:
+        links = list(links_of(list(layers.values()))) if len(layers) > 1 else []
+    except (AttributeError, RuntimeError, TypeError):
+        logger.debug("The links of the layers were not read: each counts by itself", exc_info=True)
     for link in links:
         wanted[link.parent].append((False, link.parent_field))
         wanted[link.child].append((False, link.child_field))
     read_tables: Dict[str, Table] = {}
+    together = 0
     for key, layer in layers.items():
         parts = tuple(part for panel in panels for condition in (panel.applied.get(key) or {}).get("conditions") or ()
-                      for part in _cut(condition))
+                      for part in cut(condition))
         try:
-            table = tables.table(layer, parts, wanted[key], stamp_of(key))
-            if table is None:  # perhaps for one field it no longer has: the others are read
-                fields = layer.fields()
-                table = tables.table(layer, parts, [column for column in wanted[key]
-                                                    if not column[0] and fields.lookupField(column[1]) >= 0],
-                                     stamp_of(key))
+            table = tables.table(layer, parts, [column for column in wanted[key] if _readable(layer, column)],
+                                 stamp_of(key))
         except (AttributeError, RuntimeError, TypeError, ValueError):
             logger.debug("The values of a layer were not read", exc_info=True)
             table = None
-        if table is not None:
+        if table is not None and (not together or together + len(table.ids) <= MOST_TOGETHER):
+            together += len(table.ids)
             read_tables[key] = table
     if not read_tables:
         return None
@@ -635,7 +668,7 @@ def read(panels: Sequence[Panel], layer_of: Callable[[str], Any], links_of: Call
         chart = row["kind"] == facet_rows.CHART
         if not written(row) or chart and picks.get(key) != row.get("applied_pick"):
             waiting.add(name)
-        if chart and refused(row):
+        if chart and refused(row, picks.get(key)):
             unwritten.add(name)
     subject = subject_of([(row["layer_id"], facet_rows.chooses_only(row)) for row in rows.values()
                           if row["layer_id"] in read_tables], links)
