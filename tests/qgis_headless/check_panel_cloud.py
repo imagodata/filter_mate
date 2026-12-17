@@ -128,13 +128,12 @@ def main():
     settings.setValue("FilterMate/discord_welcome_dismissed", True)
     settings.setValue("FilterMate/whats_new_seen", 99)
     settings.setValue("FilterMate/agent/starter_sources_offered", "1")
-    if os.environ.get("FM_DARK"):
-        settings.setValue("UI/UITheme", "Night Mapping")
-        qgis.utils.iface.mainWindow()
     profile_config = Path(QgsApplication.qgisSettingsDirPath()) / "FilterMate" / "config.json"
     profile_config.parent.mkdir(parents=True, exist_ok=True)
     config = json.loads((SOURCE / "filter_mate/config/config.default.json").read_text(encoding="utf-8"))
     config["APP"]["OPTIONS"]["AGENT"]["enabled"]["value"] = False
+    if os.environ.get("FM_DARK"):  # the same recipe, for its captures
+        config["APP"]["DOCKWIDGET"]["COLORS"]["ACTIVE_THEME"]["value"] = "dark"
     profile_config.write_text(json.dumps(config), encoding="utf-8")
     sys.path.insert(0, str(SOURCE))
     qgis.utils.plugin_paths.insert(0, str(SOURCE))
