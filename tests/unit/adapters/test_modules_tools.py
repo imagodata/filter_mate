@@ -59,6 +59,16 @@ def test_a_duo_is_changed_and_taken_back(dock):  # noqa: F811
     assert "duo" not in run(dock, "set_module", module_id=above, duo="")["module"]
 
 
+def test_a_panel_takes_the_place_of_exploring_above_filtering(dock):  # noqa: F811
+    made = run(dock, "create_module", title="Types", duo="FILTERING")["module"]
+    assert (made["place"], made["duo"]) == ("top", "filtering")
+    assert model.explorers(dock.saved["modules"]) == [made["id"]]
+    assert run(dock, "set_module", module_id=made["id"], duo="m1")["module"]["duo"] == "m1"
+    assert run(dock, "set_module", module_id=made["id"], duo="filtering")["module"]["duo"] == "filtering"
+    with pytest.raises(ToolFailure, match="upper stack"):
+        run(dock, "set_module", module_id="m1", duo="filtering")
+
+
 def test_two_panels_of_the_same_stack_are_refused_as_a_duo(dock):  # noqa: F811
     with pytest.raises(ToolFailure, match="upper stack"):
         run(dock, "create_module", title="Below", place="bottom", duo="m1")
@@ -270,3 +280,35 @@ def test_a_bare_widget_id_is_refused_with_the_scoped_form(dock, rows):  # noqa: 
 
 def TAB_OF(number):
     return {"id": f"m{number}", "title": f"Panel {number}", "place": "bottom", "icon": model.DEFAULT_ICON, "rows": []}
+
+
+# --- the widgets that choose one thing, or show it ------------------------------------------------------------------
+
+def test_the_options_of_a_widget_reach_the_row(dock, monkeypatch):  # noqa: F811
+    asked = []
+
+    def create_row(modules, module_id, **arguments):
+        asked.append(arguments)
+        raise modules_tools.WidgetError("stop")
+    monkeypatch.setattr(modules_tools.rows, "create_row", create_row)
+    options = {"fields": ["type"], "related": {"layer": "visits", "title": "visits"}, "sort": "related", "lines": 5}
+    given = dict(module="m1", kind="results", layer="places", field="name", options=options)
+    assert validate(given, chat_tool("create_widget").input_schema) == []
+    with pytest.raises(ToolFailure, match="stop"):
+        run(dock, "create_widget", **given)
+    assert asked == [dict(options, kind="results", layer="places", field="name")]
+
+
+@pytest.mark.parametrize("kind, options, said", [
+    ("pick", {"fields": ["a"]}, "pick takes these options: key, card; not fields"),
+    ("chart", {"chosen": ["a"]}, "chart takes these options: card; not chosen"),
+    ("period", {"project": 1, "modules": []}, "period takes these options: card; not modules, project"),
+    ("record", {"related": {"fields": ["a"]}}, "layer is the linked layer"),
+    ("results", {"related": {"layer": "v", "other": 1}}, "related takes"),
+    ("results", {"fields": "a"}, "fields is a list"),
+    ("record", {"related": {"layer": "v", "among": "x"}}, "among is a list"),
+    ("pick", {"key": 3}, "key is a text")])
+def test_an_option_a_widget_does_not_take_is_refused_with_those_it_takes(dock, kind, options, said):  # noqa: F811
+    with pytest.raises(ToolFailure, match=said):
+        run(dock, "create_widget", module="m1", kind=kind, layer="places", field="name", options=options)
+    assert len(dock.saved["modules"]) == 1

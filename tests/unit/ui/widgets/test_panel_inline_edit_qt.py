@@ -116,7 +116,9 @@ def test_add_widget_uses_the_current_layer_and_stays_inside_the_panel(inline_pan
 
     assert draft is not None and not draft.isWindow()
     assert draft.layer.currentData() == "Zones"
-    assert draft.kind.count() == 6  # range, values, spatial, stat, summary, chart
+    # range, values, spatial, stat, summary, chart, and those of the mockup: pick, period, record, results
+    assert [draft.kind.itemData(row) for row in range(draft.kind.count())].count("pick") == 1
+    assert draft.kind.count() == 10
     assert ctrl.tab("m1").isAncestorOf(draft)
 
 

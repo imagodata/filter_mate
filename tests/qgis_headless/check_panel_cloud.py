@@ -289,7 +289,8 @@ def main():
     check("one click filters the two layers", vector.featureCount() == 12 and cloud.subsetString() == both,
           (vector.featureCount(), cloud.subsetString()))
     shot("05_two_layers.png")
-    press("unfilter")
+    modules.act(panel, "unfilter")
+    settle(1200)
     check("and Unfilter both", vector.featureCount() == 48 and cloud.subsetString() == "",
           (vector.subsetString(), cloud.subsetString()))
 
@@ -303,6 +304,7 @@ def main():
     check("EXPLORING says the filter of the panel", strip.isVisible() and str(strip.value()), (strip.caption(), strip.value()))
     shot("06_exploring.png")
     click(key)
+    qgis.utils.iface.setActiveLayer(cloud)
     press("unfilter")
     # the live preview of EXPLORING is a filter of the cloud too: taken back before the panel filters
     click("exploring")
@@ -316,6 +318,7 @@ def main():
     click(key)
     press("filter")
     check("the panel filters without the preview", cloud.subsetString() == both, cloud.subsetString())
+    qgis.utils.iface.setActiveLayer(cloud)
     press("unfilter")
     check("and leaves nothing of it", cloud.subsetString() == "", cloud.subsetString())
 
@@ -405,6 +408,7 @@ def main():
           points(cloud, "Classification"))
     check("those of the whole cloud, though QGIS read it through its filter",
           sum(points(cloud, "Classification").values()) == cloud.pointCount(), points(cloud, "Classification"))
+    qgis.utils.iface.setActiveLayer(cloud)
     press("unfilter")
     check("which it still unfilters", cloud.subsetString() == "", cloud.subsetString())
     shot("07_opened_again.png")

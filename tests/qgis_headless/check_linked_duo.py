@@ -180,6 +180,13 @@ def main():
     def tick(title, *names):
         """The list ``title``, ``names`` alone ticked; every value without a name."""
         listed = control(title)
+        if hasattr(listed, "choices"):  # two or three values side by side: a click chooses one, « All » every one
+            wanted = [str(index) for index, value in enumerate(listed.widget["values"]) if value in names] or ["all"]
+            assert len(wanted) == 1, names
+            QTest.mouseClick(listed.choices.button(wanted[0]), Qt.MouseButton.LeftButton)
+            listed.flush()
+            settle(900)
+            return
         for index in range(listed.values.count()):
             item = listed.values.item(index)
             name = item.text().rsplit(" (", 1)[0]
@@ -198,8 +205,11 @@ def main():
         dock.grab().save(str(SHOTS / name))
 
     def listed(title):
-        values = control(title).values
-        return [values.item(index).text() for index in range(values.count())]
+        shown = control(title)
+        if hasattr(shown, "choices"):  # « done · 12 »
+            words = [shown.choices.button(str(index)).accessibleName() for index in range(len(shown.widget["values"]))]
+            return [f"{name} ({count})" for name, count in (word.split(" · ") for word in words)]
+        return [shown.values.item(index).text() for index in range(shown.values.count())]
 
     def bars(title):
         return {item["value"]: item["count"] for item in control(title).chart.bars}
@@ -292,7 +302,13 @@ def main():
     press("undo")
     check("one Undo: the filter before", places.featureCount() == left and visits.featureCount() == shown
           and districts.featureCount() == 1, (places.featureCount(), visits.featureCount(), districts.featureCount()))
+    qgis.utils.iface.setActiveLayer(places)
     press("unfilter")
+    check("Unfilter takes the active layer alone", places.subsetString() == "\"stars\" >= 0"
+          and visits.subsetString() != "" and districts.subsetString() != "",
+          (districts.subsetString(), places.subsetString(), visits.subsetString()))
+    modules.act(modules.active_id(), "unfilter")
+    settle(1200)
     check("Unfilter leaves the filter of the user", places.subsetString() == "\"stars\" >= 0"
           and visits.subsetString() == districts.subsetString() == "",
           (districts.subsetString(), places.subsetString(), visits.subsetString()))

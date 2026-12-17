@@ -302,10 +302,12 @@ def main():
     check("above, another panel: the one below stays, and they are a duo", shown() == (the_trees, species)
           and driver._mates.get(the_trees) == species, (shown(), driver._mates))
     check("the shops stay filtered, their panel hidden", shops.featureCount() == 9, shops.featureCount())
+    qgis.utils.iface.setActiveLayer(trees)
     press("unfilter")
-    check("Unfilter acts on the panels that show", trees.subsetString() == "" and shops.subsetString() != "",
+    check("Unfilter acts on the active layer, in the panels that show", trees.subsetString() == "" and shops.subsetString() != "",
           (shops.subsetString(), trees.subsetString()))
     click(the_shops)
+    qgis.utils.iface.setActiveLayer(shops)
     press("unfilter")
     check("and on the shops once their panel shows", shops.subsetString() == "", shops.subsetString())
 
@@ -360,9 +362,11 @@ def main():
     ranged.low.setValue(20)
     ranged.flush()
     settle(800)
-    check("a choice in the panel gives it the bar", modules.active_id() == ids["Shops"], modules.active_id())
+    check("above FILTERING, a choice in the panel selects, and the bar stays with FILTERING",
+          modules.active_id() is None and shops.selectedFeatureCount() == 29 and dock.current_layer is shops,
+          (modules.active_id(), shops.selectedFeatureCount(), dock.current_layer.name()))
     press("filter")
-    check("its Filter is the one of the panel", shops.featureCount() == 29 and trees.subsetString() == "",
+    check("Filter keeps what the panel chose", shops.featureCount() == 29 and trees.subsetString() == "",
           (shops.featureCount(), trees.subsetString()))
     press("unfilter")
     click("exploring")

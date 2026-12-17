@@ -833,6 +833,10 @@ class ModulesController(QObject):
                 elif row["kind"] == "spatial" and old.get("key") == row["key"]:
                     # The same source and key: what the user chose, and what the layer selector keeps, stay.
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
+                elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
+                    row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
+                elif row["kind"] == choosers.PERIOD:
+                    row.update({name: old[name] for name in ("low", "high", "preset") if name in old})
             if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
                 # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.

@@ -38,6 +38,38 @@ PROPOSALS_NOTE = ("The user sees these panels on a card and creates the ones the
                   "is created until then. Do not repeat them: one sentence is enough.")
 
 
+# What create_widget takes in ``options``, beside the arguments of its schema (core/modules/choosers.py, widget_types).
+WIDGET_OPTIONS = {
+    "pick": ("key",), "record": ("key", "fields", "subtitle", "related"),
+    "results": ("key", "fields", "related", "sort", "descending", "lines"),
+    "stat": ("among", "per", "look"), "values": ("look",)}
+RELATED_KEYS = ("layer", "fields", "field", "among", "title")
+
+
+def widget_options(kind, given):
+    """The ``options`` of create_widget as arguments of the row.
+
+    Raises:
+        ToolFailure: An option the kind does not take, named with those it takes.
+    """
+    known = WIDGET_OPTIONS.get(kind, ()) + ("card",)
+    refused = sorted(set(given) - set(known))
+    if refused:
+        raise ToolFailure(f"{kind} takes these options: {', '.join(known)}; not {', '.join(refused)}.")
+    related = given.get("related")
+    if related is not None and (not isinstance(related, dict) or not related.get("layer")
+                                or set(related) - set(RELATED_KEYS)):
+        raise ToolFailure(f"related takes {', '.join(RELATED_KEYS)}; layer is the linked layer.")
+    for name in ("key", "subtitle", "sort", "look", "card"):
+        if name in given and not isinstance(given[name], str):
+            raise ToolFailure(f"{name} is a text.")
+    for name in ("fields", "among"):
+        for holder in (given, related or {}):
+            if name in holder and not isinstance(holder[name], list):
+                raise ToolFailure(f"{name} is a list.")
+    return dict(given)
+
+
 def proposals_answer(found):
     """What propose_panels tells the model of ``found`` (``profile.Proposals``): each panel in a few words, or why
     there is none."""
@@ -49,7 +81,7 @@ def proposals_answer(found):
 
 
 def summary(modules, share_values=True):
-    mates = duos.both_ways(model.duos(modules))
+    mates = {**duos.both_ways(model.duos(modules)), **dict.fromkeys(model.explorers(modules), duos.FILTERING)}
     return [dict(id=tab["id"], title=tab["title"], place=tab["place"], layout=model.layout_of(tab),
                  auto=tab.get("auto") is True, **({"duo": mates[tab["id"]]} if tab["id"] in mates else {}), rows=[
         dict({key: row.get(key, True if key == "on" else "") for key in
@@ -110,6 +142,10 @@ class ModuleTools:
             [tab for tab in modules if tab["id"] in named] or modules))
         raise ToolFailure((f"Several custom panels are titled {given!r}: give the id of one of " if named else
                            f"No custom panel {given!r}. Give the id of one of ") + listed + ".")
+
+    def _mate(self, modules, given):
+        """What a panel opens with: the id of another one, or FILTERING."""
+        return duos.FILTERING if str(given).strip().casefold() == duos.FILTERING else self._panel(modules, given)
 
     def _modules(self):
         """The custom tabs of the project, when they may change now."""
@@ -228,10 +264,10 @@ class ModuleTools:
             if name == "create_module":
                 # A choice selects on the map and Filter filters (2026-12-16), as in a panel made in the dock, unless
                 # the request says that the panel filters at once.
-                beside = self._panel(modules, arguments["duo"]) if arguments.get("duo") else ""
+                beside = self._mate(modules, arguments["duo"]) if arguments.get("duo") else ""
                 # With the panel it opens with and no place, the other stack is the only one there is
-                place_of = {panel["id"]: panel["place"] for panel in modules}.get(beside)
-                usual = "bottom" if place_of in (None, "top") else "top"
+                place_of = {duos.FILTERING: "bottom", **{panel["id"]: panel["place"] for panel in modules}}.get(beside)
+                usual = "top" if place_of == "bottom" else "bottom"
                 tab = model.make_module(modules, arguments.get("title", ""), arguments.get("place", usual),
                                         arguments.get("icon", model.DEFAULT_ICON), arguments.get("layout", model.DEFAULT_LAYOUT),
                                         auto=arguments.get("auto", False))
@@ -244,14 +280,15 @@ class ModuleTools:
                 modules = model.changed_module(modules, module_id, **{
                     key: value for key, value in arguments.items() if key not in ("module_id", "duo")})
                 if "duo" in arguments:
-                    beside = self._panel(modules, arguments["duo"]) if arguments["duo"] else ""
+                    beside = self._mate(modules, arguments["duo"]) if arguments["duo"] else ""
                     modules = model.with_duo(modules, module_id, beside)
             elif name == "remove_module":
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
             elif name == "create_widget":
-                row = rows.create_row(modules, module_id, **{key: value for key, value in arguments.items()
-                                                            if key not in ("module", "position")})
+                row = rows.create_row(modules, module_id, **{
+                    **widget_options(arguments.get("kind"), arguments.get("options") or {}),
+                    **{key: value for key, value in arguments.items() if key not in ("module", "position", "options")}})
                 if new_panel:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
