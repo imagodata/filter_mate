@@ -19,8 +19,10 @@ class SegmentsControl(RowControl):
         super().__init__(widget, parent)
         self._names = [_tr("Yes") if value is True else _tr("No") if value is False else value_text(value)
                        for value in self.widget["values"]]
-        self.choices = Segments([(EVERY, _tr("All"), "")] + [(str(index), name, "")
-                                                            for index, name in enumerate(self._names)], self)
+        # « Yes » before « No », where the values are sorted the other way
+        order = sorted(range(len(self._names)), key=lambda index: self.widget["values"][index] is False)
+        self.choices = Segments([(EVERY, _tr("All"), "")] + [(str(index), self._names[index], "") for index in order],
+                                self)
         self._column().addWidget(self.choices)
         self.choices.chosen.connect(self._clicked)
         self._show()

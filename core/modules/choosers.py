@@ -59,6 +59,8 @@ def _related(stored: Any, own_layer: str, most: int) -> Optional[Dict[str, Any]]
         return None
     found = dict(layer_id=stored["layer_id"], layer_name=str(stored.get("layer_name") or ""),
                  fields=_names(stored.get("fields"), most))
+    if _text(stored.get("title"), MAX_FIELD):
+        found["title"] = _text(stored["title"], MAX_FIELD)  # what the results call them
     field, among = _text(stored.get("field"), MAX_FIELD), stored.get("among")
     among = list(dict.fromkeys(value for value in among if _plain(value))) if isinstance(among, (list, tuple)) else []
     if field and among:

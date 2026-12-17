@@ -12,13 +12,14 @@ from typing import Any, Iterable, List, NamedTuple, Optional, Sequence, Tuple
 from qgis.PyQt.QtCore import QSize, Qt
 from qgis.PyQt.QtWidgets import QGridLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
-from ...core.modules import model
+from ...core.modules import kinds, model
 from ...core.modules.widget_types import COMPARE
 from ..layout.mockup_layout import fit_group
 from .row_card import RowCard, layer_icon, layer_name
 
 TILE = 92  # px: the least a figure and its name take
 MOST_TILES = 3
+LINE_GAP = 6  # px between two lists
 
 
 class Member(NamedTuple):
@@ -39,7 +40,7 @@ class FigureGrid(QWidget):
         self._grid = QGridLayout(self)
         self._grid.setContentsMargins(0, 0, 0, 0)
         self._grid.setHorizontalSpacing(8)
-        self._grid.setVerticalSpacing(10)
+        self._grid.setVerticalSpacing(4)
 
     def add(self, cell: QWidget) -> None:
         self._cells.append(cell)
@@ -91,7 +92,7 @@ class SharedCard(RowCard):
         column.addWidget(self.body)
         self._lines = QVBoxLayout(self.body)
         self._lines.setContentsMargins(0, 0, 0, 0)
-        self._lines.setSpacing(8)
+        self._lines.setSpacing(LINE_GAP)
         self._hold()
 
     def signature(self) -> Tuple[Any, ...]:
@@ -104,7 +105,7 @@ class SharedCard(RowCard):
             cell = QWidget(self.body)
             lines = QVBoxLayout(cell)
             lines.setContentsMargins(0, 0, 0, 0)
-            lines.setSpacing(4)
+            lines.setSpacing(2)
             named = member.control.set_name(member.name) if hasattr(member.control, "set_name") else False
             if member.name and not named:
                 title = QLabel(member.name, cell)
@@ -124,9 +125,13 @@ class SharedCard(RowCard):
                 grid = FigureGrid(self.body)
                 self._lines.addWidget(grid)
             grid.add(cell)
-        self._line_up()
+        self.line_up()
 
-    def _line_up(self) -> None:
+    def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().showEvent(event)
+        self.line_up()  # in the font they are shown with
+
+    def line_up(self) -> None:
         """The names at the left of the lists of the card, one as wide as the other: the lists start together."""
         lists = [member.control for member in self.members if hasattr(member.control, "name_width")]
         width = max((control.name_width() for control in lists), default=0)
@@ -220,7 +225,9 @@ class SharedCards:
         _button, control, error, _holder = self._tab._views[row_id]
         name = str(row.get("title") or row.get("field") or row.get("layer_name") or "")
         tile = row.get("kind") == "stat" and row.get("look") != COMPARE
-        return Member(row_id, name if row.get("show_title", True) else "", control, error, tile)
+        # A figure of several says what it is; a list says it when asked to, as in a card of its own
+        named = row.get("show_title", True) or kinds.shows_only(row.get("kind"))
+        return Member(row_id, name if named else "", control, error, tile)
 
     def _place(self, card: SharedCard) -> bool:
         """The card where its first widget was; their own cards out of the column."""
@@ -252,6 +259,7 @@ class SharedCards:
         if fresh:
             card.style().unpolish(card)
             card.style().polish(card)
+            card.line_up()
 
     # --- each in its own ---------------------------------------------------------------
 

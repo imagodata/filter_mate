@@ -402,8 +402,10 @@
     color: {fm_text};
     border: 1px solid {fm_field_border};
     border-radius: 4px;
-    min-width: 0px;
-    min-height: 0px;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 28px;
+    max-height: 28px;
     margin: 0px;
     padding: 0px;
 }
@@ -725,6 +727,7 @@
 /* Drop-down button: the field's own surface and the chevron of the spin boxes. Unstyled, the
    native button took the QGIS palette: black on the light dock under Blend of Gray, grey on
    the dark one. */
+#dockWidgetContents QDateEdit::drop-down,
 #dockWidgetContents QComboBox::drop-down {
     subcontrol-origin: padding;
     subcontrol-position: top right;
@@ -732,6 +735,7 @@
     width: 20px;
     background: transparent;
 }
+#dockWidgetContents QDateEdit::down-arrow,
 #dockWidgetContents QComboBox::down-arrow {
     image: url("{spin_down_icon}");
     width: 10px;

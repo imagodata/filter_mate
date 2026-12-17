@@ -61,7 +61,7 @@ class RecordControl(RowControl):
         column.addLayout(heading)
         self._fields = QGridLayout()
         self._fields.setHorizontalSpacing(12)
-        self._fields.setVerticalSpacing(4)
+        self._fields.setVerticalSpacing(2)
         self._fields.setColumnStretch(1, 1)
         column.addLayout(self._fields)
         self.linked = self._label("label_record_linked")
@@ -69,7 +69,7 @@ class RecordControl(RowControl):
         column.addWidget(self.linked)
         self._linked = QGridLayout()
         self._linked.setHorizontalSpacing(12)
-        self._linked.setVerticalSpacing(4)
+        self._linked.setVerticalSpacing(3)
         column.addLayout(self._linked)
         self._selection_note(column)
         self._cells: List[QLabel] = []

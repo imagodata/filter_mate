@@ -3,7 +3,7 @@
 16/12/2026). A line clicked is shown by the card of a feature of the duo, or chosen here; a heading sorts."""
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from qgis.PyQt.QtCore import QRectF, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QFont, QFontMetrics, QPainter, QPalette
@@ -14,7 +14,17 @@ from .record_control import Words, label_of, told
 from .row_controls import RowControl, _tr, number_text
 
 LINE, GAP, EDGE = 24, 12, 4  # px: a line, between two columns, beside the words of a line
+HEADING = 14  # letters of the heading of the linked features
 MORE = 10  # the lines added at each « and 15 more »
+
+
+def linked_heading(related: Mapping[str, Any]) -> str:
+    """What the column of the linked features is called: the name given to it, the values it counts in a few letters,
+    else the linked layer."""
+    names = [str(value) for value in related.get("among") or ()]
+    words = " / ".join(names)
+    short = words if len(words) <= HEADING else f"{names[0]}…" if len(names) > 1 and len(names[0]) <= HEADING else ""
+    return related.get("title") or short or related["layer_name"]
 
 
 class LinesTable(QWidget):
@@ -185,8 +195,7 @@ class ResultsControl(RowControl):
         row, fields = self.widget, (self.widget["field"], *self.widget["fields"])
         headings = [label_of(words, field) for field in fields]
         if row.get("related"):
-            names = [str(value) for value in row["related"].get("among") or ()]
-            headings.append(" / ".join(names) if names and len(names) <= 2 else row["related"]["layer_name"])
+            headings.append(linked_heading(row["related"]))
         sorted_by = (0 if row["sort"] == TITLE else len(headings) - 1 if row["sort"] == RELATED
                      else fields.index(row["sort"], 1))
         texts = [[told(words, field, value) for field, value in zip(fields, values)]
@@ -200,6 +209,10 @@ class ResultsControl(RowControl):
         self.more.setEnabled(row["lines"] < MOST_LINES)
         self.note.setText(note or ("" if lines else _tr("No feature is left.")))
         self.note.setVisible(bool(self.note.text()))
+
+    def counted(self) -> str:
+        """How many features are left; "" while they are not read."""
+        return number_text(self.results.count) if self.results is not None else ""
 
     def set_unread(self, note: str = "") -> None:
         self.set_results(None, {}, None, note)

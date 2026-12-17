@@ -390,14 +390,24 @@ class Reading:
         column, labels = table.columns[facet_rows.column_of(row)], table.columns[label]
         return label_bars(bars, [(value, labels.get(key)) for key, value in column.items()], row["mode"])
 
-    def figure(self, panel: str, row) -> facet_rows.Figure:
-        """The figure of a stat on what the other choices leave, and on the whole layer."""
+    def figure(self, panel: str, row, picked: Mapping[str, FrozenSet[int]] = MappingProxyType({})
+               ) -> facet_rows.Figure:
+        """The figure of a stat on what the other choices leave, and on the whole layer.
+
+        Args:
+            picked: The features selected by hand in its layer, and in the one it counts by: the figure is theirs.
+        """
         table, left = self._tables[row["layer_id"]], self._left(panel, row)
-        column, features = facet_rows.column_of(row), self.features(panel, row)
+        if picked.get(row["layer_id"]) is not None:
+            left = (table.ids if left is None else left) & picked[row["layer_id"]]
+        column = facet_rows.column_of(row)
+        features = len(table.ids if left is None else left), len(table.ids)
         others = (0, 0)
         if row.get("per"):
             other = self._tables[row["per"]["layer_id"]].ids
             kept = self.kept(row["per"]["layer_id"])
+            if picked.get(row["per"]["layer_id"]) is not None:
+                kept = (other if kept is None else kept) & picked[row["per"]["layer_id"]]
             others = (len(other if kept is None else kept), len(other))
         note = ("figure", row["aggregate"], column, tuple(row.get("among") or ()), others[1])
         if note not in table.notes:

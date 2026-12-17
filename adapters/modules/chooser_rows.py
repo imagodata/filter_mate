@@ -66,6 +66,8 @@ def _related(asked: Any, layer: Any, resolve: Callable[[str], Any], project: Any
     if asked.get("field"):
         found["field"] = _spelled(other, [asked["field"]])[0]
         found["among"] = list(asked.get("among") or ())[:MAX_AMONG]
+    if asked.get("title"):
+        found["title"] = str(asked["title"])
     return found
 
 

@@ -382,7 +382,7 @@ class ModuleTab(QWidget):
             holder.setAccessibleName(title)
             layer = self.layer_resolver(row) if self.layer_resolver is not None else None
             name = layer_name(layer, row)
-            holder.say_layer(name if name != title else "", layer_icon(layer))
+            holder.say_layer(self._tag(row_id, name, title), layer_icon(layer))
             # Native group styling supplies the title band and insets; adding layout margins doubles them.
             holder.layout().setContentsMargins(0, 0, 0, 0)
             heading = holder.layout().itemAt(0).layout()
@@ -1026,7 +1026,18 @@ class ModuleTab(QWidget):
         ``set_record``, ``set_results``, or ``set_unread``)."""
         if row_id in self._views and hasattr(self.control(row_id), method):
             getattr(self.control(row_id), method)(*values)
+            if hasattr(self.control(row_id), "counted"):
+                holder, row = self._views[row_id][3], self._rows[row_id]
+                layer = self.layer_resolver(row) if self.layer_resolver is not None else None
+                holder.say_layer(self._tag(row_id, layer_name(layer, row), holder.title()), layer_icon(layer))
             self._aligner.reset()
+
+    def _tag(self, row_id, name, title):
+        """What the right of a card says: its layer, when its title does not; before it, how many features the results
+        list (« 20 Places »)."""
+        counted = getattr(self.control(row_id), "counted", None)
+        count = counted() if callable(counted) else ""
+        return " ".join(part for part in (count, name if count or name != title else "") if part)
 
     def set_bars(self, row_id, bars):
         if row_id in self._views and hasattr(self.control(row_id), "set_bars"):

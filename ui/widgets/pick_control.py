@@ -8,7 +8,6 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QSize, Qt, QStringListModel
-from qgis.PyQt.QtGui import QFontMetrics
 from qgis.PyQt.QtWidgets import QComboBox, QCompleter, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget
 
 from ...core.modules.choosers import choose
@@ -185,8 +184,8 @@ class PickControl(RowControl):
         return True
 
     def name_width(self) -> int:
-        return min(MOST_NAME_WIDTH, QFontMetrics(self.name.font()).horizontalAdvance(self.name.text()) + 4) \
-            if self.name.text() else 0
+        self.name.ensurePolished()
+        return min(MOST_NAME_WIDTH, self.name.sizeHint().width() + 2) if self.name.text() else 0
 
     def set_name_width(self, width: int) -> None:
         self.name.setFixedWidth(width) if width else self.name.setMinimumWidth(0)

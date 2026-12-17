@@ -1055,6 +1055,7 @@ class RangeControl(RowControl):
         box.setRange(widget["minimum"], widget["maximum"])  # rounded to the decimals: see _bound
         box.setSingleStep(max((widget["maximum"] - widget["minimum"]) / 100.0, 10.0 ** -places))
         box.setKeyboardTracking(False)
+        box.setButtonSymbols(NumberBox.ButtonSymbols.NoButtons)  # the handles do it; so do the arrows of the keyboard
         box.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         return box
 

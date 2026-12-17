@@ -69,6 +69,7 @@ class DateBars(QWidget):
         self.counts: List[int] = []
         self.kept: List[bool] = []
         self.older = 0
+        self.color: Optional[str] = None  # that of its layer on the map, as the bars of a chart; None: the accent
 
     def show_dates(self, spans: Optional[periods.Spans], counts: List[int], older: int) -> None:
         self.spans, self.counts, self.older = spans, list(counts), older
@@ -121,7 +122,7 @@ class DateBars(QWidget):
         colors = tokens(plugin_is_dark(self))
         painter = QPainter(self)
         painter.setPen(Qt.PenStyle.NoPen)
-        strong = QColor(colors["fm_accent"])
+        strong = QColor(self.color or colors["fm_accent"])
         pale = QColor(strong)
         pale.setAlphaF(0.3)
         most, step = max(self.counts, default=0), self._step()
@@ -213,6 +214,13 @@ class PeriodControl(RowControl):
             self.note.setText("")
         self.note.setVisible(bool(self.note.text()))
         self._show()
+
+    def set_colors(self, colors: Any) -> None:
+        """The colour the map draws its layer with (``[colour]``)."""
+        color = colors[0] if colors else None
+        if color != self.bars_view.color:
+            self.bars_view.color = color
+            self.bars_view.update()
 
     def set_unread(self, _note: str = "") -> None:
         """Its layer is not read: the days alone."""

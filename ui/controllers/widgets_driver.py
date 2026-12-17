@@ -18,7 +18,7 @@ from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
 from ...core.modules import choosers
-from ...core.modules.widget_types import EXTENT, PER, SELECTION, SUMMARY
+from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY
 from ..widgets.row_controls import number_text
 
 logger = logging.getLogger("FilterMate.widgets")
@@ -615,7 +615,10 @@ class WidgetsDriver(QObject):
         stay the same once Filter applied them. What the user selected by hand is shown within them."""
         panel, kind = host.module_id(), row["kind"]
         colors = None
-        if kind in (STAT, CHART):
+        if kind == STAT and (row.get("look") == COMPARE or row.get("aggregate") in (SHARE, PER)):
+            host.set_figure(row["id"], reading.figure(panel, row, self._picked(host_id, row)))
+            host.set_selection(row["id"], None, "")
+        elif kind in (STAT, CHART):
             if kind == CHART:
                 shown = reading.bars(panel, row)
             else:
@@ -648,6 +651,20 @@ class WidgetsDriver(QObject):
         if kind != STAT and self._hosts.get(host_id) is host:  # the read of a colour may have closed the panel
             host.set_colors(row["id"], colors)
 
+    def _picked(self, host_id, row):
+        """``{layer id: the features selected there by hand, or by another duo}``: what a comparison is about."""
+        from ...adapters.public_api.introspection import MAX_STAT_FEATURES
+        found = {}
+        for layer_id in (row["layer_id"], (row.get("per") or {}).get("layer_id")):
+            layer = agent_widgets.widget_layer({"layer_id": layer_id}) if layer_id else None
+            try:
+                if (layer is not None and 0 < layer.selectedFeatureCount() <= MAX_STAT_FEATURES
+                        and not self._selected_by(layer, self._together(host_id))):
+                    found[layer_id] = self._selected_ids(layer)
+            except (RuntimeError, AttributeError, TypeError):
+                logger.debug("A selection was not read", exc_info=True)
+        return found
+
     def _show_chooser(self, host, row, reading):
         """What a widget that chooses one feature, or shows it, can give: as the choices of its duo leave its layer,
         else as the layer shows now (a panel with a spatial filter)."""
@@ -666,6 +683,7 @@ class WidgetsDriver(QObject):
             return
         if row["kind"] == choosers.PERIOD:
             show(row["id"], "set_dates", reading.dates(panel, row))
+            self._color_period(host, row)
             return
         from ...adapters.modules.chooser_rows import field_words
         words = field_words(layer, (row["field"], *row["fields"]))
@@ -676,6 +694,14 @@ class WidgetsDriver(QObject):
         other = agent_widgets.widget_layer({"layer_id": related["layer_id"]}) if related else None
         show(row["id"], "set_record", reading.record(panel, row), words,
              field_words(other, related["fields"]) if other is not None else {})
+
+    @staticmethod
+    def _color_period(host, row):
+        """The bars of a period in the colour of its layer, as those of the histograms beside it."""
+        from ...adapters.modules import symbology
+        layer, set_colors = agent_widgets.widget_layer(row), getattr(host, "set_colors", None)
+        if layer is not None and callable(set_colors):
+            set_colors(row["id"], symbology.bin_colors(layer, row["field"], [(0, 0)]))
 
     def refresh_colors(self):
         """The colours alone, after a change of the symbols of a layer: those of the bars its charts already show
@@ -702,6 +728,9 @@ class WidgetsDriver(QObject):
                     colors = [known.get(value) for value in row.get("values") or []]
                 elif row["kind"] == RANGE:
                     colors = self._range_colors(row)
+                elif row["kind"] == choosers.PERIOD:
+                    self._color_period(host, row)
+                    continue
                 else:
                     continue
                 if self._hosts.get(host_id) is not host:
