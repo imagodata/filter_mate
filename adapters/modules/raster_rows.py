@@ -82,6 +82,8 @@ def refusal(layer: Any) -> str:
     count = _bands(layer)[0]
     if not count:
         return _tr("The file of “{0}” cannot be read.").format(layer.name())
+    if not layer.crs().isValid():  # QGIS makes no virtual raster without one
+        return _tr("“{0}” has no coordinate system: give it one in QGIS to filter it.").format(layer.name())
     if count != 1:
         return _tr("“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING "
                    "filters this one.").format(layer.name(), count)

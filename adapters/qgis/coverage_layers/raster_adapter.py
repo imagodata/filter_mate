@@ -16,7 +16,7 @@ import re
 import sys
 import warnings
 from urllib.parse import quote
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Tuple
 
 from qgis.core import (
@@ -1336,7 +1336,6 @@ def similar_objects_geometry(provider: QgsRasterDataProvider, selection: RasterS
     so the clicked objects keep theirs. Holes stay and outlines keep the staircase of the
     pixels on both sides (a courtyard, an inner ring, count in the area and the perimeter).
     """
-    from dataclasses import replace
     from .geometry_tools import compactness, union_geometries
     if selection.objects:
         # A pool and a roof keep their own colour, area and shape criteria. Reading
@@ -1454,7 +1453,6 @@ def layer_object_geometry(layer: QgsRasterLayer, selection: RasterSelection) -> 
         return virtual.dataProvider() if virtual is not None else None
 
     if selection.similar:
-        from dataclasses import replace
         plain = replace(selection, seeds=(), objects=(), similar=(), shape=False)
         virtual = selection_virtual_layer(layer, plain) if plain.mode is RasterSelectionMode.EXPRESSION and not selection.objects else None
         if plain.mode is RasterSelectionMode.EXPRESSION and not selection.objects and virtual is None:
@@ -1470,8 +1468,10 @@ def layer_object_geometry(layer: QgsRasterLayer, selection: RasterSelection) -> 
 # --- virtual rasters -------------------------------------------------------
 
 def _virtual_parameters(layer: QgsRasterLayer, formula: str, reference: str,
-                        source: Optional[str] = None, provider: Optional[str] = None):
-    """Virtual raster parameters reading ``source`` (default: the layer's current source).
+                        source: Optional[str] = None, provider: Optional[str] = None,
+                        beside: Tuple[Tuple[str, str], ...] = ()):
+    """Virtual raster parameters reading ``source`` (default: the layer's current source), and the files named in
+    ``beside`` as ``(reference, path)``.
 
     The input entry is filled BEFORE it is put in ``rInputLayers``: sip returns
     a copy of that list, so editing ``params.rInputLayers[0]`` afterwards does
@@ -1487,7 +1487,12 @@ def _virtual_parameters(layer: QgsRasterLayer, formula: str, reference: str,
     entry.name = reference
     entry.uri = source if source else layer.source()
     entry.provider = provider if provider else layer.providerType()
-    params.rInputLayers = [entry]
+    entries = [entry]
+    for name, path in beside:
+        other = QgsRasterDataProvider.VirtualRasterInputLayers()
+        other.name, other.uri, other.provider = name, path, 'gdal'
+        entries.append(other)
+    params.rInputLayers = entries
     return params
 
 
@@ -1516,9 +1521,10 @@ def raster_reference(layer: QgsRasterLayer) -> str:
 
 def selection_virtual_layer(layer: QgsRasterLayer, selection: RasterSelection,
                             source: Optional[str] = None, provider: Optional[str] = None) -> Optional[QgsRasterLayer]:
-    """Virtual raster equal to 1 where ``selection`` keeps the pixel, 0 elsewhere (main thread)."""
+    """Virtual raster equal to 1 where ``selection`` keeps the pixel, 0 elsewhere (main thread); its zones cut the
+    polygons made of it afterwards (``RasterSourceJob``)."""
     reference = raster_reference(layer)
-    formula = selection.to_calc_formula(reference)
+    formula = replace(selection, zones=()).to_calc_formula(reference)
     uri = _encode_virtual_uri(_virtual_parameters(layer, formula, reference, source, provider))
     virtual = QgsRasterLayer(uri, f"{layer.name()}_selection", 'virtualraster')
     return virtual if virtual.isValid() else None
@@ -1549,11 +1555,15 @@ def selection_virtual_uri(layer_source: str, layer_provider: str, layer: QgsRast
     Returns:
         ``(uri, nodata)``: the value to declare as NoData on the layer (:func:`set_user_nodata`).
     """
-    reference = raster_reference(layer)
-    condition = selection.to_calc_formula(reference)
+    reference, beside, zone = raster_reference(layer), (), ''
+    if selection.zones:
+        from .zoned_selection import REFERENCE, zone_raster
+        zone = REFERENCE if reference != REFERENCE else REFERENCE + '_'
+        beside = ((zone, zone_raster(layer, selection.zones)),)
+    condition = selection.to_calc_formula(reference, zone)
     value = f'"{reference}@{selection.band}"'
     formula = f"{value} / ( {condition} )"
-    params = _virtual_parameters(layer, formula, reference, layer_source, layer_provider)
+    params = _virtual_parameters(layer, formula, reference, layer_source, layer_provider, beside)
     return _encode_virtual_uri(params), CALCULATOR_NODATA
 
 

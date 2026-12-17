@@ -7,6 +7,7 @@ as long as the user asked nothing there; changed or taken away elsewhere, they f
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from typing import Any, Callable, Dict, Optional
 
 from qgis.PyQt.QtCore import QObject, QTimer
@@ -56,6 +57,9 @@ class HeldFilter(QObject):
                 self._shown.pop(key, None)
                 return  # the user asked it
             held = raster_filter.selection(layer_filter.read(layer))
+            if held is not None and held.zones:  # drawn for the panel: the groups of EXPLORING hold values
+                held = replace(held, zones=())
+                held = None if held.is_empty and held.mode.value != "classes" else held
             if held is None and asked is None:
                 return
             if held is None:

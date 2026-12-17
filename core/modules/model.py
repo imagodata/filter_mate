@@ -13,6 +13,7 @@ from . import choosers, kinds
 from .cross import fingerprint
 from .duos import FILTERING
 from .map_choice import MAP_CHOICE
+from .map_zone import MAP_ZONE
 from .spatial import CUSTOM
 from .widget_types import MAX_TITLE as MAX_ROW_TITLE, chart_format, pick_criterion
 
@@ -561,6 +562,8 @@ def _choose_nothing(row: Dict[str, Any]) -> None:
         row["chosen"] = list(row["values"])
     elif name == MAP_CHOICE or name == "spatial" and row.get("mode") != CUSTOM:
         row["chosen"] = []
+    elif name == MAP_ZONE:
+        row.update(wkt="", area=None)
     elif name == "chart":
         row.pop("applied_pick", None)
     elif name in choosers.CHOOSE_ONE:

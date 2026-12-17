@@ -239,6 +239,10 @@ class RasterSourceJob(SourceJob):
         super().__init__(layer)
         from .raster_adapter import source_max_pixels
         self._zone = zone if zone is not None and not zone.isEmpty() else None
+        if selection.zones:
+            from .zoned_selection import crossed
+            held = crossed(selection.zones)
+            self._zone = held if self._zone is None else held.intersection(self._zone)
         self.selection = selection
         self._max_pixels = source_max_pixels(max_pixels)
         self._filter_source = filter_source

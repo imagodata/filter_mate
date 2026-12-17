@@ -102,6 +102,7 @@ from . import choosers  # noqa: E402
 from .map_choice import (  # noqa: E402
     MAP_CHOICE, clean_map_choice, condition_map_choice, make_map_choice, summary_map_choice,
 )
+from .map_zone import MAP_ZONE, clean_map_zone, condition_map_zone, make_map_zone, summary_map_zone  # noqa: E402
 from .spatial import clean_spatial, convert_cross, make_converted_cross, make_spatial, summary_spatial  # noqa: E402
 
 # Several statistics of one field, as the Statistical Summary panel of QGIS: a custom panel only (no dashboard of 5.1
@@ -126,3 +127,5 @@ for _name, _role, _icon, _condition in (
 # What was chosen on the map with the margin of a panel: it adds its condition to those of the widgets, as a chart.
 register(Kind(MAP_CHOICE, SHOWS_PICKS, "select_black.png", make_map_choice, clean_map_choice, summary_map_choice,
               condition=condition_map_choice, hidden=True))
+register(Kind(MAP_ZONE, SHOWS_PICKS, "select_black.png", make_map_zone, clean_map_zone, summary_map_zone,
+              condition=condition_map_zone, hidden=True))

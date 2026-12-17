@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""The filter of a raster of one band in the words of a panel: ``"@1" >= 3.0 AND "@1" <= 8.0``.
+"""The filter of a raster of one band in the words of a panel: ``"@1" >= 3.0 AND "@1" <= 8.0``, in a zone drawn on the
+map (``map_zone.py``) or everywhere.
 
 A raster has no subset string: FilterMate keeps a selection of its pixels (``RasterSelection``) and draws the others as
 NoData. A panel writes, finds back and takes away its conditions as text, on any layer: this module turns one into the
@@ -12,6 +13,7 @@ import re
 from typing import Any, Iterable, List, Optional, Tuple
 
 from ..agent.widgets import conjuncts, joined
+from . import map_zone
 from .widget_types import NOTHING
 
 try:
@@ -19,8 +21,8 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.raster_filter_criteria import RasterSelection, RasterSelectionMode
 
-# What stands for a selection no condition can say (clicked objects, a drawn zone, an expression, a slope): the panel
-# sees that something filters the raster, and leaves it alone.
+# What stands for a selection no condition can say (clicked objects, a zone of EXPLORING, an expression, a slope): the
+# panel sees that something filters the raster, and leaves it alone.
 OTHER = '"@" IS NOT NULL'
 _NUMBER = r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?"
 _BOUND = re.compile(rf'^"@(\d+)" (>=|<=) ({_NUMBER})$')
@@ -50,8 +52,12 @@ def _written(value: Any) -> str:
 def selection(text: str) -> Optional[RasterSelection]:
     """The pixels that the conditions of ``text`` keep, crossed; None for a text that is not made of them, or that names
     two bands."""
-    bands, lows, highs, kept, nothing = set(), [], [], None, False
+    bands, lows, highs, kept, nothing, zones = set(), [], [], None, False, []
     for part in conjuncts(text):
+        zone = map_zone.shape_of(part)
+        if zone:
+            zones.append(zone)
+            continue
         bound, among = _BOUND.match(part), _AMONG.match(part)
         if bound is not None:
             bands.add(int(bound.group(1)))
@@ -64,7 +70,7 @@ def selection(text: str) -> Optional[RasterSelection]:
             nothing = True
         else:
             return None
-    if len(bands) > 1 or 0 in bands or not (bands or nothing):
+    if len(bands) > 1 or 0 in bands or not (bands or nothing or zones):
         return None
     band = next(iter(bands), 1)
     low, high = max(lows, default=None), min(highs, default=None)
@@ -74,8 +80,8 @@ def selection(text: str) -> Optional[RasterSelection]:
             return None  # the classes of a raster are whole numbers
     if nothing or kept is not None or (low is not None and high is not None and low > high):
         classes = frozenset() if nothing or not kept else frozenset(int(value) for value in kept)
-        return RasterSelection(band=band, mode=RasterSelectionMode.CLASSES, classes=classes)
-    return RasterSelection(band=band, minimum=low, maximum=high)
+        return RasterSelection(band=band, mode=RasterSelectionMode.CLASSES, classes=classes, zones=tuple(zones))
+    return RasterSelection(band=band, minimum=low, maximum=high, zones=tuple(zones))
 
 
 def text(chosen: Optional[RasterSelection]) -> str:
@@ -85,15 +91,15 @@ def text(chosen: Optional[RasterSelection]) -> str:
     if chosen.segments or chosen.seeds or chosen.objects or chosen.derivative.is_terrain \
             or chosen.mode is RasterSelectionMode.EXPRESSION:
         return OTHER
-    name = f'"{band_field(chosen.band)}"'
+    name, parts = f'"{band_field(chosen.band)}"', []
     if chosen.mode is RasterSelectionMode.CLASSES:
-        return f"{name} IN ({', '.join(str(code) for code in sorted(chosen.classes))})" if chosen.classes else NOTHING
-    parts = []
+        codes = ", ".join(str(code) for code in sorted(chosen.classes))
+        parts.append(f"{name} IN ({codes})" if codes else NOTHING)
     if chosen.minimum is not None:
         parts.append(f"{name} >= {_written(chosen.minimum)}")
     if chosen.maximum is not None:
         parts.append(f"{name} <= {_written(chosen.maximum)}")
-    return joined(parts)
+    return joined(parts + [map_zone.condition(zone) for zone in chosen.zones])
 
 
 def bins(values: Any, low: float, high: float, count: int) -> List[int]:
@@ -113,6 +119,22 @@ def within(values: Any, low: Optional[float] = None, high: Optional[float] = Non
     first = 0 if low is None else int(np.searchsorted(values, low, side="left"))
     last = len(values) if high is None else int(np.searchsorted(values, high, side="right"))
     return max(0, last - first)
+
+
+def holding(values: Any, chosen: Optional[RasterSelection]) -> Any:
+    """Which of ``values`` (a numpy array) ``chosen`` keeps by their value, wherever they are: an array of booleans; all
+    of them for no selection."""
+    import numpy as np
+    kept = np.ones(len(values), dtype=bool)
+    if chosen is None:
+        return kept
+    if chosen.mode is RasterSelectionMode.CLASSES:
+        return np.isin(values, sorted(chosen.classes))
+    if chosen.minimum is not None:
+        kept &= values >= chosen.minimum
+    if chosen.maximum is not None:
+        kept &= values <= chosen.maximum
+    return kept
 
 
 def classes(values: Any, codes: Iterable[float]) -> dict:

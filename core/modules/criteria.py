@@ -10,6 +10,8 @@ from typing import Any, Callable, Dict, List, Mapping, NamedTuple, Optional
 from . import model
 from .choosers import CHOOSE_ONE, PERIOD
 from .map_choice import MAP_CHOICE
+from .map_zone import MAP_ZONE
+from .raster_filter import area_text
 from .spatial import chooses
 from .widget_types import PIXELS
 
@@ -102,6 +104,9 @@ def _text(row: Mapping[str, Any], named: Optional[Callable[[Any], str]] = None,
         return f"{_title(row)}: {(period or _days)(row)}"
     if kind == MAP_CHOICE:
         return f"{_title(row)}: {number(len(row['chosen']))}" if row["chosen"] else ""
+    if kind == MAP_ZONE:
+        size, unit = area_text(row.get("area"))
+        return " ".join(filter(None, (_title(row), size and number(float(size)), unit))) if row["wkt"] else ""
     if kind == "spatial":
         if _custom(row):
             return _title(row)

@@ -31,14 +31,15 @@ def compose(parts: ContextParts) -> str:
     return "\n\n".join(getattr(parts, item.name) for item in fields(parts) if getattr(parts, item.name))
 
 
-ON_THE_MAP = "map_choice"  # core/modules/map_choice.py: a choice no widget shows, told by the selection
+# core/modules/map_choice.py, map_zone.py: choices no widget shows, told by the selection and the filter of the layer
+ON_THE_MAP = ("map_choice", "map_zone")
 
 
 def modules_part(modules):
     tabs = [{"id": tab["id"], "title": tab["title"], "place": tab["place"], "rows": [
         {key: row.get(key, True if key == "on" else "") for key in
          ("id", "kind", "title", "layer_name", "on")} for row in tab["rows"]
-        if row.get("kind") != ON_THE_MAP]} for tab in modules]
+        if row.get("kind") not in ON_THE_MAP]} for tab in modules]
     return ("Custom tabs of the project (data, made with create_module and create_widget): "
             + json.dumps(tabs, ensure_ascii=False)) if tabs else ""
 
