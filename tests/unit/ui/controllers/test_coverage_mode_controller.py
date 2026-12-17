@@ -2553,7 +2553,8 @@ class TestPointCloudObjectDetector:
             reads.readers.append(layer)
             box = objects.found.get((x, y) if resolution is None else (x, y, resolution))
             wkt = "BOX " + " ".join(str(v) for v in box) if box else ""
-            return types.SimpleNamespace(geometry=FakeShape(wkt), truncated=False, message="", points=12)
+            return types.SimpleNamespace(geometry=FakeShape(wkt), truncated=False, message="", points=12,
+                                         resolution=objects.cells)
 
         def class_footprint(layer, code, base_subset=""):
             reads.footprints.append((code, base_subset))
@@ -2571,7 +2572,9 @@ class TestPointCloudObjectDetector:
             reads.copies.append(base_subset)
             return types.SimpleNamespace(name="copy", base=base_subset)
 
+        objects.cells = 0.5  # metres of the cells a click is read in
         objects.object_footprint = object_footprint
+        objects.clicked_object = lambda layer, x, y, code, seed_radius=0.0: object_footprint(layer, x, y, code, seed_radius)
         objects.class_footprint = class_footprint
         objects.OBJECT_RESOLUTION = 1.0
         objects.base_copy = base_copy
@@ -2672,10 +2675,34 @@ class TestPointCloudObjectDetector:
             ctrl_module, layers, monkeypatch, mode="similar", target="similar_objects")
         monkeypatch.setattr(objects, "class_footprint",
                             lambda layer, code, base_subset="": types.SimpleNamespace(resolution=1.0, objects={}))
+        objects.cells = 1.0
         objects.found[(1.0, 1.0)] = (0, 0, 2, 3)
         objects.similar_parts[6] = [(10, 10, 12, 13)]
         controller._on_class_picked(FakePoint(1.0, 1.0), False)
         assert reads.objects == [(1.0, 1.0, 6)] and reads.similar[-1][1] == (6.0,)
+
+    @pytest.mark.parametrize("cells, again", [(0.5, True), (1.0, False), (None, False)])
+    def test_the_clicked_object_is_read_again_when_its_cells_are_not_those_of_the_class(
+            self, ctrl_module, layers, monkeypatch, cells, again):
+        """2026-12-16: a click is read in cells of 0.5 m, or 1 m; an object saved before says nothing: 1 m."""
+        controller, panel, _iface, reads, objects, _extras = self._controller(
+            ctrl_module, layers, monkeypatch, mode="similar", target="similar_objects")
+        monkeypatch.setattr(objects, "class_footprint",
+                            lambda layer, code, base_subset="": types.SimpleNamespace(resolution=1.0, objects={}))
+        objects.found[(1.0, 1.0)] = (0, 0, 2, 3)
+        objects.found[(1.0, 1.0, 1.0)] = (0, 0, 3, 3)
+        objects.similar_parts[6] = [(10, 10, 12, 13)]
+        panel.items = [dict({"x": 1.0, "y": 1.0, "code": 6, "box": [0, 0, 2, 3], "wkt": "BOX 0 0 2 3",
+                             "truncated": False}, **({"cells": cells} if cells else {}))]
+        controller._refresh_point_cloud_objects()
+        assert reads.objects == ([(1.0, 1.0, 6, 1.0)] if again else [])
+        assert reads.similar[-1][1] == ((9.0,) if again else (6.0,))
+
+    def test_the_clicked_object_keeps_the_size_of_its_cells(self, ctrl_module, layers, monkeypatch):
+        controller, panel, _iface, _reads, objects, _extras = self._controller(ctrl_module, layers, monkeypatch)
+        objects.found[(1.0, 1.0)] = (0, 0, 2, 3)
+        controller._on_class_picked(FakePoint(1.0, 1.0), False)
+        assert panel.items[0]["cells"] == 0.5
 
     def test_same_shape_passes_the_compactness_of_the_filled_clicked_objects(self, ctrl_module, layers, monkeypatch):
         """2026-11-11: as on a raster, the shape of the clicked objects, measured holes filled as the parts are."""

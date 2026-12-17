@@ -20,6 +20,10 @@ logger = logging.getLogger(__name__)
 
 # The outline under the mouse follows once the mouse rests this long (a prompt costs 35 to 100 ms).
 HOVER_DELAY_MS = 120
+# The most a search by class reads, as the agent (detected_objects.MAX_AREA_KM2): 1 to 3 minutes a km2 on the CPU.
+DETECTION_MAX_KM2 = 3.0
+# The most objects proposed at once, the largest first: past it a class such as the grass of a town is for Processing.
+MAX_PROPOSALS = 3000
 
 
 class SegmentationController:
@@ -32,8 +36,9 @@ class SegmentationController:
         self._session: Any = None
         self._session_layer = ''
         self._task: Any = None  # the window being encoded
-        self._search: Any = None  # the similar objects being drawn
+        self._search: Any = None  # the similar objects being drawn, or the objects of a class being looked for
         self._download: Any = None
+        self._detector_download: Any = None  # the one of the FLAIR model
         self._generation = 0
         self._previous_tool: Any = None
         # Prompts waiting for the window being encoded: (kind, value, positive, extend).
@@ -47,8 +52,10 @@ class SegmentationController:
         self._extending = False  # the prompts of the session redraw the current object
         self._hover_timer: Any = None
         self._hover_point: Any = None
-        # Similar objects found, not yet in the selection: (WKT, reference WKT); kept or rejected by the user.
+        # Objects found, not yet in the selection: (WKT, WKT of the clicked object they are like, '' for those of a
+        # class); kept or rejected by the user.
         self._proposals: List[Tuple[str, str]] = []
+        self._proposal_shapes: dict = {}  # their geometry and its box, by WKT: read once, not at each click
         self._proposal_outline: Any = None
         # The keep / reject decisions on the proposals of the last search, and the features they are sorted by.
         self._sorting: Optional[dict] = None
@@ -157,6 +164,7 @@ class SegmentationController:
             setattr(self, name, None)
             if task is not None:
                 self._stop(task)
+        self._detecting(False)
         if self._hover_timer is not None:
             self._hover_timer.stop()
         if self._session is not None:
@@ -453,8 +461,43 @@ class SegmentationController:
         return self.tr("The segmentation model could not be loaded (see the FilterMate log)")
 
     def _refresh_readiness(self) -> None:
+        from ...adapters.qgis.coverage_layers.class_detection import panel_readiness
         state = self.model_state()
+        self._host._call(self._host._raster_panel, 'set_detection_readiness', *panel_readiness(), self.downloading_detector())
         self._host._call(self._host._raster_panel, 'set_segmentation_readiness', state.runtime, state.installed, self.downloading(), state.installing_runtime, state.runtime_failed)
+
+    def downloading_detector(self) -> bool:
+        return self._detector_download is not None
+
+    def install_detector(self) -> None:
+        """Download the FLAIR model (the panel asked the user first); one download of it at a time."""
+        if self._detector_download is not None:
+            return
+        from qgis.core import QgsApplication
+        from ...adapters.qgis.coverage_layers.class_detection import model_directory
+        from ...adapters.qgis.coverage_layers.class_detection_task import DetectorDownloadTask
+        task = DetectorDownloadTask(model_directory(), self._detector_downloaded)
+        self._detector_download = task
+        task.progressChanged.connect(self._on_detector_progress)
+        self._on_detector_progress(0)
+        QgsApplication.taskManager().addTask(task)
+        self._refresh_readiness()
+
+    def _on_detector_progress(self, progress: float) -> None:
+        if self._detector_download is not None and not getattr(self._host, '_torn_down', False):
+            self._status(self.tr("Downloading the FLAIR model… {0} %").format(int(progress)))
+
+    def _detector_downloaded(self, task: Any, success: bool) -> None:
+        self._detector_download = None
+        if getattr(self._host, '_torn_down', False):
+            return
+        self._refresh_readiness()
+        if success:
+            self._status(self.tr("FLAIR model installed: choose a class, then Find in the view"))
+        elif task.error:
+            self._status(self.tr("The model could not be downloaded: {0}").format(task.error))
+        else:
+            self._status(self.tr("Download canceled"))
 
     def install_model(self) -> None:
         """Download the model files (the panel asked the user first); one download at a time."""
@@ -491,9 +534,11 @@ class SegmentationController:
 
     def cancel_download(self) -> None:
         """The dock goes away (the callback of the task then returns at once)."""
-        task, self._download = self._download, None
-        if task is not None:
-            self._stop(task)
+        tasks = (self._download, self._detector_download)
+        self._download = self._detector_download = None
+        for task in tasks:
+            if task is not None:
+                self._stop(task)
 
     # === Result ===
 
@@ -502,6 +547,8 @@ class SegmentationController:
         if not session.has_prompts:
             self._status(self.tr("Click on an object in the area prepared"))
             return
+        panel = self._host._raster_panel
+        session.confirm_click = not (hasattr(panel, 'pick_target') and panel.pick_target() == 'similar_objects')
         try:
             session.predict()
             geometry = self._geometry(session)
@@ -626,6 +673,7 @@ class SegmentationController:
         if task is not None:
             self._generation += 1  # its callback returns at once
             self._stop(task)
+            self._detecting(False)
 
     def _on_search_progress(self, task: Any, progress: float) -> None:
         if self._search is task and not getattr(self._host, '_torn_down', False):
@@ -658,6 +706,104 @@ class SegmentationController:
                 self._status(self.tr("No similar object found among {0} candidates").format(task.examined))
         return finish
 
+    # === Objects of a class ===
+
+    def _detecting(self, running: bool) -> None:
+        panel = self._host._raster_panel
+        if hasattr(panel, 'set_detection_running'):
+            panel.set_detection_running(running)
+
+    def detect_class(self, code: int) -> None:
+        """Propose every object of a class of FLAIR in the visible map (a task): no click, SAM is not used."""
+        from qgis.core import QgsApplication, QgsProject
+        from ...adapters.qgis.coverage_layers import class_detection, flair_model
+        from ...adapters.qgis.coverage_layers.class_detection_task import ClassDetectionTask
+        from ...adapters.qgis.coverage_layers.segmentation import raster_look
+        layer, panel = self._host._active_layer, self._host._raster_panel
+        if layer is None or panel is None:
+            return
+        model = class_detection.find_detector()
+        if model is None:
+            self._status(self.tr("The FLAIR model is missing: put the file {0} in the folder {1}").format(
+                flair_model.MODEL_FILE, class_detection.model_directory()))
+            return
+        try:
+            if layer.crs().isValid() and layer.crs().isGeographic():
+                self._status(self.tr("This raster is in degrees: reproject it in metres first"))
+                return
+            full = layer.extent()
+            area = self._visible_extent().intersect(full)
+            if area.isEmpty():
+                self._status(self.tr("The visible map does not cross this raster"))
+                return
+            bounds = (area.xMinimum(), area.yMinimum(), area.xMaximum(), area.yMaximum())
+            unit = class_detection.ground_cell(layer.crs(), bounds, QgsProject.instance().transformContext(), 1.0)
+            square_km = area.width() * area.height() / unit ** 2 / 1e6
+            if square_km > DETECTION_MAX_KM2:
+                self._status(self.tr("The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in").format(
+                    square_km, DETECTION_MAX_KM2))
+                return
+            grid = class_detection.plan_grid(bounds, flair_model.CELL_METRES * unit)
+            cells = class_detection.raster_cells(grid, (full.xMinimum(), full.yMinimum(), full.xMaximum(), full.yMaximum()))
+            source, provider_key, native, alpha = self._window_source(layer)
+            look = raster_look(layer, alpha)
+        except Exception as exc:  # a raster that went, an area that cannot be measured
+            logger.warning(f"[FM5] objects of a class not looked for: {exc}", exc_info=True)
+            self._status(self.tr("This raster cannot be read"))
+            return
+        if not self.on_map():  # its clicks keep and reject the proposals
+            self.activate()
+        self.cancel()
+        self._set_proposals([])
+        label = class_detection.class_labels()[code]
+        task = ClassDetectionTask(source, provider_key, look, model, grid, code, unit, native / unit,
+                                  self._detected(self._generation, layer.id(), label), existing=list(panel._segments), raster=cells)
+        self._search = task
+        self._running.append(task)
+        task.progressChanged.connect(lambda progress: self._on_detection_progress(task, label, progress))
+        self._detecting(True)
+        self._on_detection_progress(task, label, 0)
+        QgsApplication.taskManager().addTask(task)
+
+    def _on_detection_progress(self, task: Any, label: str, progress: float) -> None:
+        if self._search is task and not getattr(self._host, '_torn_down', False):
+            self._status(self.tr("Looking in the view for: {0}… {1} % (Escape stops it)").format(
+                label, int(progress)))
+
+    def _detected(self, generation: int, layer_id: str, label: str) -> Any:
+        def finish(task: Any, success: bool) -> None:
+            self._release(task)
+            if generation != self._generation or getattr(self._host, '_torn_down', False):
+                return
+            self._search = None
+            self._detecting(False)
+            layer = self._host._active_layer
+            if layer is None or layer.id() != layer_id or self._host._raster_panel is None:
+                return
+            if not success:
+                self._status(self.tr("The objects could not be looked for: {0}").format(task.error) if task.error
+                             else self.tr("Search stopped"))  # from the task manager of QGIS
+                return
+            self._sorting = None  # no clicked object to compare them with
+            new = [wkt for wkt in task.wkts if self._index(wkt) < 0]
+            found, new = len(new), new[:MAX_PROPOSALS]  # the largest first
+            self._set_proposals([(wkt, '') for wkt in new])
+            text = (self.tr("{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, "
+                            "Escape rejects them all").format(label, len(new)) if new
+                    else self.tr("{0}: no new object found in the view").format(label))
+            if found > len(new):
+                text += ". " + self.tr("{0} smaller ones are left out: zoom in, or use the Processing algorithm").format(found - len(new))
+            if task.coarse:
+                text += ". " + self.tr("This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is "
+                                       "hidden. Do not rely on the objects")
+            if task.hidden_share > 0:
+                text += ". " + self.tr("{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked "
+                                       "for there").format(max(1.0, 100.0 * task.hidden_share))
+            if task.failed:
+                text += ". " + self.tr("{0} of {1} tiles could not be read").format(task.failed, task.tiles)
+            self._status(text)
+        return finish
+
     # === Proposals ===
 
     def proposal_count(self) -> int:
@@ -669,6 +815,7 @@ class SegmentationController:
         self._proposals = list(proposals)
         self._host._call(self._host._raster_panel, 'set_proposal_count', len(self._proposals))
         if not self._proposals:
+            self._proposal_shapes = {}
             self._sorting = None  # nothing left to sort: the next search starts afresh
             if self._proposal_outline is not None:
                 self._proposal_outline.hide()
@@ -681,8 +828,21 @@ class SegmentationController:
         if self._proposal_outline is None:
             from ...adapters.qgis.coverage_layers.preview_overlay import ObjectOutline
             self._proposal_outline = ObjectOutline(canvas, hover=True)
-        geometries = [QgsGeometry.fromWkt(wkt) for wkt, _reference in self._proposals]
-        self._proposal_outline.show(QgsGeometry.unaryUnion(geometries), layer)
+        # Collected, not merged: the union of thousands held QGIS for seconds at each click (18 s for 6,183, 2026-12-16).
+        self._proposal_outline.show(QgsGeometry.collectGeometry([shape for shape, _box in self._shapes()]), layer)
+
+    def _shapes(self) -> List[Tuple[Any, Any]]:
+        """``(geometry, box)`` of each proposal, in their order."""
+        from qgis.core import QgsGeometry
+        known, shapes = self._proposal_shapes, {}
+        for wkt, _reference in self._proposals:
+            if wkt in known:
+                shapes[wkt] = known[wkt]
+            else:
+                geometry = QgsGeometry.fromWkt(wkt)
+                shapes[wkt] = (geometry, geometry.boundingBox())
+        self._proposal_shapes = shapes
+        return [shapes[wkt] for wkt, _reference in self._proposals]
 
     def _start_sorting(self, task: Any, wkts: List[str]) -> None:
         """The proposals of a search, ready to be sorted by the decisions the user makes on them."""
@@ -718,11 +878,12 @@ class SegmentationController:
         """
         from qgis.core import QgsGeometry, QgsPointXY
         try:
-            where = QgsGeometry.fromPointXY(QgsPointXY(self._transform().transform(point)))
+            spot = QgsPointXY(self._transform().transform(point))
+            where = QgsGeometry.fromPointXY(spot)
         except Exception:  # off the domain of the CRS: not on a proposal
             return False
-        for index, (wkt, reference) in enumerate(self._proposals):
-            if QgsGeometry.fromWkt(wkt).contains(where):
+        for index, ((wkt, reference), (shape, box)) in enumerate(zip(self._proposals, self._shapes())):
+            if box.contains(spot) and shape.contains(where):
                 rest = self._proposals[:index] + self._proposals[index + 1:]
                 if keep:
                     self._accept([(wkt, reference)])
@@ -747,9 +908,12 @@ class SegmentationController:
             return 0
         wkts = [wkt for wkt, _reference in proposals if self._index(wkt) < 0]
         added = panel.add_segments(wkts) if wkts else 0
+        found = [wkt for wkt, reference in proposals if not reference]
+        if found:
+            self._groups.append(found)  # no clicked object: Escape removes them together
         for wkt, reference in proposals:
             for group in reversed(self._groups):
-                if reference in group:
+                if reference and reference in group:
                     group.append(wkt)  # Escape removes the clicked object with the objects kept from its search
                     break
         return added
@@ -758,9 +922,10 @@ class SegmentationController:
         """Enter or the panel: every proposal joins the selection."""
         if not self._proposals:
             return
+        similar = any(reference for _wkt, reference in self._proposals)
         added = self._accept(self._proposals)
         self._set_proposals([])
-        self._status(self.tr("{0} similar objects kept").format(added))
+        self._status((self.tr("{0} similar objects kept") if similar else self.tr("{0} objects kept")).format(added))
 
     def reject_proposals(self) -> None:
         """Escape or the panel: the proposals go, the selection is unchanged."""

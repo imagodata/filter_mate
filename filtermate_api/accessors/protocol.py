@@ -49,6 +49,7 @@ from .results import (
     SegmentResult,
     SelectionResult,
     SimilarResult,
+    DetectResult,
     StyleResult,
     ViewState,
 )
@@ -259,6 +260,14 @@ class FilterMateAccessor(Protocol):
         """SAM finds on a raster the objects that look like an example, as a new polygon layer.
 
         Raises FilterRejected on layers or an example that do not fit, an area too large, or SAM not installed.
+        """
+        ...
+
+    def detect_objects(self, raster: str, classes: List[str], extent_wkt: str = "", extent_crs: str = "",
+                       min_area: float = 20.0, name: str = "") -> DetectResult:
+        """FLAIR finds on an orthophoto the objects of some classes of land cover, as a new polygon layer.
+
+        Raises FilterRejected on a layer, a class or an area that does not fit, or the model not installed.
         """
         ...
 

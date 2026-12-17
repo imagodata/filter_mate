@@ -169,6 +169,20 @@ All notable changes to FilterMate will be documented in this file.
   says so once. An area or an extent written without commas between its points is read when its ring closes.
 - Ollama tool turns keep the context needed to continue within the same request. After a response with reasoning
   alone, the Agent can continue with reduced reasoning if the request has attempted only reads.
+- New Processing algorithm `filtermate:detect_classes`: the buildings, pools, greenhouses or other classes of an orthophoto, found
+  without a click by FLAIR-HUB (IGN, 15 classes). It runs in the background and leaves out the sites IGN hides under a mosaic. The
+  model file is hosted nowhere yet: it is put in the profile by hand, and the download from the panel waits for its address. The Agent, the REST API and the MCP servers reach it with
+  `detect_objects`, on the visible map or an area of 3 km² at most. In the dock, the PIPETTE group of a raster has *Find in the
+  view*: the objects of the class chosen are proposed on the map, to keep or reject.
+- New Processing algorithm `filtermate:terrain_buildings_trees`: the terrain and the heights as rasters of 0.5 m, one polygon per
+  building and per tree, from a LiDAR file. The classes of the file are used when it has them; without classes the
+  ground, the roofs and the crowns are found by their shape. No model and nothing to install: the PDAL shipped with QGIS reads the
+  file. Measured on five tiles of LiDAR HD (`docs/SEGMENTATION.md`).
+- Object detection in a point cloud is finer. A clicked object is read in cells of 0.5 m instead of 1 m when it holds in a
+  window of 64 m. *Similar objects* counts the points of a class with the PDAL shipped with QGIS, in cells of 0.5 m instead of
+  2 m or 1 m, for a local file without a filter. A sparse cloud (under 8 points a square metre), a remote or a filtered one
+  is read as before.
+- A click with SAM more often shows the whole object first, instead of a part of it. G still shows the other outlines.
 - The Agent reviews short Processing chains step by step. A downstream step uses the actual layer from the selected
   output. If a step is declined or its inputs change, earlier results stay in the project and are listed in the thread.
 - Propose mode offers the editable Processing proposal when a request calls for review. Timed service-area proposals

@@ -52,9 +52,13 @@ group. The **Engine** list of the group switches between SAM and the colour engi
 
 The first click of an area prepares it: about 3 s under QGIS for Windows, then about 0.1 s per gesture.
 
-SAM proposes three outlines for each click and FilterMate keeps the one it rates best. On 20 buildings that was
-the best of the three 11 times: G shows the others (median overlap 0.71 with the chosen one, 0.76 with the best
-of the three).
+SAM proposes three outlines for each click. For a single click FilterMate shows first the one with the sharpest edge that
+SAM draws again from its own bounding box; with a box, or several points, the one SAM rates best. G shows the others.
+Measured 2026-12-16 on roofs drawn on the 20 cm BD ORTHO, the rule chosen on 38 roofs and read once on 53 others, three
+clicks each: median overlap 0.76 with the one rated best, 0.79 with the one shown now, 0.83 with the best of the three; 8 % of
+the clicks lose more than 0.05, 15 % gain as much. The gain differs by place: 0.09 in Mougins, none in Luynes and Saint-Médard.
+The points of a layer (Processing, API) and *Similar objects*, where it was not measured, keep the one rated best.
+A box stays the surer gesture: 0.86. The step takes about 0.1 s instead of 0.04 s.
 
 **Similar objects** first draws the clicked object. The patches of a similar colour in the visible map, at
 most 120 of them, are then proposed to SAM, followed by the 10 places of the visible map whose encoder features
@@ -110,6 +114,91 @@ processing.run("filtermate:segment_from_features", {
     "RASTER": ortho, "FEATURES": footprints, "OUTPUT": "memory:"})
 ```
 
+## Classes of an orthophoto, without a click
+
+*Find the buildings, pools or other classes of an orthophoto (FLAIR)* (`filtermate:detect_classes`) reads a raster, or an
+extent of it, with FLAIR-HUB (IGN, Etalab 2.0) and draws the objects of the classes asked: building, greenhouse, swimming
+pool, impervious or pervious surface, bare soil, water, snow, herbaceous vegetation, agricultural or plowed land, vineyard,
+deciduous or coniferous trees, brushwood. The output is a polygon layer in the CRS of the raster, with `object`, `class`,
+`class_code` and `area_m2`. It runs in the background, on the CPU, and changes no layer of the project.
+
+**The model file is not downloaded yet**: it is hosted nowhere. Everything else is ready: once `flair_model.BASE_URL` holds the HTTPS
+folder of the file, the panel offers *Install FLAIR (125 MB)…*, asks first, checks the SHA-256 and keeps the file in the profile. Until
+then, put `flair-hub-rgb-15cl-swintiny-upernet.onnx` (125 MB, made by
+`scripts/flair_hub_export_onnx.py`) in `<QGIS settings>/filtermate/models/flair-hub-rgb-15cl-swintiny-upernet/`. `onnxruntime`
+is the one of SAM.
+
+The raster is drawn as on the map, in tiles of 512 pixels of 20 cm whose middle 384 are kept. One run takes 16 km² at most. Touching
+buildings come out as one object. A raster in degrees is refused. Past 0.5 m a pixel the run warns: the model was trained at 0.2 m.
+
+Measured 2026-12-16 (`scripts/flair_weights_bench.py`, rule written before the run), three zones of 1 km² of the BD ORTHO:
+
+| | FLAIR-INC (U-Net) | FLAIR-HUB (kept) |
+|---|---|---|
+| Buildings of at least 20 m² at an IoU of 0.5 with BD TOPO: precision / recall | 0.61 / 0.58 | 0.67 / 0.61 |
+| Median IoU with 53 roofs drawn on the image | 0.49 | 0.52 |
+| Pools against OpenStreetMap (incomplete), F1 | 0.40 | 0.47 |
+| Time for 1 km², 4 threads | 40 s | 59 s |
+
+In QGIS 4.2.3 for Windows the algorithm gives the same objects within 0.01 of F1 on two of these zones, in 76 and 158 s for 1 km².
+
+**In the dock.** With the SAM engine and the model file there, the PIPETTE group has a list of classes and *Find in the view*: the
+objects found in the visible map (3 km² at most) are proposals, as those of *Similar objects*: a click keeps one, a right click
+rejects one, Enter keeps them all. Escape stops the search, and so does a click that draws an object with SAM. At most 3,000 objects are proposed, the largest first.
+A raster filtered by FilterMate is read from its original source there, as with SAM; Processing and the agent read it filtered.
+
+**Hidden sites.** IGN hides the sensitive sites of its orthophotos under a mosaic, which the model takes for buildings: 44 ha of one
+zone. These areas are found (plain blocks whose colours jump, at least 1 ha) and left out, and the run says which share. On the six
+zones it finds that site and nothing else. A service does not say the size of its pixels: when all of it is made of plain blocks,
+nothing is called hidden, and the run warns that the objects are not reliable. A view that shows only the edge of a site may miss it.
+
+**Holes.** The holes of buildings, greenhouses and pools are filled, as in the measure above. Those of the other classes are kept
+from the least area on. Where the raster has no data there is no class.
+
+```python
+processing.run("filtermate:detect_classes", {
+    "RASTER": ortho, "CLASSES": [0, 2], "EXTENT": None, "MIN_AREA": 20, "OUTPUT": "memory:"})
+```
+
+## Terrain, buildings and trees of a point cloud, without a model
+
+*Terrain, buildings and trees of a point cloud* (`filtermate:terrain_buildings_trees`) reads a LAS, LAZ, COPC or EPT file with the
+PDAL shipped with QGIS, and writes what is asked of these four:
+
+| Output | Content |
+|---|---|
+| `TERRAIN` | altitude of the terrain, raster of 0.5 m |
+| `HEIGHTS` | height of the highest point above the terrain, raster of 0.5 m (not written unless asked) |
+| `BUILDINGS` | one polygon per block: `building`, `area_m2`, `height_m` (the middle height, an antenna does not count) |
+| `TREES` | one polygon per crown: `tree`, `crown_m2`, `height_m`, `crown_diameter_m` |
+
+The classes are used when the points of the area read have them; otherwise the ground, the roofs and the crowns are found by their shape,
+after a second read of the file. `WAY` forces one or the other. The log says which outputs were found without classes: in an area without
+a building of the class 6, the buildings are looked for by their shape.
+
+Measured 2026-12-16 on five tiles of 1 km² of LiDAR HD, with a rule written before the run (`scripts/lidar_chain/README.md`):
+
+| | With the classes of IGN | Without any class |
+|---|---|---|
+| Terrain against the one of IGN, median error | 2 to 4 cm | 2 to 5 cm |
+| Buildings of at least 20 m² at an IoU of 0.5 with BD TOPO, F1 (three tiles) | 0.73 | 0.72 |
+| Trees of Lyon of at least 5 m, F1 (two tiles) | 0.85 and 0.92 | 0.85 and 0.91 |
+
+**Limits.** Without classes, the terrain is several metres off under some very large halls (8 % of a tile with shopping and industrial
+halls): their roof is taken for ground, the hall is then missing from the buildings, and what stands on the roof may come out as trees.
+Crowns were checked in streets and parks, not in woods, where they merge more. Touching buildings come out as one. A cloud made
+from photographs is refused when its points have no return number; written as laser points, it is read, with a warning. The coordinates
+and the heights must be in true metres (Web Mercator is refused). One run takes 4 km² at most, and 60 million points at most without
+classes: PDAL takes 5.5 GB of memory then, and QGIS up to 3 GB after it. The cells are on the multiples of 0.5 m; those of the MNT of IGN
+are half a cell away. PDAL 2.4 or later is needed. The filter of the layer is not used: every point of the file is read.
+
+```python
+processing.run("filtermate:terrain_buildings_trees", {
+    "CLOUD": cloud, "WAY": 0, "EXTENT": None, "TERRAIN": "terrain.tif", "BUILDINGS": "buildings.gpkg", "TREES": "trees.gpkg"})
+```
+
+The Agent finds it (`find_algorithms`) and runs it (`run_algorithm`) like any algorithm of Processing; give it an extent in a large cloud.
+
 ## With the agent
 
 The AGENT section, the REST API and the MCP servers reach these objects too (`docs/AUTOMATION.md`):
@@ -137,6 +226,9 @@ The AGENT section, the REST API and the MCP servers reach these objects too (`do
   them, at the same 0.7 and 0.8), four of the seven pools are found in turn, held out one by one, for about one
   bright roof kept beside them; lowering the thresholds to 0.6 and 0.75 found no more pools and kept three times
   as many roofs, so the thresholds stayed.
+
+- **By class.** `detect_objects` runs `filtermate:detect_classes` on the area given or the visible map, 3 km² at most in one
+  call, and adds the objects as a layer, one colour a class. It runs in the background: QGIS stays usable, Stop ends it.
 
 SAM holds QGIS while it draws (about 2 s for each window of 1024 pixels): the run stops between two windows past 20 s
 and says how far it went, and other changes from the API are refused meanwhile. Only the objects that select in the
@@ -237,6 +329,26 @@ overlap 0.711 to 0.713 on 20 buildings, short of the 0.02 required).
 were simplified to a vertex budget they did not need. They are now only measured, and the budget applies to
 the objects kept: 5.5 s at most, median precision 0.06 and recall 0.11 instead of 0 and 0, as the patches and
 the clicked object are now measured alike.
+
+**Larger models, finer windows and a detector, measured on six zones** (2026-12-16, BD ORTHO at 20 cm, BD TOPO as reference,
+rules written before each run, outside QGIS). `scripts/sam_precision_bench.py`: 150 buildings, decided on 75 of three zones.
+Nothing was adopted. **These first figures are those of the reference more than of the models** (see below): median IoU of a click and of a box 0.48 and 0.68 for the shipped tiny int8, 0.48 and 0.68 for tiny fp32,
+0.49 and 0.62 for base+, 0.48 and 0.67 for large, 0.54 and 0.67 for SAM 3 (11 % of the clicks lose more than 0.05, 10 % allowed,
+12 s a window). An image enlarged two or three times gains nothing with a box and loses 0.08 with a click. Every earlier
+setting on this page was chosen on the Cerdagne orthophoto, the easiest of the six zones (box, best shift of 3 m: 0.87 against
+0.71 to 0.76). The reference limits the bench: BD TOPO cuts the rows of houses and lies off the roofs.
+
+**Read again on roofs drawn on the image** (`scripts/truth/`, `scripts/roof_bench.py`, same day): 91 roofs outlined by Claude on
+the image, 53 of them deciding. It is not a human reference yet. BD TOPO itself overlaps them at 0.57 only; two drawings of the
+same roof at 0.92. On the 53, median IoU of a click and of a box: shipped tiny int8 0.73 and 0.86, tiny fp32 0.75 and 0.86,
+base+ 0.77 and 0.76, large 0.77 and 0.81, SAM 3 0.83 and 0.84. The shipped model is the best with a box. The larger ones gain
+at the click and lose more than 0.05 on too many roofs (15 % for base+, 23 % for large, 11 % for SAM 3, 10 % allowed); SAM 3
+takes 9 s a window. What a click lacked was the choice among the three masks, not a larger model.
+
+`scripts/flair_bench.py`: FLAIR (IGN, Etalab 2.0, 15 classes, exported by `scripts/flair_export_onnx.py`) over 1 km2 in about
+45 s on the CPU, buildings of at least 20 m2 found at an IoU of 0.5: precision 0.61, recall 0.58 on the three deciding zones (rule:
+0.50 each), 0.75 and 0.71 on the others. Four flips or a second drawing by SAM add nothing. It takes the areas IGN pixelates for
+a building: a guard was needed, see *Classes of an orthophoto*. `scripts/flair_guided_click_bench.py`: FLAIR choosing the mask or giving the box of a click, not adopted.
 
 ## Model
 

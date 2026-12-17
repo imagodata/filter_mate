@@ -71,8 +71,10 @@ COVER = ((1.0, "Water", "#3b7dd8"), (2.0, "Meadow", "#a6d96a"), (3.0, "Forest", 
 
 
 @pytest.fixture
-def raster_panel():
-    widget = raster.RasterExploringPanel()
+def raster_panel(monkeypatch):
+    with monkeypatch.context() as real:  # the names of the classes FLAIR finds are translated when the panel is built
+        real.setitem(sys.modules, "qgis.PyQt.QtCore", QtCore)
+        widget = raster.RasterExploringPanel()
     widget._runtime_asked = True
     yield widget
     _gone(widget)

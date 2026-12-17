@@ -6,12 +6,12 @@ message goes after an existing one of the same context, with a location, and is 
 The next full pass puts every location right. Run lrelease afterwards, in the qgis/qgis Docker image
 (``lrelease i18n/FilterMate_*.ts``): Windows QGIS has no lrelease.
 
-    python3 scripts/i18n_add_message.py messages.json
+    python3 scripts/i18n_add_message.py messages.json [--partial]
 
 ``messages.json``: ``[{"context", "after", "source", "file", "line", "translations": {"fr": ...}}]``,
 ``after`` the source of the message it follows, ``translations`` keyed by the suffix of the file
 (``fr`` for FilterMate_fr.ts). A context absent from the .ts is created, in the order of the names, when
-``after`` is null; its next message names the first one in ``after``. Every .ts must have a translation, and a message already there is left alone.
+``after`` is null; its next message names the first one in ``after``. Every .ts must have a translation (``--partial``: those without one are left alone, shown in English until the next full pass), and a message already there is left alone.
 """
 import glob
 import json
@@ -82,10 +82,10 @@ def main(argv) -> int:
     for message in messages:
         missing = [os.path.basename(path) for path in paths
                    if os.path.basename(path)[len("FilterMate_"):-len(".ts")] not in message["translations"]]
-        if missing:
+        if missing and "--partial" not in argv:
             raise SystemExit(f"{message['source']!r}: no translation for {', '.join(missing)}")
         added = sum(add(path, message, message["translations"][os.path.basename(path)[len("FilterMate_"):-len(".ts")]])
-                    for path in paths)
+                    for path in paths if os.path.basename(path) not in missing)
         print(f"{message['source']!r}: added to {added} of {len(paths)} files")
     return 0
 
