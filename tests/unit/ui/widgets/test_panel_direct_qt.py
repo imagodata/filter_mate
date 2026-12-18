@@ -45,6 +45,13 @@ def asked(ctrl, monkeypatch):
     return calls
 
 
+def done(run):
+    """The pass ends as PanelPass does: the layers hold what it applied, and the choices it applied are said."""
+    plan = support.importlib.import_module(support.PKG + ".core.modules.apply_plan")
+    run.finish(applied=APPLIED, settings=plan.settings(run.module))
+    _APP.processEvents()
+
+
 def layers_hold(monkeypatch):
     """The layers hold what the panels left on them (``runner.state_of`` reads real layers, there are none here)."""
     runner = support.importlib.import_module(support.PKG + ".adapters.modules.runner")
@@ -214,8 +221,7 @@ def test_filter_is_off_while_nothing_waits_in_panels_that_filter_directly(duo, m
     choose(ctrl, "m2", 5)
     (run,) = duo.made
     assert run.running and ctrl.action_states()["filter"] is False  # busy: off, whatever waits
-    run.finish(applied=APPLIED)
-    _APP.processEvents()
+    done(run)
     assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()  # filtered: nothing waits
     assert ctrl.action_states()["unfilter"] is True  # what it filtered can be taken back
     ctrl.set_direct("m1", False)
@@ -288,8 +294,7 @@ def test_filter_is_on_in_panels_that_filter_directly_whose_layers_lost_their_fil
     ctrl.set_direct("m1", True)
     choose(ctrl, "m2", 5)
     (run,) = duo.made
-    run.finish(applied=APPLIED)
-    _APP.processEvents()
+    done(run)
     assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()
     monkeypatch.setattr(runner, "state_of", lambda module, _project=None: "changed" if module["id"] == "m2" else "none")
     assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()
