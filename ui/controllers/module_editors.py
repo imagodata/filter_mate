@@ -177,6 +177,9 @@ class ModuleEditors:
         action = QWidgetAction(menu)
         action.setDefaultWidget(body)
         menu.addAction(action)
+        editor = getattr(ctrl._dock, "_fm_layout_editor", None)
+        if editor is not None:  # its height, its type, its half of a duo: without the editor of widgets
+            editor.add_shape_commands(menu, row_id, later=True)
 
         def closed():
             if self._active(form):

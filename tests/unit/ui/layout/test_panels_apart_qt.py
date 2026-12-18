@@ -381,7 +381,32 @@ def test_nothing_is_linked_while_the_layout_is_edited(dock, linking):
     assert dock.view.to_link() is None and "“A”" not in dock.view.chain.toolTip()
     dock.view.chain.click()
     dock.settle()
-    assert linking.asked == [] and dock.shown() == (A, B)  # as before: the panel above brings the one it goes with
+    # Nor are they parted, nor do they come together: the panels edited stay in view, and the chain says why (asked
+    # on 18/12/2026; it brought the panel above its own until then, the one below out of view).
+    assert linking.asked == [] and dock.shown() == (A, D) and dock.view.apart
+    assert dock.view.chain.toolTip() == "Finish editing the layout to link or part the panels."
+    dock.view.pull(False)  # by the entry of the list
+    dock.settle()
+    assert linking.asked == [] and dock.shown() == (A, D)
+
+
+def test_the_tabs_stay_in_place_during_the_session_of_a_panel(dock, monkeypatch):
+    """The session of a panel or of a duo: a tab dragged elsewhere is said to wait (asked on 18/12/2026); the session
+    of every panel arranges them too."""
+    dock.sections.set_duos({A: B})
+    dock.open(A, B)
+    editor = dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, editing_host=A, host_of=lambda _row: None, name_rows=lambda: None, sections_changed=lambda: None,
+        sync=lambda: None)
+    said = []
+    monkeypatch.setattr(dock.view, "_say_editing", said.append)
+    rails = dock.sections.top_rail.sections(), dock.sections.bottom_rail.sections()
+    dock.view._on_moved([C, 0])
+    assert said == ["Finish editing the layout to move the tabs."]
+    assert (dock.sections.top_rail.sections(), dock.sections.bottom_rail.sections()) == rails
+    editor.editing_host = None
+    dock.view._on_moved([C, 0])
+    assert said == ["Finish editing the layout to move the tabs."] and dock.sections.top_rail.sections() != rails[0]
 
 
 def test_the_panels_that_work_together_are_told_again_once_linked_above_filtering(dock, linking):

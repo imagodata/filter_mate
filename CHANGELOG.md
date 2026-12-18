@@ -4,6 +4,16 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The pencil of a duo of panels edits its two panels in one session: each says which half it is, the bar names
+  both, Done, Discard, Undo and Redo hold for both. A widget goes from one half to the other where it is dropped,
+  by Alt+Up and Alt+Down past the last widget, or by "Move to the lower panel" / "Move to the upper panel" of its
+  menu; a widget the other half cannot take (full, or filtering the same field) stays, and the panel says why.
+  A chart, a range and the results have a grip at their foot while they are edited, and "Taller" / "Shorter" in
+  their menu: the height is kept with the project. "Change to" in the menu of a widget of one field makes it bars,
+  values or a list to choose from, or a histogram or a range for a number, without the editor of widgets. The head
+  of each panel of the panels window has a pencil beside ⧉ that opens the session in place. During a session the
+  chain between the halves and a tab dragged elsewhere say they wait for it; linking one of the two panels to
+  another ends the session as Done.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the

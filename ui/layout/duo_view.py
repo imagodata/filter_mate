@@ -22,8 +22,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings, Qt
-from qgis.PyQt.QtWidgets import QApplication, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QPoint, QSettings, Qt
+from qgis.PyQt.QtWidgets import QApplication, QSizePolicy, QToolTip, QVBoxLayout, QWidget
 
 from ...core.modules import tabs as rules
 from ...core.modules.duos import AGENT, EXPLORING, FILTERING
@@ -206,11 +206,31 @@ class DuoView(QObject):
             if self.chain.wanted:  # the button checks itself when clicked: it says what the dock shows, whatever
                 self.chain.say(*self._chain_says())  # the click did, a refusal and an error included
 
+    def _editing(self) -> bool:
+        """A layout session is open: the panels stay as they are until it ends."""
+        editor = getattr(self._sections._dock, "_fm_layout_editor", None)
+        return editor is not None and editor.editing is True
+
+    def _say_editing(self, words: str) -> None:
+        """Why the chain or a tab does nothing now, where the user looks: by the chain, else on the message bar."""
+        try:
+            if self.chain.isVisible():
+                QToolTip.showText(self.chain.mapToGlobal(QPoint(0, self.chain.height())), words, self.chain)
+                return
+        except RuntimeError:  # the dock went away
+            return
+        from ...infrastructure.feedback import show_info
+        show_info(words)
+
     def pull(self, apart: bool) -> None:
         """The chain opens or closes, by a click on it or by its entry in the list. Closed on two panels that show,
         they are a duo from now on (``on_link``), and stay: until 18/12/2026 the panel above brought the one the
         project gave it, or none, and the click on a link sent away what it was meant to hold. A duo the project
-        cannot write now leaves the chain open."""
+        cannot write now leaves the chain open. Not during a layout session: it parted the halves in silence, the
+        panels edited out of view (asked on 18/12/2026); it says why instead."""
+        if self._editing():
+            self._say_editing(_tr("Finish editing the layout to link or part the panels."))
+            return
         pair = None if apart or not self.apart else self.to_link()
         if pair is not None:
             if not self._link(pair):
@@ -400,6 +420,8 @@ class DuoView(QObject):
             return section.title if section is not None else key
 
         sections, pair = self._sections, self.to_link()
+        if self._editing():
+            return not self.unchained, _tr("Finish editing the layout to link or part the panels.")
         if pair is not None and not self._is_duo(pair):
             return False, _tr("Click to link “{above}” and “{below}”: they will open together.").format(
                 above=title(pair[0]), below=title(pair[1]))
@@ -756,7 +778,13 @@ class DuoView(QObject):
             self._sections.on_tab_out(key, other)
 
     def _on_moved(self, move: list) -> None:
-        """A tab was dragged among the others: the rails take that order, the project keeps it."""
+        """A tab was dragged among the others: the rails take that order, the project keeps it. Not during the session
+        of a panel or of a duo, whose tabs stay where they are: it says so. The session of every panel arranges them
+        too."""
+        editor = getattr(self._sections._dock, "_fm_layout_editor", None)
+        if self._editing() and getattr(editor, "editing_host", None) is not None:
+            self._say_editing(_tr("Finish editing the layout to move the tabs."))
+            return
         key, index = move
         listed = self.listed()
         if self.apart:  # the place is one among the tabs of its half
