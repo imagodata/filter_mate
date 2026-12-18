@@ -11024,6 +11024,11 @@ MCP sunucusu açılsın mı?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Bir binaya tıklayın: noktaları seçilir.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Bir nesnenin noktalarını seç: bu panellerde {layer} katmanının sınıf listesi yok</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -1142,7 +1142,7 @@ def test_what_the_cloud_holds_no_object_of_is_said_and_nothing_is_chosen(picked,
             (dict(geometry=Building(empty=True)), 6,
              "No point of class 6 under the click: click on the object itself"),
             (dict(geometry=Building(empty=True), truncated=True), 6,
-             "The object clicked in LiDAR is too large: draw a zone."),
+             "Too many points around the click: the object could not be read"),
             (dict(truncated=True), 6, "The object clicked in LiDAR is too large: draw a zone."),  # a forest, cut
             (dict(), 9, "9 is not in the list “Classes”."),
             (dict(), None, "No classified point under the click")):
@@ -1183,22 +1183,74 @@ def test_a_click_beside_the_raster_of_the_duo_chooses_the_points_of_its_cloud(pi
     assert status(picked) == "Changes to apply · click Filter"
 
 
-def test_a_cloud_under_a_filter_is_read_in_a_copy_without_it_opened_once(clouded, monkeypatch):
+def test_a_cloud_the_panels_filter_is_read_in_a_copy_under_its_filter_of_before(clouded, monkeypatch):
     objects, copies = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects"), []
     monkeypatch.setattr(objects, "base_copy", lambda layer, base="": copies.append(base) or types.SimpleNamespace())
     monkeypatch.setattr(objects, "_readable_reason", lambda layer: "")
-    cloud, actions = clouded.cloud, clouded.actions
-    cloud.subsetString, cloud.source, cloud.providerType = (lambda: ""), (lambda: "a.copc.laz"), (lambda: "copc")
-    assert actions._cloud_reader(cloud) is cloud
-    cloud.subsetString = lambda: "(Classification = 6)"  # the filter of the panels
+    fingerprint = importlib.import_module(PKG + ".core.modules.cross").fingerprint
+    cloud, actions, ctrl = clouded.cloud, clouded.actions, clouded.ctrl
+    cloud.source, cloud.providerType = (lambda: "a.copc.laz"), (lambda: "copc")
+    cloud.subsetString = lambda: "Intensity > 10"  # the filter of the user: read as it is, as EXPLORING does
+    assert actions._cloud_reader(cloud) is cloud and copies == []
+    # The zone of one panel over the filter of the user, then the class of its mate over the zone
+    boxed = "Intensity > 10 AND X >= 0"
+    written = boxed + " AND Classification = 6"
+    entries = {"m2": {"print": fingerprint(boxed), "conditions": ["X >= 0"], "base": "Intensity > 10"},
+               "m1": {"print": fingerprint(written), "conditions": ["Classification = 6"], "base": boxed}}
+    modules = [dict(module, applied={"C": entries[module["id"]]}) if module["id"] in entries else module
+               for module in ctrl.modules()]
+    monkeypatch.setattr(ctrl, "modules", lambda: modules)
+    cloud.subsetString = lambda: written  # the panels filter it: their filter hides the other buildings
     first = actions._cloud_reader(cloud)
-    assert first is not cloud and actions._cloud_reader(cloud) is first and copies == [""]
+    assert first is not cloud and actions._cloud_reader(cloud) is first and copies == ["Intensity > 10"]
     actions.forget()  # another project
-    assert actions._cloud_reader(cloud) is not first and copies == ["", ""]
+    assert actions._cloud_reader(cloud) is not first and copies == ["Intensity > 10"] * 2
+    monkeypatch.setattr(ctrl._project, "mapLayer", lambda layer_id: None, raising=False)
+    actions.refresh()  # the cloud left the project: its file is no longer held open
+    assert actions._cloud_copy is None
     cloud.subsetString = lambda: ""
     monkeypatch.setattr(objects, "_readable_reason", lambda layer: "a virtual point cloud (VPC)")
     with pytest.raises(RuntimeError, match="VPC"):
         actions._cloud_reader(cloud)
+
+
+def test_a_duo_without_a_list_of_the_classes_of_its_cloud_has_no_object_to_choose(picked, monkeypatch):
+    button = picked.ctrl.tab("m1").actions.buttons["object"]
+    ctrl = picked.ctrl  # a section and a range of Z, say: no list of its classes
+    ctrl.save([dict(module, rows=[row for row in module["rows"] if row["id"] != "m1.w11"]) for module in ctrl.modules()])
+    picked.actions.refresh()
+    said = "Choose the points of an object: these panels have no list of the classes of LiDAR"
+    assert not button.isEnabled() and button.toolTip() == said
+
+
+def test_a_box_beside_what_the_cloud_covers_leaves_its_lists_as_they_were(picked):
+    picked.actions.act("m1", "object", True)
+    picked.box = ("", None)  # out of what the CRS of the cloud covers, taken back from the map
+    picked.drawer.clicked.emit("point")
+    assert zone_rows(picked) == [] and row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    assert status(picked) == "The zone is beside LiDAR."
+
+
+def test_a_click_made_while_a_cloud_is_read_takes_the_place_of_the_one_before(picked, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        picked.actions._asked += 1  # the loop of Qt turned while a remote cloud was read: another click came
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert zone_rows(picked) == [] and row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6] and status(picked) == ""
+
+
+def test_what_one_click_changes_in_two_panels_that_filter_by_themselves_is_one_step(picked):
+    waiting = picked.ctrl._auto
+    waiting.update({"m1": None, "m2": None})
+    try:
+        picked.actions._one_step("m1")
+        assert waiting["m1"] is waiting["m2"] and waiting["m1"] == {}
+    finally:
+        waiting.clear()
 
 
 # --- the choice of a raster, written to a layer -------------------------------------------------------------------

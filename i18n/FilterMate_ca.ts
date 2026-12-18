@@ -11024,6 +11024,11 @@ Vols activar el servidor MCP?</translation>
         <source>Click a building: its points are chosen.</source>
         <translation>Feu clic en un edifici: se'n trien els punts.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Tria els punts d'un objecte: aquests plafons no tenen cap llista de les classes de {layer}</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
