@@ -41,7 +41,7 @@ def duo(passes, monkeypatch):
     history, ran, states = Histories(), [], {"m1": "none", "m2": "none"}
     monkeypatch.setattr(runner, "steps", history.steps)
     monkeypatch.setattr(runner, "stacks", history.stacks)
-    monkeypatch.setattr(runner, "state_of", lambda module, _project: states[module["id"]])
+    monkeypatch.setattr(runner, "state_of", lambda module, _project: states.get(module["id"], "none"))
 
     def run(module_id, command, confirmed=False, only=None, whole=()):
         ran.append((module_id, command) if only is None else (module_id, command, sorted(only), sorted(whole)))

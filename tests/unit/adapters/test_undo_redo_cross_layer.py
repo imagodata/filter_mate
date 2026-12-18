@@ -674,10 +674,10 @@ def test_the_steps_left_to_undo_stop_at_an_entry_of_several_layers(env):
     history.clear()
     history.get_or_create_history("pop").push_state(POP_ALONE, 3)
     history.push(mro_filter)
-    from core.domain.history_timeline import KIND_VECTOR, UndoFocus, walkable
+    from core.domain.history_timeline import KIND_VECTOR, UndoFocus, redoable, walkable
     # Its relative import of _entry_in_scope resolves in the package _load() made
     focus = _compiled("ui/controllers/history_controller.py", "HistoryController", "_vector_focus",
-                      UndoFocus=UndoFocus, walkable=walkable, KIND_VECTOR=KIND_VECTOR,
+                      UndoFocus=UndoFocus, walkable=walkable, redoable=redoable, KIND_VECTOR=KIND_VECTOR,
                       __package__=f"{_PKG}.ui.controllers")
 
     def undo_left(layer_id, targets):
@@ -687,7 +687,8 @@ def test_the_steps_left_to_undo_stop_at_an_entry_of_several_layers(env):
                                      pushButton_checkable_filtering_layers_to_filter=button,
                                      get_layers_to_filter=lambda: list(targets))
         controller = types.SimpleNamespace(
-            _dock=dock, _app=lambda: types.SimpleNamespace(history_manager=history, _undo_redo_handler=handler))
+            _dock=dock, _app=lambda: types.SimpleNamespace(history_manager=history, _undo_redo_handler=handler),
+            redo_lost=lambda: frozenset())  # nothing lost for Redo: no step of another history
         return focus(controller, None).undo_left
 
     assert undo_left("pop", []) == 1
