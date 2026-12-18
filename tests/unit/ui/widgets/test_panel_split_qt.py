@@ -148,7 +148,7 @@ def test_the_passes_a_split_asks_wait_for_the_end_of_the_session(long_panel):
     asked = {"m1", created[0]}
     assert editor.editing and not ctrl._auto and set(ctrl._deferred) == asked
     ran = []
-    ctrl.run = lambda module_id, command, auto=False: ran.append((module_id, command, auto))
+    ctrl.run = lambda module_id, command, auto=False, lot=None: ran.append((module_id, command, auto))
     ctrl._auto_apply()  # the pause of a pass ends while the session lasts
     assert not ran and set(ctrl._deferred) == asked
     editor.finish()

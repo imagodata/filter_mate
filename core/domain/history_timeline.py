@@ -17,7 +17,7 @@ be drawn as it was before any of them, whatever history it comes from (:func:`st
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from .compare_states import (UNSHOWN_EFFECTS, BeforeMap, BeforeState, Effects, from_cross_operation, from_history_entry,
                              map_with_effects)
@@ -612,29 +612,49 @@ def made_at(refs: Sequence[Any]) -> Tuple[float, int]:
                default=(0.0, 0))
 
 
-def lost_for_redo(done: Iterable[Any], undone: Iterable[Any], seen: Tuple[float, int], lost: FrozenSet[Any]
-                  ) -> Tuple[Tuple[float, int], FrozenSet[Any]]:
+def redo_marks(done: Iterable[Any], undone: Iterable[Any], seen: Tuple[float, int], marks: Mapping[Any, Tuple[float, int]]
+               ) -> Tuple[Tuple[float, int], Dict[Any, Tuple[float, int]]]:
+    """What tells the steps Redo lost (``lost_for_redo``): for each step undone, the newest step known when it was
+    first seen undone. A step made after that is newer than this mark, applied or undone since, read then or not
+    (2026-12-18: the loss was noted only when the stacks were read while the newer step was applied).
+
+    Read again at each change, from every step applied (``done``) and undone (``undone``) of every history, walked now
+    or not: a step undone out of the order of another history (the banner of a panel, another source of the dock) is
+    not lost for the steps that were there before.
+
+    Args:
+        seen: The newest step seen so far (``made_at``).
+        marks: By ``step_key``, what was found so far.
+
+    Returns:
+        ``seen`` and ``marks``, as they are now.
+    """
+    done, undone = list(done), list(undone)
+    seen = max([seen, *(made_at((ref,)) for ref in done + undone)])
+    keys = [step_key(ref) for ref in undone]
+    # Redone since: undone again, it is marked again
+    return seen, {key: marks.get(key, seen) for key in keys}
+
+
+def lost_for_redo(done: Iterable[Any], undone: Iterable[Any], marks: Mapping[Any, Tuple[float, int]]) -> FrozenSet[Any]:
     """The steps undone Redo no longer takes, of histories walked as one (``walked_together``): those undone before a
     step was made in any of them, as in a single history, even once that step is undone too (2026-12-18: a filter of a
     panel undone, one of the dock made then undone, and Redo put back the filter of the panel). Each history keeps
     them, for its own panel.
 
-    Read again at each change, from every step applied (``done``) and undone (``undone``) of those histories.
+    Only the histories walked together now count: a step made in a history Undo and Redo do not walk from here takes
+    nothing from them (2026-12-18: a filter of a raster took Redo from the vector filters, which never walked it).
 
     Args:
-        seen: The newest step seen so far (``made_at``).
-        lost: The keys (``step_key``) of those found lost so far.
+        done, undone: Every step applied, and undone, of the histories walked now.
+        marks: ``redo_marks``, read from every history.
 
     Returns:
-        ``seen`` and ``lost``, as they are now.
+        Their keys (``step_key``).
     """
     done, undone = list(done), list(undone)
-    keys = {step_key(ref) for ref in undone}
-    lost = {key for key in lost if key in keys}  # redone since by its own panel: undone again, it is to redo
-    newest = made_at(done) if done else None
-    if newest is not None and newest > seen:  # a step made since: what waited to be redone before it is lost
-        lost |= {step_key(ref) for ref in undone if made_at((ref,)) < newest}
-    return max([seen, *(made_at((ref,)) for ref in done + undone)]), frozenset(lost)
+    newest = made_at(done + undone)
+    return frozenset(key for key in map(step_key, undone) if key in marks and newest > marks[key])
 
 
 def redoable(stack: Sequence[Any], lost: FrozenSet[Any]) -> int:

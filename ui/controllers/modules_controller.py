@@ -76,7 +76,9 @@ class ModulesController(QObject):
         self._action_timer.timeout.connect(self._sync_actions)
         # The panels that apply by themselves (``auto``): a choice that changes what they write asks for their
         # pass, started once the controls are read and the operation under way is over (``_auto_apply``).
-        self._auto = {}  # the panels whose pass is asked, in the order they asked it (keys only)
+        # The panels whose pass is asked, in the order they asked it; with the steps of the passes one gesture asks
+        # of several panels ({panel: operation id}, ``DuoActions.asked``), None for a pass alone
+        self._auto = {}
         self._deferred = {}  # the passes a split asked in an editing session, by panel: the panels the split made
         self._held = {}  # panel id -> {row id: row} changed while an operation ran: saved when it is over
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
@@ -210,6 +212,44 @@ class ModulesController(QObject):
         """Unfilter of some layers: the panels served (or ``names``) take back what they wrote on them, in one step
         of their Undo. The ids of the layers they held (``DuoActions.release``)."""
         return self._duos.release(layer_ids, whole, names)
+
+    def marks(self):
+        """The last step of each panel, for ``together_since``."""
+        return self._duos.marks()
+
+    def together_since(self, marks, also=None):
+        """The steps made since ``marks`` are those of one click: one step of Undo (``DuoActions.together_since``)."""
+        self._duos.together_since(marks, also)
+
+    def ready_with(self, key, op_id):
+        """Whether the panels can follow Undo or Redo of the operation ``op_id`` of the history ``key``
+        (``DuoActions.ready_with``); said when they cannot."""
+        return self._duos.ready_with(key, op_id)
+
+    def take_with(self, key, op_id, undo):
+        """The steps of the panels made with the operation ``op_id`` of the history ``key`` follow its Undo or Redo
+        (``DuoActions.take_with``)."""
+        if self._closed or self._loading:
+            return []
+        return self._duos.take_with(key, op_id, undo)
+
+    def joined(self, key):
+        """The operations of the history ``key`` counted with a step of the panels (``DuoActions.joined``)."""
+        if self._closed or self._loading:
+            return (), ()
+        return self._duos.joined(key)
+
+    def said_with(self, key, op_id, undo):
+        """The words of the steps of the panels taken with the operation ``op_id`` of the history ``key``
+        (``DuoActions.said_with``)."""
+        if self._closed or self._loading:
+            return []
+        return self._duos.said_with(key, op_id, undo)
+
+    def click_of(self, key, op_ids):
+        """The operation of the history ``key`` made with the steps ``op_ids`` of the panels (``DuoActions.click_of``),
+        None without one."""
+        return None if self._closed or self._loading else self._duos.click_of(key, op_ids)
 
     def steps(self, anywhere=False):
         """What Undo and Redo of the bar take now among the filters of the panels, one history for them all:
@@ -963,9 +1003,14 @@ class ModulesController(QObject):
         self._follower.chosen(tab.host_id(), row.get("layer_id") or "")
         mates = {module["id"] for module in modules if module.get("auto") and module["id"] != module_id
                  and any(other["id"] in {item["id"] for item in module["rows"]} for other in followers)}
-        for name in (module_id, *mates) if before.get("auto") else mates:
+        names = (module_id, *mates) if before.get("auto") else tuple(mates)
+        # One choice that asks for the pass of several panels: their steps are one for Undo (``DuoActions.asked``).
+        # With those of a gesture still waiting, when there is one: both were asked before any pass ran.
+        lot = next((self._auto[name] for name in names if self._auto.get(name) is not None),
+                   {} if len(names) > 1 else None)
+        for name in names:
             self._tries.pop(name, None)
-            self._auto[name] = None
+            self._auto[name] = lot
             self._auto_timer.start(0)
         if not before.get("auto"):  # it waits for Filter: the map shows what it would keep
             self._driver.select_waiting(tab.host_id(), store.layer_of(row))
@@ -1046,7 +1091,7 @@ class ModulesController(QObject):
             self._held_picks.setdefault(module_id, set()).add(row_id)
             return
         self._tries.pop(module_id, None)
-        self._auto[module_id] = None
+        self._auto.setdefault(module_id, None)
         self._auto_timer.start(APPLY_DELAY_MS)
 
     def _auto_apply(self):
@@ -1069,7 +1114,7 @@ class ModulesController(QObject):
         for module_id in list(self._auto):
             if self._feedback is not None:
                 return  # a pass started: the next ones when it is over
-            del self._auto[module_id]
+            lot = self._auto.pop(module_id)
             module = next((item for item in self.modules() if item["id"] == module_id), None)
             if self._tabs.get(module_id) is None or module is None or not module.get("auto"):
                 continue
@@ -1079,7 +1124,7 @@ class ModulesController(QObject):
             if (module.get("applied_settings") == settings(self._picked(module, self._tabs[module_id]))
                     and runner.state_of(module, self._project) == "applied"):
                 continue  # changed and changed back meanwhile (a choice its charts show too): a pass would write it
-            self.run(module_id, "filter", auto=True)
+            self.run(module_id, "filter", auto=True, lot=lot)
 
     def can_move_row(self, source, target, row_id):
         if (self._closed or self._loading or self._feedback is not None or not store.writable()
@@ -1419,7 +1464,7 @@ class ModulesController(QObject):
         if self._view is not None and not self._closed and not self._loading:
             self._view.update_criteria()
 
-    def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=()):
+    def run(self, module_id, command, confirmed=False, auto=False, only=None, whole=(), lot=None):
         """Filter, Unfilter, Undo, Redo or « Reset all » (``reset``) of a panel.
 
         « Reset all » is Unfilter and the choices of the rows taken back (``model.neutral``), with the bars its charts
@@ -1430,6 +1475,7 @@ class ModulesController(QObject):
             only, whole: Of Unfilter: some of its layers, and those left without any filter (``runner.unfilter``).
             auto: Asked by the panel itself (``auto``): no dialog ever. A pass on large targets is not started, and the
                 panel says to click Filter.
+            lot: Of such a pass: the steps of the passes the same gesture asked (``DuoActions.asked``).
         """
         if self._panel_editing(model.section_key(module_id)):
             from ...infrastructure.feedback import show_warning
@@ -1465,7 +1511,7 @@ class ModulesController(QObject):
                     self._confirm_filter(module_id, slow)
                 return None
             # The choices the charts show travel with the pass: saved with its result only (``_apply_report``)
-            return self._start_pass(self._picked(module, tab), tab, auto, rows_before=module["rows"])
+            return self._start_pass(self._picked(module, tab), tab, auto, rows_before=module["rows"], lot=lot)
         generation = self._generation
         self._feedback = QgsFeedback()
         result, handed = None, False
@@ -1506,7 +1552,11 @@ class ModulesController(QObject):
         """A pass in the words of its history: "Places: Port, cafe", by what the band over the splitter says."""
         from ...adapters.qgis.point_cloud_classes import class_name
         from ..widgets.period_control import said_period
-        chosen = [criterion.text for criterion in criteria(module, class_name, said_period)]
+        try:
+            chosen = [criterion.text for criterion in criteria(module, class_name, said_period)]
+        except Exception:  # the words of its history are a help: a row they cannot read does not keep it from filtering
+            logger.debug("A pass not put into words", exc_info=True)
+            return module["title"]
         return f"{module['title']}: {', '.join(chosen) or _tr('no choice')}"
 
     def _said_unfilter(self, module, only=None):
@@ -1619,7 +1669,7 @@ class ModulesController(QObject):
         for module_id in list(self._held_picks):  # charts clicked meanwhile that its own result did not take
             del self._held_picks[module_id]
             if not canceled and module_id in self._tabs:
-                self._auto[module_id] = None
+                self._auto.setdefault(module_id, None)
         for module_id, rows in list(self._held.items()):  # those its own result did not take (``_apply_report``)
             del self._held[module_id]
             tab = self._tabs.get(module_id)
@@ -1691,18 +1741,19 @@ class ModulesController(QObject):
                 self._saving_result = False
             if clicked:
                 tab.show_picks(clicked)
-                self._auto[module_id] = None  # its pass follows (``_release``), unless it would write what is there
+                self._auto.setdefault(module_id, None)  # its pass follows (``_release``), unless it would write what is there
             if merged:
                 del self._held[module_id]
                 saved = next((item for item in modules if item["id"] == module_id), None)
+                lot = {}  # the passes that follow are those of the choices made meanwhile: one step for Undo
                 if current.get("auto") and saved is not None and settings(saved) != settings(updated):
                     self._tries.pop(module_id, None)
-                    self._auto[module_id] = None  # its pass follows (``_release``)
+                    self._auto[module_id] = lot  # its pass follows (``_release``)
                 for module in modules:  # so does that of the panel it works with, whose card follows the choice
                     if (module.get("auto") and module["id"] != module_id
                             and any(item["id"] in followed for item in module["rows"])):
                         self._tries.pop(module["id"], None)
-                        self._auto[module["id"]] = None
+                        self._auto[module["id"]] = lot
         from ...adapters.modules.panel_pass import CANCELED, LINKED_EDITED, REFUSED, TOO_MANY_KEYS
         left = [name for name, reason in report.skipped.items() if reason not in built_on]
         linked = {reason: [name for name, why in report.skipped.items() if why == reason]
@@ -1768,12 +1819,13 @@ class ModulesController(QObject):
         except (IndexError, KeyError, ValueError):  # a translation that lost its place for a value
             return error
 
-    def _start_pass(self, module, tab, auto=False, rows_before=None):
+    def _start_pass(self, module, tab, auto=False, rows_before=None, lot=None):
         """Filtrer: the pass starts and the panel stays busy until it reports (``_pass_done``).
 
         Args:
             auto: Asked by the panel itself (``run``).
             rows_before: The rows as the panel holds them, when ``module`` has its charts' choices (``_picked``).
+            lot: The steps of the passes the same gesture asked (``DuoActions.asked``).
         """
         from ...adapters.modules import panel_pass
         if self._filtering_busy():  # run_native_filter would cancel the task of FILTERING
@@ -1782,6 +1834,7 @@ class ModulesController(QObject):
         module_id, generation, run, error = module["id"], self._generation, None, None
         self._passes += 1
         self._feedback = QgsFeedback()
+        self._duos.asked(module_id, lot)  # read when the pass is over (``_release``), started or not
         try:
             links, unlinked = self._facets.links_of(module_id)
             run = panel_pass.PanelPass(
@@ -1826,6 +1879,7 @@ class ModulesController(QObject):
         handed = False
         reason = (getattr(report, "reason", None) or (report.error,))[0] if report.error else ""
         again = auto and reason in (NOT_READY, runner.BUSY)
+        lot = self._duos.lot(module_id)  # asked again, it stays a pass of the same gesture
         try:
             if not (self._closed or generation != self._generation or self.tab(module_id) is not tab):
                 if not report.error:
@@ -1846,7 +1900,7 @@ class ModulesController(QObject):
             tries = self._tries.pop(module_id, 0) + 1
             if again and tries < AUTO_TRIES and module_id not in self._auto:
                 self._tries[module_id] = tries
-                self._auto[module_id] = None
+                self._auto[module_id] = lot
                 self._auto_timer.start(AUTO_RETRY_MS)
         if handed:
             self._hand_stages(module_id, self._stages.get(module_id))

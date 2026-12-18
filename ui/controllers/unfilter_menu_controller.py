@@ -12,8 +12,8 @@ layers that really are filtered (``operations.filter_state``) and ``core.service
   layer, one box per layer, the active one alone ticked), the same bubble as the other menus of FilterMate. A layer
   chosen there is left without any filter.
 
-Whatever it did, Undo takes it back: what the panels held in their history, the rest in the one of the button
-(``history_timeline.UNFILTER_KEY``).
+Whatever it did, Undo takes it back in one step: what the panels held in their history, the rest in the one of the
+button (``history_timeline.UNFILTER_KEY``), both taken together (``DuoActions.together_since``).
 
 The user clicked: the protection of the agent (layers it must not touch) does not apply here.
 """
@@ -414,15 +414,39 @@ class UnfilterMenuController(QObject):
         except Exception:  # the layers are unfiltered: the buttons are a help
             logger.debug("Unfilter: state of Undo not asked again", exc_info=True)
 
+    def _step(self):
+        """The last click the history of the button holds (its operation), None with none."""
+        try:
+            return _operations()._api_service().history.peek_undo(UNFILTER_KEY)
+        except Exception:  # the history is a help: the layers are unfiltered without it
+            logger.debug("Unfilter: history not read", exc_info=True)
+            return None
+
+    def _one_step(self, marks, before) -> None:
+        """What the panels took back since ``marks`` and what the button just cleared are one click: one step of Undo
+        (2026-12-18: several layers chosen in the menu, one of them held by a panel, made two)."""
+        modules, made = getattr(self._dock, "_fm_modules", None), self._step()
+        op_id = getattr(made, "op_id", None)
+        if marks is None or op_id is None or op_id == getattr(before, "op_id", None):
+            return
+        try:
+            modules.together_since(marks, {UNFILTER_KEY: op_id})
+        except Exception:  # the layers are unfiltered: Undo takes them back in two steps
+            logger.debug("Unfilter: steps not put together", exc_info=True)
+
     def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
-        served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them."""
+        served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them.
+        The rest is cleared here, in the same step of Undo (``_one_step``)."""
         operations = _operations()
         reason = operations.busy_reason()  # in English: the API answers scripts and the agent too
         if reason:
             _say("warning", _tr("Unfilter not done: {reason}").format(reason=reason))
             return
         try:
+            modules = getattr(self._dock, "_fm_modules", None)
+            marks = modules.marks() if callable(getattr(modules, "marks", None)) else None
+            before = self._step()
             released = self._release(layer_ids, panels, whole)
             layer_ids = [layer_id for layer_id in layer_ids if layer_id not in released]
             if not layer_ids:
@@ -436,6 +460,8 @@ class UnfilterMenuController(QObject):
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))
             return
+        if report.done and released:
+            self._one_step(marks, before)
         if report.done:
             _say("success", _tr("Unfiltered: {names}").format(names=", ".join(report.done.values())))
             self._ask_bar()  # a step Undo takes back: the buttons say it at once, with no panel open too
