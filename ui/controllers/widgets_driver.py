@@ -18,7 +18,7 @@ from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer, is_ras
 from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
-from ...core.modules import choosers, kinds, raster_filter
+from ...core.modules import choosers, kinds, map_zone, raster_filter
 from ...core.modules.cloud_cut import CLOUD_CUT, WIDTH
 from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
 from ..widgets.row_controls import number_text
@@ -894,6 +894,15 @@ class WidgetsDriver(QObject):
         chosen = self._asked(host_id, layer)
         return chosen.zones if chosen is not None else ()
 
+    def _boxes(self, host_id, layer):
+        """The zones drawn for a point cloud in the panels of a duo."""
+        found = []
+        for name in self._together(host_id):
+            rows = getattr(self._hosts[name], "choices", None)
+            found += map_zone.zones_of((row for row in (rows() if callable(rows) else ()) if row.get("on", True)),
+                                       layer.id())
+        return list(dict.fromkeys(found))
+
     def _show_zone(self, host_id, host, row):
         """The figures of a raster where the choices of its duo keep it, and from then on its value under the pointer."""
         layer, show = agent_widgets.widget_layer(row), getattr(host, "show_read", None)
@@ -953,7 +962,8 @@ class WidgetsDriver(QObject):
         refusal = cloud_cuts.refusal(layer)
         if refusal:
             return {"refusal": refusal}
-        where = cloud_cuts.CloudCuts.where(layer, at)
+        # Across the zone drawn for the cloud, when its duo keeps one
+        where = cloud_cuts.CloudCuts.where(layer, at, cloud_cuts.crossed(layer, self._boxes(key[0], layer)))
         if where is None:
             return {"cut": None}
         # Its filter too: the points the map hides are not those the panel keeps

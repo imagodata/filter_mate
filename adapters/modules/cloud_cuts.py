@@ -54,6 +54,18 @@ def box_of(layer: Any) -> Tuple[float, float, float, float]:
     return extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum()
 
 
+def crossed(layer: Any, zones: Sequence[str] = ()) -> Tuple[float, float, float, float]:
+    """What a section of ``layer`` goes across: its box, or what the ``zones`` drawn for it hold of it (the polygons a
+    duo keeps, ``map_zone``). Points beside them would be read to be left out."""
+    from ...core.modules import map_zone
+    box = box_of(layer)
+    for wkt in zones:
+        held = map_zone.box_of(wkt)
+        if held is not None:
+            box = max(box[0], held[0]), max(box[1], held[1]), min(box[2], held[2]), min(box[3], held[3])
+    return box
+
+
 def units(layer: Any, north: Optional[float] = None) -> float:
     """The units of the coordinates of ``layer`` in a metre: from south to north, or from west to east at ``north``
     (a degree of longitude is shorter away from the equator)."""

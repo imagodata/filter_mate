@@ -553,6 +553,9 @@ def clouded(zoned, monkeypatch):
     for name in ("m1", "m2"):
         world.ctrl.tab(name).layer_resolver = lambda row: cloud if row.get("layer_id") == "C" else world.layer
     world.cloud = cloud
+    cut = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.zoned_selection")
+    world.box = ("Polygon ((10 100, 60 100, 60 200, 10 200, 10 100))", 5000.0)
+    monkeypatch.setattr(cut, "box_text", lambda geometry, crs, layer, context: world.box)
     world.only = lambda *ids: monkeypatch.setattr(world.module.PanelActions, "shown", lambda actions, module_id: [
         layer for layer in (world.layer, world.raster, cloud) if layer.id() in ids])
     world.only("C")
@@ -569,11 +572,12 @@ def test_a_duo_of_features_shows_the_buttons_of_features(world):
 
 def test_the_buttons_are_those_of_the_layers_as_soon_as_the_margin_shows(clouded):
     tab = clouded.ctrl.tab("m1")
+    clouded.actions.watch(tab)  # the margin of the fixture, that has a map to draw a zone on
     tab.actions.set_shown(False)
     tab.actions.set_tools(FEATURES)
     tab.actions.set_shown(True)  # no turn of the status is waited for
     QTest.qWait(20)
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "cut")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "cut")
 
 
 def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_neither_chooses_nor_writes_features(zoned, monkeypatch):
@@ -588,13 +592,14 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_neither_chooses_no
     assert tab.actions.tools() == ("zoom", "follow", "pick", "drop", "zone", "layer")
 
 
-def test_a_duo_of_a_point_cloud_takes_the_pipette_and_the_place_of_its_section(clouded):
+def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_section(clouded):
     tab = clouded.ctrl.tab("m1")
     clouded.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "cut")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "cut")
     buttons = tab.actions.buttons
     assert buttons["drop"].toolTip() == "Pipette: LiDAR" and buttons["cut"].toolTip() == "Move the section: LiDAR"
-    assert buttons["drop"].isEnabled() and buttons["cut"].isEnabled()
+    assert buttons["zone"].toolTip() == "Draw a zone: LiDAR"
+    assert buttons["drop"].isEnabled() and buttons["zone"].isEnabled() and buttons["cut"].isEnabled()
 
 
 def test_the_pipette_and_the_section_say_what_they_miss(clouded):
@@ -768,6 +773,59 @@ def test_a_click_beside_the_cloud_moves_no_section_and_says_so(clouded):
     clouded.here = None  # out of what the CRS of the cloud covers
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w12")["at"] == 0.5 and status.text() == "The click is beside LiDAR."
+
+
+# --- the zone of a point cloud ------------------------------------------------------------------------------------
+
+def test_the_zone_of_a_point_cloud_is_the_box_around_what_is_drawn(clouded):
+    clouded.actions.act("m1", "zone", True)
+    assert clouded.drawer.on and clouded.ctrl.tab("m1").actions.buttons["zone"].isChecked()
+    assert not any(clouded.tools[name].isChecked() for name in clouded.module.ZONE_TOOLS)  # no feature to select
+    clouded.drawer.drawn.emit("polygon")
+    (row,) = zone_rows(clouded)
+    assert (row["layer_id"], row["field"], row["wkt"], row["area"]) == ("C", "XY", *clouded.box)
+    condition = importlib.import_module(PKG + ".core.modules.kinds").get("map_zone").condition(row, str, str)
+    assert condition == "X >= 10 AND X <= 60 AND Y >= 100 AND Y <= 200"  # what Filter writes to the cloud
+    clouded.actions.refresh()
+    assert clouded.drawer.outlines == [(clouded.box[0], "crs")] and clouded.touched == []
+    clouded.actions.clear_zone("m1")
+    assert [row["wkt"] for row in zone_rows(clouded)] == [""] and clouded.drawer.outlines == []
+
+
+def test_a_zone_beside_the_cloud_says_so_and_keeps_nothing(clouded):
+    clouded.actions.act("m1", "zone", True)
+    clouded.box = ("", None)
+    clouded.drawer.drawn.emit("polygon")
+    assert zone_rows(clouded) == [] and "beside LiDAR" in clouded.ctrl.tab("m1")._status.text()
+
+
+def test_a_zone_is_kept_by_the_raster_as_drawn_and_by_the_cloud_as_a_box(clouded):
+    ctrl = clouded.ctrl
+    ctrl.save(model.with_row(ctrl.modules(), "m2", dict(
+        id="m2.w9", kind="range", layer_id="R", layer_name="Height", field="@1", title="Height", minimum=0.0,
+        maximum=18.0, low=0.0, high=18.0, integer=False, on=True)))
+    for name in ("m1", "m2"):
+        ctrl.tab(name).layer_resolver = lambda row: clouded.raster if row.get("layer_id") == "R" else clouded.cloud
+    clouded.only("R", "C")
+    clouded.actions.act("m1", "zone", True)
+    assert ctrl.tab("m1").actions.buttons["zone"].toolTip() == "Draw a zone: Height · LiDAR"
+    clouded.drawer.drawn.emit("polygon")
+    held = {row["layer_id"]: (row["field"], row["wkt"]) for row in zone_rows(clouded)}
+    assert held == {"R": ("@", clouded.text[0]), "C": ("XY", clouded.box[0])}
+
+
+def test_the_section_goes_across_the_zone_drawn_for_its_cloud(clouded):
+    clouded.actions.act("m1", "zone", True)
+    clouded.drawer.drawn.emit("polygon")  # from 100 to 200 north, of a cloud from 0 to 200
+    clouded.actions.act("m1", "cut", True)
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 0.5  # 150, half way down the zone
+    clouded.here = (80.0, 40.0)  # in the cloud, south of the zone: as near as the zone lets it
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 1.0 and not clouded.ctrl.tab("m1")._status.property("error")
+    clouded.actions.clear_zone("m1")
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 0.8  # 40 of the whole cloud again
 
 
 def test_the_pipette_and_the_section_share_their_tool_and_each_keeps_its_button(clouded):

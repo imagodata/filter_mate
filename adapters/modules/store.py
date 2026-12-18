@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Sequence
 from qgis.core import QgsProject, QgsVectorLayer
 
 from ...core.modules import model
-from ...core.modules.widget_types import CLOUD_KINDS, NO_FEATURES, RASTER_KINDS
+from ...core.modules.widget_types import CLOUD_READ, NO_FEATURES, RASTER_KINDS
 from ..qgis.point_cloud_capability import is_point_cloud_layer, is_raster_layer
 from .layout_store import own_write
 
@@ -75,17 +75,17 @@ def add_module(module: Dict[str, Any], project=None) -> bool:
 
 
 def _takes(kind, layer) -> bool:
-    """Whether a widget of this kind reads ``layer``: a vector layer; a point cloud or a raster for a range and a
-    list; a raster alone for a zone and its figures, a cloud alone for a section."""
+    """Whether a row of this kind reads ``layer``: a vector layer; a point cloud or a raster for a range, a list and
+    a zone drawn on the map; a raster alone for the figures of a zone, a cloud alone for a section."""
     if isinstance(layer, QgsVectorLayer):
         return layer.isValid() and kind not in NO_FEATURES
-    return (kind in CLOUD_KINDS and is_point_cloud_layer(layer)
+    return (kind in CLOUD_READ and is_point_cloud_layer(layer)
             or kind in RASTER_KINDS and is_raster_layer(layer)) and layer.isValid()
 
 
 def layer_of(row_or_target: Dict[str, Any], project=None):
     """Resolve the valid layer of a row by id, then by name only when the name is unambiguous: a vector layer, or a
-    point cloud or a raster for the rows that take one (``CLOUD_KINDS``, ``RASTER_KINDS``; a target of a spatial filter
+    point cloud or a raster for the rows that take one (``CLOUD_READ``, ``RASTER_KINDS``; a target of a spatial filter
     has no kind)."""
     if not isinstance(row_or_target, dict):
         return None

@@ -138,3 +138,66 @@ def test_a_zone_goes_with_the_last_widget_of_its_duo_that_reads_its_raster():
 def test_a_zone_stays_with_a_widget_that_finds_its_raster_by_its_name():
     renamed = [dict(row, layer_id="another id") if row["kind"] == "range" else row for row in panel(zone())["rows"]]
     assert [row["kind"] for row in model.settled([dict(panel(), rows=renamed)])[0]["rows"]] == ["range", MAP_ZONE]
+
+
+# --- the zone of a point cloud: the box around it ---------------------------------------------------------------------
+
+RECTANGLE = "Polygon ((652100.125 6861200, 652180.5 6861200, 652180.5 6861275.75, 652100.125 6861275.75, 652100.125 6861200))"
+CLOUD = dict(BASE, layer_id="L", layer_name="LiDAR", field=map_zone.BOX)
+
+
+def box(wkt=RECTANGLE, area=6_000.0, **more):
+    return kinds.get(MAP_ZONE).make(dict(CLOUD, **more), wkt=wkt, area=area)
+
+
+def test_a_cloud_is_asked_the_box_of_its_zone_in_the_words_of_its_filter():
+    row = box()
+    assert row["field"] == map_zone.BOX and row["wkt"] == RECTANGLE
+    assert condition(row) == "X >= 652100.125 AND X <= 652180.5 AND Y >= 6861200 AND Y <= 6861275.75"
+    assert condition(dict(row, wkt="", area=None)) == ""
+    assert condition(zone(RECTANGLE)).startswith('"@" WITHIN')  # the same polygon cuts a raster by its shape
+
+
+def test_the_box_of_a_zone_is_around_all_its_points():
+    assert map_zone.box_of(RECTANGLE) == (652100.125, 6861200.0, 652180.5, 6861275.75)
+    assert map_zone.box_of(SQUARE) == (0.0, -1.5e-05, 100.5, 100.0)
+    assert map_zone.box_of(OTHER) == (1.0, 1.0, 6.0, 6.0)
+    assert map_zone.box_of("POLYGON((-2.5 48.25, -2.4999 48.25, -2.4999 48.2501, -2.5 48.25))") == (
+        -2.5, 48.25, -2.4999, 48.2501)
+
+
+@pytest.mark.parametrize("wkt", ["", "POINT(0 0)", "POLYGON((1 1, 1 1, 1 1, 1 1))", "POLYGON((0 0, 5 0, 9 0, 0 0))",
+                                 "POLYGON((0 0, 1 0, 1 1e999, 0 0))", "POLYGON((0 0, 1 0, 1))"])
+def test_a_text_without_a_surface_has_no_box(wkt):
+    assert map_zone.box_of(wkt) is None and map_zone.box_condition(wkt) == ""
+
+
+def test_a_cloud_keeps_no_zone_whose_box_cannot_be_read():
+    flat = "POLYGON((0 0, 5 0, 9 0, 0 0))"
+    with pytest.raises(WidgetError):
+        box(flat)
+    assert kinds.get(MAP_ZONE).clean(dict(CLOUD, wkt=flat), dict(CLOUD)) is None
+    assert zone(flat)["wkt"] == flat  # a raster reads it as it is: no pixel has its centre in it
+
+
+def test_the_bounds_of_a_box_are_written_without_an_exponent():
+    tiny = "POLYGON((1e-05 2e-05, 3.5e-05 2e-05, 3.5e-05 4e-05, 1e-05 2e-05))"
+    assert condition(box(tiny)) == "X >= 0.00001 AND X <= 0.000035 AND Y >= 0.00002 AND Y <= 0.00004"
+    west = "POLYGON((-0.5 -1, 0 -1, 0 0, -0.5 -1))"
+    assert condition(box(west)) == "X >= -0.5 AND X <= 0 AND Y >= -1 AND Y <= 0"
+
+
+def test_the_project_gives_the_zone_of_a_cloud_back_as_a_box():
+    tab = model.with_row([dict(model.make_module([], "LiDAR"), id="m1")], "m1", dict(
+        id="m1.w1", kind="values", layer_id="L", layer_name="LiDAR", title="Classes", field="Classification",
+        values=[2, 6], chosen=[2, 6], coding="las"))[0]
+    tab = model.with_row([tab], "m1", box())[0]
+    again = model.parse(model.dumps([tab]))[0][0]["rows"][-1]
+    assert (again["field"], again["wkt"], again["area"]) == (map_zone.BOX, RECTANGLE, 6_000.0)
+    assert condition(again).startswith("X >= 652100.125 AND")
+    assert [item.text for item in criteria.criteria(tab)] == ["Zone 6\u202f000 m²"]
+    assert model.neutral(tab)["rows"][-1]["wkt"] == "" and model.neutral(tab)["rows"][-1]["field"] == map_zone.BOX
+
+
+def test_a_zone_of_another_field_is_that_of_a_raster():
+    assert kinds.get(MAP_ZONE).make(dict(BASE, field="Classification"), wkt=SQUARE)["field"] == map_zone.FIELD

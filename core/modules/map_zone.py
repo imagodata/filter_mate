@@ -1,24 +1,30 @@
 # -*- coding: utf-8 -*-
-"""The zone drawn on the map for a raster of a panel; independent of QGIS and Qt.
+"""The zone drawn on the map for a raster or a point cloud of a panel; independent of QGIS and Qt.
 
 The pixels of a raster cannot be selected one by one as features are: a zone is drawn, and those whose centre it holds
 are chosen. Kept as a row of the panel, as what is chosen on a layer with features is (``map_choice.py``): Filter, Undo,
 « Reset all » and the band over the splitter treat it as any choice, and no widget shows it.
+
+The points of a cloud neither: its filter knows their X and their Y only, so the zone a cloud keeps is the box around
+what was drawn (``BOX``), as the zone of EXPLORING is.
 """
 from __future__ import annotations
 
 import math
 import re
-from typing import Any, Callable, Dict, Iterable, List, Optional
+from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from .errors import WidgetError
 
 MAP_ZONE = "map_zone"
 FIELD = "@"  # no band: a zone is the same for all
+BOX = "XY"  # ``field`` of the zone of a point cloud: asked of the X and the Y of its points, between those of its box
+BOX_DECIMALS = 9  # of a bound, as EXPLORING writes them: 1e-9 degree is 0.1 mm
 # Written in the project with the conditions of the panel: the caller draws a zone with fewer points (zone_text).
 MAX_TEXT = 20_000
 # QGIS writes « Polygon ((…)) » or « POLYGON((…)) », by version
 _WITHIN = re.compile(r"^\"@\" WITHIN '((?:MULTI)?POLYGON ?\([-+0-9e., ()]+\))'$", re.IGNORECASE)
+_NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?", re.IGNORECASE)
 
 
 def condition(wkt: str) -> str:
@@ -32,6 +38,36 @@ def shape_of(text: str) -> str:
     return found.group(1) if found else ""
 
 
+def box_of(wkt: str) -> Optional[Tuple[float, float, float, float]]:
+    """West, south, east, north of the polygon of a zone; None for a text that is not one, or that holds no surface."""
+    if not wkt or not shape_of(condition(wkt)):
+        return None
+    try:
+        numbers = [float(text) for text in _NUMBER.findall(wkt)]
+    except (OverflowError, ValueError):
+        return None
+    across, up = numbers[0::2], numbers[1::2]
+    if len(across) < 3 or len(across) != len(up) or not all(map(math.isfinite, numbers)):
+        return None
+    box = min(across), min(up), max(across), max(up)
+    return box if box[2] > box[0] and box[3] > box[1] else None
+
+
+def _bound(value: float) -> str:
+    text = f"{value:.{BOX_DECIMALS}f}".rstrip("0").rstrip(".")
+    return "0" if text in ("", "-", "-0") else text
+
+
+def box_condition(wkt: str) -> str:
+    """``X >= .. AND X <= .. AND Y >= .. AND Y <= ..``: the points of a cloud in the box of a zone, in the words of
+    its filter (those EXPLORING writes its own zone with); "" for no zone."""
+    box = box_of(wkt)
+    if box is None:
+        return ""
+    west, south, east, north = map(_bound, box)
+    return f"X >= {west} AND X <= {east} AND Y >= {south} AND Y <= {north}"
+
+
 def make_map_zone(entry: Dict[str, Any], *, wkt: str = "", area: Optional[float] = None, **_args: Any) -> Dict[str, Any]:
     row = clean_map_zone(dict(entry, wkt=wkt, area=area), entry)
     if row is None:
@@ -43,13 +79,17 @@ def clean_map_zone(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Di
     wkt, area = stored.get("wkt"), stored.get("area")
     if not isinstance(wkt, str) or len(wkt) > MAX_TEXT or wkt and not shape_of(condition(wkt)):
         return None
+    field = BOX if stored.get("field") == BOX else FIELD
+    if field == BOX and wkt and box_of(wkt) is None:
+        return None
     known = isinstance(area, (int, float)) and not isinstance(area, bool) and math.isfinite(area) and area > 0
-    return dict(entry, field=FIELD, wkt=wkt, area=float(area) if wkt and known else None)
+    return dict(entry, field=field, wkt=wkt, area=float(area) if wkt and known else None)
 
 
 def condition_map_zone(row: Dict[str, Any], _quote_field: Callable[[str], str],
                        _quote_value: Callable[[Any], str]) -> str:
-    return condition(row.get("wkt") or "")
+    wkt = row.get("wkt") or ""
+    return box_condition(wkt) if row.get("field") == BOX else condition(wkt)
 
 
 def summary_map_zone(row: Dict[str, Any], _share_values: bool) -> Dict[str, Any]:
