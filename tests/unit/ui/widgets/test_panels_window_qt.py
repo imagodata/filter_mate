@@ -1,5 +1,6 @@
 """The panels window: custom panels side by side in a window of their own, the same widgets as in the dock."""
 import sys
+import types
 
 import pytest
 
@@ -547,6 +548,523 @@ def test_activated_the_window_decides_nothing_and_it_shows_without_the_focus(set
     _app().sendEvent(window, QtCore.QEvent(QtCore.QEvent.Type.WindowActivate))
     assert opened == [] and not hasattr(window, "focused")
     assert window.testAttribute(QtCore.Qt.WidgetAttribute.WA_ShowWithoutActivating)
+
+
+# --- its map --------------------------------------------------------------------------------------------------------
+
+class FakeCanvas(QtWidgets.QWidget):
+    """What the map of the window asks of a canvas of QGIS: frozen or not, drawn again, a view taken; every key
+    taken, as a canvas of QGIS with a map tool takes them (QgsMapCanvas.keyPressEvent)."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setFocusPolicy(QtCore.Qt.FocusPolicy.StrongFocus)
+        self.frozen, self.drawn, self.views, self.keys = False, 0, [], []
+
+    def keyPressEvent(self, event):  # noqa: N802 - Qt name
+        self.keys.append(event.key())
+        event.accept()
+
+    def freeze(self, frozen):
+        self.frozen = frozen
+
+    def refresh(self):
+        self.drawn += 1
+
+    def setDestinationCrs(self, crs):  # noqa: N802 - QGIS name
+        self.views.append(("crs", crs))
+
+    def setRotation(self, angle):  # noqa: N802 - QGIS name
+        self.views.append(("rotation", angle))
+
+    def setExtent(self, extent):  # noqa: N802 - QGIS name
+        self.views.append(("extent", extent))
+
+
+QGIS_MAP = types.SimpleNamespace(crs="EPSG:2154", rotation=0.0, extent="the extent of QGIS")
+
+
+def fake_map(window):
+    """The canvases the map of ``window`` makes, and those it lets go: fakes, without QGIS."""
+    made, let_go = [], []
+
+    def make(owner):
+        canvas = FakeCanvas(owner)
+        made.append(canvas)
+        return canvas, lambda: let_go.append(canvas)
+
+    window.window_map.make = make
+    window.window_map.main = lambda: QGIS_MAP
+    window.window_map.view = lambda main: (main.crs, main.rotation, main.extent)
+    return made, let_go
+
+
+def _notes(window):
+    return [label.text() for label in window.notes.findChildren(QtWidgets.QLabel)]
+
+
+def test_the_map_is_hidden_until_the_user_shows_it_from_the_banner_of_the_dashboard(lone_window):
+    window, pages = lone_window
+    made, _let_go = fake_map(window)
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1200, 600)
+    window.show()
+    _flush()
+    button = window.map_button
+    assert button.objectName() == "pushButton_panels_window_map" and button.text() == "Map"
+    assert not window.map_shown and not button.isChecked() and button.isVisible()
+    assert window.window_map.isHidden() and made == []  # no canvas is made for a map never shown
+    assert button.toolTip() == "Show the map in this window" and button.accessibleName() == button.toolTip()
+    window.show_tab("relations")
+    _flush()
+    assert button.isHidden()  # the map of the relations changes nothing: no map of the project over it
+    window.show_tab("dashboard")
+    _flush()
+    assert button.isVisible()
+    said = []
+    window.map_chosen.connect(lambda: said.append(True))
+    button.click()
+    _flush()
+    assert window.map_shown and button.isChecked() and said == [True] and window.map_state() == {"shown": True}
+    assert window.window_map.isVisible() and len(made) == 1 and made[0].isVisible()
+    assert button.toolTip() == "Hide the map" and button.accessibleName() == "Hide the map"
+    button.click()
+    _flush()
+    assert not window.map_shown and window.window_map.isHidden() and said == [True, True]
+    window.set_map_shown(True)  # as a layout read says it: the user did not choose it, nothing is said
+    assert said == [True, True] and button.isChecked()
+
+
+def test_in_columns_the_map_is_at_their_right_and_their_widths_stay_their_own(lone_window):
+    window, pages = lone_window
+    fake_map(window)
+    for key in KEYS:
+        window.add(key, pages[key])
+    window.resize(1200, 600)
+    window.show()
+    _flush()
+    assert not window.shows_zones()  # pages that are not panels of the project: columns
+    window.set_map_shown(True)
+    _flush()
+    page, window_map = window.columns_area, window.window_map
+    assert window.stack.currentWidget() is page and window_map.parentWidget() is page
+    assert page.indexOf(window.columns_scroll) == 0 and page.indexOf(window_map) == 1
+    assert window_map.isVisible() and window_map.x() > window.columns_scroll.x()
+    room = page.width() - page.handleWidth()
+    assert abs(window_map.width() - round(room / 2)) <= 1  # half the room until the user gives it a width
+    assert len(window.sizes()) == 3 and window.set_sizes([100, 200, 300])  # the columns only, as before the map
+    sizes = window.sizes()
+    assert sizes[0] < sizes[1] < sizes[2]
+    page.moveSplitter(page.width() - 300, 1)  # the user drags the handle between the columns and the map
+    _flush()
+    assert window.map_width == window_map.width() and abs(window_map.width() - 300) <= page.handleWidth()
+    window.resize(1400, 600)
+    _flush()
+    assert window_map.width() == window.map_width  # kept: the columns take what the window gains
+    window.set_map_shown(False)
+    _flush()
+    assert window_map.isHidden() and window.columns_scroll.width() == page.width()
+
+
+def test_narrower_than_a_column_and_the_map_the_map_hides_and_the_banner_says_why(lone_window):
+    window, pages = lone_window
+    fake_map(window)
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1000, 600)
+    window.show()
+    _flush()
+    window.set_map_shown(True)
+    _flush()
+    assert window.window_map.isVisible() and not window.map_squeezed
+    window.resize(600, 600)
+    _flush()
+    assert window.map_shown and window.map_button.isChecked() and window.window_map.isHidden()
+    assert window.map_squeezed and "Map hidden: the window is too narrow" in _notes(window)
+    window.resize(1000, 600)
+    _flush()
+    assert window.window_map.isVisible() and "Map hidden: the window is too narrow" not in _notes(window)
+
+
+def test_its_canvas_is_made_when_it_first_shows_frozen_while_hidden_and_let_go_when_the_window_closes(lone_window):
+    window, pages = lone_window
+    made, let_go = fake_map(window)
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1200, 600)
+    window.show()
+    _flush()
+    window.set_map_shown(True)
+    _flush()
+    canvas = made[0]
+    assert window.window_map.canvas is canvas and canvas.parentWidget() is window.window_map
+    assert not canvas.frozen and canvas.drawn and ("extent", "the extent of QGIS") in canvas.views  # the view of QGIS
+    canvas.views.clear()
+    window.set_map_shown(False)
+    _flush()
+    assert canvas.frozen and made == [canvas]  # hidden: nothing drawn for nothing, and not made again
+    window.set_map_shown(True)
+    _flush()
+    assert not canvas.frozen and made == [canvas] and canvas.views == []  # its own view kept
+    window.show_tab("relations")
+    _flush()
+    assert canvas.frozen
+    window.show_tab("dashboard")
+    _flush()
+    assert not canvas.frozen
+    window.window_map.same_view_button.click()
+    assert canvas.views[-3:] == [("crs", "EPSG:2154"), ("rotation", 0.0), ("extent", "the extent of QGIS")]
+    destroyed = []
+    canvas.destroyed.connect(lambda *_args: destroyed.append(True))
+    _close_as_the_user(window)
+    _flush()
+    assert let_go == [canvas] and destroyed == [True] and window.window_map.canvas is None
+    window.show()
+    _flush()
+    assert len(made) == 2 and window.window_map.canvas is made[1]  # made again, on the view of QGIS
+    assert ("extent", "the extent of QGIS") in made[1].views
+
+
+def test_a_canvas_that_cannot_be_made_is_said_once_and_map_is_greyed_saying_why(lone_window, monkeypatch):
+    window, pages = lone_window
+    window.add("module_m1", pages["module_m1"])
+    tried, said = [], []
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.layout.window_map").logger, "warning",
+                        lambda *args, **_kwargs: said.append(args[0]))
+
+    def make(owner):
+        tried.append(owner)
+        raise RuntimeError("no QGIS here")
+
+    window.window_map.make = make
+    window.resize(1200, 600)
+    window.show()
+    _flush()
+    window.map_button.click()
+    _flush()
+    assert len(tried) == 1 and len(said) == 1 and window.window_map.failed == "no QGIS here"
+    assert window.window_map.canvas is None and window.window_map.isHidden() and window.isVisible()
+    assert not window.map_shown and not window.map_button.isChecked() and not window.map_button.isEnabled()
+    assert window.map_button.toolTip() == "No map here: QGIS could not make it\nno QGIS here"
+    assert window.map_button.accessibleName() == "No map here: QGIS could not make it"
+    window.set_map_shown(True)  # as a layout read says it: it stays hidden, and nothing is tried again
+    window.hide()
+    window.show()
+    _flush()
+    assert window.window_map.isHidden() and not window.map_shown and len(tried) == 1 and len(said) == 1
+
+
+def test_escape_in_the_map_leaves_full_screen_as_its_button_says(lone_window):
+    """A canvas of QGIS with a map tool takes every key: its Escape goes on to the window all the same."""
+    window, pages = lone_window
+    made, _let_go = fake_map(window)
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1200, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    canvas = made[0]
+    window.toggle_full_screen()
+    _flush()
+    assert window.full_screen() and window.full_button.toolTip() == "Leave full screen (Esc)"
+    for key in (QtCore.Qt.Key.Key_A, QtCore.Qt.Key.Key_Escape):
+        _app().sendEvent(canvas, QtGui.QKeyEvent(QtCore.QEvent.Type.KeyPress, key,
+                                                 QtCore.Qt.KeyboardModifier.NoModifier))
+    _flush()
+    assert canvas.keys == [QtCore.Qt.Key.Key_A]  # its other keys stay its own
+    assert not window.full_screen() and window.full_button.toolTip() == "Full screen (F11)"
+
+
+def test_in_columns_its_handle_leaves_a_column_beside_it_and_the_width_kept_is_the_one_shown(lone_window):
+    window, pages = lone_window
+    fake_map(window)
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1200, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    page, window_map = window.columns_area, window.window_map
+    room = page.width() - page.handleWidth()
+    page.moveSplitter(150, 1)  # dragged as far as the columns would be 150 px wide
+    _flush()
+    assert window_map.width() == room - 380 and window.columns_scroll.width() == 380  # COLUMN_WIDTH beside it
+    assert window.map_width == window_map.width()
+    window.resize(1201, 600)
+    _flush()
+    assert window_map.width() == window.map_width  # what was kept is what showed
+
+
+def _double_click(widget):
+    place = QtCore.QPointF(widget.rect().center())
+    for kind in (QtCore.QEvent.Type.MouseButtonPress, QtCore.QEvent.Type.MouseButtonRelease,
+                 QtCore.QEvent.Type.MouseButtonDblClick, QtCore.QEvent.Type.MouseButtonRelease):
+        pressed = kind != QtCore.QEvent.Type.MouseButtonRelease
+        _app().sendEvent(widget, QtGui.QMouseEvent(
+            kind, place, QtCore.QPointF(widget.mapToGlobal(place.toPoint())), QtCore.Qt.MouseButton.LeftButton,
+            QtCore.Qt.MouseButton.LeftButton if pressed else QtCore.Qt.MouseButton.NoButton,
+            QtCore.Qt.KeyboardModifier.NoModifier))
+
+
+def test_in_columns_a_double_click_on_its_handle_gives_the_map_its_automatic_width_again(lone_window):
+    window, pages = lone_window
+    fake_map(window)
+    window.add("module_m1", pages["module_m1"])
+    window.resize(1200, 600)
+    window.show()
+    window.set_map_shown(True)
+    _flush()
+    page, window_map = window.columns_area, window.window_map
+    page.moveSplitter(page.width() - 300, 1)
+    _flush()
+    assert window.map_width == window_map.width()
+    said = []
+    window.map_chosen.connect(lambda: said.append(True))
+    handle = page.handle(page.indexOf(window_map))
+    assert handle.toolTip() == "Drag to size the map. Double-click: its automatic width again"
+    _double_click(handle)
+    _flush()
+    room = page.width() - page.handleWidth()
+    assert window.map_width is None and said == [True] and abs(window_map.width() - round(room / 2)) <= 1
+
+
+class _Layer:
+    def __init__(self, spatial=True, valid=True):
+        self.spatial, self.valid = spatial, valid
+
+    def isSpatial(self):  # noqa: N802 - QGIS name
+        return self.spatial
+
+    def isValid(self):  # noqa: N802 - QGIS name
+        return self.valid
+
+
+class _Project(QtCore.QObject):
+    """The project as the map of the window follows it: its layer tree, its CRS, its colours, its file written."""
+    crsChanged = QtCore.pyqtSignal()
+    backgroundColorChanged = QtCore.pyqtSignal()
+    selectionColorChanged = QtCore.pyqtSignal()
+    writeProject = QtCore.pyqtSignal(object)
+
+    def __init__(self, layers):
+        super().__init__()
+        self.layers = layers
+
+    def layerTreeRoot(self):  # noqa: N802 - QGIS name
+        return types.SimpleNamespace(findLayers=lambda: [types.SimpleNamespace(layer=lambda one=one: one)
+                                                         for one in self.layers])
+
+    def crs(self):
+        return "EPSG:2154"
+
+    def backgroundColor(self):  # noqa: N802 - QGIS name
+        return "white"
+
+    def selectionColor(self):  # noqa: N802 - QGIS name
+        return "yellow"
+
+
+class _Bridge(QtCore.QObject):
+    canvasLayersChanged = QtCore.pyqtSignal(list)
+
+    def __init__(self, _root, _canvas, parent):
+        super().__init__(parent)
+
+    def setAutoSetupOnFirstLayer(self, automatic):  # noqa: N802 - QGIS name
+        self.automatic = automatic
+
+
+class _Main(QtCore.QObject):
+    """The map of QGIS: the time and the heights it shows."""
+    temporalRangeChanged = QtCore.pyqtSignal()
+    zRangeChanged = QtCore.pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        self.time, self.heights = "all the time", "all heights"
+
+    def temporalRange(self):  # noqa: N802 - QGIS name
+        return self.time
+
+    def zRange(self):  # noqa: N802 - QGIS name
+        return self.heights
+
+
+class _OlderMain(QtCore.QObject):
+    temporalRangeChanged = QtCore.pyqtSignal()
+
+    def temporalRange(self):  # noqa: N802 - QGIS name
+        return "all the time"
+
+
+class _FollowingCanvas(FakeCanvas):
+    def __init__(self):
+        super().__init__(None)
+        self.tool = self.time = self.heights = None
+
+    def setMapTool(self, tool):  # noqa: N802 - QGIS name
+        self.tool = tool
+
+    def setCanvasColor(self, color):  # noqa: N802 - QGIS name
+        pass
+
+    def setSelectionColor(self, color):  # noqa: N802 - QGIS name
+        pass
+
+    def setTemporalRange(self, time):  # noqa: N802 - QGIS name
+        self.time = time
+
+    def setZRange(self, heights):  # noqa: N802 - QGIS name
+        self.heights = heights
+
+
+@pytest.fixture
+def follow(monkeypatch):
+    """What the canvas of the map follows, on a fake project and a fake map of QGIS."""
+    project = _Project([_Layer(), _Layer()])
+    monkeypatch.setitem(sys.modules, "qgis.core", types.SimpleNamespace(
+        QgsProject=types.SimpleNamespace(instance=lambda: project)))
+    monkeypatch.setitem(sys.modules, "qgis.gui", types.SimpleNamespace(
+        QgsLayerTreeMapCanvasBridge=_Bridge, QgsMapToolPan=lambda canvas: ("pan", canvas)))
+    window_map = importlib.import_module(PKG + ".ui.layout.window_map")
+    made = []
+
+    def make(main):
+        soon = []
+        canvas = _FollowingCanvas()
+        owner = types.SimpleNamespace(main=lambda: main, same_view_soon=lambda: soon.append(True))
+        made.append(canvas)
+        return window_map._Follow(canvas, owner), canvas, soon
+
+    yield project, make
+    for canvas in made:
+        canvas.deleteLater()
+
+
+def test_the_view_of_qgis_comes_back_with_the_first_layers_of_the_project_not_with_layers_shown_again(follow):
+    project, make = follow
+    main = _Main()
+    followed, canvas, soon = make(main)
+    assert followed.bridge.automatic is False and canvas.tool == ("pan", canvas)
+    layers = followed.bridge.canvasLayersChanged
+    layers.emit([])  # every layer of the tree unticked, or its group
+    layers.emit(["places"])  # one ticked again
+    project.layers = [_Layer()]  # the only layer shown replaced by another
+    layers.emit([])
+    layers.emit(["other"])
+    assert soon == []  # its own view stays
+    project.layers = [_Layer(spatial=False), _Layer(valid=False)]  # nothing on a map left in the project
+    layers.emit([])
+    project.layers.append(_Layer())  # its first layer on a map: QGIS sets its view on it
+    layers.emit(["first"])
+    layers.emit(["first"])
+    assert soon == [True]
+
+
+def test_it_shows_the_time_and_the_heights_the_map_of_qgis_shows_until_it_is_let_go(follow):
+    project, make = follow
+    main = _Main()
+    followed, canvas, _soon = make(main)
+    assert (canvas.time, canvas.heights) == ("all the time", "all heights")
+    main.time, main.heights = "a day of 2024", "0 to 10 m"
+    main.temporalRangeChanged.emit()
+    main.zRangeChanged.emit()
+    assert (canvas.time, canvas.heights) == ("a day of 2024", "0 to 10 m")
+    followed.release()
+    main.time = "a year"
+    main.temporalRangeChanged.emit()
+    project.crsChanged.emit()
+    assert canvas.time == "a day of 2024"
+    _followed, older, _soon = make(_OlderMain())  # a map of QGIS without an elevation range: none asked for
+    assert older.time == "all the time" and older.heights is None
+
+
+def test_the_project_file_keeps_the_view_of_the_map_of_qgis_and_none_of_its_own(follow):
+    """QGIS connects a canvas to the writing of the project as it is made (QgsMapCanvas.writeProject), in a way
+    Python cannot disconnect: what it wrote is taken out after it."""
+    project, make = follow
+    QtXml = importlib.import_module(QtCore.__name__.rsplit(".", 1)[0] + ".QtXml")
+    document = QtXml.QDomDocument()
+    document.setContent('<qgis><mapcanvas name="theMapCanvas"/><mapcanvas name="mapCanvas_panels_window"/></qgis>')
+    followed, _canvas, _soon = make(_Main())
+    project.writeProject.emit(document)
+    canvases = document.elementsByTagName("mapcanvas")
+    assert [canvases.item(index).toElement().attribute("name") for index in range(canvases.count())] == [
+        "theMapCanvas"]
+    followed.release()  # the canvas may still write until it goes: what it writes is still taken out
+    document.setContent('<qgis><mapcanvas name="mapCanvas_panels_window"/></qgis>')
+    project.writeProject.emit(document)
+    assert document.elementsByTagName("mapcanvas").count() == 0
+
+
+def test_it_is_drawn_with_the_options_of_rendering_of_qgis(monkeypatch):
+    window_map = importlib.import_module(PKG + ".ui.layout.window_map")
+    smooth = object()
+    monkeypatch.setitem(sys.modules, "qgis.core", types.SimpleNamespace(
+        Qgis=types.SimpleNamespace(MapSettingsFlag=types.SimpleNamespace(Antialiasing=smooth))))
+    main = types.SimpleNamespace(isParallelRenderingEnabled=lambda: False, isCachingEnabled=lambda: True,
+                                 mapUpdateInterval=lambda: 500,
+                                 mapSettings=lambda: types.SimpleNamespace(testFlag=lambda flag: flag is not smooth))
+    calls = []
+    canvas = types.SimpleNamespace(**{name: (lambda value, name=name: calls.append((name, value))) for name in (
+        "setParallelRenderingEnabled", "setCachingEnabled", "setMapUpdateInterval", "enableAntiAliasing")})
+    window_map._drawn_as(canvas, main)
+    assert sorted(calls) == [("enableAntiAliasing", False), ("setCachingEnabled", True),
+                             ("setMapUpdateInterval", 500), ("setParallelRenderingEnabled", False)]
+
+
+def test_the_view_of_a_turned_map_of_qgis_is_the_rectangle_it_shows_not_the_box_around_it(monkeypatch):
+    window_map = importlib.import_module(PKG + ".ui.layout.window_map")
+    monkeypatch.setitem(sys.modules, "qgis.core", types.SimpleNamespace(QgsRectangle=lambda *box: box))
+    settings = types.SimpleNamespace(
+        destinationCrs=lambda: "EPSG:2154", outputSize=lambda: QtCore.QSize(800, 400), mapUnitsPerPixel=lambda: 2.0,
+        # The box around 1600 x 800 m turned by 30°, larger than what it shows
+        visibleExtent=lambda: types.SimpleNamespace(center=lambda: types.SimpleNamespace(x=lambda: 1000.0,
+                                                                                        y=lambda: 500.0)))
+    main = types.SimpleNamespace(mapSettings=lambda: settings, rotation=lambda: 30.0)
+    assert window_map.qgis_view(main) == ("EPSG:2154", 30.0, (200.0, 100.0, 1800.0, 900.0))
+
+
+def test_its_map_is_said_with_the_layout_and_put_back_hidden_when_the_layout_says_nothing(setup):
+    panels, _dock, _main, _remembered = setup
+    assert panels.to_window("module_m1")
+    window = panels._panels_window
+    fake_map(window)
+    window.resize(1200, 700)  # room for a column and the map
+    _flush()
+    assert "map" not in panels.window_state()  # hidden until the user shows it
+    window.map_button.click()
+    _flush()
+    assert panels.window_state()["map"] == {"shown": True} and panels._window_memory["map"] == {"shown": True}
+    page = window.columns_area
+    page.moveSplitter(page.width() - 320, 1)
+    _flush()
+    width = window.window_map.width()
+    state = panels.window_state()
+    assert state["map"] == {"shown": True, "width": width} and panels._window_memory["map"] == state["map"]
+    panels.attach_all(remember=False)
+    panels.forget_window()  # another project
+    assert not window.map_shown and window.map_width is None and panels.window_state() is None
+    assert panels.restore_window(state) == ["module_m1"]
+    assert window.isVisible() and window.map_shown and window.map_width == width
+    _flush()
+    assert window.window_map.isVisible() and window.window_map.width() == width
+    panels.attach_all(remember=False)
+    panels.forget_window()
+    panels.restore_window({name: value for name, value in state.items() if name != "map"})  # a layout of before
+    assert window.isVisible() and not window.map_shown and window.window_map.isHidden()
+
+
+def test_unloaded_with_its_map_shown_nothing_of_the_map_is_left(setup):
+    panels, _dock, _main, _remembered = setup
+    panels.all_to_window()
+    window = panels._panels_window
+    made, let_go = fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    canvas = made[0]
+    destroyed = []
+    canvas.destroyed.connect(lambda *_args: destroyed.append(True))
+    panels.shutdown()
+    _flush()
+    assert let_go == [canvas] and destroyed == [True] and panels._panels_window is None
 
 
 # --- the button of the row of tabs ---------------------------------------------------------------------------------

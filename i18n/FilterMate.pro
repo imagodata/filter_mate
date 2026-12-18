@@ -136,6 +136,7 @@ SOURCES = \
     ../ui/layout/panels_window.py \
     ../ui/layout/panels_zones.py \
     ../ui/layout/relations_view.py \
+    ../ui/layout/window_map.py \
     ../ui/controllers/link_undo.py \
     ../ui/widgets/undo_line.py \
     ../ui/controllers/panel_twins.py \

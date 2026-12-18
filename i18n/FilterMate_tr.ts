@@ -21872,6 +21872,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The values of its two layers no longer tell it.</source>
         <translation>İki katmanın değerleri artık bu bağlantıyı göstermiyor.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Harita</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Haritayı bu pencerede göster</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Haritayı gizle</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>QGIS ile aynı görünüm</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>QGIS haritasının gösterdiğini burada göster</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Harita gizlendi: pencere çok dar</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Haritanın genişliğini ayarlamak için sürükleyin. Çift tıklama: yeniden otomatik genişliği</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Burada harita yok: QGIS onu oluşturamadı</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>
