@@ -11039,6 +11039,21 @@ MCP सर्वर चालू करें?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>{layers} में क्लिक के नीचे कोई ऑब्जेक्ट नहीं है।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>{layers} में क्लिक किया गया ऑब्जेक्ट बहुत बड़ा है: क्षेत्र बनाएँ।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>किसी ऑब्जेक्ट के बिंदु चुनें: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>किसी इमारत पर क्लिक करें: उसके बिंदु चुन लिए जाते हैं।</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -19,7 +19,11 @@ FILL = "194,24,91,48"
 
 
 class ChoiceTask(QgsTask):
-    """The polygons of the pixels a selection keeps in a raster; made on the main thread, read in a worker."""
+    """The polygons of the pixels a selection keeps in a raster; made on the main thread, read in a worker.
+
+    ``stopped`` is set instead of a cancel while it waits in the queue of QGIS (``SegmentationController._stop``): its
+    run reads it first, and as it reads.
+    """
 
     def __init__(self, layer: Any, selection: Any, name: str, done: Callable[["ChoiceTask", bool], None]) -> None:
         super().__init__(f"FilterMate: {name}", QgsTask.Flag.CanCancel)
@@ -31,14 +35,19 @@ class ChoiceTask(QgsTask):
                                    filter_source=False)
         _within_zone(self.job, selection)
         self.geometry = QgsGeometry()
-        self.failure = ""
+        self.failure, self.stopped = "", False
+
+    def _given_up(self) -> bool:
+        return self.stopped or self.isCanceled()
 
     def run(self) -> bool:
         try:
+            if self._given_up():
+                return False
             self.job.progress = self.setProgress
-            self.geometry = self.job.compute(None, self.isCanceled, buffer=False)
-            self.failure = "" if self.isCanceled() else self.job.message
-            return not self.isCanceled() and not self.failure
+            self.geometry = self.job.compute(None, self._given_up, buffer=False)
+            self.failure = "" if self._given_up() else self.job.message
+            return not self._given_up() and not self.failure
         except Exception as exc:  # noqa: BLE001 - whatever the provider raises: the user is told the layer is not made
             logger.warning("The choice of a raster could not be read for a layer", exc_info=True)
             self.failure = str(exc) or type(exc).__name__

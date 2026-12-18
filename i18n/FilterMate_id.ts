@@ -11039,6 +11039,21 @@ Aktifkan server MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Tidak ada objek di bawah klik pada {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Objek yang diklik pada {layers} terlalu besar: gambar zona.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Pilih titik sebuah objek: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Klik sebuah bangunan: titik-titiknya dipilih.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -11039,6 +11039,21 @@ MCP-Server einschalten?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Unter dem Klick gibt es in {layers} kein Objekt.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Das angeklickte Objekt in {layers} ist zu groß: Zeichnen Sie eine Zone.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Punkte eines Objekts auswählen: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Klicken Sie auf ein Gebäude: Seine Punkte werden ausgewählt.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

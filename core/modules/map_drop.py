@@ -43,3 +43,10 @@ def toggled(row: Dict[str, Any], value: Any) -> Optional[Dict[str, Any]]:
     else:
         kept = [item for item in values if item in chosen or item == held]
     return dict(row, chosen=kept)
+
+
+def only(row: Dict[str, Any], value: Any) -> Optional[Dict[str, Any]]:
+    """The list ``row`` with ``value`` alone ticked (the class of an object clicked: its points); None when it has no
+    such value."""
+    held = next((item for item in row["values"] if item == value and not isinstance(item, bool)), None)
+    return None if held is None else dict(row, chosen=[held])

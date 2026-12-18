@@ -11039,6 +11039,21 @@ MCP serveri yoqilsinmi?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>{layers} da bosilgan joyda obyekt yo‘q.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>{layers} da bosilgan obyekt juda katta: hudud chizing.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Obyekt nuqtalarini tanlash: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Binoni bosing: uning nuqtalari tanlanadi.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
