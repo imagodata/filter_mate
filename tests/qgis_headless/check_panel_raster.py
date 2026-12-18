@@ -10,7 +10,9 @@ Same harness as check_panel_cloud.py; its rasters are made here. What it holds:
 - a raster of three bands is refused, with the reason; the form offers the other two, with the widgets they take;
 - saved and opened again, the panel shows what it filtered and still unfilters it;
 - a zone drawn with the margin is a choice of the panel: « Values of the zone » and the bars follow it at once, Filter
-  cuts the pixels, Undo and Redo go with it, it is kept in the project; the value under the pointer is said.
+  cuts the pixels, Undo and Redo go with it, it is kept in the project; the value under the pointer is said;
+- an object clicked in a photo goes to its « Clicked object » card; its « Similar objects » card shows the objects
+  like it in the map in view, kept or rejected one by one, and the margin writes them with it.
 """
 import faulthandler
 import json
@@ -23,9 +25,9 @@ import traceback
 import numpy as np
 from osgeo import gdal, osr
 from qgis.core import (
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings,
-    QgsPalettedRasterRenderer, QgsPointXY, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorFileWriter,
-    QgsVectorLayer, QgsWkbTypes,
+    Qgis, QgsApplication, QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsFeature, QgsFeatureRequest,
+    QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings, QgsPalettedRasterRenderer, QgsPointXY, QgsProject,
+    QgsRasterLayer, QgsRectangle, QgsVectorFileWriter, QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, QSize, Qt, QTimer
@@ -116,6 +118,39 @@ def places(name="places"):
     return layer
 
 
+# The buildings of « Keep nearby », by their name: (x0, y0) of a square of 6 m, and how far it is from the roof clicked
+# (A: x 650010 to 650035, y 6860070 to 6860090), the roof like it (B: x 650055 to 650080, y 6860030 to 6860050) and the
+# small roof the colour does not find alike (x 650010 to 650025, y 6860025 to 6860040)
+BUILDINGS = {"Près A": (650040, 6860075),  # 5 m from A, 26.6 m from B
+             "Près B": (650060, 6860006),  # 18 m from B, 58 m from A
+             "Loin": (650120, 6860035),  # 40 m from B, 85 m from A
+             "Très loin": (650200, 6860000),  # 120 m from B
+             "Petit toit": (649990, 6860010)}  # 16.6 m from the small roof, 55.8 m from A, 59 m from B
+
+
+def blocks(name="Bâtiments", crs="EPSG:2154", memory=False):
+    """The buildings of :data:`BUILDINGS` in a GeoPackage (a field that tells them apart, as a choice on the map
+    needs), or in a layer in memory."""
+    layer = QgsVectorLayer(f"Polygon?crs={crs}&field=name:string(20)", name, "memory")
+    features = []
+    for label, (x, y) in BUILDINGS.items():
+        item = QgsFeature(layer.fields())
+        item.setAttributes([label])
+        item.setGeometry(QgsGeometry.fromRect(QgsRectangle(x, y, x + 6, y + 6)))
+        features.append(item)
+    layer.dataProvider().addFeatures(features)
+    if memory:
+        return layer
+    options = QgsVectorFileWriter.SaveVectorOptions()
+    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
+    path = str(WORK / "buildings.gpkg")
+    result = QgsVectorFileWriter.writeAsVectorFormatV3(layer, path, QgsProject.instance().transformContext(), options)
+    assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
+    written = QgsVectorLayer(path, name, "ogr")
+    assert written.isValid(), written.error().message()
+    return written
+
+
 SIDE, PIXEL = 200, 0.5  # a hundred metres: 4 pixels for a square metre, one hectare in all
 CLASSES = {1: ("Bâti", "#d7301f"), 2: ("Route", "#969696"), 3: ("Herbe", "#a1d76a"), 5: ("Eau", "#2b8cbe")}
 
@@ -136,6 +171,16 @@ def land_cover():
     values[20:60, 20:70] = 1
     values[80:90, :] = 2
     values[180:, :] = 5
+    return values
+
+
+def three_roofs():
+    """The land cover with a roof like the first, of 40 by 50 pixels; a small one, of 30 by 30, under half its area;
+    and a strip of roof of 8 by 200, of an area near its own but of another shape."""
+    values = land_cover()
+    values[100:140, 110:160] = 1
+    values[120:150, 20:50] = 1
+    values[166:174, :] = 1
     return values
 
 
@@ -441,7 +486,8 @@ def main():
     check("heights take a range and the values of a zone", offered(height) == (["range", "zone_values"], ["@1"]),
           offered(height))
     check("a land cover a range or its classes", offered(cover) == (["range", "values"], ["@1"]), offered(cover))
-    check("a photo the object clicked, and no band", offered(photo) == (["clicked_object"], [])
+    check("a photo the object clicked first, the objects like it, and no band",
+          offered(photo) == (["clicked_object", "objects_alike"], [])
           and form.kind.currentData() == "clicked_object" and form.is_valid(), (offered(photo), form.is_valid()))
     from filter_mate.adapters.modules import raster_rows
 
@@ -1029,6 +1075,233 @@ def main():
         project.removeMapLayer(layer.id())
     QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
     settle(300)
+
+    # --- the objects like the one clicked, in a photo of three roofs ------------------------------------------------
+    roofs = raster("Toits", three_roofs(), three_roofs(), three_roofs())
+    project.addMapLayer(roofs)
+    roofed = modules.create("Toits", place="top", widget=dict(kind="clicked_object", layer=roofs.id()))
+    modules.save_widget(roofed, dict(kind="objects_alike", layer=roofs.id()))
+    click(model.section_key(roofed))
+    settle(1200)
+    canvas.setExtent(roofs.extent())
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+
+    def alike_card():
+        return control(roofed, "objects_alike", roofs)
+
+    def shown_tiles():
+        return [tile for tile in alike_card()[0].tiles if tile.isVisible()]
+    card = alike_card()[0]
+    check("a « Similar objects » card says how to look, before any object", card.note.isVisible()
+          and "Outline an object" in card.note.text() and not shown_tiles() and not card.counts.isVisible(),
+          card.note.text())
+    margin.refresh()
+    tools = modules.tab(roofed).actions
+    check("its margin: zoom, follow, the object, the like of it and the layer",
+          tools.tools() == ("zoom", "follow", "object", "alike", "layer") and not tools.buttons["alike"].isEnabled()
+          and "outline an object first" in tools.buttons["alike"].toolTip(),
+          (tools.tools(), tools.buttons["alike"].toolTip()))
+    QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
+    settle(300)
+    click_at(650022.75, 6860079.75, 1500)  # the first roof, of 40 by 50 pixels
+    clicked = control(roofed, "clicked_object", roofs)[1]
+    row = alike_card()[1]
+    found = row.get("found") or []
+    check("the roof like it is found, by its colour, and the small roof and the strip are not",
+          len(found) == 1 and found[0]["score"] is None and abs(found[0]["area"] - 500) < 15
+          and row.get("searched_from") == clicked["object_wkt"],
+          [(item["area"], item["score"]) for item in found])
+    twin = inside(found[0]["wkt"]) if found else np.zeros((SIDE, SIDE), bool)
+    check("it is the other roof, its pixels and no other", np.count_nonzero(twin) == 2000 and twin[100:140, 110:160].all(),
+          np.count_nonzero(twin))
+    card = alike_card()[0]
+    check("its card shows it, kept, its likeness greyed: the colour scores none", len(shown_tiles()) == 1
+          and shown_tiles()[0].isChecked() and not card.likeness.isEnabled()
+          and card.likeness.toolTip() == "The colour does not score the likeness: all it found is shown"
+          and card.counts.text() == "Kept: 1, rejected: 0" and not card.note.isVisible(),
+          (len(shown_tiles()), card.counts.text(), card.note.text()))
+    check("its tile shows its picture", until(lambda: alike_card()[0].tiles[0].image() is not None, 10)
+          and alike_card()[0].tiles[0].image().width() == 144, alike_card()[0].tiles[0].image())
+    margin.refresh()
+    check("the clicked roof and the one like it are on the map, the like of it looked for again from the margin",
+          margin._zones().object_count() == 2 and tools.buttons["alike"].isEnabled()
+          and tools.buttons["alike"].toolTip() == "Look for similar objects in the map: Toits",
+          (margin._zones().object_count(), tools.buttons["alike"].toolTip()))
+    shot("12_similar_objects.png")
+    QTest.mouseClick(shown_tiles()[0], Qt.MouseButton.LeftButton)
+    settle(600)
+    check("a tile clicked rejects its object: off the map, and not written",
+          len(alike_card()[1].get("rejected") or []) == 1 and not alike_card()[0].tiles[0].isChecked()
+          and alike_card()[0].counts.text() == "Kept: 0, rejected: 1" and margin._zones().object_count() == 1,
+          (alike_card()[1].get("rejected"), margin._zones().object_count()))
+    QTest.mouseClick(shown_tiles()[0], Qt.MouseButton.LeftButton)
+    settle(600)
+    check("clicked again, kept again", not alike_card()[1].get("rejected") and margin._zones().object_count() == 2,
+          (alike_card()[1].get("rejected"), margin._zones().object_count()))
+    margin.refresh()
+    before = set(project.mapLayers())
+    QTest.mouseClick(tools.buttons["layer"], Qt.MouseButton.LeftButton)
+    settle(600)
+    made = [project.mapLayer(layer_id) for layer_id in set(project.mapLayers()) - before]
+    check("the layer button writes the clicked roof and the one like it",
+          len(made) == 1 and made[0].name() == "Toits, objects outlined" and made[0].featureCount() == 2
+          and all(abs(feature["area_m2"] - 500) < 15 for feature in made[0].getFeatures()),
+          [(layer.name(), layer.featureCount()) for layer in made])
+    for layer in made:
+        project.removeMapLayer(layer.id())
+    canvas.setExtent(QgsRectangle(650000, 6860060, 650045, 6860100))  # the first roof, not the other
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+    QTest.mouseClick(tools.buttons["alike"], Qt.MouseButton.LeftButton)
+    settle(800)
+    row = alike_card()[1]
+    check("looked for again where the map shows no other roof: none, and the card says so",
+          not row.get("found") and row.get("searched_from") == clicked["object_wkt"]
+          and alike_card()[0].note.text() == "No object like it in the map." and margin._zones().object_count() == 1,
+          (row.get("found"), alike_card()[0].note.text(), canvas.extent().toString()))
+    canvas.setExtent(roofs.extent())
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 20)
+    QTest.mouseClick(tools.buttons["alike"], Qt.MouseButton.LeftButton)
+    settle(800)
+    check("and again over the whole photo: the other roof", len(alike_card()[1].get("found") or []) == 1
+          and margin._zones().object_count() == 2, alike_card()[1].get("found"))
+    QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
+    settle(300)
+
+    # --- the buildings near the roofs kept: « Keep nearby » --------------------------------------------------------
+    from filter_mate.adapters.modules import near_features
+    context = project.transformContext()
+    objects = [clicked["object_wkt"], alike_card()[1]["found"][0]["wkt"]]
+    lambert = QgsCoordinateReferenceSystem("EPSG:2154")
+    wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+    degrees = blocks("En degrés", memory=True)
+    to_degrees = QgsCoordinateTransform(lambert, wgs84, context)
+    moved = QgsVectorLayer("Polygon?crs=EPSG:4326&field=name:string(20)", "En degrés", "memory")
+    copies = []
+    for feature in degrees.getFeatures():
+        shape = QgsGeometry(feature.geometry())
+        shape.transform(to_degrees)
+        item = QgsFeature(moved.fields())
+        item.setAttributes([feature["name"]])
+        item.setGeometry(shape)
+        copies.append(item)
+    moved.dataProvider().addFeatures(copies)
+
+    def names(layer, ids):
+        return sorted(feature["name"] for feature in layer.getFeatures(QgsFeatureRequest().setFilterFids(ids)))
+    check("the buildings of a layer in degrees within 25 m and 50 m of roofs in metres",
+          names(moved, near_features.within(moved, objects, lambert, 25, context)) == ["Près A", "Près B"]
+          and names(moved, near_features.within(moved, objects, lambert, 50, context)) == ["Loin", "Près A", "Près B"]
+          and not near_features.within(moved, objects, lambert, 0, context),
+          names(moved, near_features.within(moved, objects, lambert, 50, context)))
+    in_degrees = []
+    for wkt in objects:
+        shape = QgsGeometry.fromWkt(wkt)
+        shape.transform(to_degrees)
+        in_degrees.append(shape.asWkt())
+    check("roofs in degrees too: measured in metres in the UTM zone of their centre",
+          near_features.metric_crs(wgs84, [QgsGeometry.fromWkt(wkt) for wkt in in_degrees], context).authid()
+          == "EPSG:32631"
+          and names(moved, near_features.within(moved, in_degrees, wgs84, 25, context)) == ["Près A", "Près B"]
+          and names(moved, near_features.within(moved, in_degrees, wgs84, 10, context)) == ["Près A"],
+          names(moved, near_features.within(moved, in_degrees, wgs84, 25, context)))
+    mercator = QgsCoordinateReferenceSystem("EPSG:3857")
+    to_mercator = QgsCoordinateTransform(lambert, mercator, context)
+    in_mercator = []
+    for wkt in objects:
+        shape = QgsGeometry.fromWkt(wkt)
+        shape.transform(to_mercator)
+        in_mercator.append(shape.asWkt())
+    check("roofs in Web Mercator: not its metres, 1.5 times too large here, but those of the UTM zone",
+          near_features.metric_crs(mercator, [QgsGeometry.fromWkt(wkt) for wkt in in_mercator], context).authid()
+          == "EPSG:32631"
+          and near_features.metric_crs(lambert, [QgsGeometry.fromWkt(wkt) for wkt in objects], context) == lambert
+          and names(moved, near_features.within(moved, in_mercator, mercator, 25, context)) == ["Près A", "Près B"],
+          names(moved, near_features.within(moved, in_mercator, mercator, 25, context)))
+
+    buildings = blocks()
+    project.addMapLayer(buildings)
+    housed = modules.create("Bâtiments", mate=roofed, widget=dict(kind="values", layer=buildings.id(), field="name"))
+    click(model.section_key(roofed))
+    settle(1200)
+    require("the duo of the roofs and the buildings is open", sections.is_open(model.section_key(roofed))
+            and sections.is_open(model.section_key(housed)), sections.view.row.current())
+    margin.refresh()
+    settle(300)
+
+    def chosen():
+        return sorted(feature["name"] for feature in buildings.selectedFeatures())
+
+    def choice():
+        return next((row for module in store.read_modules(project) if module["id"] in (roofed, housed)
+                     for row in module["rows"] if row["kind"] == "map_choice" and row["layer_id"] == buildings.id()),
+                    None)
+
+    def chosen_keys():
+        held = choice() or {}
+        return sorted(held.get("chosen") or []), sorted(feature[held["field"]] for feature in
+                                                        buildings.selectedFeatures()) if held else None
+    card = alike_card()[0]
+    check("« Keep nearby » names the buildings of the duo, unticked, its distances hidden", card.near_box.isEnabled()
+          and not card.near_box.isChecked() and card.near_box.text() == "Keep nearby: Bâtiments"
+          and not card.near.isVisible() and not alike_card()[1].get("near"),
+          (card.near_box.isEnabled(), card.near_box.text(), card.near.isVisible()))
+    QTest.mouseClick(card.near_box, Qt.MouseButton.LeftButton)
+    settle(1500)
+    card = alike_card()[0]
+    check("ticked, it keeps within 25 m: its chips show it", alike_card()[1].get("near") == 25
+          and card.near_box.isChecked() and card.near_box.text() == "Keep within 25 m: Bâtiments"
+          and card.near.isVisible() and card.near.current() == "25" and card.near.keys() == ["10", "25", "50"],
+          (alike_card()[1].get("near"), card.near_box.text(), card.near.current()))
+    check("the buildings within 25 m of the roof clicked and of the one like it are selected", chosen() ==
+          ["Près A", "Près B"], chosen())
+    check("and are the choice on the map of the duo", choice() is not None and len(chosen_keys()[0]) == 2
+          and chosen_keys()[0] == chosen_keys()[1], chosen_keys())
+    shot("13_keep_nearby.png")
+    press("filter")
+    check("Filter keeps them", layer_filter.read(buildings) and buildings.featureCount() == 2
+          and sorted(feature["name"] for feature in buildings.getFeatures()) == ["Près A", "Près B"],
+          (buildings.subsetString(), buildings.featureCount()))
+    alike_card()[0].near.button("50").click()
+    settle(1500)
+    check("filtered, 50 m still finds the one further: the buildings are read without the filter of the panels",
+          alike_card()[1].get("near") == 50 and len(chosen_keys()[0]) == 3 and chosen() == ["Près A", "Près B"],
+          (chosen_keys(), chosen()))
+    press("filter")
+    check("and Filter keeps the three", buildings.featureCount() == 3
+          and sorted(feature["name"] for feature in buildings.getFeatures()) == ["Loin", "Près A", "Près B"],
+          (buildings.subsetString(), buildings.featureCount()))
+    unfilter(buildings)
+    check("unfiltered, all of them again", buildings.featureCount() == 5, buildings.featureCount())
+    click(model.section_key(roofed))
+    settle(600)
+    check("the duo open again", sections.is_open(model.section_key(roofed)) and sections.is_open(model.section_key(housed)),
+          sections.view.row.current())
+    alike_card()[0].near.button("10").click()
+    settle(1500)
+    check("10 m: the building near the roof clicked only", alike_card()[1].get("near") == 10 and chosen() == ["Près A"]
+          and alike_card()[0].near_box.text() == "Keep within 10 m: Bâtiments", (alike_card()[1].get("near"), chosen()))
+    alike_card()[0].near.button("50").click()
+    settle(1500)
+    check("50 m: one more, near the roof like it; the small roof the colour left out counts for nothing",
+          alike_card()[1].get("near") == 50 and chosen() == ["Loin", "Près A", "Près B"]
+          and chosen_keys()[0] == chosen_keys()[1], (chosen(), chosen_keys()))
+    QTest.mouseClick(shown_tiles()[0], Qt.MouseButton.LeftButton)
+    settle(1500)
+    check("the roof like it rejected, the buildings near it are no longer chosen",
+          len(alike_card()[1].get("rejected") or []) == 1 and chosen() == ["Près A"]
+          and chosen_keys()[0] == chosen_keys()[1], (chosen(), alike_card()[1].get("rejected")))
+    QTest.mouseClick(shown_tiles()[0], Qt.MouseButton.LeftButton)
+    settle(1500)
+    check("kept again, chosen again", chosen() == ["Loin", "Près A", "Près B"], chosen())
+    QTest.mouseClick(alike_card()[0].near_box, Qt.MouseButton.LeftButton)
+    settle(1500)
+    card = alike_card()[0]
+    check("unticked: nothing chosen, the chips hidden", not alike_card()[1].get("near") and not chosen()
+          and not (choice() or {}).get("chosen") and not card.near.isVisible()
+          and card.near_box.text() == "Keep nearby: Bâtiments", (chosen(), choice(), card.near_box.text()))
 
     # --- the raster goes --------------------------------------------------------------------------------------------
     click(model.section_key(panel))

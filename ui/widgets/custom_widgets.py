@@ -2653,6 +2653,29 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         # FIX 2026-01-18 v15: Force emit to bypass sync protection (explicit user action)
         self._emit_checked_items_update(force_emit=True)
 
+    def uncheck_feature(self, fid) -> bool:
+        """The row of ``fid`` unchecked, as when the user clicks it: from the label of the feature in the band of the
+        duo, its cross (ui/widgets/selection_strip.py). False when no checked row has it."""
+        if not is_layer_valid(self.layer) or self.layer.id() not in self.list_widgets:
+            return False
+        list_widget = self.list_widgets[self.layer.id()]
+        for i in range(list_widget.count()):
+            item = list_widget.item(i)
+            if item is None or item.data(3) != fid or item.checkState() != Qt.CheckState.Checked:
+                continue
+            in_layer = self._is_feature_in_layer(list_widget.getIdentifierFieldName(), fid)
+            state = 'unChecked' if in_layer else 'unCheckedFiltered'
+            item.setCheckState(Qt.CheckState.Unchecked)
+            item.setData(6, self.font_by_state[state][0])
+            item.setData(9, QBrush(self.font_by_state[state][1]))
+            item.setData(4, "True" if in_layer else "False")
+            stored = list_widget.getSelectedFeaturesList() or []  # read back by « Several » and the sync of the map
+            list_widget.setSelectedFeaturesList([entry for entry in stored if not (
+                isinstance(entry, (list, tuple)) and len(entry) > 1 and entry[1] == fid)])
+            self._emit_checked_items_update(force_emit=True)  # an explicit gesture of the user, as deselect_all
+            return True
+        return False
+
     def filter_items(self, filter_txt=None):
         """Filter items based on text."""
         if filter_txt is None:

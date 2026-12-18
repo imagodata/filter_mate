@@ -12,6 +12,8 @@ click opens both halves, whatever the number of panels.
 * The chain of the splitter opens: each half then has its own row of tabs, and the panels above and below are chosen
   separately. The two that show do not work on the same choice, unless they make a duo; the bar serves both. Closed
   again on two panels that show, they stay, and open together from then on (``pull``): the chain links what is seen.
+  The entry of the list, « Choose the upper and the lower panels separately », only opens or closes it: it links nothing
+  (Simon, 18/12/2026).
 * Each half of FilterMate's own duo has a line with its name, its menu and an arrow that folds it; folded, the line
   stays. The widgets of a custom panel name themselves in their cards: such a panel has no line while it is open.
 
@@ -73,6 +75,8 @@ class DuoView(QObject):
         from ..widgets.chain_button import ChainButton
         self.chain = ChainButton(sections._splitter, sections._dark)
         self.chain.clicked.connect(lambda _checked=False: self._on_chain())
+        # The entry of the list parts or joins the halves, never links: it needs no panel of the project to be there
+        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self.set_apart)
         self.upper_line, self.lower_line = HalfHeader(sections.top), HalfHeader(below)
         for line, fold in ((self.upper_line, self.fold_above), (self.lower_line, self.fold_below)):
             line.hide()
@@ -99,7 +103,6 @@ class DuoView(QObject):
         a duo of two panels (``on_link``)."""
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
-        self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.pull)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 
@@ -207,7 +210,7 @@ class DuoView(QObject):
                 self.chain.say(*self._chain_says())  # the click did, a refusal and an error included
 
     def pull(self, apart: bool) -> None:
-        """The chain opens or closes, by a click on it or by its entry in the list. Closed on two panels that show,
+        """The chain opens or closes, by a click on it. Closed on two panels that show,
         they are a duo from now on (``on_link``), and stay: until 18/12/2026 the panel above brought the one the
         project gave it, or none, and the click on a link sent away what it was meant to hold. A duo the project
         cannot write now leaves the chain open."""
@@ -572,10 +575,22 @@ class DuoView(QObject):
             return not hidden
         said, figures = self._band_said(keys, found)
         # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
-        # the same: what it holds is never that of before
-        shown = bool(said) or bool(getattr(figures, "filtered", False))
+        # the same: what it holds is never that of before. Seen while it holds a relation and a distance, those of
+        # FILTERING (a panel above it, ``NativeDuo._panel_band``) or of the spatial filter of the duo turned on
+        offer = bool(said) or bool(getattr(figures, "filtered", False))
+        relation = getattr(self.criteria, "relation", None)  # of the spatial filter of the duo, set in the band
+        if relation is not None and hasattr(self.band, "set_relation"):
+            # Off or proposed (« intersect par défaut et buffer », asked on 18/12/2026): with a choice, never at rest
+            self.band.set_relation(relation(keys, propose=offer), self.criteria.set_relation, offer=offer)
+        shown = offer or bool(getattr(self.band, "holds_relation", lambda: False)())
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
+        if hasattr(self.band, "set_matching"):
+            # Under a panel, what FILTERING would keep of its layers to filter: « → 484 matching », once chosen
+            native = getattr(self._sections._dock, "_fm_native", None)
+            matching = getattr(native, "matching", None) if said else None
+            counted = [layer.layer_id for layer in getattr(figures, "layers", ())]  # the source must be one of them
+            self.band.set_matching(*(matching(counted) if matching is not None else ("", "")))
         return hidden == shown or shown and moved  # it came, went, or took another height
 
     def _band_said(self, keys: List[str], found: Dict[str, list]) -> Tuple[list, Any]:

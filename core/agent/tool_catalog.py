@@ -632,8 +632,8 @@ CHAT_ONLY = (
         chat_only=True),
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
-        description=("Save one widget in a custom panel: module, else the open one, else a new one. "
-                     "A choice in it selects, Filter filters. Returns widget, module."),
+        description=("Save one widget in a custom panel: module, else the open one, else new. "
+                     "Its choices select; Filter filters. Returns widget, module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
@@ -650,10 +650,10 @@ CHAT_ONLY = (
                            "items": {"type": "string", "enum": list(PREDICATES)}},
             "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
-                         "description": "0 the top; default last"},
+                         "description": "0 top; default last"},
             # No words on the layer: a vector, a raster or a point cloud, and a refusal says what a kind takes.
             "layer": {"type": "string", "minLength": 1, "maxLength": 1000},
-            "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
+            "field": {"type": "string", "maxLength": 200, "description": "Numeric: range, histogram, stat but count"},
             "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart, stat: QGIS value"},
             "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart"},
             "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "chart"},
@@ -665,7 +665,7 @@ CHAT_ONLY = (
             # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
             # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
             "statistics": {"type": "array", "items": {"type": "string"}},
-            "title": {"type": "string", "maxLength": 60, "description": "The user's words"}},
+            "title": {"type": "string", "maxLength": 60, "description": "User's words"}},
             "required": ["kind", "layer"], "additionalProperties": False},
         chat_only=True),
     ToolSpec(

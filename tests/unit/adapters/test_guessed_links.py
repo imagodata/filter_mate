@@ -1,0 +1,268 @@
+# -*- coding: utf-8 -*-
+"""The links guessed between the layers of a project (adapters/modules/ready_duos.py ``guesses``), 18/12/2026.
+
+« + » offers them, the map of the relations draws them dotted (the mockup of 16/12/2026). ``guesses`` is what
+``offers`` worked out by itself before: the links two fields tell by their values, then those their names tell and
+their values hold, one between two layers, while the time lasts. The map asks at each turn of its timer: the values of
+its layers are read again only when one of them changes, never through a filter, a network or a big layer, and a
+link is read again on its values before it is written. QGIS stays mocked by the root conftest; the profile of the
+project and the values of its layers are stand-ins (tests/qgis_headless/check_relations_guess.py reads real ones).
+"""
+import importlib
+import types
+
+import pytest
+
+from .test_layout_edit_guards import _PKG
+
+pytestmark = pytest.mark.unit
+
+adapter = importlib.import_module(_PKG + ".adapters.modules.ready_duos")
+probe = importlib.import_module(_PKG + ".adapters.qgis.source_capability_probe")
+Link = importlib.import_module(_PKG + ".core.modules.facets").Link
+
+SURE = [Link("districts", "name", "stops", "district")]  # by their values
+NAMED = [Link("districts", "id", "places", "district_id"), Link("districts", "id", "places", "quarter_id"),
+         Link("lines", "id", "stops", "line_id"), Link("districts", "id", "trees", "district_id")]
+HOLDING = {NAMED[1], NAMED[2], NAMED[3]}  # what the values of the layers say
+
+
+class _Field:
+    def __init__(self, name, kind="String"):
+        self._name, self._kind = name, kind
+
+    def name(self):
+        return self._name
+
+    def typeName(self):  # noqa: N802 - QGIS name
+        return self._kind
+
+
+class _Fields(list):
+    def lookupField(self, name):  # noqa: N802 - QGIS name
+        return next((index for index, field in enumerate(self) if field.name() == name), -1)
+
+
+class _Layer:
+    """A layer of a few fields: ``values`` by field, ``count`` features, ``subset`` its filter."""
+
+    def __init__(self, layer_id, values=None, count=40, remote=False):
+        self._id, self.values, self.count, self.subset, self.remote = layer_id, dict(values or {}), count, "", remote
+        self.read = []  # the fields whose values were read
+
+    def id(self):
+        return self._id
+
+    def subsetString(self):  # noqa: N802 - QGIS name
+        return self.subset
+
+    def source(self):
+        return f"/data/{self._id}.gpkg"
+
+    def featureCount(self):  # noqa: N802 - QGIS name
+        return self.count
+
+    def fields(self):
+        return _Fields(_Field(name) for name in self.values or {"id": ()})
+
+    def uniqueValues(self, index):  # noqa: N802 - QGIS name
+        name = list(self.values)[index]
+        self.read.append(name)
+        return set(self.values[name])
+
+
+@pytest.fixture
+def project(monkeypatch):
+    """A project of five layers: what is read of it, and how many times."""
+    seen = types.SimpleNamespace(profiles=[], declared=[], offered=[], held=[], known=[])
+    layers = {name: _Layer(name) for name in ("districts", "places", "stops", "lines", "trees")}
+    qgis = types.SimpleNamespace(mapLayer=layers.get)
+
+    def read_project(project, budget, only=None):
+        seen.profiles.append((None if only is None else sorted(only), budget))
+        return types.SimpleNamespace(layers=[types.SimpleNamespace(layer_id=name, remote=False, protected=False, key="")
+                                             for name in layers if only is None or name in only])
+
+    def guessed(profiles, known, keys):
+        """As core/modules/ready_duos.py: between the layers read, not two layers a link joins already."""
+        seen.known.append(list(known))
+        read, linked = {profile.layer_id for profile in profiles}, {frozenset((link.parent, link.child))
+                                                                    for link in known}
+
+        def free(link):
+            return {link.parent, link.child} <= read and frozenset((link.parent, link.child)) not in linked
+        return [link for link in SURE if free(link)], [link for link in NAMED if free(link)]
+
+    def holds(link, _project):
+        seen.held.append(link)
+        return link in HOLDING
+    monkeypatch.setattr(adapter, "read_project", read_project)
+    monkeypatch.setattr(adapter, "_keys", lambda found, deadline, clock, most=None: {})
+    monkeypatch.setattr(adapter, "_holds", holds)
+    monkeypatch.setattr(adapter, "_hints", lambda layer: None)
+    monkeypatch.setattr(adapter.ready_duos, "guessed", guessed)
+    monkeypatch.setattr(adapter.links, "between", lambda found, _project=None: list(seen.declared))
+    monkeypatch.setattr(adapter.ready_duos, "offers", lambda *args, **kwargs: seen.offered.append(kwargs["guesses"]))
+    monkeypatch.setattr(probe, "capability_for_layer", lambda layer: types.SimpleNamespace(is_remote=layer.remote))
+    monkeypatch.setattr(probe, "feature_count_or_none", lambda layer: None if layer.remote else layer.count)
+    adapter.forget()
+    yield qgis, layers, seen
+    adapter.forget()
+
+
+def test_the_links_guessed_are_those_offers_hands_to_the_duos(project):
+    qgis, _layers, seen = project
+    found = adapter.guesses(qgis)
+    # By their values first, then by their names where the values hold: one between two layers
+    assert found == [SURE[0], NAMED[1], NAMED[2], NAMED[3]]
+    assert seen.held == NAMED  # the second field of the places is read: the first did not hold
+    adapter.offers(qgis, modules=[])
+    assert seen.offered == [found]
+    assert seen.profiles == [(None, adapter.BUDGET)] * 2  # every layer of the project, each time
+
+
+def test_the_values_are_read_while_the_time_lasts(project):
+    qgis, _layers, seen = project
+    ticks = iter([0.0, 0.0, 0.0, adapter.BUDGET + 1, adapter.BUDGET + 1, adapter.BUDGET + 1])
+    assert adapter.guesses(qgis, clock=lambda: next(ticks)) == [SURE[0], NAMED[1]]
+    assert seen.held == NAMED[:2]
+
+
+def test_the_links_guessed_between_some_layers_read_those_only(project):
+    qgis, _layers, seen = project
+    assert adapter.guesses(qgis, ["stops", "lines"]) == [NAMED[2]]
+    assert seen.profiles == [(["lines", "stops"], adapter.BUDGET)]
+
+
+def test_a_filtered_layer_has_no_link_guessed_its_values_are_those_its_filter_leaves(project):
+    qgis, layers, seen = project
+    layers["districts"].subset = '"id" <= 4'  # a field unique in what it leaves may repeat in the layer
+    assert adapter.guesses(qgis) == [NAMED[2]]
+    adapter.offers(qgis, modules=[])
+    assert seen.offered == [[NAMED[2]]]  # « + » writes none of its links either
+
+
+def test_the_map_reads_its_layers_once_while_none_of_them_changes(project):
+    qgis, layers, seen = project
+    drawn = [layers["districts"], layers["places"], layers["stops"]]
+    first = adapter.guessed_between(drawn, qgis)
+    assert first == (SURE[0], NAMED[1]) and seen.profiles == [(["districts", "places", "stops"], adapter.OPENED)]
+    assert adapter.guessed_between(list(reversed(drawn)), qgis) == first and len(seen.profiles) == 1  # each turn
+    # A link between two of them, whether it is there or not: a relation added or taken back reads nothing again
+    assert seen.known == [[]]
+    seen.declared.append(SURE[0])
+    assert adapter.guessed_between(drawn, qgis) == first and len(seen.profiles) == 1
+    seen.declared.clear()
+    layers["stops"].subset = '"line" = \'A\''  # filtered: its values are those of the filter, it is not read
+    assert adapter.guessed_between(drawn, qgis) == (NAMED[1],)
+    assert seen.profiles[-1] == (["districts", "places"], adapter.OPENED)
+    layers["stops"].subset = ""  # as it was: guessed again, not read again
+    assert adapter.guessed_between(drawn, qgis) == first and len(seen.profiles) == 2
+    layers["places"].count = 41  # a feature added
+    adapter.guessed_between(drawn, qgis)
+    assert len(seen.profiles) == 3
+    layers["places"].values = {"id": (), "district_id": ()}  # a field added
+    adapter.guessed_between(drawn, qgis)
+    assert len(seen.profiles) == 4
+    assert adapter.guessed_between(drawn[:2], qgis) == (NAMED[1],) and len(seen.profiles) == 5  # other layers
+    era = adapter.era()
+    adapter.forget()  # another project: its layers may bear the same ids
+    adapter.guessed_between(drawn, qgis)
+    assert len(seen.profiles) == 6 and adapter.era() == era + 1
+
+
+def test_a_big_layer_or_one_behind_a_network_is_not_read_when_the_map_opens(project):
+    qgis, layers, seen = project
+    layers["places"].count = adapter.MOST_VALUES + 1
+    layers["stops"].remote = True
+    assert adapter.guessed_between([layers["districts"], layers["places"], layers["stops"]], qgis) == ()
+    assert seen.profiles == []  # one layer left: nothing to guess, nothing read
+    layers["lines"].count = 0
+    adapter.guessed_between([layers["districts"], layers["lines"], layers["trees"]], qgis)
+    assert seen.profiles == [(["districts", "trees"], adapter.OPENED)]
+
+
+def test_the_layers_read_for_the_map_are_bounded(project):
+    qgis, layers, seen = project
+    for count in range(adapter.links.MOST_SETS + 5):
+        adapter.guessed_between([layers["districts"], _Layer(f"other{count}")], qgis)
+    assert len(adapter._GUESSED) == adapter.links.MOST_SETS
+
+
+def test_layers_whose_guesses_failed_are_drawn_without_them_for_a_while(project, monkeypatch, caplog):
+    qgis, layers, seen = project
+    now, failing, passing = [100.0], [True], adapter.ready_duos.guessed
+
+    def flaky(profiles, known, keys):
+        if failing[0]:
+            raise TypeError("a provider that answers nothing a layer should")
+        return passing(profiles, known, keys)
+    monkeypatch.setattr(adapter.ready_duos, "guessed", flaky)
+    drawn = [layers["districts"], layers["stops"]]
+    assert adapter.guessed_between(drawn, qgis, lambda: now[0]) == ()
+    now[0] += adapter.RETRY - 1
+    assert adapter.guessed_between(drawn, qgis, lambda: now[0]) == ()
+    assert len(seen.profiles) == 1 and "were not guessed" in caplog.text  # not at each turn of the map
+    failing[0] = False  # what failed passes now
+    now[0] += 2
+    assert adapter.guessed_between(drawn, qgis, lambda: now[0]) == (SURE[0],) and len(seen.profiles) == 2
+    now[0] += adapter.RETRY * 10
+    assert adapter.guessed_between(drawn, qgis, lambda: now[0]) == (SURE[0],) and len(seen.profiles) == 2  # kept
+
+
+def test_a_link_is_read_again_on_its_values_before_it_is_written(project):
+    qgis, layers, seen = project
+    districts, stops = layers["districts"], layers["stops"]
+    districts.count, districts.values = 3, {"name": ("Port", "Gare", "Lac")}
+    stops.values = {"district": ("Port", "Gare", None)}
+    assert adapter.still_holds(SURE[0], qgis)
+    assert districts.read == ["name"] and stops.read == ["district"]
+    adapter.guessed_between([districts, stops], qgis)
+    stops.values = {"district": ("Port", "Plage")}  # a stop edited since it was guessed
+    assert not adapter.still_holds(SURE[0], qgis)
+    assert not adapter._GUESSED  # read again at the next turn of the map
+    stops.values = {"district": ("Port", "Port")}  # one value: it tells nothing
+    assert not adapter.still_holds(SURE[0], qgis)
+    stops.values = {"district": ("Port", "Gare")}
+    districts.values = {"name": ("Port", "Gare", None)}  # a district without a name: no key
+    assert not adapter.still_holds(SURE[0], qgis)
+    districts.count, districts.values = 4, {"name": ("Port", "Gare", "Lac")}  # two districts of one name
+    assert not adapter.still_holds(SURE[0], qgis)
+    districts.count = 3
+    assert adapter.still_holds(SURE[0], qgis)
+    districts.subset = '"id" < 3'  # filtered meanwhile: its values cannot say it
+    assert not adapter.still_holds(SURE[0], qgis)
+    districts.subset = ""
+    assert not adapter.still_holds(Link("districts", "gone", "stops", "district"), qgis)
+    assert not adapter.still_holds(Link("districts", "name", "nowhere", "district"), qgis)
+
+
+def test_a_relation_is_taken_back_only_as_it_was_added():
+    relations = {}
+
+    class _Relation:
+        def __init__(self, parent, child, pairs):
+            self.parent, self.child, self.pairs = parent, child, pairs
+
+        def isValid(self):  # noqa: N802 - QGIS name
+            return self.parent is not None
+
+        def referencedLayerId(self):  # noqa: N802 - QGIS name
+            return self.parent
+
+        def referencingLayerId(self):  # noqa: N802 - QGIS name
+            return self.child
+
+        def fieldPairs(self):  # noqa: N802 - QGIS name
+            return self.pairs
+    manager = types.SimpleNamespace(relation=lambda name: relations.get(name, _Relation(None, None, {})))
+    qgis = types.SimpleNamespace(relationManager=lambda: manager)
+    link, made = SURE[0], ["filtermate_districts_stops_district"]
+    relations[made[0]] = _Relation("districts", "stops", {"district": "name"})
+    assert adapter.still_added(link, made, qgis)
+    relations[made[0]] = _Relation("districts", "stops", {"district": "name", "line": "line"})  # a field pair more
+    assert not adapter.still_added(link, made, qgis)
+    relations[made[0]] = _Relation("lines", "stops", {"district": "name"})  # written again, to another layer
+    assert not adapter.still_added(link, made, qgis)
+    del relations[made[0]]  # removed by the user
+    assert not adapter.still_added(link, made, qgis) and not adapter.still_added(link, [], qgis)

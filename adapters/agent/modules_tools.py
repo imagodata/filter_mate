@@ -3,6 +3,7 @@ import logging
 
 from ...core.agent.tool_executor import ToolFailure
 from ...core.modules.clicked_object import ENGINES
+from ...core.modules.similar_objects import LEAST, MOST, NEAR
 from ...core.modules import duos, kinds, model, profile, split
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
@@ -56,7 +57,7 @@ WIDGET_OPTIONS = {
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
     "stat": ("among", "per", "look"), "values": ("look",),
     "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
-    "clicked_object": ("engine",)}
+    "clicked_object": ("engine",), "objects_alike": ("likeness", "near")}
 RELATED_KEYS = ("layer", "fields", "field", "among", "title")
 
 
@@ -79,6 +80,11 @@ def widget_options(kind, given):
             raise ToolFailure(f"{name} is a text.")
     if "engine" in given and given["engine"] not in ENGINES:
         raise ToolFailure(f"engine is one of {', '.join(ENGINES)}.")
+    if "likeness" in given and (isinstance(given["likeness"], bool) or not isinstance(given["likeness"], (int, float))
+                                or not LEAST <= given["likeness"] <= MOST):
+        raise ToolFailure(f"likeness is a number, in percent ({LEAST} to {MOST}).")
+    if "near" in given and (isinstance(given["near"], bool) or given["near"] not in (0, *NEAR)):
+        raise ToolFailure(f"near is one of 0, {', '.join(map(str, NEAR))} (metres).")
     for name in ("fields", "among"):
         for holder in (given, related or {}):
             if name in holder and not isinstance(holder[name], list):

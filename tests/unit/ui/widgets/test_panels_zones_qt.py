@@ -9,7 +9,7 @@ import pytest
 
 from .test_module_tab_qt import (BINDING, PKG, QtCore, QtGui, QtWidgets, controller_module,  # noqa: F401
                                  kinds, model, registry, real_qt, tab_module)
-from .test_panels_window_qt import fake_map
+from .test_panels_window_qt import _double_click, fake_map
 
 pytestmark = pytest.mark.unit
 KEYS = ("module_m1", "module_m2", "module_m3")
@@ -452,6 +452,25 @@ def test_short_of_room_the_notes_go_on_a_line_of_their_own_what_waits_never_cut_
     window.show_tab("relations")  # hidden with the actions: no line of their own
     _flush()
     assert not window.notes_below and window.notes.isHidden()
+
+
+def test_with_words_on_its_buttons_beside_map_the_note_that_waits_is_never_cut_away(zoned):
+    """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words, and « Map », leave the notes
+    less room. What waits for Filter is never under its least width, its panel named (on the line of the banner or
+    under it); the tabs keep their words."""
+    modules, window = zoned.modules, zoned.window
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
+    zoned.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
+    window.resize(1180, 700)
+    zoned.zones.refresh_banner()
+    _flush()
+    assert window.map_button.isVisible() and window.map_button.shown_text() == "Map"
+    urgent, *others = _notes(zoned)
+    assert urgent.property("fm_note") == "pending" and urgent.isVisible()
+    assert urgent.width() >= urgent.minimumSizeHint().width() and urgent.shown_text().startswith("Mixed")
+    assert all(note.toolTip() == note.text() for note in _notes(zoned))
+    assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
 
 
 def test_unfilter_undo_and_redo_name_their_panels(zoned):
@@ -1032,6 +1051,43 @@ def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zo
     _flush()
     assert window.map_width is None and window.map_state() == {"shown": True}
     assert abs(window_map.width() - round((page.width() - page.handleWidth()) / 2)) <= 1
+
+
+def test_a_drag_of_its_handle_across_a_column_of_tiles_takes_the_map_all_the_way(zoned):
+    """The tiles laid out again as the drag crosses a column of theirs do not take the map back a step: the blocks
+    scroll across what is left."""
+    zones, window = zoned.zones, zoned.window
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    page, window_map = window.columns_area, window.window_map
+    columns, missed = {tuple(half.columns for half in zones._halves.values())}, []
+    for width in range(300, page.width() - page.handleWidth() - 340, 40):  # the map wider, a step at a time
+        page.moveSplitter(page.width() - page.handleWidth() - width, 1)
+        _flush()
+        columns.add(tuple(half.columns for half in zones._halves.values()))
+        if window_map.width() != width or window.map_width != width:
+            missed.append((width, window_map.width(), window.map_width))
+    assert len(columns) > 1 and missed == []
+
+
+def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_automatic_width(zoned):
+    window = zoned.window
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window.set_layout("columns", by_user=True)  # the map stays at the right of the blocks, its handle with it
+    _flush()
+    page, window_map = window.columns_area, window.window_map
+    assert window_map.parentWidget() is page and window_map.isVisible()
+    page.moveSplitter(page.width() - 300, 1)
+    _flush()
+    assert window.map_width == window_map.width()
+    handle = page.handle(page.indexOf(window_map))
+    assert handle.toolTip() == "Drag to size the map. Double-click: its automatic width again"
+    _double_click(handle)
+    _flush()
+    assert window.map_width is None and window.map_state() == {"shown": True}
 
 
 # --- a tile with nothing to show -----------------------------------------------------------------------------------

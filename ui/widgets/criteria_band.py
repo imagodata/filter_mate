@@ -11,12 +11,13 @@ user on 18/12/2026, core/modules/band_words.py).
 from __future__ import annotations
 
 import time
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtGui import QColor, QPainter, QPalette
 from qgis.PyQt.QtWidgets import (
-    QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
+    QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
+    QWidget, QWidgetAction,
 )
 
 from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, each, first, sentence
@@ -28,10 +29,22 @@ QGIS_SELECTION = "#ffff00"  # the selection colour of a project that sets none
 CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
 REPLAY = 0.3  # s: the click on the link that closed its list is given to the link again by Qt: not opened again
+DEFAULT_RELATION = "Intersect"  # what an empty relation means (core/modules/spatial.py)
+DISTANCE_FIELD = 112  # px: « 1500.00 m » and its arrows, as in the band of EXPLORING
+RELATION_DELAY = 400  # ms: the relation or the distance written once the arrows are let go
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def _there(row: Dict[str, Any]) -> bool:
+    """A spatial filter of the duo that is there, on or off (not proposed)."""
+    return bool(row.get("id"))
+
+
+def _on(row: Dict[str, Any]) -> bool:
+    return _there(row) and bool(row.get("on", True))
 
 
 def _words(text: str) -> str:
@@ -105,6 +118,26 @@ def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "fra
     return sheet, sign
 
 
+class _Sentence(QLabel):
+    """The sentence of the figures: cut with « … » where the room ends, its text whole (its tooltip says it). « → 484
+    matching » after it keeps its room under a panel above FILTERING."""
+
+    def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        rect = self.contentsRect()
+        text = self.text()
+        if not text or self.fontMetrics().horizontalAdvance(text) <= rect.width():
+            super().paintEvent(event)
+            return
+        painter = QPainter(self)
+        try:
+            cut = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, rect.width())
+            flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            self.style().drawItemText(painter, rect, int(getattr(flags, "value", flags)), self.palette(),
+                                      self.isEnabled(), cut, QPalette.ColorRole.WindowText)
+        finally:
+            painter.end()
+
+
 class CriteriaBand(QFrame):
     dropped = pyqtSignal(str, str)  # the cross of a criterion: (panel, widget)
     cleared = pyqtSignal()
@@ -155,7 +188,7 @@ class CriteriaBand(QFrame):
         self.sign.setFixedSize(SIGN, SIGN)
         self.sign.hide()
         said.addWidget(self.sign)
-        self.figures = QLabel(self)
+        self.figures = _Sentence(self)
         self.figures.setObjectName("label_criteria_figures")
         self.figures.setTextFormat(Qt.TextFormat.PlainText)
         self.figures.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -168,11 +201,192 @@ class CriteriaBand(QFrame):
         self.others.clicked.connect(lambda _checked=False: self._show_layers())
         self.others.hide()
         said.addWidget(self.others)
+        # « → 484 matching »: what the choice keeps in the layers to filter of FILTERING, while a panel stands above
+        # it (``set_matching``), as the band of EXPLORING says it. Never cut: the sentence before it is
+        self.arrow = QLabel("→", self)
+        self.arrow.setObjectName("label_criteria_arrow")
+        self.arrow.hide()
+        said.addWidget(self.arrow)
+        self.matching = QLabel(self)
+        self.matching.setObjectName("label_criteria_matching")
+        self.matching.setTextFormat(Qt.TextFormat.PlainText)
+        self.matching.hide()
+        said.addWidget(self.matching)
         column.addLayout(said)
+        # The relation and the distance of FILTERING, while a panel stands above it in the place of EXPLORING
+        # (ui/layout/native_duo.py, ``_panel_band``): as in the band of EXPLORING, lent and given back
+        self._joined = self._grown = False  # ``_grown``: another height, not yet told by ``say``
+        self._form = QWidget(self)
+        self._form.setObjectName("widget_criteria_form")
+        form = QHBoxLayout(self._form)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setSpacing(6)
+        # Else, in a duo of panels, those of its spatial filter (``set_relation``): set here as in its editor
+        self._relation: Any = None  # (panel, its spatial filter) shown
+        self._relation_key: Any = None
+        self._on_relation: Optional[Callable[..., Any]] = None
+        self._filling = False
+        self._touched: set = set()  # what the user set since it was filled: only that is written
+        self._own = QWidget(self._form)
+        self._own.setObjectName("widget_criteria_relation")
+        own = QHBoxLayout(self._own)
+        own.setContentsMargins(0, 0, 0, 0)
+        own.setSpacing(6)
+        self._predicate = QComboBox(self._own)
+        self._predicate.setObjectName("comboBox_criteria_relation")
+        self._predicate.setMinimumWidth(60)
+        self._distance = QDoubleSpinBox(self._own)
+        self._distance.setObjectName("doubleSpinBox_criteria_distance")
+        self._distance.setDecimals(2)
+        self._distance.setSuffix(" m")
+        self._distance.setFixedWidth(DISTANCE_FIELD)
+        # Checked: the spatial filter is on; unchecked, it is off, or proposed and made once checked
+        self._use = QCheckBox(_tr("Relation"), self._own)
+        self._use.setObjectName("checkBox_criteria_relation")
+        own.addWidget(self._use)
+        own.addWidget(self._predicate, 1)
+        label = QLabel(_tr("at"), self._own)
+        label.setObjectName("label_band_form")
+        label.setBuddy(self._distance)
+        own.addWidget(label)
+        own.addWidget(self._distance)
+        self._own.hide()
+        form.addWidget(self._own)
+        self._relation_timer = QTimer(self)  # one saving for the arrows held, the number typed
+        self._relation_timer.setSingleShot(True)
+        self._relation_timer.setInterval(RELATION_DELAY)
+        self._relation_timer.timeout.connect(self._send_relation)
+        self._predicate.currentIndexChanged.connect(self._relation_changed)
+        self._distance.valueChanged.connect(self._relation_changed)
+        self._use.toggled.connect(self._use_toggled)
+        self._form.hide()
+        column.addWidget(self._form)
         self._fit_timer = QTimer(self)
         self._fit_timer.setSingleShot(True)
         self._fit_timer.setInterval(0)
         self._fit_timer.timeout.connect(self._fit)
+
+    def form(self) -> Any:
+        """Where the relation and the distance are put."""
+        return self._form.layout()
+
+    def is_joined(self) -> bool:
+        """It holds the relation and the distance of FILTERING: seen at rest too, they are there."""
+        return self._joined
+
+    def set_joined(self, joined: bool, _folded: bool = False) -> None:
+        """The relation and the distance under what it says, or no longer (never folded: one line)."""
+        if joined == self._joined:
+            return
+        self._joined = joined
+        if joined:  # those of FILTERING, never with those of a spatial filter of the panels
+            self._relation_timer.stop()
+            self._relation = self._relation_key = None
+            self._own.hide()
+        self._form.setVisible(self._lined())
+        self._grown = self._take_height() or self._grown
+
+    def fit(self) -> None:
+        """Its fields changed."""
+        self._grown = self._take_height() or self._grown
+
+    def holds_relation(self) -> bool:
+        """A relation and a distance that are there, those of FILTERING lent or those of the spatial filter of the duo,
+        on or off: seen at rest too (a proposed one is not)."""
+        return self._joined or (self._relation is not None and _there(self._relation[1]))
+
+    def _lined(self) -> bool:
+        """The line of the relation is shown: those of FILTERING, or of a spatial filter on, off or proposed."""
+        return self._joined or not self._own.isHidden()
+
+    def set_relation(self, relation: Any, on_change: Optional[Callable[..., Any]] = None, offer: bool = True) -> None:
+        """``(panel, its spatial filter)`` whose relation and distance the band shows and sets, by
+        ``on_change(panel, row, relation, distance, on)`` (relation and distance None when the user did not set them;
+        False back: nothing was written, the band shows the filter as it is); None: none. Never while it holds those
+        of FILTERING. One proposed (an id ``""``) only with ``offer``: when the band says a choice or a filter, never
+        at rest (hidden at rest, chosen by the user on 18/12/2026)."""
+        self._on_relation = on_change
+        if self._joined or relation is not None and not offer and not _there(relation[1]):
+            relation = None
+        found = (relation[1].get("settings") or {}) if relation is not None else {}
+        key = None if relation is None else (relation[0], relation[1].get("id"), _on(relation[1]),
+                                             tuple(found.get("geometric_predicates") or ()), found.get("buffer_value"),
+                                             relation[1].get("tip", ""))
+        if key == self._relation_key:
+            return
+        self._relation_timer.stop()  # what was set for another one is not written to this one
+        self._relation_key, self._relation = key, relation
+        if relation is not None:
+            self._fill_relation(relation[1])
+        self._own.setVisible(relation is not None)
+        self._form.setVisible(self._lined())
+        self._grown = self._take_height() or self._grown
+
+    def _fill_relation(self, row: Dict[str, Any]) -> None:
+        try:
+            from ...filtermate_core.domain.filter_options import PREDICATE_LABELS
+            from ...core.agent.panel_options import MAX_BUFFER
+            from .spatial_row import predicate_word, summary_text
+        except ImportError:  # pragma: no cover - loaded outside the plugin package
+            from filtermate_core.domain.filter_options import PREDICATE_LABELS
+            MAX_BUFFER, summary_text = 1_000_000, None
+
+            def predicate_word(name: str) -> str:
+                return name
+        found = row.get("settings") or {}
+        chosen = list(found.get("geometric_predicates") or ()) or [DEFAULT_RELATION]
+        self._filling = True
+        try:
+            self._predicate.clear()
+            for name in dict.fromkeys((*PREDICATE_LABELS, *chosen)):
+                self._predicate.addItem(predicate_word(name), name)
+            self._predicate.setCurrentIndex(max(0, self._predicate.findData(chosen[0])))
+            self._distance.setRange(-MAX_BUFFER, MAX_BUFFER)
+            self._distance.setValue(float(found.get("buffer_value") or 0.0))
+            self._use.setChecked(_on(row))
+        finally:
+            self._filling = False
+        self._touched = set()
+        tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
+        for widget in (self._own, self._use, self._predicate):
+            widget.setToolTip(tip)
+
+    def _relation_changed(self, *_args: Any) -> None:
+        """Written when it is on; off or proposed, kept here until it is checked."""
+        if self._filling or self._relation is None:
+            return
+        self._touched.add("predicate" if self.sender() is self._predicate else "distance")
+        if self._use.isChecked():
+            self._relation_timer.start()
+
+    def _use_toggled(self, on: bool) -> None:
+        if not self._filling and self._relation is not None:
+            self._relation_timer.stop()
+            self._send(on)
+
+    def _send_relation(self) -> None:
+        if self._use.isChecked():
+            self._send(True)
+
+    def flush(self) -> None:
+        """What is set and not yet written (the arrows just let go), written now: before Filter."""
+        if self._relation_timer.isActive():
+            self._relation_timer.stop()
+            self._send(True)
+
+    def _send(self, on: bool) -> None:
+        relation, on_change = self._relation, self._on_relation
+        if relation is None or on_change is None:
+            return
+        proposed = not _there(relation[1])  # made with what is shown
+        predicate = (str(self._predicate.currentData() or DEFAULT_RELATION)
+                     if proposed or "predicate" in self._touched else None)
+        distance = float(self._distance.value()) if proposed or "distance" in self._touched else None
+        written = on_change(relation[0], relation[1].get("id", ""), predicate, distance, on)
+        if written is False:  # refused (a filter running, the panel gone): the band says what the filter is
+            self._fill_relation(relation[1])
+        else:
+            self._relation_key = None  # filled again with what it is now, written or not
 
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
@@ -206,8 +420,9 @@ class CriteriaBand(QFrame):
         the first time, or takes another height."""
         said = (tuple(tuple(item) for item in criteria), figures, busy)
         self._show_aspect(aspect(figures if isinstance(figures, Said) else Said()))
+        grown, self._grown = self._grown, False  # the form came or went meanwhile
         if said == self._said:
-            return False
+            return grown
         before, self._said = self._said, said
         self._close_layers()  # it said the layers of before
         filtered = bool(getattr(figures, "filtered", False))
@@ -223,6 +438,7 @@ class CriteriaBand(QFrame):
         for chip in self._chips:
             chip.setEnabled(not busy)
         self._clear.setEnabled(not busy)
+        self._own.setEnabled(not busy)
         # Nothing counted while a layer is filtered (a point cloud, a service): not « everything is shown »
         whole = said_text(figures)
         layers = figures.layers if isinstance(figures, Said) else ()
@@ -233,7 +449,17 @@ class CriteriaBand(QFrame):
         self.others.setText(others_text(len(layers) - 1) if len(layers) > 1 else "")
         self.others.setVisible(len(layers) > 1)
         self.others.setEnabled(not busy)
-        return self._take_height() or before is None
+        return self._take_height() or before is None or grown
+
+    def set_matching(self, text: str, tip: str = "") -> None:
+        """``text``: « 484 matching », what the choice of the panel keeps in the layers to filter of FILTERING, then
+        « 484 kept » once filtered (``NativeDuo.matching``); "" for none. ``tip``: what each layer would show."""
+        if (text, tip) == (self.matching.text(), self.matching.toolTip()):
+            return
+        self.matching.setText(text)
+        for part in (self.arrow, self.matching):
+            part.setToolTip(tip)
+            part.setVisible(bool(text))
 
     def _show_layers(self) -> None:
         """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""
@@ -340,6 +566,8 @@ class CriteriaBand(QFrame):
         margins, spacing = self.layout().contentsMargins(), self.layout().spacing()
         height = max(HEIGHT, margins.top() + self._clear.sizeHint().height() + spacing
                      + self.figures.fontMetrics().height() + margins.bottom())
+        if self._lined():
+            height += spacing + self._form.sizeHint().height()
         if height == self.maximumHeight():
             return False
         self.setFixedHeight(height)
@@ -411,3 +639,4 @@ class CriteriaBand(QFrame):
         super().changeEvent(event)
         if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, "_fit_timer"):
             self._fit_timer.start()
+            self._grown = self._take_height() or self._grown  # the line of the relation too, in another font

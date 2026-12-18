@@ -16,7 +16,7 @@ import logging
 import time
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransform, QgsProject, QgsVectorLayer
+from qgis.core import QgsCoordinateTransform, QgsProject, QgsVectorLayer
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsVectorLayerFeatureSource
 from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
@@ -121,13 +121,15 @@ class TargetCounts(QObject):
     def schedule(self) -> None:
         self._timer.start()
 
-    def stop(self) -> None:
-        """The band went away: nothing is counted nor selected any more."""
+    def stop(self) -> bool:
+        """The band went away: nothing is counted nor selected any more. True when it held numbers, to say again."""
+        held = self._key is not None or bool(self._found)
         self._timer.stop()
         self._drop_read()
         self._key = self._asked = self._chosen_count = None
         self._found, self._bare = {}, {}
         self._clear_selections()
+        return held
 
     def _drop_read(self) -> None:
         slot = getattr(self, "_read_slot", None)
@@ -165,7 +167,9 @@ class TargetCounts(QObject):
         layer = getattr(self._dock, "current_layer", None)
         cards = self._native.filtering
         wanted = None
-        if cards is not None and cards.joined and isinstance(layer, QgsVectorLayer) and not self._native.choice._covered():
+        # Joined to EXPLORING, or under a panel of widgets in its place: the relation is in a band (``holder``)
+        if cards is not None and cards.holder() is not None and isinstance(layer, QgsVectorLayer) \
+                and not self._native.choice._covered():
             wanted = self._question(layer, cards)
         if wanted is None:
             changed = bool(self._found) or self._key is not None
@@ -269,10 +273,17 @@ class TargetCounts(QObject):
         except ImportError:  # loaded outside the plugin package (unit tests)
             from filtermate_core.domain.filter_options import reads_rectangles_by_box
             from filtermate_core.domain.layer_facts import provider_key_of
+        try:
+            from ...core.geometry.crs_utils import metric_crs_for
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from core.geometry.crs_utils import metric_crs_for
         metric, shapes_crs = None, layer.crs()
         project = QgsProject.instance()
-        if relation.distance > 1 and shapes_crs.isGeographic():  # as the engines do
-            shapes_crs = QgsCoordinateReferenceSystem("EPSG:3857")
+        # A distance around features in degrees or feet is drawn where the engines draw it (configure_metric_crs): the
+        # UTM zone of the source layer. EPSG:3857 said 73 features of a layer where Filter kept 105 (La Valette, 150 m).
+        drawn_in = metric_crs_for(shapes_crs, layer) if relation.distance else None
+        if drawn_in is not None and drawn_in.isValid():
+            shapes_crs = drawn_in
             metric = QgsCoordinateTransform(layer.crs(), shapes_crs, project.transformContext())
         centroids = set(getattr(self._dock, TARGETS).centroid_layer_ids())
         snapshots = []
@@ -350,6 +361,8 @@ class TargetCounts(QObject):
                 return None  # one feature: nothing is filtered without it
         if not 0 <= layer.featureCount() <= reads.MOST_CHOSEN or layer.selectedFeatureCount():
             return None  # the engines take what is selected in QGIS first
+        if self._native.under_panel():
+            return None  # what the panel above FILTERING chooses is the source: nothing chosen, nothing to say
         # no choice: every feature of the source layer
         return Choice(("whole",), request=QgsFeatureRequest().setNoAttributes(), all=True)
 

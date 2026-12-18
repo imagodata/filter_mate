@@ -354,7 +354,7 @@ class Outcomes(QWidget):
             figure.setVisible(used)
         rest = lines[len(shown):]
         self.more.setText(_tr("and {n} more").format(n=len(rest)) if rest else "")
-        self.more.setToolTip(_told(rest))
+        self.more.setToolTip(told(rest))
         self.more.setVisible(bool(rest))
         self.setVisible(bool(lines))
         self.updateGeometry()
@@ -371,7 +371,7 @@ def _figure(before: int, after: int) -> str:
     return f"{number(before)} → {number(after)}"
 
 
-def _told(lines: Sequence[Tuple[str, int, int]]) -> str:
+def told(lines: Sequence[Tuple[str, int, int]]) -> str:
     return "\n".join(f"{layer}: {_figure(before, after)}" for layer, before, after in lines)
 
 
@@ -544,14 +544,23 @@ class FilteringCards(QObject):
         if self._made and spin is not None:
             self.lines["coverage"].setVisible(not spin.isHidden())
 
-    def set_joined(self, strip: Any) -> bool:
-        """The relation and the distance in ``strip`` (None: on their rows). True when they moved."""
-        joined = strip is not None and self.on
-        if joined == self.joined:
+    def holder(self) -> Any:
+        """The band that holds the relation and the distance, None while they are on their rows."""
+        return self._strip
+
+    def set_joined(self, strip: Any, panel: bool = False) -> bool:
+        """The relation and the distance in ``strip`` (None: on their rows): the band of EXPLORING, joined; or, with
+        ``panel``, the band of the panels while a panel of widgets stands above FILTERING in the place of EXPLORING
+        (asked by the user on 18/12/2026), ``joined`` staying False: what EXPLORING chooses is not their source then.
+        True when they moved."""
+        holder = strip if strip is not None and self.on else None
+        if holder is self._strip:
             return False
-        self.joined = joined
+        if self._strip is not None and holder is not None:  # from a band to another: back on their rows first
+            self.set_joined(None)
+        self.joined = holder is not None and not panel
         relation, distance = self._of(RELATION), self._of(DISTANCE)
-        if joined:
+        if holder is not None:
             self._strip = strip
             form = strip.form()
             for text, field, stretch in ((_tr("Relation"), relation, 1), (_tr("at"), distance, 0)):
@@ -610,12 +619,12 @@ class FilteringCards(QObject):
             relation.setCheckedItems([DEFAULT_RELATION])
 
     def _relation_closed(self) -> None:
-        if self.joined and self._of(RELATION_KEY).isChecked():
+        if self._strip is not None and self._of(RELATION_KEY).isChecked():
             self.ensure_relation()
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         kind = event.type()
-        if kind == QEvent.Type.Hide and self.joined and watched is self._of(RELATION).view().window():
+        if kind == QEvent.Type.Hide and self._strip is not None and watched is self._of(RELATION).view().window():
             self._relation_timer.start()  # every box of the list unchecked: what is shown then is what is meant
         elif kind in (QEvent.Type.ShowToParent, QEvent.Type.HideToParent) and self._made:
             self.lines["coverage"].setVisible(not watched.isHidden())
@@ -687,6 +696,10 @@ class FilteringCards(QObject):
         self._outcomes = dict(outcomes)
         self._say_way()
 
+    def outcomes_of(self, way: str) -> List[Tuple[str, int, int]]:
+        """What ``way`` would leave in each layer, as last said (``say_outcomes``)."""
+        return list(self._outcomes.get(way, ()))
+
     def _say_way(self) -> None:
         from ..controllers.whole_choices import whole_choices
         way, filtered = self.way(), self.filtered()
@@ -696,8 +709,8 @@ class FilteringCards(QObject):
         self.said.setText(self.phrase(way, filtered, offers))
         self.outcomes.show_lines(self._outcomes.get(way, ()))
         for key, _index in WAYS:
-            told = _told(self._outcomes.get(key, ()))
-            self.ways.button(key).setToolTip(self.phrase(key, filtered) + ("\n\n" + told if told else ""))
+            lines = told(self._outcomes.get(key, ()))
+            self.ways.button(key).setToolTip(self.phrase(key, filtered) + ("\n\n" + lines if lines else ""))
 
     def _changed(self, *_args: Any) -> None:
         if not self.on:

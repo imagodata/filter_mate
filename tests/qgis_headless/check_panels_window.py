@@ -29,8 +29,10 @@ three custom panels (the filters, a count, a pie):
   split and a panel deleted; columns kept with the project; 1600, 900 and 600 px wide; a tile, its order and a block
   sized, kept, reset; back to the dock with every row in its place;
 - its map, hidden until « Map » shows it: at the right of the blocks, the visible layers of the project on the view
-  of QGIS, drawn filtered as the panels filter; a view of its own, then « Same view as QGIS »; kept with the
-  project; in columns; 1280, 900, 760 and 600 px wide; let go when the window closes and when the plugin unloads;
+  of QGIS, drawn filtered as the panels filter; a view of its own, kept as the layers shown go to none and come
+  back, then « Same view as QGIS », the map of QGIS turned too; the time and the heights the map of QGIS shows; kept
+  with the project, which holds no view of it; in columns, its handle held a column away; 1280, 900, 760 and 600 px
+  wide; Escape and F11 with the focus in it; let go when the window closes and when the plugin unloads;
 - three duos alone in the window (lists, charts and statistics, nothing to show): a block each under one title, as
   wide as they ask, wide, narrow, beside the map; moved and sized from the menu, the keys and the title of a block,
   reset; the band of a duo grey, the colour of the selection, blue, the same in the dock;
@@ -46,12 +48,16 @@ from pathlib import Path
 import sys
 import time
 import traceback
+from xml.etree import ElementTree
+import zipfile
 
 from qgis.core import (
-    Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
+    Qgis, QgsApplication, QgsDateTimeRange, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter,
+    QgsVectorLayer,
 )
 from qgis.PyQt import sip
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import (QCoreApplication, QDate, QDateTime, QEvent, QPoint, QPointF, QRect, QSettings, Qt,
+                              QTime, QTimer)
 from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QImage, QMouseEvent, QWheelEvent
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QMenu, QWidget
@@ -873,9 +879,69 @@ def map_checks(scope):
     settle(400)
     check("the map of QGIS zoomed in, it keeps its own view", canvas.extent() == mine,
           (canvas.extent().toString(), mine.toString()))
+    # Only the first layers of a project bring the view of QGIS back: not layers shown again.
+    root = project.layerTreeRoot()
+    node = root.findLayer(layer.id())
+    views = []
+    node.setItemVisibilityChecked(False)  # the only layer shown unticked: none left
+    settle(400)
+    none_left = not canvas.layers()
+    node.setItemVisibilityChecked(True)
+    settle(600)
+    views.append(canvas.extent().toString(0))
+    root.setItemVisibilityCheckedRecursive(False)  # the whole tree, as the group of every layer
+    settle(400)
+    node.setItemVisibilityCheckedParentRecursive(True)
+    settle(600)
+    views.append(canvas.extent().toString(0))
+    node.setItemVisibilityChecked(False)  # the only layer shown, another one in its place
+    other = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer", "other", "memory")
+    project.addMapLayer(other)
+    until(done, 30)
+    settle(600)
+    in_place = [one.name() for one in canvas.layers()] == ["other"]
+    views.append(canvas.extent().toString(0))
+    project.removeMapLayer(other.id())
+    node.setItemVisibilityChecked(True)
+    until(done, 30)
+    settle(600)
+    check("its own view stays as the layers shown go to none and come back, or another takes their place",
+          none_left and in_place and canvas.extent() == mine and views == [mine.toString(0)] * 3,
+          (mine.toString(0), views, none_left, in_place, main_canvas.extent().toString(0)))
     QTest.mouseClick(window_map.same_view_button, Qt.MouseButton.LeftButton)
     check("« Same view as QGIS » takes that view again", until(lambda: same(canvas.extent(), main_canvas.extent()), 5),
           (canvas.extent().toString(), main_canvas.extent().toString()))
+
+    def turned(of):
+        """What ``of`` shows in its own turned frame: its centre, its width and height in map units, its rotation."""
+        settings = of.mapSettings()
+        step, size = settings.mapUnitsPerPixel(), settings.outputSize()
+        return settings.visibleExtent().center(), size.width() * step, size.height() * step, of.rotation()
+
+    def whole():
+        """It shows the whole of what the map of QGIS shows, as turned, around the same centre, no larger."""
+        (centre, wide, high, angle), (its_centre, its_wide, its_high, its_angle) = turned(canvas), turned(main_canvas)
+        slack = max(its_wide, its_high) * 0.01
+        return (abs(angle - its_angle) < 1e-6 and centre.distance(its_centre) <= slack and wide >= its_wide - slack
+                and high >= its_high - slack and min(wide / its_wide, high / its_high) <= 1.01)
+
+    upright = canvas.scale() / main_canvas.scale()
+    main_canvas.setRotation(30)
+    main_canvas.refresh()
+    settle(400)
+    QTest.mouseClick(window_map.same_view_button, Qt.MouseButton.LeftButton)
+    shown = until(whole, 5)
+    ratio = canvas.scale() / main_canvas.scale()
+    check("the map of QGIS turned, « Same view as QGIS » shows what it shows, turned too, at the same scale as upright",
+          shown and abs(ratio / upright - 1) < 0.01,
+          (round(upright, 4), round(ratio, 4), [(round(one[1]), round(one[2]), one[3]) for one in
+                                                (turned(canvas), turned(main_canvas))]))
+    shot("20b_map_turned.png")
+    main_canvas.setRotation(0)
+    main_canvas.refresh()
+    settle(400)
+    QTest.mouseClick(window_map.same_view_button, Qt.MouseButton.LeftButton)
+    until(lambda: canvas.rotation() == 0 and same(canvas.extent(), main_canvas.extent()), 5)
     holder.show_tab("relations")
     settle(300)
     check("over the map of the relations, « Map » is not in the banner and the map draws nothing",
@@ -887,6 +953,49 @@ def map_checks(scope):
     settle(400)
     check("a layer removed from the project, it draws on", window_map.canvas is canvas
           and sorted(one.id() for one in canvas.layers()) == tree)
+
+    # The time the map of QGIS shows (its temporal controller), and its heights (its elevation range).
+    dated = QgsVectorLayer("Point?crs=EPSG:2154&field=day:datetime", "dated", "memory")
+    first = QDateTime(QDate(2024, 1, 1), QTime(12, 0))
+    features = []
+    for number in range(12):
+        feature = QgsFeature(dated.fields())
+        feature.setAttributes([first.addDays(number)])
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(650012 + 2 * number, 6860003)))
+        features.append(feature)
+    dated.dataProvider().addFeatures(features)
+    timed = dated.temporalProperties()
+    timed.setMode(Qgis.VectorTemporalMode.FeatureDateTimeInstantFromField)
+    timed.setStartField("day")
+    timed.setIsActive(True)
+    project.addMapLayer(dated)
+    until(done, 30)
+    settle(600)
+    always = painted()
+    all_time = main_canvas.temporalRange()
+    main_canvas.setTemporalRange(QgsDateTimeRange(first.addDays(-1), first.addDays(2)))  # 3 days of the 12
+    followed = until(lambda: canvas.temporalRange() == main_canvas.temporalRange(), 5)
+    few_days = painted()
+    shot("20c_map_three_days.png")
+    check("it shows the time the map of QGIS shows: fewer dated features drawn", followed
+          and canvas.mapSettings().isTemporal() and few_days < always,
+          (followed, canvas.temporalRange().begin().toString(Qt.DateFormat.ISODate), always, few_days))
+    main_canvas.setTemporalRange(all_time)
+    check("all the time again: all drawn again", until(lambda: not canvas.mapSettings().isTemporal(), 5)
+          and abs(painted() - always) <= always * 0.01)
+    if hasattr(main_canvas, "setZRange"):
+        from qgis.core import QgsDoubleRange
+        all_heights = main_canvas.zRange()
+        main_canvas.setZRange(QgsDoubleRange(0, 10))
+        heights = until(lambda: canvas.zRange() == main_canvas.zRange(), 5)
+        main_canvas.setZRange(all_heights)
+        check("it shows the heights the map of QGIS shows", heights
+              and until(lambda: canvas.zRange() == main_canvas.zRange() == all_heights, 5))
+    else:
+        check("no elevation range on the map of QGIS: none to follow", not hasattr(canvas, "zRange"))
+    project.removeMapLayer(dated.id())
+    until(done, 30)
+    settle(600)
 
     # Its width from its handle, kept with the project: not a step of the layout.
     until(done, 30)
@@ -901,6 +1010,11 @@ def map_checks(scope):
           and abs(width - 420) <= 2, (holder.map_state(), width, page.sizes()))
     check("a width set is no change of the project to save", not project.isDirty())
     require("the project is saved with the map shown", project.write(project_path))
+    with zipfile.ZipFile(project_path) as archive:
+        inner = next(name for name in archive.namelist() if name.endswith(".qgs"))
+        canvases = [node.get("name") for node in ElementTree.fromstring(archive.read(inner)).iter("mapcanvas")]
+    check("the project file holds the view of the map of QGIS, none of the map of the window",
+          canvases == ["theMapCanvas"], canvases)
     written = QgsProject()
     written.read(project_path)
     in_file = json.loads(written.readEntry("FilterMate", "ui_layout")[0] or "{}").get("window", {})
@@ -929,6 +1043,20 @@ def map_checks(scope):
           and window_map.isVisible() and x_of(window_map) > x_of(holder.columns_scroll)
           and len(holder.sizes()) == 3 and window_map.width() == width, (holder.sizes(), window_map.width()))
     shot("21_map_columns.png")
+    page = holder.columns_area
+    room = page.contentsRect().width() - page.handleWidth()
+    page.moveSplitter(150, 1)  # its handle dragged as far as the columns would be 150 px wide
+    settle(400)
+    check("in columns, its handle leaves a column beside it, and the width kept is the one shown",
+          holder.columns_scroll.width() >= 380 and holder.map_width == window_map.width() == room - 380,
+          (holder.columns_scroll.width(), window_map.width(), holder.map_width, room))
+    handle = page.handle(page.indexOf(window_map))
+    QTest.mouseDClick(handle, Qt.MouseButton.LeftButton)
+    settle(400)
+    check("a double click on its handle gives it its automatic width again", holder.map_width is None
+          and abs(window_map.width() - room // 2) <= 2, (holder.map_width, window_map.width(), room))
+    holder.set_map_width(width, by_user=True)
+    settle(400)
     holder.layout_buttons["zones"].click()
     settle(800)
     shapes = {}
@@ -972,6 +1100,23 @@ def map_checks(scope):
     back = until(lambda: not holder.isFullScreen(), 5)
     check("full screen and back, the map stays shown and drawn", entered and back and window_map.isVisible()
           and not window_map.canvas.isFrozen())
+    # The focus in the map, whose canvas takes every key: Escape and F11 are the window's all the same.
+    canvas = window_map.canvas
+    holder.full_button.click()
+    entered = until(lambda: holder.isFullScreen(), 5)
+    holder.activateWindow()
+    canvas.setFocus()
+    settle(300)
+    focus = QApplication.focusWidget()
+    said = holder.full_button.toolTip() == QCoreApplication.translate("SectionPanels", "Leave full screen (Esc)")
+    QTest.keyClick(canvas, Qt.Key.Key_Escape)
+    check("Escape with the focus in the map leaves full screen, as its button says", entered and said
+          and until(lambda: not holder.isFullScreen(), 5), (entered, said, focus and focus.objectName()))
+    QTest.keyClick(canvas, Qt.Key.Key_F11)
+    full = until(lambda: holder.isFullScreen(), 5)
+    QTest.keyClick(canvas, Qt.Key.Key_F11)
+    check("F11 with the focus in the map puts it full screen and back", full
+          and until(lambda: not holder.isFullScreen(), 5), full)
     holder.resize(1280, 720)
     settle(600)
 
