@@ -50,6 +50,24 @@ All notable changes to FilterMate will be documented in this file.
   the keys in the linked layers as well, Undo takes them back, and no figure moves between the choice and its filter.
   A list of more than 2,000 keys (20,000 in a database, a GeoPackage or SpatiaLite) is not written: the panel names
   the layer it left as it was.
+- One choice for the project: what is chosen in a panel counts in every other one, whether its tab is open or not.
+  Each pair of panels keeps the layer its figures are about (the places of one, the visits of another), the band
+  above the splitter says the choices of the other panels after its own and takes them back, and the map selects what
+  all of them leave. A panel with a spatial filter reads its layers as they are filtered.
+- A choice in a widget only selects. Its layer becomes the active one, EXPLORING and FILTERING take it with its
+  selection, and Filter comes after, with or without other layers, a relation and a distance. A custom panel of the
+  upper side can stand in the place of EXPLORING, with FILTERING under it.
+- New widgets for the panels, in the editor of a panel and in the tools of the Agent: a list that chooses one thing,
+  with the one before and the one after; a period of dates, in one click (30 days, 12 months, this year) or between
+  two days; the card of a feature, with its fields and the features linked to it; the features left, a line of which
+  chooses one; a figure beside that of the whole layer; two or three values side by side.
+- Unfilter acts on the active layer; a right-click chooses the layers. It is a step of Undo, and a panel gives back
+  the conditions it wrote in a step of its own.
+- FILTERING: AND, OR and NOT leave the options. The four words (Replace, Refine, Add, Exclude) say how the new filter
+  combines with the one already set, and each layer says the features it shows and those it would show (36 -> 12).
+  With "Add", the lists of EXPLORING read the active layer without its filter, and tell apart the features it hides.
+- A GeoPackage opened without a layer name was filtered to nothing by a relation: its geometry column is read from
+  the provider.
 - AGENT opens above the lower panel of the pair, or on the whole dock (two buttons in its line), and its cross gives
   the panels back. Filter still applies the criteria of the pair, and Undo takes the newest change, of the Agent or
   of the panels.

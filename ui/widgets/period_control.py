@@ -160,6 +160,7 @@ class DayEdit(QDateEdit):
         shape = QLocale().dateFormat(QLocale.FormatType.ShortFormat)
         self.setDisplayFormat(shape if "yyyy" in shape else shape.replace("yy", "yyyy"))
         self.setMinimumDate(self.NONE)  # 1752 otherwise: an older day would be shown as that one, and filtered by it
+        self.first_step: Optional[Any] = None  # () -> the day a step from « — » goes to (``stepBy``)
         self.setSpecialValueText("—")
         self.setKeyboardTracking(False)
         self.setFixedHeight(30)
@@ -183,12 +184,12 @@ class DayEdit(QDateEdit):
             self.blockSignals(False)
 
     def stepBy(self, steps: int) -> None:  # noqa: N802 - Qt name
-        """From « — », a step of the keyboard goes to today: the day after the one that stands for none would be
-        written in the filter, in the year 100."""
+        """From « — », a step of the keyboard goes to today, or to the day ``first_step`` gives: the day after the one
+        that stands for none would be written in the filter, in the year 100."""
         if self.date() != self.NONE:
             super().stepBy(steps)
         elif steps > 0:
-            self.setDate(QDate.currentDate())
+            self.setDate(self.first_step() if self.first_step is not None else QDate.currentDate())
 
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         """Its calendar opens on this month while no day is shown, not on the year 100."""
@@ -224,6 +225,9 @@ class PeriodControl(RowControl):
         self._selection_note(column)
         self.presets.chosen.connect(self._preset)
         self.bars_view.clicked.connect(self._bar)
+        # A step from « — » stays on its side of the other end: the two would change places, and the end chosen move
+        self.first.first_step = lambda: self._beside(self.last, earlier=True)
+        self.last.first_step = lambda: self._beside(self.first, earlier=False)
         self.first.dateChanged.connect(lambda _day: self._typed(self.first))
         self.last.dateChanged.connect(lambda _day: self._typed(self.last))
         self._show()
@@ -289,6 +293,14 @@ class PeriodControl(RowControl):
         low, high = spans.starts[index], periods.last_day(spans, index)
         taken = (self.widget.get("low"), self.widget.get("high")) == (low, high)
         self._choose(*((None, None) if taken else (low, high)))
+
+    @staticmethod
+    def _beside(other: DayEdit, earlier: bool) -> QDate:
+        """Today, or the day of the other end when today is on the wrong side of it."""
+        today = QDate.currentDate()
+        if other.day() is None:
+            return today
+        return min(today, other.date()) if earlier else max(today, other.date())
 
     def _typed(self, box: DayEdit) -> None:
         """A day typed or picked in ``box``; the other end stays as it was chosen, open when it was not. At the first

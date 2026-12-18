@@ -959,6 +959,23 @@ class ModulesController(QObject):
         else:  # it filters by itself: what the other panels wait for is selected with its new choice
             self._driver.reselect()
 
+    @staticmethod
+    def _held_choice(row, began, before):
+        """A row held during a pass is a copy of all it said then. Sorted or shown otherwise without another choice,
+        the results and a card say again the feature they held when the pass began: it may have gone since with a
+        choice made in the other one, and would come back in its place.
+
+        Args:
+            began: The row when the pass began.
+            before: The panel now, with the rows held before this one.
+        """
+        now = next((item for item in (before or {}).get("rows", ()) if item["id"] == row["id"]), None)
+        if (row.get("kind") not in choosers.CARDS or began is None or now is None
+                or row.get("chosen") != began.get("chosen") or row.get("chosen") == now.get("chosen")):
+            return row
+        chosen = now.get("chosen") or []
+        return choosers.choose(row, *((chosen[0], now.get("name", "")) if chosen else ()))
+
     def _one_choice(self, modules, module_id, before, row):
         """The results and the cards of the duo that show the choice of ``row``, without the one they held: a feature
         chosen in one of them is the only one asked, or the filter would keep what both chose, nothing."""
@@ -1544,7 +1561,7 @@ class ModulesController(QObject):
                 if layer is not None and (row["id"] in picks or tab.waiting(layer) or tab.waiting(layer, pointed=True)):
                     hosts.setdefault(layer.id(), (tab.host_id(), layer))
         for host_id, layer in hosts.values():  # once for a layer: the choices of both panels are crossed
-            self._driver.select_waiting(host_id, layer)
+            self._driver.select_waiting(host_id, layer, quiet=True)  # an Undo moves no map
         # What the other panels wait for too: their choices count in these, and the operation emptied their selection
         self._driver.reselect()
 
@@ -1626,8 +1643,10 @@ class ModulesController(QObject):
                 if held:
                     # The choices made during the operation, in the same save: no row is drawn back meanwhile.
                     try:
+                        began = {item["id"]: item for item in current["rows"]}
                         for row in held.values():
                             before = next((item for item in modules if item["id"] == module_id), None)
+                            row = self._held_choice(row, began.get(row["id"]), before)
                             modules = model.replaced_row(modules, row)
                             # One feature asked by the results and the cards, as for a choice saved at once
                             # (``_row_changed``): the last one clicked meanwhile
