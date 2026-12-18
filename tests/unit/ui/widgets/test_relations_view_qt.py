@@ -1,0 +1,364 @@
+"""The map of the relations, in the window of panels: the bands of the duos, the layers they read, what a widget
+clicked says."""
+import importlib
+
+import pytest
+
+from .test_module_tab_qt import PKG, QtCore, QtWidgets, real_qt  # noqa: F401 - fixture
+
+pytestmark = pytest.mark.unit
+NAMES = {"D": "Districts", "P": "Places", "V": "Visits"}
+FIGURES = {"D": "4", "P": "48", "V": "310"}
+
+
+def _flush():
+    app = QtWidgets.QApplication.instance()
+    for _round in range(3):
+        app.processEvents()
+        app.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture
+def view(real_qt):  # noqa: F811 - fixture
+    return importlib.import_module(PKG + ".ui.layout.relations_view")
+
+
+@pytest.fixture
+def pure():
+    return importlib.import_module(PKG + ".core.modules.relations_map")
+
+
+def _row(number, kind, layer, field="", module="m1", title=None, **more):
+    return dict(id=f"{module}.w{number}", kind=kind, layer_id=layer, title=title or f"W{number}", field=field, **more)
+
+
+def _drawn(pure, panels=None, names=NAMES):
+    facets = importlib.import_module(PKG + ".core.modules.facets")
+    links = [facets.Link("D", "id", "P", "district"), facets.Link("P", "id", "V", "place")]
+    panels = panels if panels is not None else [
+        dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "D", "name"), _row(2, "stat", "P")]),
+        dict(id="m2", title="Kinds", place="bottom",
+             rows=[_row(1, "chart", "P", "type", "m2"), _row(2, "values", "V", "status", "m2")]),
+    ]
+    return pure.build(panels, {"m1": "m2"}, names,
+                      lambda layers: [link for link in links if link.parent in layers and link.child in layers])
+
+
+@pytest.fixture
+def page(view, pure):
+    page = view.RelationsPage()
+    page.resize(1100, 600)
+    page.source = lambda: (_drawn(pure), NAMES, FIGURES)
+    page.show()
+    _flush()
+    yield page
+    page.hide()
+    page.deleteLater()
+    _flush()
+
+
+def test_the_page_draws_a_band_for_each_panel_a_card_for_each_layer_and_a_pill_for_each_link(page):
+    drawn = page.map
+    assert {key: label.text() for key, label in drawn.band_labels.items()} == {
+        "m1": "Places, top", "m2": "Kinds, bottom"}
+    assert sorted(drawn.node_buttons) == [("m1", "m1.w1"), ("m1", "m1.w2"), ("m2", "m2.w1"), ("m2", "m2.w2")]
+    row = drawn.node_buttons["m1", "m1.w1"]
+    assert (row.name.text(), row.what.text()) == ("W1", "Values")
+    assert row.toolTip() == "W1: Values on Districts" and row.accessibleName() == row.toolTip()
+    assert drawn.node_buttons["m1", "m1.w1"].property("fm_relations") == "chooses"
+    assert drawn.node_buttons["m1", "m1.w2"].property("fm_relations") == "shows"
+    assert list(drawn.cards) == ["D", "P", "V"]
+    card = drawn.cards["P"]
+    assert (card.name.text(), card.figure.text()) == ("Places", "48")
+    assert sorted(card.fields) == ["district", "id", "type"] and list(card.fields)[-1] == "type"  # its keys first
+    assert (card.said["district"].text(), card.said["type"].text()) == ("key", "Chart")
+    assert [pill.text() for pill in drawn.pills] == ["key district", "key place"]
+    assert drawn.pills[0].toolTip() == "Places.district holds Districts.id"
+    assert (page.title.text(), page.words.text()) == (
+        "What the panels read", "Click a widget to see the layers it reads and those that follow its choice.")
+
+
+def test_everything_stands_where_the_plan_says_the_upper_panel_at_the_left(page):
+    drawn = page.map
+    plan = drawn.plan
+    assert drawn.width() == plan.size[0] and drawn.minimumHeight() == plan.size[1]
+    top, low = drawn.band_labels["m1"].geometry(), drawn.band_labels["m2"].geometry()
+    assert top.left() < drawn.cards["D"].geometry().left() < drawn.cards["D"].geometry().right() < low.left()
+    for layer, frame in drawn.cards.items():
+        assert tuple(frame.geometry().getRect()) == plan.cards[layer]
+    for key, row in drawn.node_buttons.items():
+        assert tuple(row.geometry().getRect()) == plan.nodes[key]
+    assert drawn.cards["D"].geometry().bottom() < drawn.cards["P"].geometry().top()  # each one under those above it
+    assert len(plan.wires) == 4 and len(plan.bonds) == 2
+    for pill, bond in zip(drawn.pills, plan.bonds):
+        assert tuple(pill.geometry().getRect()) == bond.label and pill.width() >= pill.sizeHint().width()
+        assert pill.geometry().left() < bond.path[0][0] < pill.geometry().right()  # on its line
+        assert not any(pill.geometry().intersects(card.geometry()) for card in drawn.cards.values())
+    drawn.grab()  # its boxes, its wires and its links are drawn without a fault
+
+
+def test_a_widget_clicked_says_what_follows_its_choice_and_the_others_fade(page):
+    drawn = page.map
+    drawn.node_buttons["m1", "m1.w1"].click()  # the districts, by their name
+    assert drawn.focus().row == "m1.w1" and drawn.node_buttons["m1", "m1.w1"].isChecked()
+    assert drawn.touched() == ["D", "P", "V"]
+    assert (page.title.text(), page.words.text()) == ("W1 chooses in Districts", "Follow: Places, Visits.")
+    assert all(drawn.follows(bond.link) for bond in drawn.plan.bonds)  # its choice goes down both links
+    drawn.grab()
+    assert drawn.node_buttons["m1", "m1.w2"].graphicsEffect() is not None  # faded
+    assert drawn.node_buttons["m1", "m1.w1"].graphicsEffect() is None
+    assert all(card.graphicsEffect() is None and card.property("fm_touched") for card in drawn.cards.values())
+    drawn.node_buttons["m1", "m1.w2"].click()  # a statistic of the places: it only shows
+    assert not drawn.node_buttons["m1", "m1.w1"].isChecked()
+    assert (page.title.text(), page.words.text()) == ("W2 shows", "It reads Places and changes nothing.")
+    assert not any(drawn.follows(bond.link) for bond in drawn.plan.bonds)
+    assert drawn.cards["D"].graphicsEffect() is not None and drawn.cards["P"].graphicsEffect() is None
+    assert not any(pill.graphicsEffect() for pill in drawn.pills)  # the keys stay, as the lines of their links
+    drawn.node_buttons["m1", "m1.w2"].click()  # clicked again: the whole map
+    assert drawn.focus() is None and page.title.text() == "What the panels read"
+    assert all(card.graphicsEffect() is None and not card.property("fm_touched") for card in drawn.cards.values())
+    assert all(button.graphicsEffect() is None for button in drawn.node_buttons.values())
+
+
+def test_a_choice_under_the_subject_of_its_duo_leads_up_to_it_and_no_higher(page):
+    drawn = page.map
+    drawn.click(("m2", "m2.w2"))  # the status of the visits, in a duo about the places
+    assert drawn.drawn.subjects == {"m1": "P", "m2": "P"}
+    assert drawn.touched() == ["V", "P"]
+    assert (page.title.text(), page.words.text()) == ("W2 chooses in Visits", "Follow: Places.")
+    assert drawn.cards["D"].graphicsEffect() is not None
+
+
+def test_what_is_read_again_keeps_the_widget_clicked_and_draws_only_what_changed(page, pure):
+    drawn = page.map
+    drawn.click(("m1", "m1.w1"))
+    button = drawn.node_buttons["m1", "m1.w1"]
+    page.refresh()  # nothing changed: the same widgets
+    assert drawn.node_buttons["m1", "m1.w1"] is button
+    card = drawn.cards["P"]
+    button.setFocus()
+    page.source = lambda: (_drawn(pure), NAMES, dict(FIGURES, P="12"))
+    page.refresh()  # the features of a layer only: its figure, on the same map
+    assert drawn.cards["P"] is card and card.figure.text() == "12" and drawn.node_buttons["m1", "m1.w1"] is button
+    renamed = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "D", "name"), _row(2, "stat", "P")]),
+               dict(id="m2", title="Sorts", place="bottom", rows=[_row(1, "chart", "P", "type", "m2")])]
+    page.source = lambda: (_drawn(pure, renamed), NAMES, dict(FIGURES, P="12"))
+    page.refresh()  # a panel changed: the map is drawn again, the widget clicked still the one in view
+    assert drawn.node_buttons["m1", "m1.w1"] is not button and drawn.band_labels["m2"].text() == "Sorts, bottom"
+    assert drawn.focus().row == "m1.w1" and drawn.node_buttons["m1", "m1.w1"].isChecked()
+    assert page.title.text() == "W1 chooses in Districts" and drawn.cards["P"].figure.text() == "12"
+    if page.isActiveWindow():  # the keyboard stays on the widget it was on (no active window off screen)
+        assert drawn.node_buttons["m1", "m1.w1"].hasFocus()
+    other = [dict(id="m1", title="Places", place="top", rows=[_row(1, "values", "V", "status")])]
+    page.source = lambda: (_drawn(pure, other), NAMES, FIGURES)
+    page.refresh()  # another widget under its name, as in another project: nothing clicked any more
+    assert drawn.focus() is None and page.title.text() == "What the panels read"
+    drawn.click(("m1", "m1.w1"))
+    lone = [dict(id="m2", title="Kinds", place="bottom", rows=[_row(1, "chart", "P", "type", "m2")])]
+    page.source = lambda: (_drawn(pure, lone), NAMES, FIGURES)
+    page.refresh()  # its panel is gone: nothing clicked any more
+    assert drawn.focus() is None and list(drawn.cards) == ["P"] and not drawn.pills
+    assert page.title.text() == "What the panels read"
+    _flush()
+    assert len(drawn.findChildren(QtWidgets.QPushButton)) == 1  # those of before are gone
+
+
+def test_a_long_name_is_cut_in_its_row_and_in_its_layer_and_said_whole_in_a_tooltip(page, pure):
+    long = "The places of the whole commune of the valley, with those of the villages around it"
+    panels = [dict(id="m1", title=long, place="top", rows=[
+        _row(1, "values", "P", "a_field_with_a_very_long_name_that_no_layer_shows_whole", title=long)])]
+    names = dict(NAMES, P=long)
+    page.source = lambda: (_drawn(pure, panels, names), names, FIGURES)
+    page.refresh()
+    _flush()
+    drawn = page.map
+    row, card, band = drawn.node_buttons["m1", "m1.w1"], drawn.cards["P"], drawn.band_labels["m1"]
+    for line in (row.name, card.name, band, card.fields["a_field_with_a_very_long_name_that_no_layer_shows_whole"]):
+        assert line.shown_text().endswith("\u2026") and line.shown_text() != line.text(), line.objectName()
+    assert long in row.toolTip() and card.name.toolTip() == long and long in band.toolTip()
+    assert row.width() == drawn.plan.nodes["m1", "m1.w1"][2] and card.width() == drawn.plan.cards["P"][2]
+    drawn.grab()
+    least = page.minimumSizeHint().width()
+    drawn.click(("m1", "m1.w1"))  # what it says under the map is cut too: the window is no wider for a name
+    _flush()
+    assert page.title.text().startswith(long) and page.title.toolTip() == page.title.text()
+    assert page.title.shown_text().endswith("\u2026") and page.title.width() <= page.told.width()
+    assert page.minimumSizeHint().width() == least < 400
+
+
+def test_a_long_key_is_cut_in_its_label_and_many_layers_under_one_make_the_map_scroll(page, view, pure):
+    facets = importlib.import_module(PKG + ".core.modules.facets")
+    key = "the_identifier_of_the_district_the_place_stands_in_since_the_last_census"
+    layers = ["A"] + [f"C{number:02d}" for number in range(11)]
+    links = [facets.Link("A", "id", layer, key) for layer in layers[1:]]
+    names = {layer: layer for layer in layers}
+    found = pure.build([dict(id="m1", title="All", place="top", rows=[
+        _row(index, "stat", layer) for index, layer in enumerate(layers)])], {}, names, lambda asked: links)
+    page.source = lambda: (found, names, {})
+    page.resize(900, 600)
+    page.refresh()
+    _flush()
+    drawn = page.map
+    assert len(drawn.pills) == 11 and all(pill.width() <= view.PILL_MOST for pill in drawn.pills)
+    assert drawn.pills[0].text().endswith("\u2026") and key in drawn.pills[0].toolTip()
+    assert drawn.minimumWidth() == pure.least_width(found) > page.width()  # wider than the page: it scrolls
+    assert drawn.width() == drawn.plan.size[0] == pure.least_width(found)
+    assert page.area.horizontalScrollBar().maximum() > 0
+    for layer, frame in drawn.cards.items():
+        assert tuple(frame.geometry().getRect()) == drawn.plan.cards[layer]
+    drawn.grab()
+
+
+def test_the_padding_the_dock_gives_its_frames_and_labels_does_not_reach_the_map(view, pure):
+    holder = QtWidgets.QWidget()
+    holder.setObjectName("dockWidgetContents")
+    holder.setStyleSheet("#dockWidgetContents QFrame { padding: 6px; border-radius: 6px; margin: 0px; }"
+                         " QLabel { padding: 2px; }")  # resources/styles/default.qss
+    column = QtWidgets.QVBoxLayout(holder)
+    column.setContentsMargins(0, 0, 0, 0)
+    page = view.RelationsPage(holder)
+    column.addWidget(page)
+    page.source = lambda: (_drawn(pure), NAMES, FIGURES)
+    holder.resize(1100, 600)
+    holder.show()
+    _flush()
+    try:
+        drawn = page.map
+        assert page.area.contentsRect() == page.area.rect()  # the map up to the edges of its tab
+        card = drawn.cards["P"]
+        assert card.contentsRect().adjusted(-1, -1, 1, 1) == card.rect()  # its border only
+        line = card.fields["type"].parentWidget()
+        assert line.height() == pure.FIELD and line.contentsRect().left() == 0 and line.contentsRect().width() == line.width()
+        for text in (card.name, card.fields["type"], drawn.band_labels["m1"], drawn.node_buttons["m1", "m1.w1"].name,
+                     page.title, page.words):
+            assert text.contentsRect() == text.rect(), text.objectName()
+        assert page.told.contentsRect().adjusted(-1, -1, 1, 1) == page.told.rect()
+        drawn.grab()
+    finally:
+        holder.hide()
+        holder.deleteLater()
+        _flush()
+
+
+def test_the_theme_of_the_dock_is_that_of_the_map(page, view, monkeypatch):
+    light = dict(page.map.colours)
+    design = importlib.import_module(PKG + ".ui.styles.mockup_design")
+    monkeypatch.setattr(design, "plugin_is_dark", lambda _widget: True)
+    page.restyle()
+    assert page.map.colours == design.tokens(True) != light
+    assert design.tokens(True)["fm_accent"] in page.styleSheet()
+    written = []
+    monkeypatch.setattr(page, "setStyleSheet", written.append)
+    page.restyle()  # nothing changed: its sheet is not written again (each time is a pass over all its widgets)
+    assert written == []
+    monkeypatch.setattr(design, "plugin_is_dark", lambda _widget: False)
+    page.restyle()
+    assert len(written) == 1 and design.tokens(False)["fm_accent"] in written[0] and page.map.colours == light
+    page.map.grab()
+
+
+def test_no_panel_is_said_and_a_source_that_fails_leaves_the_map(page, pure):
+    drawn = page.map
+    cards = dict(drawn.cards)
+
+    def closing():
+        raise RuntimeError("the project is closing")
+    page.source = closing
+    page.refresh()  # what was drawn stays, as it was
+    assert drawn.cards == cards and len(drawn.node_buttons) == 4 and page.title.text() == "What the panels read"
+    page.source = lambda: None  # the dock without its panels yet
+    page.refresh()
+    assert drawn.cards == cards
+    page.source = lambda: (_drawn(pure, []), NAMES, {})
+    page.refresh()
+    assert not drawn.node_buttons and not drawn.cards
+    assert (page.title.text(), page.words.text()) == (
+        "No panel yet", "The panels of the project and the layers they read are drawn here.")
+
+    def broken():
+        raise RuntimeError("the project is closing")
+    page.source = broken
+    page.refresh()
+    assert page.title.text() == "No panel yet"
+    page.source = lambda: None  # the dock without its panels yet
+    page.refresh()
+    assert page.title.text() == "No panel yet"
+
+
+def test_a_link_around_the_layers_says_its_key_at_its_left_clear_of_the_layers_and_of_the_other_keys(page, pure):
+    facets = importlib.import_module(PKG + ".core.modules.facets")
+    links = [facets.Link("D", "id", "V", "district"), facets.Link("D", "id", "P", "district"),
+             facets.Link("P", "id", "V", "place")]
+    found = pure.build([dict(id="m1", title="All", place="top", rows=[
+        _row(1, "stat", "V"), _row(2, "stat", "P"), _row(3, "values", "D", "name")])], {}, NAMES, lambda asked: links)
+    page.source = lambda: (found, NAMES, FIGURES)
+    page.refresh()
+    _flush()
+    drawn = page.map
+    assert list(drawn.cards) == ["D", "P", "V"]  # the visits under both the layers they hold a key of
+    around = next(index for index, bond in enumerate(drawn.plan.bonds) if len(bond.path) == 4)
+    pill, bond = drawn.pills[around], drawn.plan.bonds[around]
+    assert pill.toolTip() == "Visits.district holds Districts.id"
+    assert tuple(pill.geometry().getRect()) == bond.label and pill.geometry().right() + 1 == bond.path[1][0] + 10
+    boxes = [pill.geometry() for pill in drawn.pills]
+    assert not [(one, other) for index, one in enumerate(boxes) for other in boxes[index + 1:] if one.intersects(other)]
+    assert not [(box, layer) for box in boxes for layer, card in drawn.cards.items() if box.intersects(card.geometry())]
+    drawn.click(("m1", "m1.w3"))  # the districts chosen, in a panel about the places: down the three links
+    assert drawn.drawn.subjects == {"m1": "P"} and drawn.touched() == ["D", "P", "V"]
+    assert all(drawn.follows(bond.link) for bond in drawn.plan.bonds)
+    drawn.click(("m1", "m1.w2"))  # a figure of the places: through none
+    assert not any(drawn.follows(bond.link) for bond in drawn.plan.bonds)
+    drawn.grab()
+
+
+def test_a_spatial_filter_is_wired_to_the_layers_it_filters_and_says_them(page, pure):
+    names = dict(NAMES, B="Buildings")
+    zone = dict(id="m1.w1", kind="spatial", layer_id="D", title="Zone", mode="multiple_selection", key="id", chosen=[1],
+                targets=[dict(layer_id="B", layer_name="Buildings"), dict(layer_id="V", layer_name="Visits")])
+    panels = [dict(id="m1", title="Where", place="top", rows=[zone, _row(2, "values", "P", "type")])]
+    page.source = lambda: (_drawn(pure, panels, names), names, FIGURES)
+    page.refresh()
+    _flush()
+    drawn = page.map
+    wires = {wire.layer: wire.acts for wire in drawn.plan.wires if wire.row == "m1.w1"}
+    assert wires == {"D": True, "B": True, "V": True}  # it chooses in the districts, and filters the two others
+    drawn.click(("m1", "m1.w1"))
+    assert (page.title.text(), page.words.text()) == ("Zone chooses in Districts", "Follow: Visits, Buildings.")
+    assert not any(drawn.follows(bond.link) for bond in drawn.plan.bonds)  # by where they stand: through no link
+    assert drawn.cards["P"].graphicsEffect() is not None and drawn.cards["B"].graphicsEffect() is None
+    drawn.click(("m1", "m1.w2"))  # its duo is read by QGIS alone: the type of the places leads to no other layer
+    assert (page.title.text(), page.words.text()) == ("W2 chooses in Places", "No other layer follows.")
+    drawn.grab()
+
+
+def test_a_map_that_cannot_be_drawn_is_said_once_and_its_timer_stops(page, monkeypatch, caplog):
+    def broken(*_args):
+        raise KeyError("a layer the plan does not know")
+    monkeypatch.setattr(page.map, "show_map", broken)
+    assert page._poll.isActive()
+    page.refresh()  # no error out of the timer, every second and a half
+    assert not page._poll.isActive() and "The map of the relations was not drawn" in caplog.text
+    page.hide()
+    page.show()
+    assert not page._poll.isActive()  # it fails again as it shows: stopped again
+
+
+def test_the_map_is_read_again_only_while_it_shows(page):
+    assert page._poll.isActive()
+    page.hide()
+    assert not page._poll.isActive()
+    page.show()
+    assert page._poll.isActive()
+
+
+def test_the_legend_names_the_three_lines(view):
+    legend = view.Legend()
+    assert [(label.text(), kind) for label, kind in legend.samples] == [
+        ("chooses", "chooses"), ("shows", "shows"), ("link of the project", "link")]
+    legend.resize(legend.sizeHint())
+    legend.grab()  # its lines are drawn without a fault
+    legend.deleteLater()
+
+
+def test_without_the_panels_of_the_dock_nothing_is_read(view):
+    assert view.read_project(None) is None and view.read_project(object()) is None

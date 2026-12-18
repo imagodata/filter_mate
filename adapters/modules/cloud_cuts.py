@@ -54,10 +54,15 @@ def box_of(layer: Any) -> Tuple[float, float, float, float]:
     return extent.xMinimum(), extent.yMinimum(), extent.xMaximum(), extent.yMaximum()
 
 
-def units(layer: Any) -> float:
-    """The units of the coordinates of ``layer`` in a metre."""
+def units(layer: Any, north: Optional[float] = None) -> float:
+    """The units of the coordinates of ``layer`` in a metre: from south to north, or from west to east at ``north``
+    (a degree of longitude is shorter away from the equator)."""
+    import math
     from ..qgis.coverage_layers.point_cloud_footprint import _units_per_metre
-    return _units_per_metre(layer.crs())
+    per_metre = _units_per_metre(layer.crs())
+    if north is not None and layer.crs().isGeographic():
+        per_metre /= max(0.01, math.cos(math.radians(max(-89.0, min(89.0, north)))))
+    return per_metre
 
 
 def colors(layer: Any) -> Dict[int, str]:
@@ -99,12 +104,14 @@ def _kept(points: Sequence[dict], asked: str) -> Any:
     return kept
 
 
-def read(layer: Any, where: Line, half: float, per_metre: float, asked: str = "", most: int = MOST_POINTS) -> Cut:
+def read(layer: Any, where: Line, half: float, per_metre: float, asked: str = "", most: int = MOST_POINTS,
+         given_up: Any = None) -> Cut:
     """The points of ``layer`` within ``half`` (its units) of the line ``where``.
 
     Args:
-        per_metre: The units of its coordinates in a metre.
+        per_metre: The units of its coordinates in a metre, along the line.
         asked: The conditions of the panel on it, in the words of its filter.
+        given_up: Says whether the read is no longer wanted, asked between two tries.
     """
     import numpy as np
     from ..qgis.point_cloud_layer_adapter import class_code
@@ -112,7 +119,7 @@ def read(layer: Any, where: Line, half: float, per_metre: float, asked: str = ""
     apart, thinned, provider = spacing(where.length, 2 * half, most), False, layer.dataProvider()
     for _again in range(LOOSER):
         points = provider.identify(apart, strip, QgsDoubleRange(), 2 * most)
-        if len(points) < 2 * most:
+        if len(points) < 2 * most or given_up is not None and given_up():
             break
         # QGIS stops at the count asked, wherever it is in the strip: points further apart cover it whole
         apart, thinned = 2 * apart, True
@@ -137,12 +144,12 @@ class _CutTask(QgsTask):
 
     def run(self) -> bool:
         try:
-            from ..qgis.coverage_layers.point_cloud_footprint import open_point_cloud
+            from ..qgis.coverage_layers.point_cloud_footprint import index_ready, open_point_cloud
             source, provider, where, half, asked = self.key
             layer = open_point_cloud(source, "FilterMate section", provider)
-            if not layer.isValid() or self.isCanceled():
+            if not layer.isValid() or not index_ready(layer) or self.isCanceled():
                 return False
-            self.cut = read(layer, where, half, self._per_metre, asked)
+            self.cut = read(layer, where, half, self._per_metre, asked, given_up=self.isCanceled)
             return not self.isCanceled()
         except Exception:  # noqa: BLE001 - whatever the provider raises: the widget says no section
             logger.warning("The section of a point cloud could not be read for a panel", exc_info=True)
@@ -188,7 +195,7 @@ class CloudCuts(QObject):
             self._held[key] = self._held.pop(key)  # the last one used goes last
             return self._held[key]
         if key not in self._tasks and not refusal(layer):
-            task = self._tasks[key] = _CutTask(key, units(layer), self._finished)
+            task = self._tasks[key] = _CutTask(key, units(layer, where.north), self._finished)
             QgsApplication.taskManager().addTask(task)
         return None
 

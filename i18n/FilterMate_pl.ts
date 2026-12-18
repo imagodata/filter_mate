@@ -21167,6 +21167,116 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <source>Reset the layout of the window</source>
         <translation>Resetuj układ okna</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>Dashboard</source>
+        <translation>Pulpit</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>The panels of the window, to work with</source>
+        <translation>Panele okna, do pracy</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>Relations</source>
+        <translation>Relacje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>The layers the panels of the project read, their links, and what each widget chooses or shows</source>
+        <translation>Warstwy odczytywane przez panele projektu, ich powiązania oraz to, co wybiera lub pokazuje każdy widżet</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>No panel yet</source>
+        <translation>Brak paneli</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>The panels of the project and the layers they read are drawn here.</source>
+        <translation>Panele projektu i warstwy, które odczytują, są rysowane tutaj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="56"/>
+        <source>What the panels read</source>
+        <translation>Co odczytują panele</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="57"/>
+        <source>Click a widget to see the layers it reads and those that follow its choice.</source>
+        <translation>Kliknij widżet, aby zobaczyć warstwy, które odczytuje, oraz te, które podążają za jego wyborem.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="62"/>
+        <source>{widget} shows</source>
+        <translation>{widget} pokazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="63"/>
+        <source>It reads {layers} and changes nothing.</source>
+        <translation>Odczytuje {layers} i niczego nie zmienia.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="65"/>
+        <source>{widget} chooses in {layer}</source>
+        <translation>{widget} wybiera w {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>Follow: {layers}.</source>
+        <translation>Podążają: {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>No other layer follows.</source>
+        <translation>Żadna inna warstwa nie podąża.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>chooses</source>
+        <translation>wybiera</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>shows</source>
+        <translation>pokazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>link of the project</source>
+        <translation>powiązanie projektu</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="222"/>
+        <source>key</source>
+        <translation>klucz</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, bottom</source>
+        <translation>{panel}, na dole</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, top</source>
+        <translation>{panel}, u góry</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="180"/>
+        <source>{widget}: {kind} on {layer}</source>
+        <translation>{widget}: {kind} na {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="288"/>
+        <source>key {field}</source>
+        <translation>klucz {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="292"/>
+        <source>{child}.{child_field} holds {parent}.{parent_field}</source>
+        <translation>{child}.{child_field} zawiera {parent}.{parent_field}</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

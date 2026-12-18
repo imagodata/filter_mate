@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 8
+  version: 9
   plugin_min: 5.1.5
   audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, apply_filter, describe_layer, field_values, layer_statistics
@@ -55,6 +55,11 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
      linked layer. It follows the pick and the results of its layer;
    - results: the features left, one line each, a click chooses one. options.fields (3 columns), options.related
      {layer, title} their count in a linked layer, options.sort (title, related or a field), descending, lines;
+   - on a raster of one band (heights, a land cover): range, values (its classes) and zone_values, the lowest,
+     median and highest value of its pixels (options.above: a value, for the part from it up; options.quantity
+     slope for the slope). The user draws the zone with the Zone button beside the panel;
+   - on a point cloud: range and values on an attribute (Z, Classification), and cloud_cut, a strip of the cloud
+     seen from the side (options.width in metres, options.at from 0, north, to 1, south);
    - cross: a list of the features of layer that filters targets (vector layers). display is a field or a QGIS
      expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen features)
      say which features of the targets are kept. centroid_targets, among targets, are tested by their point on
@@ -82,8 +87,9 @@ mean_length minority majority; dates count distinct missing min max range. Witho
 ## Limits
 
 At most 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three panels unless
-asked for more, and prefer two short panels that open together (duo) to a long one. Vector layers only; numeric
-fields for range and for a stat other than count.
+asked for more, and prefer two short panels that open together (duo) to a long one. Counts, charts, lists and
+cards need a vector layer: a raster and a point cloud take the widgets named for them only. Numeric fields for range
+and for a stat other than count.
 related, per and the cascade need a link: a relation of the project, or a field with the same values in both layers.
 duo filtering puts a panel of the upper stack in the place of EXPLORING: what is chosen in it selects, and FILTERING
 below filters from it, other layers too, with a predicate and a buffer. Offer it for "filter from this chart".

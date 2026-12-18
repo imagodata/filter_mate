@@ -9,7 +9,8 @@ What it holds:
   the band names the places and the visits;
 - each widget counts what the other ones leave, not what it chooses itself;
 - Filter filters the three layers in one step, and no figure moves; one Undo takes it back; the filter a layer had stays;
-- a visit chosen below keeps the places that have one, and leaves the list of districts whole.
+- a visit chosen below keeps the places that have one, and leaves the list of districts whole;
+- the map of the relations draws the duo, its three layers and their keys, and says what a choice leads to.
 """
 import faulthandler
 import json
@@ -333,11 +334,70 @@ def main():
     press("undo")
     check("and one Undo gives all back", (places.subsetString(), visits.subsetString()) == ("", ""),
           (places.subsetString(), visits.subsetString()))
+    relations_checks(dock, project, (districts, places, visits), above, below)
     for module in store.read_modules(project):
         modules.delete(module["id"])
     until(lambda: idle() and not store.read_modules(project), 30)
     settle(600)
     check("no exception", not ERRORS, ERRORS[:2])
+
+
+def relations_checks(dock, project, layers, above, below):
+    """The map of the relations (the second tab of the window of panels) reads the duo, its layers and their keys."""
+    from filter_mate.adapters.modules import store
+    from filter_mate.core.modules import relations_map
+    from filter_mate.ui.layout.relations_view import RelationsPage, read_project, told
+    from filter_mate.ui.widgets.row_controls import number_text
+    districts, places, visits = (layer.id() for layer in layers)
+    rows = {row["title"]: (module["id"], row["id"]) for module in store.read_modules(project) for row in module["rows"]}
+    drawn, names, figures = read_project(dock)
+    check("the map draws the duo as one band, its upper panel first",
+          [(top and top.panel, low and low.panel) for top, low in drawn.duos] == [(above, below)], drawn.duos)
+    check("the three layers from the top, with the keys of the project",
+          [card.layer for card in drawn.cards] == [districts, places, visits] and [tuple(link) for link in drawn.links]
+          == [(districts, "id", places, "district"), (places, "id", visits, "place")], (drawn.cards, drawn.links))
+    check("each layer with the fields its widgets and its links read",
+          [[(field.name, field.key) for field in card.fields] for card in drawn.cards] == [
+              [("id", True), ("name", False)], [("district", True), ("id", True), ("type", False), ("stars", False)],
+              [("place", True), ("status", False)]], [card.fields for card in drawn.cards])
+    check("the duo is about the places", dict(drawn.subjects) == {above: places, below: places}, drawn.subjects)
+    check("each layer says its features", figures == {layer.id(): number_text(layer.featureCount())
+                                                      for layer in layers}, figures)
+    node = drawn.node(*rows["District"])
+    check("a district chosen leads to the places and to their visits",
+          relations_map.touched(drawn, node) == [districts, places, visits]
+          and told(drawn, node, names) == ("District chooses in districts", "Follow: places, visits."),
+          told(drawn, node, names))
+    node = drawn.node(*rows["Status"])
+    check("a status chosen leads up to the places, and no higher",
+          relations_map.touched(drawn, node) == [visits, places]
+          and told(drawn, node, names) == ("Status chooses in visits", "Follow: places."), told(drawn, node, names))
+    node = drawn.node(*rows["Average stars"])
+    check("an average only shows", told(drawn, node, names) == (
+        "Average stars shows", "It reads places and changes nothing."), told(drawn, node, names))
+    page = RelationsPage()
+    page.source = lambda: read_project(dock)
+    page.resize(1200, 760)
+    page.show()
+    settle(600)
+    shown = page.map
+    check("drawn: the layers in a column between the two panels, a key on each link",
+          list(shown.cards) == [districts, places, visits] and [pill.text() for pill in shown.pills]
+          == ["key district", "key place"] and len(shown.plan.wires) == 5
+          and shown.band_labels[above].x() < shown.cards[places].x() < shown.band_labels[below].x()
+          and shown.cards[districts].y() < shown.cards[places].y() < shown.cards[visits].y(),
+          ([pill.text() for pill in shown.pills], len(shown.plan.wires)))
+    QTest.mouseClick(shown.node_buttons[rows["District"]], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("a widget clicked: its layers stay, its links are those its choice goes down",
+          page.title.text() == "District chooses in districts" and all(shown.follows(bond.link)
+                                                                       for bond in shown.plan.bonds)
+          and all(card.graphicsEffect() is None for card in shown.cards.values())
+          and shown.node_buttons[rows["Status"]].graphicsEffect() is not None, page.title.text())
+    page.grab().save(str(SHOTS / "relations.png"))
+    page.hide()
+    page.deleteLater()
+    settle(300)
 
 
 def run():

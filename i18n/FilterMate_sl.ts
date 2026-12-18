@@ -21167,6 +21167,116 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <source>Reset the layout of the window</source>
         <translation>Ponastavi postavitev okna</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>Dashboard</source>
+        <translation>Nadzorna plošča</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>The panels of the window, to work with</source>
+        <translation>Plošče okna, za delo</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>Relations</source>
+        <translation>Relacije</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>The layers the panels of the project read, their links, and what each widget chooses or shows</source>
+        <translation>Plasti, ki jih berejo plošče projekta, njihove povezave ter kaj posamezen gradnik izbira ali prikazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>No panel yet</source>
+        <translation>Še ni plošč</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>The panels of the project and the layers they read are drawn here.</source>
+        <translation>Plošče projekta in plasti, ki jih berejo, so narisane tukaj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="56"/>
+        <source>What the panels read</source>
+        <translation>Kaj berejo plošče</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="57"/>
+        <source>Click a widget to see the layers it reads and those that follow its choice.</source>
+        <translation>Kliknite gradnik, da vidite plasti, ki jih bere, in tiste, ki sledijo njegovi izbiri.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="62"/>
+        <source>{widget} shows</source>
+        <translation>{widget} prikazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="63"/>
+        <source>It reads {layers} and changes nothing.</source>
+        <translation>Bere {layers} in ničesar ne spreminja.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="65"/>
+        <source>{widget} chooses in {layer}</source>
+        <translation>{widget} izbira v {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>Follow: {layers}.</source>
+        <translation>Sledijo: {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>No other layer follows.</source>
+        <translation>Nobena druga plast ne sledi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>chooses</source>
+        <translation>izbira</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>shows</source>
+        <translation>prikazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>link of the project</source>
+        <translation>povezava projekta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="222"/>
+        <source>key</source>
+        <translation>ključ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, bottom</source>
+        <translation>{panel}, spodaj</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, top</source>
+        <translation>{panel}, zgoraj</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="180"/>
+        <source>{widget}: {kind} on {layer}</source>
+        <translation>{widget}: {kind} na {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="288"/>
+        <source>key {field}</source>
+        <translation>ključ {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="292"/>
+        <source>{child}.{child_field} holds {parent}.{parent_field}</source>
+        <translation>{child}.{child_field} vsebuje {parent}.{parent_field}</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

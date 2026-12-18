@@ -21160,6 +21160,116 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
         <source>Reset the layout of the window</source>
         <translation>Obnovit rozložení okna</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>The panels of the window, to work with</source>
+        <translation>Panely okna, se kterými se pracuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>Relations</source>
+        <translation>Vztahy</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>The layers the panels of the project read, their links, and what each widget chooses or shows</source>
+        <translation>Vrstvy, které čtou panely projektu, jejich propojení a co každý widget vybírá nebo zobrazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>No panel yet</source>
+        <translation>Zatím žádný panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>The panels of the project and the layers they read are drawn here.</source>
+        <translation>Panely projektu a vrstvy, které čtou, jsou vykresleny zde.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="56"/>
+        <source>What the panels read</source>
+        <translation>Co panely čtou</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="57"/>
+        <source>Click a widget to see the layers it reads and those that follow its choice.</source>
+        <translation>Klikněte na widget a uvidíte vrstvy, které čte, a ty, které sledují jeho výběr.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="62"/>
+        <source>{widget} shows</source>
+        <translation>{widget} zobrazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="63"/>
+        <source>It reads {layers} and changes nothing.</source>
+        <translation>Čte {layers} a nic nemění.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="65"/>
+        <source>{widget} chooses in {layer}</source>
+        <translation>{widget} vybírá ve vrstvě {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>Follow: {layers}.</source>
+        <translation>Sledují: {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>No other layer follows.</source>
+        <translation>Žádná další vrstva nesleduje.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>chooses</source>
+        <translation>vybírá</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>shows</source>
+        <translation>zobrazuje</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>link of the project</source>
+        <translation>propojení projektu</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="222"/>
+        <source>key</source>
+        <translation>klíč</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, bottom</source>
+        <translation>{panel}, dole</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, top</source>
+        <translation>{panel}, nahoře</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="180"/>
+        <source>{widget}: {kind} on {layer}</source>
+        <translation>{widget}: {kind} na {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="288"/>
+        <source>key {field}</source>
+        <translation>klíč {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="292"/>
+        <source>{child}.{child_field} holds {parent}.{parent_field}</source>
+        <translation>{child}.{child_field} obsahuje {parent}.{parent_field}</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

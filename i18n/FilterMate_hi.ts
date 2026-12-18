@@ -21167,6 +21167,116 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>Reset the layout of the window</source>
         <translation>विंडो का लेआउट रीसेट करें</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>Dashboard</source>
+        <translation>Dashboard</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="320"/>
+        <source>The panels of the window, to work with</source>
+        <translation>विंडो के पैनल, काम करने के लिए</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>Relations</source>
+        <translation>संबंध</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="321"/>
+        <source>The layers the panels of the project read, their links, and what each widget chooses or shows</source>
+        <translation>प्रोजेक्ट के पैनल जो परतें पढ़ते हैं, उनके लिंक, और हर विजेट क्या चुनता या दिखाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>No panel yet</source>
+        <translation>अभी कोई पैनल नहीं</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="54"/>
+        <source>The panels of the project and the layers they read are drawn here.</source>
+        <translation>प्रोजेक्ट के पैनल और उनकी पढ़ी जाने वाली परतें यहाँ दिखाई जाती हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="56"/>
+        <source>What the panels read</source>
+        <translation>पैनल क्या पढ़ते हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="57"/>
+        <source>Click a widget to see the layers it reads and those that follow its choice.</source>
+        <translation>किसी विजेट पर क्लिक करें, ताकि उसकी पढ़ी जाने वाली परतें और उसकी पसंद का अनुसरण करने वाली परतें दिखें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="62"/>
+        <source>{widget} shows</source>
+        <translation>{widget} दिखाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="63"/>
+        <source>It reads {layers} and changes nothing.</source>
+        <translation>यह {layers} पढ़ता है और कुछ नहीं बदलता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="65"/>
+        <source>{widget} chooses in {layer}</source>
+        <translation>{widget} {layer} में चुनता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>Follow: {layers}.</source>
+        <translation>अनुसरण करने वाली: {layers}।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="66"/>
+        <source>No other layer follows.</source>
+        <translation>कोई अन्य परत अनुसरण नहीं करती।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>chooses</source>
+        <translation>चुनता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>shows</source>
+        <translation>दिखाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="113"/>
+        <source>link of the project</source>
+        <translation>प्रोजेक्ट का लिंक</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="222"/>
+        <source>key</source>
+        <translation>कुंजी</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, bottom</source>
+        <translation>{panel}, नीचे</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="271"/>
+        <source>{panel}, top</source>
+        <translation>{panel}, ऊपर</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="180"/>
+        <source>{widget}: {kind} on {layer}</source>
+        <translation>{widget}: {layer} पर {kind}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="288"/>
+        <source>key {field}</source>
+        <translation>कुंजी {field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="292"/>
+        <source>{child}.{child_field} holds {parent}.{parent_field}</source>
+        <translation>{child}.{child_field} में {parent}.{parent_field} है</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

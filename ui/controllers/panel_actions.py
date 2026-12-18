@@ -414,13 +414,13 @@ class PanelActions(QObject):
         self._hand = True  # the features selected below are the choice of the duo, as those of a tool of QGIS
         self._hand_timer.start()
         panels.tab(module_id).set_status("")
-        from ...adapters.qgis.coverage_layers.zoned_selection import zone_text
         crs, context, beside = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext(), []
         try:
             cut = self.rasters(module_id)
+            # Each one read before any is kept: a zone that cannot be read leaves those of before
+            zones = [(layer,) + self._zone_for(geometry, crs, layer, context) for layer in cut]
             self._forget_zones(module_id, {layer.id() for layer in cut})
-            for layer in cut:
-                wkt, area = zone_text(geometry, crs, layer, context)
+            for layer, wkt, area in zones:
                 if not wkt:
                     beside.append(layer.name())
                 self._keep_zone(module_id, layer, wkt, area)
@@ -433,6 +433,18 @@ class PanelActions(QObject):
         except (model.ModuleError, ValueError) as exc:
             panels.tab(module_id).set_status(str(exc), True)
         self.refresh()
+
+    @staticmethod
+    def _zone_for(geometry: Any, crs: Any, layer: Any, context: Any) -> Tuple[str, Optional[float]]:
+        """The zone as ``layer`` keeps it; beside it when QGIS cannot take the zone to its CRS."""
+        from ...adapters.qgis.coverage_layers.zoned_selection import zone_text
+        try:
+            return zone_text(geometry, crs, layer, context)
+        except (model.ModuleError, ValueError):
+            raise
+        except Exception:  # noqa: BLE001 - QgsCsException: drawn out of what the CRS of the layer covers
+            logger.debug("A zone could not be taken to the CRS of a raster", exc_info=True)
+            return "", None
 
     def _edited(self, module_id: str) -> bool:
         panels = self._panels
@@ -475,7 +487,15 @@ class PanelActions(QObject):
     def _touch(layer: QgsVectorLayer, geometry: Any, crs: Any, context: Any) -> None:
         """Select the features of ``layer`` that ``geometry`` touches, as the tools of QGIS do."""
         from ...adapters.qgis.coverage_layers.geometry_tools import transform_geometry
-        zone = transform_geometry(geometry, crs, layer.crs(), context)
+        if crs != layer.crs():
+            # A straight side on the map is not one in another CRS (as the zone a raster keeps, ``zone_text``)
+            geometry = geometry.densifyByCount(max(1, min(20, 400 // max(1, sum(1 for _ in geometry.vertices())))))
+        try:
+            zone = transform_geometry(geometry, crs, layer.crs(), context)
+        except Exception:  # noqa: BLE001 - QgsCsException: drawn out of what the CRS of the layer covers
+            logger.debug("A zone could not be taken to the CRS of a layer", exc_info=True)
+            layer.removeSelection()
+            return
         engine = QgsGeometry.createGeometryEngine(zone.constGet())
         engine.prepareGeometry()
         request = QgsFeatureRequest().setFilterRect(zone.boundingBox()).setNoAttributes()

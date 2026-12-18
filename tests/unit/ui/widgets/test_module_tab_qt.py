@@ -1221,6 +1221,18 @@ def test_frozen_actions_stay_disabled_and_come_back_as_their_rules_say(layout_ed
     assert not unfilter.isEnabled()
 
 
+def test_a_session_on_a_panel_asks_the_panels_window_for_its_dashboard(layout_editor):
+    """In the window of panels, the rows of the panel edited are not left under the map of the relations
+    (ui/layout/section_panels.py ``show_dashboard``)."""
+    editor, _ctrl, _state, _project, dock, _entries = layout_editor
+    asked = []
+    dock._fm_panels = types.SimpleNamespace(groups=lambda: (), show_dashboard=asked.append)
+    assert editor.begin_panel("module_m1") and asked == ["module_m1"]
+    assert editor.begin_panel("module_m1")  # asked for again during its session: its rows in view again
+    assert asked == ["module_m1", "module_m1"]
+    assert editor.finish()
+
+
 def test_editing_uses_drag_handles_without_repeated_move_buttons(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
     assert editor.begin_panel("module_m1")

@@ -1,0 +1,579 @@
+# -*- coding: utf-8 -*-
+"""The map of the relations, in the window of panels (the mockup of 16/12/2026, tab « Relations »).
+
+Each duo is a band: its upper panel at the left, its lower panel at the right, a row for each widget. The layers the
+widgets read stand in a column between them, each one under those it is linked to, with the fields that are read. A
+wire goes from a widget to what it reads: in the accent colour, its tip at the layer, when the widget chooses there;
+grey, its tip at the widget, when it only shows. A line joins two linked layers, with its key. A widget clicked says
+what it reads and which layers follow its choice; the others fade.
+
+It draws and says: nothing is changed from here yet. ``core/modules/relations_map.py`` says what there is to draw and
+where; ``source`` gives the panels and the layers of the project.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QPainter, QPainterPath, QPen, QTextOption
+from qgis.PyQt.QtWidgets import (QFrame, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+                                 QSizePolicy, QVBoxLayout, QWidget)
+
+from ...core.modules import relations_map
+from ...core.modules.relations_map import BOTTOM, CARD_HEAD, FIELD, HEAD, LABEL, LEAST_WIDTH, PAD, Map, Node, Plan
+
+logger = logging.getLogger("FilterMate.Layout")
+
+SHOWS = "#8a8f98"  # the wire of a widget that only shows, as the mockup draws it; one that chooses has the accent
+ROW_FADED, LAYER_FADED, WIRE_FADED = 0.6, 0.45, 0.14  # what a widget clicked has nothing to do with
+PILL_MOST = LABEL  # the label of a link is no wider: a long key is cut, its tooltip says it whole
+POLL_MS = 1500  # while the map shows: the panels, the layers and their features are read again
+# The kinds of widgets, as the editor of a panel names them (ui/dialogs/module_editor.py, context « Modules »)
+KIND_WORDS = {"range": "Numeric range", "values": "Values", "pick": "Choice in a list", "period": "Period",
+              "record": "Feature card", "results": "Results", "spatial": "Spatial filter", "stat": "Statistic",
+              "summary": "Statistics", "chart": "Chart", "zone_values": "Values of the zone", "cloud_cut": "Section"}
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("SectionPanels", text)
+
+
+def kind_word(kind: str) -> str:
+    return QCoreApplication.translate("Modules", KIND_WORDS[kind]) if kind in KIND_WORDS else kind
+
+
+def _name(text: str) -> str:
+    """``text`` as a part of an object name."""
+    return "".join(letter if letter.isalnum() else "_" for letter in text)
+
+
+def told(drawn: Map, node: Optional[Node], names: Dict[str, str]) -> Tuple[str, str]:
+    """(the title, the words) under the map: how to read it, or what the widget clicked reads and leads to (to no
+    other layer for a widget of a duo that filters by a place: QGIS alone reads that duo)."""
+    if not drawn.bands():
+        return _tr("No panel yet"), _tr("The panels of the project and the layers they read are drawn here.")
+    if node is None:
+        return (_tr("What the panels read"),
+                _tr("Click a widget to see the layers it reads and those that follow its choice."))
+    title = node.title or kind_word(node.kind)
+    if not node.acts:
+        said = ", ".join(names.get(layer, layer) for layer in relations_map.touched(drawn, node))
+        return (_tr("{widget} shows").format(widget=title),
+                _tr("It reads {layers} and changes nothing.").format(layers=said))
+    # Those its choice leads to: not a layer it only tells something of (the visits of the place chosen)
+    follows = ", ".join(names.get(layer, layer) for layer in relations_map.followed(drawn, node))
+    return (_tr("{widget} chooses in {layer}").format(widget=title, layer=names.get(node.layer, node.layer)),
+            _tr("Follow: {layers}.").format(layers=follows) if follows else _tr("No other layer follows."))
+
+
+def read_project(dock: Any) -> Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]:
+    """(the map, the names of the layers, the features each one shows) for the panels of the project of ``dock``;
+    None without its panels."""
+    controller = getattr(dock, "_fm_modules", None)
+    if controller is None:
+        return None
+    from qgis.core import QgsVectorLayer
+
+    from ...adapters.modules import links, store
+    from ...core.modules import model
+    from ..widgets.row_controls import number_text
+    project = controller._project
+    layers = dict(project.mapLayers())
+    names = {key: layer.name() for key, layer in layers.items()}
+
+    def found_again(entry: Any) -> Any:
+        """A row, or a layer it names, with the layer the panels find for it: by its name when its id is gone
+        (ui/widgets/module_tab.py ``choices``)."""
+        if not isinstance(entry, dict) or entry.get("layer_id") in layers:
+            return entry
+        layer = store.layer_of(entry, project)
+        return dict(entry, layer_id=layer.id()) if layer is not None else entry
+
+    modules = []
+    for module in controller.modules():
+        rows = []
+        for row in module.get("rows") or ():
+            row = dict(found_again(row))
+            for part in ("per", "related"):
+                if isinstance(row.get(part), dict):
+                    row[part] = found_again(row[part])
+            if isinstance(row.get("targets"), (list, tuple)):
+                row["targets"] = [found_again(target) for target in row["targets"]]
+            rows.append(row)
+        modules.append(dict(module, rows=rows))
+
+    def links_of(asked: List[str]) -> List[Any]:
+        found = [layers[key] for key in asked if isinstance(layers.get(key), QgsVectorLayer)]
+        return list(links.between(found, project)) if len(found) > 1 else []
+
+    vectors = [key for key, layer in layers.items() if isinstance(layer, QgsVectorLayer)]
+    drawn = relations_map.build(modules, model.duos(modules), names, links_of, vectors)
+    figures = {}
+    for card in drawn.cards:
+        count = layers[card.layer].featureCount() if card.layer in vectors else -1
+        if count >= 0:
+            figures[card.layer] = number_text(count)
+    # The names of the layers drawn only: another layer of the project renamed draws nothing again
+    return drawn, {card.layer: card.name for card in drawn.cards}, figures
+
+
+def _colours(widget: QWidget) -> Dict[str, str]:
+    from ..styles.mockup_design import plugin_is_dark, tokens
+    return tokens(plugin_is_dark(widget))
+
+
+class Legend(QWidget):
+    """What the lines of the map mean, in the banner of the window."""
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("widget_relations_legend")
+        row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(10)
+        self.samples: List[Tuple[QLabel, str]] = []
+        for kind, text in (("chooses", _tr("chooses")), ("shows", _tr("shows")), ("link", _tr("link of the project"))):
+            label = QLabel(text, self)
+            label.setObjectName(f"label_relations_legend_{kind}")
+            label.setContentsMargins(30, 0, 0, 0)  # the room of its line, drawn by ``paintEvent``
+            row.addWidget(label)
+            self.samples.append((label, kind))
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        colours = _colours(self)
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            for label, kind in self.samples:
+                colour, wide = {"chooses": (colours["fm_accent"], 3.0), "shows": (SHOWS, 1.6)}.get(
+                    kind, (colours["fm_text"], 2.2))
+                painter.setPen(QPen(QColor(colour), wide))
+                y = label.geometry().center().y() + 1
+                painter.drawLine(label.x() + 1, y, label.x() + 24, y)
+        finally:
+            painter.end()
+
+
+class _Cut(QLabel):
+    """A line of the map, cut with « … » when it lacks room."""
+
+    def __init__(self, text: str, name: str, parent: QWidget, through: bool = False) -> None:
+        super().__init__(text, parent)
+        self.setObjectName(name)
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setMinimumWidth(1)
+        # In a row, a click goes through it to the row
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, through)
+
+    def shown_text(self) -> str:
+        """What the width leaves of its text."""
+        # One pixel of slack: a width rounded down by the layout does not cut a text that fits.
+        return self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, self.contentsRect().width() + 1)
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        option = QTextOption(self.alignment())
+        option.setWrapMode(QTextOption.WrapMode.NoWrap)
+        painter = QPainter(self)
+        try:
+            painter.setPen(self.palette().color(self.foregroundRole()))
+            painter.drawText(QRectF(self.contentsRect()), self.shown_text(), option)
+        finally:
+            painter.end()
+
+
+class _Row(QPushButton):
+    """A widget of a panel: its name over what it is."""
+
+    def __init__(self, node: Node, layer: str, parent: QWidget) -> None:
+        super().__init__(parent)
+        word = kind_word(node.kind)
+        self.setObjectName("pushButton_relations_widget_" + _name(node.row))
+        self.setProperty("fm_relations", "chooses" if node.acts else "shows")
+        self.setCheckable(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        column = QVBoxLayout(self)
+        column.setContentsMargins(10, 4, 10, 4)
+        column.setSpacing(0)
+        self.name = _Cut(node.title or word, "label_relations_widget_name", self, through=True)
+        self.what = _Cut(word if node.title else node.field or layer, "label_relations_widget_what", self, through=True)
+        column.addWidget(self.name)
+        column.addWidget(self.what)
+        said = _tr("{widget}: {kind} on {layer}").format(widget=node.title or word, kind=word, layer=layer)
+        self.setToolTip(said)
+        self.setAccessibleName(said)
+
+
+class _Card(QFrame):
+    """A layer: its name over its features, then the fields read."""
+
+    NAME_MOST = 130  # a field keeps its name whole up to this width; what reads it has the rest
+
+    def __init__(self, card: Any, figure: str, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.layer = card.layer
+        self.setObjectName("frame_relations_layer_" + _name(card.layer))
+        self.setProperty("fm_relations", "layer")
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        head = QWidget(self)
+        head.setFixedHeight(CARD_HEAD)
+        lines = QVBoxLayout(head)
+        lines.setContentsMargins(10, 5, 10, 4)
+        lines.setSpacing(0)
+        self.name = _Cut(card.name, "label_relations_layer_name", head)
+        self.name.setToolTip(card.name)
+        self.figure = _Cut(figure, "label_relations_layer_figure", head)
+        lines.addWidget(self.name)
+        lines.addWidget(self.figure)
+        column.addWidget(head)
+        self.fields: Dict[str, _Cut] = {}
+        self.said: Dict[str, _Cut] = {}
+        for field in card.fields:
+            line = QFrame(self)
+            line.setObjectName("frame_relations_field")
+            line.setFixedHeight(FIELD)
+            row = QHBoxLayout(line)
+            row.setContentsMargins(10, 0, 10, 0)
+            row.setSpacing(8)
+            name = _Cut(field.name, "label_relations_field", line)
+            name.setToolTip(field.name)
+            name.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
+            name.setMinimumWidth(min(name.sizeHint().width(), self.NAME_MOST))
+            words = [_tr("key")] if field.key else []
+            words += [kind_word(kind) for kind in field.kinds]
+            said = _Cut(", ".join(dict.fromkeys(words)), "label_relations_field_said", line)
+            said.setToolTip(said.text())
+            said.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+            said.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            row.addWidget(name)
+            row.addWidget(said, 1)
+            column.addWidget(line)
+            self.fields[field.name] = name
+            self.said[field.name] = said
+        column.addStretch(1)
+
+
+class RelationsMap(QWidget):
+    """The map itself: the bands, the layers, the wires and the links."""
+
+    focus_changed = pyqtSignal()
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("widget_relations_map")
+        self.setMinimumWidth(LEAST_WIDTH)
+        self.drawn: Map = relations_map.build([], {}, {}, lambda layers: [])
+        self.plan: Plan = relations_map.place(self.drawn, LEAST_WIDTH)
+        self.names: Dict[str, str] = {}
+        self.colours: Dict[str, str] = {}  # of the dock, light or dark: ``RelationsPage.restyle``
+        self._figures: Dict[str, str] = {}
+        self._focus: Optional[Tuple[str, str]] = None
+        self._carried: Set[Any] = set()  # the links the choice of the widget clicked goes through
+        self._labels: Dict[Any, int] = {}  # link -> the width of its label
+        self.band_labels: Dict[str, QLabel] = {}
+        self.node_buttons: Dict[Tuple[str, str], _Row] = {}
+        self.cards: Dict[str, _Card] = {}
+        self.pills: List[QLabel] = []  # one for each link drawn: ``plan.bonds``
+
+    # --- what it shows -------------------------------------------------------------------
+
+    def show_map(self, drawn: Map, names: Dict[str, str], figures: Dict[str, str]) -> None:
+        """Draw ``drawn``; the widget clicked stays the one in view when it is still there."""
+        if drawn == self.drawn and names == self.names:
+            if figures != self._figures:  # the features only: the map stays, with the keyboard where it is
+                self._figures = dict(figures)
+                for layer, card in self.cards.items():
+                    card.figure.setText(figures.get(layer, ""))
+            return
+        was, now = self.focus(), drawn.node(*self._focus) if self._focus is not None else None
+        if was is None or now is None or (was.kind, was.layer) != (now.kind, now.layer):
+            self._focus = None  # gone, or another widget under its name: that of another project
+        self.drawn, self.names, self._figures = drawn, dict(names), dict(figures)
+        held = next((key for key, button in self.node_buttons.items() if button.hasFocus()), None)
+        for child in (*self.band_labels.values(), *self.node_buttons.values(), *self.cards.values(), *self.pills):
+            child.hide()
+            child.setParent(None)
+            child.deleteLater()
+        self.band_labels, self.node_buttons, self.cards, self.pills, self._labels = {}, {}, {}, [], {}
+        for band in drawn.bands():
+            words = _tr("{panel}, bottom") if band.side == BOTTOM else _tr("{panel}, top")
+            label = _Cut(words.format(panel=band.title), "label_relations_band_" + _name(band.panel), self)
+            label.setProperty("fm_relations", "band")
+            label.setToolTip(label.text())
+            label.show()
+            self.band_labels[band.panel] = label
+            for node in band.nodes:
+                button = _Row(node, names.get(node.layer, node.layer), self)
+                button.clicked.connect(lambda _checked=False, key=(node.panel, node.row): self.click(key))
+                button.show()
+                self.node_buttons[node.panel, node.row] = button
+        for card in drawn.cards:
+            frame = _Card(card, figures.get(card.layer, ""), self)
+            frame.show()
+            self.cards[card.layer] = frame
+        for bond in relations_map.place(drawn, self.width()).bonds:
+            link = bond.link
+            words = _tr("key {field}").format(field=link.child_field)
+            pill = QLabel(self)
+            pill.setTextFormat(Qt.TextFormat.PlainText)
+            pill.setText(pill.fontMetrics().elidedText(words, Qt.TextElideMode.ElideRight, PILL_MOST - 18))
+            pill.setObjectName("label_relations_key")
+            pill.setProperty("fm_relations", "key")
+            pill.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            pill.setToolTip(_tr("{child}.{child_field} holds {parent}.{parent_field}").format(
+                child=names.get(link.child, link.child), child_field=link.child_field,
+                parent=names.get(link.parent, link.parent), parent_field=link.parent_field))
+            pill.show()
+            self.pills.append(pill)
+            self._labels[link] = min(pill.sizeHint().width() + 18, PILL_MOST)
+        # Once everything of the map is there: a width that changes places it at once. No narrower than its links
+        # ask: the tab scrolls sideways instead.
+        self.setMinimumWidth(relations_map.least_width(drawn))
+        self._place()
+        self._say_focus()
+        if held in self.node_buttons:  # the keyboard stays on the widget it was on
+            self.node_buttons[held].setFocus(Qt.FocusReason.OtherFocusReason)
+        self.focus_changed.emit()
+
+    def focus(self) -> Optional[Node]:
+        """The widget clicked; None for none."""
+        return self.drawn.node(*self._focus) if self._focus is not None else None
+
+    def click(self, key: Optional[Tuple[str, str]]) -> None:
+        """A widget clicked comes into view; clicked again, or None, the whole map does."""
+        self._focus = None if key is None or key == self._focus or self.drawn.node(*key) is None else key
+        self._say_focus()
+        self.focus_changed.emit()
+
+    def touched(self) -> List[str]:
+        """The layers the widget clicked has to do with; none without one."""
+        node = self.focus()
+        return relations_map.touched(self.drawn, node) if node is not None else []
+
+    def follows(self, link: Any) -> bool:
+        """Whether the choice of the widget clicked goes through ``link``."""
+        return link in self._carried
+
+    # --- where everything stands ---------------------------------------------------------
+
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return QSize(*self.plan.size)
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        if self.width() != self.plan.size[0]:
+            self._place()
+
+    def _place(self) -> None:
+        self.plan = plan = relations_map.place(self.drawn, self.width(), self._labels.get)
+        self.setMinimumHeight(plan.size[1])
+        for panel, (x, y, wide, _tall) in plan.bands.items():
+            self.band_labels[panel].setGeometry(x + PAD + 3, y + 3, wide - 2 * PAD - 6, HEAD - 6)
+        for key, rect in plan.nodes.items():
+            self.node_buttons[key].setGeometry(*rect)
+        for layer, rect in plan.cards.items():
+            self.cards[layer].setGeometry(*rect)
+        for pill, bond in zip(self.pills, plan.bonds):
+            pill.setGeometry(*bond.label)
+        self.update()
+
+    def _say_focus(self) -> None:
+        """The widget clicked and the layers it has to do with stay as they are; the others fade."""
+        node = self.focus()
+        touched = set(self.touched())
+        self._carried = relations_map.carried(self.drawn, node) if node is not None else set()
+        for key, button in self.node_buttons.items():
+            button.setChecked(key == self._focus)
+            self._fade(button, ROW_FADED if self._focus is not None and key != self._focus else None)
+        for layer, card in self.cards.items():
+            card.setProperty("fm_touched", bool(touched) and layer in touched)
+            card.style().unpolish(card)
+            card.style().polish(card)
+            self._fade(card, LAYER_FADED if touched and layer not in touched else None)
+        # The keys of the links stay as they are, as their lines do (the mockup): faded, a line would show through
+        self.update()
+
+    @staticmethod
+    def _fade(widget: QWidget, opacity: Optional[float]) -> None:
+        if opacity is None:
+            if widget.graphicsEffect() is not None:
+                widget.setGraphicsEffect(None)
+        elif widget.graphicsEffect() is None:
+            effect = QGraphicsOpacityEffect(widget)
+            effect.setOpacity(opacity)
+            widget.setGraphicsEffect(effect)
+
+    # --- the boxes of the panels, the wires and the links --------------------------------------
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        colours = self.colours or _colours(self)
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.fillRect(self.rect(), QColor(colours["fm_bg"]))
+            painter.setPen(QPen(QColor(colours["fm_group_border"]), 1.0))
+            painter.setBrush(QColor(colours["fm_header"]))
+            for x, y, wide, tall in self.plan.bands.values():
+                painter.drawRoundedRect(QRectF(x + 0.5, y + 0.5, wide - 1, tall - 1), 8, 8)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            for bond in self.plan.bonds:
+                lit = self.follows(bond.link)
+                painter.setPen(QPen(QColor(colours["fm_accent" if lit else "fm_text"]), 3.5 if lit else 2.2))
+                path = QPainterPath(QPointF(*bond.path[0]))
+                for point in bond.path[1:]:
+                    path.lineTo(QPointF(*point))
+                painter.drawPath(path)
+            for wire in self.plan.wires:
+                mine = self._focus == (wire.panel, wire.row)
+                colour = QColor(colours["fm_accent"] if wire.acts else SHOWS)
+                if self._focus is not None and not mine:
+                    colour.setAlphaF(WIRE_FADED)
+                pen = QPen(colour, (3.0 if mine else 2.0) if wire.acts else (2.5 if mine else 1.3))
+                pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+                pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+                painter.setPen(pen)
+                (x1, y1), (x2, y2) = wire.start, wire.end
+                middle = (x1 + x2) / 2.0
+                path = QPainterPath(QPointF(x1, y1))
+                path.cubicTo(QPointF(middle, y1), QPointF(middle, y2), QPointF(x2, y2))
+                # Its tip: at the layer when the widget chooses there, at the widget when the layer is shown to it
+                away = 7 if x2 > x1 else -7
+                tip_x, tip_y, back = (x2, y2, -away) if wire.acts else (x1, y1, away)
+                path.moveTo(QPointF(tip_x + back, tip_y - 4))
+                path.lineTo(QPointF(tip_x, tip_y))
+                path.lineTo(QPointF(tip_x + back, tip_y + 4))
+                painter.drawPath(path)
+        finally:
+            painter.end()
+
+
+class RelationsPage(QWidget):
+    """The tab: the map, which scrolls, over the words that say how to read it."""
+
+    def __init__(self, parent: Optional[QWidget] = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("widget_relations_page")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.source: Optional[Callable[[], Optional[Tuple[Map, Dict[str, str], Dict[str, str]]]]] = None
+        self._styled: Optional[Dict[str, str]] = None  # the colours its style sheet was written with
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        self.area = QScrollArea(self)
+        self.area.setObjectName("scrollArea_relations")
+        self.area.setWidgetResizable(True)
+        self.area.setFrameShape(QFrame.Shape.NoFrame)
+        self.map = RelationsMap()
+        self.area.setWidget(self.map)
+        column.addWidget(self.area, 1)
+        foot = QVBoxLayout()
+        foot.setContentsMargins(16, 8, 16, 16)
+        self.told = QFrame(self)
+        self.told.setObjectName("frame_relations_told")
+        self.told.setProperty("fm_relations", "told")
+        words = QVBoxLayout(self.told)
+        words.setContentsMargins(16, 10, 16, 10)
+        words.setSpacing(4)
+        # Cut when it lacks room: a long name of a widget does not make the window wider
+        self.title = _Cut("", "label_relations_told_title", self.told)
+        self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.words = QLabel(self.told)
+        self.words.setObjectName("label_relations_told")
+        self.words.setWordWrap(True)
+        self.words.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        words.addWidget(self.title)
+        words.addWidget(self.words)
+        foot.addWidget(self.told)
+        column.addLayout(foot)
+        self.map.focus_changed.connect(self._say)
+        self._poll = QTimer(self)
+        self._poll.setInterval(POLL_MS)
+        self._poll.timeout.connect(self.refresh)
+        self.restyle()
+        self._say()
+
+    def restyle(self) -> None:
+        """The boxes, the rows and the layers in the colours of the dock, light or dark."""
+        colours = _colours(self)
+        if colours == self._styled:
+            return
+        self._styled = self.map.colours = colours
+        # The frames and the labels of the dock have a padding (resources/styles/default.qss): none here, where
+        # each thing stands where the map says.
+        self.setStyleSheet("""
+            QWidget#widget_relations_page {{ background: {fm_bg}; }}
+            QWidget#widget_relations_page QFrame, QWidget#widget_relations_page QLabel {{ padding: 0px;
+                margin: 0px; }}
+            QScrollArea#scrollArea_relations {{ background: transparent; border: none; }}
+            QFrame[fm_relations="layer"] {{ background: {fm_field}; border: 1px solid {fm_field_hover};
+                border-radius: 6px; }}
+            QFrame[fm_relations="layer"][fm_touched="true"] {{ border: 2px solid {fm_accent}; }}
+            QFrame[fm_relations="layer"] QLabel {{ background: transparent; border: none; color: {fm_text}; }}
+            QFrame#frame_relations_field {{ background: transparent; border: none;
+                border-top: 1px solid {fm_group_border}; border-radius: 0px; }}
+            QFrame[fm_relations="layer"] QLabel#label_relations_layer_name {{ font-weight: 600; }}
+            QFrame[fm_relations="layer"] QLabel#label_relations_layer_figure,
+            QFrame[fm_relations="layer"] QLabel#label_relations_field_said {{ color: {fm_text_muted}; }}
+            QLabel[fm_relations="band"] {{ background: transparent; border: none; color: {fm_text};
+                font-weight: 600; }}
+            QLabel[fm_relations="key"] {{ background: {fm_field}; color: {fm_text};
+                border: 1px solid {fm_field_hover}; border-radius: 12px; }}
+            QPushButton[fm_relations="chooses"], QPushButton[fm_relations="shows"] {{ background: {fm_field};
+                border: 1px solid {fm_field_border}; border-radius: 5px; padding: 0px; min-height: 0px; }}
+            QPushButton[fm_relations="chooses"]:hover, QPushButton[fm_relations="shows"]:hover {{
+                border: 1px solid {fm_field_hover}; }}
+            QPushButton[fm_relations="chooses"]:checked, QPushButton[fm_relations="shows"]:checked {{
+                background: {fm_active}; border: 1px solid {fm_accent}; }}
+            QPushButton[fm_relations="chooses"]:focus, QPushButton[fm_relations="shows"]:focus {{
+                border: 2px solid {fm_accent}; }}
+            QLabel#label_relations_widget_name {{ background: transparent; border: none; color: {fm_text};
+                font-weight: 600; }}
+            QLabel#label_relations_widget_what {{ background: transparent; border: none; color: {fm_text_muted}; }}
+            QFrame[fm_relations="told"] {{ background: {fm_strip_vector_bg};
+                border: 1px solid {fm_strip_vector_border}; border-radius: 6px; }}
+            QLabel#label_relations_told_title {{ background: transparent; border: none; color: {fm_text};
+                font-weight: 600; }}
+            QLabel#label_relations_told {{ background: transparent; border: none; color: {fm_text}; }}
+        """.format(**colours))
+        self.map.update()
+
+    def refresh(self) -> None:
+        """Read the panels and the layers again, and draw them when they changed."""
+        if self.source is None:
+            return
+        try:
+            found = self.source()
+        except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):
+            logger.debug("The map of the relations was not read", exc_info=True)
+            return
+        if found is None:
+            return
+        try:
+            self.map.show_map(*found)
+        except Exception:  # noqa: BLE001 - said once: not at each turn of its timer
+            logger.exception("The map of the relations was not drawn")
+            self._poll.stop()  # until the tab shows again
+
+    def _say(self) -> None:
+        title, words = told(self.map.drawn, self.map.focus(), self.map.names)
+        self.title.setText(title)
+        self.title.setToolTip(title)
+        self.words.setText(words)
+
+    def changeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.StyleChange:  # the theme of the dock changed (its own sheet set: no change)
+            self.restyle()
+
+    def showEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().showEvent(event)
+        self.restyle()
+        self._poll.start()
+        self.refresh()  # after its timer starts: a map that cannot be drawn stops it
+
+    def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        self._poll.stop()
+        super().hideEvent(event)

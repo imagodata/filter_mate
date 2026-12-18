@@ -181,6 +181,19 @@ def test_it_says_when_nothing_is_drawn_and_when_nothing_is_left():
     control.close()
 
 
+def test_pixels_whose_slope_is_unknown_are_left_all_the_same():
+    control = zoned(quantity="slope")
+    control.set_zone(read(slope=Figures(None, None, None, 0)))  # a zone of one pixel, or at the edge of the data
+    assert figures_of(control) == ["—", "—", "—"] and control.note.isHidden()
+    control.close()
+
+
+@pytest.mark.parametrize("value, text", [(-0.04, "0.0 m"), (-0.06, "-0.1 m"), (float("nan"), "—"), (None, "—")])
+def test_a_figure_is_neither_minus_zero_nor_not_a_number(value, text):
+    zone_values_control = importlib.import_module(_PKG + ".ui.widgets.zone_values_control")
+    assert zone_values_control.fixed_text(value, 1, "m").replace("\u00a0", " ") == text
+
+
 def test_the_value_under_the_pointer_is_that_of_the_segment():
     control = zoned()
     control.set_zone(read())

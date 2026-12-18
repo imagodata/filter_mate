@@ -10,6 +10,9 @@
 * Or in zones (the default, ui/layout/panels_zones.py): every widget of its panels by what it does, the figures in
   a row, what chooses in a rail, what shows in tiles. The banner above says what waits for Filter, and acts on the
   panels it names.
+* Two tabs in its banner: « Dashboard », its panels in columns or in zones, and « Relations », the map of what the
+  panels of the project read (ui/layout/relations_view.py), which changes nothing: the actions of the banner give
+  way to its legend.
 * Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, in what order, the
   widths of its columns, columns or zones and where it stands are kept with the layout of the project
   (core/modules/panels_window.py).
@@ -19,10 +22,11 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Sequence
 
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRect, QRectF, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPointF, QRect, QRectF, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QKeySequence, QPainter, QPen
 from qgis.PyQt.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
-                                 QSplitter, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
+                                 QSplitter, QStackedWidget, QStyle, QStyleOptionButton, QStylePainter, QToolButton,
+                                 QVBoxLayout, QWidget)
 
 try:
     from qgis.PyQt.QtGui import QShortcut
@@ -38,10 +42,49 @@ CONTENTS_NAME = "dockWidgetContents"  # the rules of the style sheets of the doc
 MARGIN = 2  # as the contents of the dock and of its panels
 GAP = 6  # between two columns: the handle of the splitter
 ACTIONS = ("filter", "undo", "redo", "unfilter")  # of the banner, as the buttons of the dock it takes its icons from
+DASHBOARD, RELATIONS = "dashboard", "relations"  # its two tabs
+# Narrower than this, the banner keeps its room for its tabs and for what waits for Filter: its name is in the title
+# of the window. (The tabs took the room of the notes: at 900 px, what waits was cut to a word.)
+HEADING_FROM = 1200
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("SectionPanels", text)
+
+
+class _Tab(QPushButton):
+    """A tab of the banner: its word, cut with « … » when the banner lacks room (its tooltip says what it shows), so
+    that the window is no wider for its tabs: narrow, it still shows its columns."""
+
+    LEAST = 36
+
+    def __init__(self, text: str, parent: QWidget) -> None:
+        super().__init__(text, parent)
+        # No wider than its word, and narrower when the banner lacks room (a button does not shrink by itself)
+        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+
+    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        hint = super().sizeHint()
+        return QSize(min(hint.width(), self.LEAST), hint.height())
+
+    def _option(self) -> QStyleOptionButton:
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        room = self.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, self).width()
+        # One pixel of slack: a width rounded down by the layout does not cut a word that fits.
+        option.text = self.fontMetrics().elidedText(self.text(), Qt.TextElideMode.ElideRight, room + 1)
+        return option
+
+    def shown_text(self) -> str:
+        """What the width leaves of its word."""
+        return self._option().text
+
+    def paintEvent(self, _event: Any) -> None:  # noqa: N802 - Qt name
+        painter = QStylePainter(self)
+        try:
+            painter.drawControl(QStyle.ControlElement.CE_PushButton, self._option())
+        finally:
+            painter.end()
 
 
 class _Button(DockTitleButton):
@@ -245,8 +288,16 @@ class PanelsWindow(QWidget):
         from .panels_zones import Zones
         self.zones = Zones(self)
         self.stack.addWidget(self.zones)
+        # The two tabs: the dashboard (the columns or the zones above), and the map of the relations
+        from .relations_view import RelationsPage, read_project
+        self.pages = QStackedWidget(self.contents)
+        self.pages.setObjectName("stackedWidget_panels_window_tabs")
+        self.pages.addWidget(self.stack)
+        self.relations = RelationsPage(self.pages)
+        self.relations.source = lambda: read_project(self.dock)
+        self.pages.addWidget(self.relations)
         body.addWidget(self.bar)
-        body.addWidget(self.stack, 1)
+        body.addWidget(self.pages, 1)
         outer.addWidget(self.contents)
         self._full_key = QShortcut(QKeySequence("F11"), self)
         self._full_key.setContext(Qt.ShortcutContext.WindowShortcut)
@@ -266,6 +317,23 @@ class PanelsWindow(QWidget):
         self.heading.setObjectName("label_panels_window_heading")
         self.heading.setMinimumWidth(1)  # its words when there is room; the banner is never wider for them
         row.addWidget(self.heading)
+        self._tabs = QButtonGroup(self.bar)
+        self._tabs.setExclusive(True)
+        self.tab_buttons: Dict[str, QPushButton] = {}
+        for name, text, tip in ((DASHBOARD, _tr("Dashboard"), _tr("The panels of the window, to work with")),
+                                (RELATIONS, _tr("Relations"), _tr("The layers the panels of the project read, their "
+                                                                  "links, and what each widget chooses or shows"))):
+            button = _Tab(text, self.bar)
+            button.setObjectName(f"pushButton_panels_window_tab_{name}")
+            button.setCheckable(True)
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            button.setToolTip(tip)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _checked=False, chosen=name: self.show_tab(chosen))
+            self._tabs.addButton(button)
+            row.addWidget(button)
+            self.tab_buttons[name] = button
+        self.tab_buttons[DASHBOARD].setChecked(True)
         self.notes = QWidget(self.bar)
         self.notes.setObjectName("widget_panels_window_notes")
         self.notes.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -274,6 +342,10 @@ class PanelsWindow(QWidget):
         notes.setSpacing(6)
         notes.addStretch(1)
         row.addWidget(self.notes, 1)
+        self.tab_gap = QWidget(self.bar)  # in the place of the notes over the map: its legend stays at the right
+        self.tab_gap.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+        self.tab_gap.hide()
+        row.addWidget(self.tab_gap, 1)
         self.action_buttons: Dict[str, QPushButton] = {}
         for command in ACTIONS:
             button = QPushButton(self.bar)
@@ -319,9 +391,51 @@ class PanelsWindow(QWidget):
         self.more_button.setAccessibleName(_tr("More"))
         self.more_button.hide()  # shown with the zones
         row.addWidget(self.more_button)
+        from .relations_view import Legend
+        self.legend = Legend(self.bar)  # of the map of the relations: in the place of columns or zones
+        self.legend.hide()
+        row.addWidget(self.legend)
         self.full_button = _Button(_Button.FULL, dock, "", self.bar)
         self.full_button.clicked.connect(self.toggle_full_screen)
         row.addWidget(self.full_button)
+
+    # --- its two tabs --------------------------------------------------------------------
+
+    def tab(self) -> str:
+        return RELATIONS if self.pages.currentWidget() is self.relations else DASHBOARD
+
+    def show_tab(self, name: str) -> None:
+        """The dashboard, or the map of the relations. The banner says what goes with the one shown: what waits for
+        Filter, the actions on the panels and their layout for the dashboard; the legend for the map, which changes
+        nothing. The panels stay where they are under the map."""
+        on = name == RELATIONS
+        if on == (self.tab() == RELATIONS):
+            return
+        self.tab_buttons[RELATIONS if on else DASHBOARD].setChecked(True)
+        for widget in (self.notes, *self.action_buttons.values(), *self.layout_buttons.values()):
+            widget.setVisible(not on)
+        self.more_button.setVisible(not on and self.shows_zones())
+        self.tab_gap.setVisible(on)
+        self.legend.setVisible(on)
+        if on or self.zones.active:  # the zones read their figures as they show again (``Zones.showEvent``)
+            self.pages.setCurrentWidget(self.relations if on else self.stack)
+            return
+        # Its columns in view again. A panel that shows becomes the one the dock acts on
+        # (ModulesController.section_opened): not for having been under the map, so they show in silence, and what
+        # they waited to read is asked for here.
+        pages = [page for page in (self.page(key) for key in self.members) if page is not None]
+        silent = [(page, page.blockSignals(True)) for page in pages]
+        try:
+            self.pages.setCurrentWidget(self.stack)
+        finally:
+            for page, was in silent:
+                page.blockSignals(was)
+        driver = getattr(getattr(self.dock, "_fm_modules", None), "_driver", None)
+        for key in list(self.members) if driver is not None else ():
+            try:
+                driver.host_shown(key)
+            except Exception:  # noqa: BLE001 - a figure read later is no reason to fail the tab
+                pass
 
     # --- columns or zones ---------------------------------------------------------------
 
@@ -520,6 +634,7 @@ class PanelsWindow(QWidget):
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
         self._note_normal()
+        self.heading.setVisible(self.width() >= HEADING_FROM)
         zones = getattr(self, "zones", None)
         if zones is not None:
             zones.decide()  # narrower than zones need: columns, and back

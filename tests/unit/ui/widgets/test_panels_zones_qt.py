@@ -231,6 +231,49 @@ def test_a_layout_session_on_its_panels_shows_columns_and_its_end_zones(zoned):
     assert not zoned.zones.active
 
 
+def test_under_the_map_of_the_relations_no_panel_is_in_view_and_what_waited_is_read_back_on_the_dashboard(zoned):
+    shown = []
+    zoned.modules._driver = types.SimpleNamespace(host_shown=shown.append)
+    tab = zoned.tabs["m2"]
+    assert zoned.zones.active and zoned.zones.in_view(tab) is True and zoned.window.more_button.isVisible()
+    zoned.window.show_tab("relations")
+    _flush()
+    # The zones stay as they are under the map, and show nothing: no figure is read for them meanwhile
+    assert zoned.zones.active and zoned.zones.in_view(tab) is False and not tab.in_view()
+    assert shown == [] and zoned.window.more_button.isHidden()
+    zoned.window.show_tab("relations")  # already there: nothing more
+    assert shown == []
+    zoned.window.show_tab("dashboard")
+    _flush()
+    assert zoned.zones.in_view(tab) is True and zoned.window.more_button.isVisible()
+    assert sorted(set(shown)) == ["module_m1", "module_m2", "module_m3"]  # what waited is read
+    assert len(shown) == 6  # once: each panel of the window, and each one that lends its controls
+    zoned.window.set_layout("columns")
+    _flush()
+    assert zoned.zones.in_view(tab) is None  # in columns: as in the dock, by what shows of the panel
+
+
+def test_back_from_the_map_the_columns_show_in_silence_and_read_what_waited(zoned):
+    zoned.window.set_layout("columns")
+    _flush()
+    opened, read = [], []
+    for key, tab in zoned.tabs.items():
+        tab.shown.connect(lambda key=key: opened.append(key))  # what makes a panel the one the dock acts on
+    zoned.modules._driver = types.SimpleNamespace(host_shown=read.append)
+    zoned.window.show_tab("relations")
+    _flush()
+    assert not zoned.tabs["m1"].isVisible() and opened == []
+    zoned.window.show_tab("dashboard")
+    _flush()
+    assert all(tab.isVisible() and not tab.signalsBlocked() for tab in zoned.tabs.values())
+    assert opened == []  # no panel is the one of the dock for having been under the map
+    assert read == ["module_m1", "module_m2", "module_m3"]  # and what each one waited to read is asked for
+    zoned.window.hide()
+    zoned.window.show()
+    _flush()
+    assert sorted(set(opened)) == ["m1", "m2", "m3"]  # the window shown again says so, as it did
+
+
 def test_narrow_it_shows_columns_and_wide_again_zones(zoned):
     for button in zoned.window.action_buttons.values():
         button.setText("")  # the icons of the buttons of the dock in QGIS, words without them
@@ -366,6 +409,8 @@ def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_leas
     assert any(note.shown_text().endswith("…") for note in others)
     assert all(note.toolTip() == note.text() for note in _notes(zoned))
     assert urgent.property("fm_note") == "pending" and urgent.width() >= urgent.minimumSizeHint().width()
+    assert zoned.window.heading.isHidden()  # the name of the window gave its room to the tabs and to what waits
+    assert all(tab.shown_text() == tab.text() for tab in zoned.window.tab_buttons.values())
 
 
 def test_unfilter_undo_and_redo_name_their_panels(zoned):
