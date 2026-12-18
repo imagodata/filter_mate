@@ -454,3 +454,20 @@ def test_the_cross_of_a_label_takes_back_the_feature_it_showed_whatever_the_list
                                                             **{native_duo.SEVERAL: picker}), choice=choice)
     native_duo.NativeDuo.drop_feature(duo, "multiple_selection", 1)  # the label of « Centre », shown first
     assert calls == [1]
+
+
+# --- a panel of widgets above FILTERING: the relation and the distance in the band of the panels (18/12/2026) ---
+
+def test_the_relation_goes_to_the_band_of_the_panels_while_a_panel_stands_above_filtering():
+    view = types.SimpleNamespace(explorer=lambda: "module_m1", band=types.SimpleNamespace(form=lambda: None))
+    duo = types.SimpleNamespace(cards=True, joined=False, _sections=types.SimpleNamespace(view=view),
+                                _rows_edited=lambda: False, _moved=lambda name: False)
+    assert native_duo.NativeDuo._panel_band(duo) is view.band
+    duo.joined = True  # EXPLORING and FILTERING together: in the band of EXPLORING
+    assert native_duo.NativeDuo._panel_band(duo) is None
+    duo.joined, view.explorer = False, lambda: ""
+    assert native_duo.NativeDuo._panel_band(duo) is None
+    view.explorer, duo._moved = (lambda: "module_m1"), (lambda name: name == "filtering.buffer")
+    assert native_duo.NativeDuo._panel_band(duo) is None, "a row the project shows elsewhere stays there"
+    duo._moved, duo.cards = (lambda name: False), False
+    assert native_duo.NativeDuo._panel_band(duo) is None

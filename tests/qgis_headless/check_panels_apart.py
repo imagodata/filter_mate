@@ -401,6 +401,12 @@ def main():
           and sections._pages["filtering"].isAncestorOf(source) and not view.slot.isVisible(),
           (source.isVisible(), view.slot.isVisible()))
     check("the bar serves FILTERING", modules.active_id() is None, modules.active_id())
+    relation, distance = dock.comboBox_filtering_geometric_predicates, dock.mQgsDoubleSpinBox_filtering_buffer_value
+    check("the relation and the distance of FILTERING in the band of the panels, as in the band of EXPLORING",
+          view.band.is_joined() and view.band.isVisible() and view.band.isAncestorOf(relation)
+          and view.band.isAncestorOf(distance) and relation.isVisible() and distance.isVisible()
+          and not sections._pages["filtering"].isAncestorOf(relation),
+          (view.band.is_joined(), view.band.isVisible(), view.band.isAncestorOf(relation), relation.isVisible()))
     whole("a panel above FILTERING")
     shot("07_panel_filtering.png")
     ranged.low.setValue(20)
@@ -417,6 +423,9 @@ def main():
     check("EXPLORING and FILTERING are together again", shown() == ("exploring", "filtering")
           and lines() == ("exploring", "filtering") and sections._pages["exploring"].isAncestorOf(source)
           and view.slot.isVisible(), (shown(), lines(), view.slot.isVisible()))
+    check("the relation and the distance back in the band of EXPLORING", not view.band.is_joined()
+          and dock._fm_native.extras()._strip.isAncestorOf(relation) and not view.band.isAncestorOf(distance),
+          (view.band.is_joined(), dock._fm_native.extras()._strip.isAncestorOf(relation)))
     whole("EXPLORING above FILTERING")
     shot("08_native.png")
 

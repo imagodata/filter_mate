@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A panel of widgets above FILTERING, in the place of EXPLORING: the relation (« Intersect » by default) and the
+  distance of FILTERING are on a line of the band of the panels, as in the band of EXPLORING, and no longer at the
+  foot of FILTERING. The band stays in view at rest then, with them.
 - The band at the foot of EXPLORING, FILTERING not beside it (over a panel of widgets, AGENT or EXPORTING, or with
   FILTERING out of the dock), takes the looks of the band of the panels too: hidden at rest, the selection colour of
   the project with the features chosen as labels and « Clear » while a choice is made, the blue of Filter with

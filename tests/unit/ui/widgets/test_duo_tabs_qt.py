@@ -796,3 +796,19 @@ def test_a_bar_built_again_on_another_side_has_its_gaps_back(bar):
     bar.dock._fm_sections.view.on = True
     bar.main.sync()
     assert bar.layout.spacing() == bar.module.GAP
+
+
+def test_the_band_holds_the_relation_of_filtering_on_a_line_of_its_own(band):
+    """A panel above FILTERING in the place of EXPLORING (asked on 18/12/2026): the relation and the distance of
+    FILTERING in the band, as in the band of EXPLORING (ui/layout/native_filtering.py lends them by ``form``)."""
+    assert band.say([], "")
+    low = band.maximumHeight()
+    relation = QtWidgets.QComboBox()
+    band.form().addWidget(relation)
+    band.set_joined(True)
+    band.fit()
+    assert band.is_joined() and not band._form.isHidden() and band.maximumHeight() > low
+    assert band.say([], ""), "its new height is told at the next saying"
+    assert not band.say([], ""), "once"
+    band.set_joined(False)
+    assert not band.is_joined() and band._form.isHidden() and band.maximumHeight() == low

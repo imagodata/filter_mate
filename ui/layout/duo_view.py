@@ -575,7 +575,8 @@ class DuoView(QObject):
         figures = self.criteria.figures(keys)
         # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
         # the same: what it holds is never that of before
-        shown = bool(said) or bool(getattr(figures, "filtered", False))
+        # It holds the relation and the distance of FILTERING (a panel above it, ``NativeDuo._panel_band``): always
+        shown = bool(said) or bool(getattr(figures, "filtered", False)) or bool(getattr(self.band, "is_joined", lambda: False)())
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
         return hidden == shown or shown and moved  # it came, went, or took another height

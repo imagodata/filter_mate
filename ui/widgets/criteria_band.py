@@ -169,10 +169,40 @@ class CriteriaBand(QFrame):
         self.others.hide()
         said.addWidget(self.others)
         column.addLayout(said)
+        # The relation and the distance of FILTERING, while a panel stands above it in the place of EXPLORING
+        # (ui/layout/native_duo.py, ``_panel_band``): as in the band of EXPLORING, lent and given back
+        self._joined = self._grown = False  # ``_grown``: another height, not yet told by ``say``
+        self._form = QWidget(self)
+        self._form.setObjectName("widget_criteria_form")
+        form = QHBoxLayout(self._form)
+        form.setContentsMargins(0, 0, 0, 0)
+        form.setSpacing(6)
+        self._form.hide()
+        column.addWidget(self._form)
         self._fit_timer = QTimer(self)
         self._fit_timer.setSingleShot(True)
         self._fit_timer.setInterval(0)
         self._fit_timer.timeout.connect(self._fit)
+
+    def form(self) -> Any:
+        """Where the relation and the distance are put."""
+        return self._form.layout()
+
+    def is_joined(self) -> bool:
+        """It holds the relation and the distance of FILTERING: seen at rest too, they are there."""
+        return self._joined
+
+    def set_joined(self, joined: bool, _folded: bool = False) -> None:
+        """The relation and the distance under what it says, or no longer (never folded: one line)."""
+        if joined == self._joined:
+            return
+        self._joined = joined
+        self._form.setVisible(joined)
+        self._grown = self._take_height() or self._grown
+
+    def fit(self) -> None:
+        """Its fields changed."""
+        self._grown = self._take_height() or self._grown
 
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
@@ -206,8 +236,9 @@ class CriteriaBand(QFrame):
         the first time, or takes another height."""
         said = (tuple(tuple(item) for item in criteria), figures, busy)
         self._show_aspect(aspect(figures if isinstance(figures, Said) else Said()))
+        grown, self._grown = self._grown, False  # the form came or went meanwhile
         if said == self._said:
-            return False
+            return grown
         before, self._said = self._said, said
         self._close_layers()  # it said the layers of before
         filtered = bool(getattr(figures, "filtered", False))
@@ -233,7 +264,7 @@ class CriteriaBand(QFrame):
         self.others.setText(others_text(len(layers) - 1) if len(layers) > 1 else "")
         self.others.setVisible(len(layers) > 1)
         self.others.setEnabled(not busy)
-        return self._take_height() or before is None
+        return self._take_height() or before is None or grown
 
     def _show_layers(self) -> None:
         """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""
@@ -340,6 +371,8 @@ class CriteriaBand(QFrame):
         margins, spacing = self.layout().contentsMargins(), self.layout().spacing()
         height = max(HEIGHT, margins.top() + self._clear.sizeHint().height() + spacing
                      + self.figures.fontMetrics().height() + margins.bottom())
+        if self._joined:
+            height += spacing + self._form.sizeHint().height()
         if height == self.maximumHeight():
             return False
         self.setFixedHeight(height)

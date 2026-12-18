@@ -525,6 +525,7 @@
 }
 #dockWidgetContents QWidget#widget_selection_strip_line,
 #dockWidgetContents QWidget#widget_selection_strip_form,
+#dockWidgetContents QWidget#widget_criteria_form,
 #dockWidgetContents QWidget#widget_duo_band,
 #dockWidgetContents QWidget#widget_option_line,
 #dockWidgetContents QWidget#widget_card_band {

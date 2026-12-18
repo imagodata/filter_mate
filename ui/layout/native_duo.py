@@ -596,8 +596,10 @@ class NativeDuo(QObject):
             coverage._ensure_coverage_spin()  # beside the relation, before the relation goes to the band
         strip = extras._strip if extras is not None else None
         changed = False
+        panel_band = None if self._asks_band() else self._panel_band()
         if not self._asks_band():  # first out of the band: what is given back must find its row
-            changed = cards.set_joined(None)
+            if panel_band is None or cards.holder() is not panel_band:
+                changed = cards.set_joined(None)
             self.counts.stop()
         changed = cards.set_on(self.cards) or changed
         if self.cards and not self._follows_targets:
@@ -607,12 +609,17 @@ class NativeDuo(QObject):
             cards.take_coverage(coverage._coverage_spin)
         if self._asks_band():
             changed = cards.set_joined(strip) or changed
+        elif panel_band is not None:
+            changed = cards.set_joined(panel_band, panel=True) or changed
         self._place_strip(extras)
         self._sections.view.show_slot()
         if changed:
             editor.sync()
             if extras is not None:
                 extras.schedule_strip()  # what it says is not the same on both sides
+            view = self._sections.view
+            if getattr(view, "update_criteria", None) is not None:
+                view.update_criteria()  # the band of the panels holds them, or no longer: it is seen at rest or not
 
     def _place_export(self) -> None:
         """The layers to export, in the same field as the layers to filter."""
@@ -656,9 +663,22 @@ class NativeDuo(QObject):
         return (self.joined and extras is not None and extras._strip is not None
                 and not any(self._moved(name) for name in BAND_ROWS))
 
+    def _panel_band(self) -> Any:
+        """The band of the panels, while a panel of widgets stands above FILTERING in the place of EXPLORING: the
+        relation and the distance in it, as in the band of EXPLORING (asked by the user on 18/12/2026: « pour encart
+        dans panel type exploring ou duo doit faire apparaître la proposition de filtre intersect par défaut et
+        buffer »). None otherwise, or when the project shows one of their rows elsewhere."""
+        view = getattr(self._sections, "view", None)
+        if not self.cards or self.joined or view is None or not view.explorer() or self._rows_edited():
+            return None
+        if any(self._moved(name) for name in BAND_ROWS):
+            return None
+        band = getattr(view, "band", None)
+        return band if band is not None and hasattr(band, "form") else None
+
     def lent_rows(self) -> tuple:
-        """The rows of FILTERING whose field is in the band."""
-        return BAND_ROWS if self.filtering is not None and self.filtering.joined else ()
+        """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels."""
+        return BAND_ROWS if self.filtering is not None and self.filtering.holder() is not None else ()
 
     def _place_strip(self, extras: Any) -> None:
         """The band over the splitter, under EXPLORING or what stands in its place; else at the foot of EXPLORING."""
@@ -712,7 +732,7 @@ class NativeDuo(QObject):
 
     def release(self) -> None:
         """The band is about to be deleted: the fields it holds go back to their rows first."""
-        if self.filtering is None or not self.filtering.joined:
+        if self.filtering is None or not self.filtering.joined:  # the band of the panels lives as long as the dock
             return
         self.counts.stop()
         extras = self.extras()
