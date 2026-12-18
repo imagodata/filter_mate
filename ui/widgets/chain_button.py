@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""The chain at the right of the splitter: closed, the two halves of the dock open together; open, each one is chosen
-by its own row of tabs.
+"""The chain at the middle of the splitter, on its line: closed, the two halves of the dock open together; open, each
+one is chosen by its own row of tabs.
 
 It stands over the handle, beside it in the tree of widgets: QSplitter would take a child of its own for a third pane,
 and a child of the handle would be disabled with it while one half alone is open.
@@ -13,7 +13,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSize, Qt
 from qgis.PyQt.QtWidgets import QPushButton
 
 WIDTH, HEIGHT = 26, 22
-ROOM = 26  # px: the height of the handle that holds it, close to the band above and 3 px away from the panel below
+ROOM = 26  # px: the height of the handle that holds it, 2 px above and under the button
 
 
 def _tr(text: str) -> str:
@@ -64,8 +64,8 @@ class ChainButton(QPushButton):
                 self._splitter.installEventFilter(self)  # moved in the dock, its handle says nothing
             self._handle = handle
             handle.installEventFilter(self)
-        corner = handle.mapTo(self.parentWidget(), handle.rect().topRight())
-        self.move(corner.x() - WIDTH + 1, corner.y() + 1)
+        corner = handle.mapTo(self.parentWidget(), handle.rect().topLeft())
+        self.move(corner.x() + (handle.width() - WIDTH) // 2, corner.y() + (handle.height() - HEIGHT) // 2)
         self.setVisible(not handle.isHidden())
         self.raise_()
 

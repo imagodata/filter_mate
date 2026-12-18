@@ -186,14 +186,16 @@ def main():
                   and (not boxes or boxes[-1][0] + boxes[-1][1] <= stack.height()), stacks)
 
     def grip():
-        """The width and the height of what is drawn at the middle of the handle."""
+        """What is drawn on the handle: the width of its hairline, then the width and the height of the bar at its
+        middle (the chain stands over that bar, beside the handle in the tree of widgets: it is not in the picture)."""
         picture, ratio = handle.grab().toImage(), dock.devicePixelRatioF()
-        ground = picture.pixelColor(int(32 * ratio), 1).name()
-        drawn = [(x, y) for x in range(picture.width()) for y in range(picture.height())
-                 if int(60 * ratio) < x < picture.width() - int(60 * ratio)
-                 and picture.pixelColor(x, y).name() != ground]
-        spans = [max(values) - min(values) + 1 for values in zip(*drawn)] if drawn else [0, 0]
-        return [round(span / ratio) for span in spans]
+        ground = picture.pixelColor(2, 1).name()
+        rows = [sum(picture.pixelColor(x, y).name() != ground for x in range(picture.width()))
+                for y in range(picture.height())]
+        drawn = [count for count in rows if count]
+        if not drawn:
+            return [0, 0, 0]
+        return [round(max(drawn) / ratio), round(min(drawn) / ratio), round(len(drawn) / ratio)]
 
     def shot(name):
         settle(300)
@@ -244,14 +246,16 @@ def main():
                                                  ("Shop types", "Shops", "Tree species", "Trees"))
     settle(800)
     click(the_shops)
-    check("the chain is on the handle, at its right", chain.isVisible() and chain.isChecked()
-          and handle.height() == 26 and chain.geometry().right() <= chain.parentWidget().width()
-          and chain.geometry().top() == handle.mapTo(chain.parentWidget(), QPoint(0, 1)).y()
-          and chain.geometry().right() == handle.mapTo(chain.parentWidget(), handle.rect().topRight()).x(),
+    middle = handle.mapTo(chain.parentWidget(), handle.rect().center())
+    check("the chain is on the handle, at its middle", chain.isVisible() and chain.isChecked()
+          and handle.height() == 26 and abs(chain.geometry().center().x() - middle.x()) <= 1
+          and abs(chain.geometry().center().y() - middle.y()) <= 1,
           (chain.geometry(), handle.geometry()))
     check("closed, a tab opens both halves, and there is one row", shown() == (the_shops, shop_types)
           and not view.lower_row.isVisible(), shown())
-    check("the grip keeps its size", 38 <= grip()[0] <= 42 and 2 <= grip()[1] <= 4, grip())
+    check("the grip is a hairline across the handle, and a short bar at its middle, under the chain",
+          handle.width() - 28 <= grip()[0] <= handle.width() and 22 <= grip()[1] <= 26 and 2 <= grip()[2] <= 4,
+          (grip(), handle.width()))
     whole("closed")
     shot("01_closed.png")
 
@@ -302,17 +306,19 @@ def main():
     check("above, another panel: the one below stays, and they are a duo", shown() == (the_trees, species)
           and driver._mates.get(the_trees) == species, (shown(), driver._mates))
     check("the shops stay filtered, their panel hidden", shops.featureCount() == 9, shops.featureCount())
+    qgis.utils.iface.setActiveLayer(trees)
     press("unfilter")
-    check("Unfilter acts on the panels that show", trees.subsetString() == "" and shops.subsetString() != "",
+    check("Unfilter acts on the active layer, in the panels that show", trees.subsetString() == "" and shops.subsetString() != "",
           (shops.subsetString(), trees.subsetString()))
     click(the_shops)
+    qgis.utils.iface.setActiveLayer(shops)
     press("unfilter")
     check("and on the shops once their panel shows", shops.subsetString() == "", shops.subsetString())
 
     # --- a half folds -----------------------------------------------------------------------------------------------
     click(the_shops)
     check("a click on the open tab folds its half", shown() == (None, species) and view.lower_row.isVisible(), shown())
-    check("no grip with one half open", grip() == [0, 0], grip())
+    check("no grip with one half open", grip() == [0, 0, 0], grip())
     whole("folded above")
     shot("04_folded_above.png")
     check("the bar still serves both", bar["filter"].isEnabled() and len(view.band.criteria()) == 2,
@@ -360,9 +366,11 @@ def main():
     ranged.low.setValue(20)
     ranged.flush()
     settle(800)
-    check("a choice in the panel gives it the bar", modules.active_id() == ids["Shops"], modules.active_id())
+    check("above FILTERING, a choice in the panel selects, and the bar stays with FILTERING",
+          modules.active_id() is None and shops.selectedFeatureCount() == 29 and dock.current_layer is shops,
+          (modules.active_id(), shops.selectedFeatureCount(), dock.current_layer.name()))
     press("filter")
-    check("its Filter is the one of the panel", shops.featureCount() == 29 and trees.subsetString() == "",
+    check("Filter keeps what the panel chose", shops.featureCount() == 29 and trees.subsetString() == "",
           (shops.featureCount(), trees.subsetString()))
     press("unfilter")
     click("exploring")

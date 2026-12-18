@@ -40,9 +40,11 @@ DOCK_MARGIN = 2                # dockWidgetContents layout margin, part of EDGE
 QWIDGETSIZE_MAX = 16777215
 
 # A background keeps the size of the grip in a handle of any height; an image is stretched to it (26 px with the chain).
+# The grip is a hairline across the handle with a short bar at its middle (the image is far wider than a dock, and
+# centred): the chain stands on that middle, over the bar, the line going on at each side of it.
 # No grip on a handle turned off: one half only is open, there is nothing to share.
 _SPLITTER_SHEET = (
-    "QSplitter::handle:vertical {{ margin: 0px 30px; background-color: transparent; image: none; }}"
+    "QSplitter::handle:vertical {{ margin: 0px 12px; background-color: transparent; image: none; }}"
     "QSplitter::handle:vertical:enabled {{ background-image: url({grip}); background-repeat: no-repeat;"
     " background-position: center; }}"
     "QSplitter::handle:vertical:enabled:hover, QSplitter::handle:vertical:enabled:pressed"
