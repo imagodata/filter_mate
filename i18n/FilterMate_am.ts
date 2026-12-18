@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>ሌሎች ንብርብሮችን ለመምረጥ በቀኝ ጠቅ ያድርጉ</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>እነዚህ ፓነሎች በእያንዳንዱ ምርጫ ያጣራሉ፦ ምንም ነገር አጣራ እስኪባል አይጠብቅም።</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ Turn the MCP server on?</source>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>ያለ ወኪሉ FilterMate እንደ ቀድሞው ያጣራል፣ ያስሳል እና ይልካል፤ ፓነሎችዎንም በእጅ ይገነባሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>ዱኦ በእጅ ገንባ</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -9205,6 +9220,36 @@ Turn the MCP server on?</source>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>ራስተር ክልል፣ የምድቦች ዝርዝር ወይም የዞን እሴቶች ይወስዳል፦ የሚቆጠሩ ወይም የሚሳሉ ባህሪያት የሉትም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>የተጫነው ነገር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 ቀጥሎ ጠቅ የሚደረገውን ነገር ኮንቱር ይስላል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>ቀለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>ቀለሙ ቀጥሎ ጠቅ የሚደረገውን ነገር ኮንቱር ይስላል፦ ጠቅ ከተደረገው ፒክስል ጋር የሚመሳሰሉ ፒክስሎች፣ በዙሪያው</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 አልተጫነም፦ በEXPLORING ውስጥ ይጫኑት፣ ቀለሙ የነገሮችን ኮንቱር ይስላል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>በኅዳጉ ውስጥ ባለው “የነገር ኮንቱር ሳል” በካርታው ላይ ነገር ላይ ጠቅ ያድርጉ።</translation>
     </message>
 </context>
 <context>
@@ -10435,16 +10480,6 @@ Turn the MCP server on?</source>
         <translation>ምንም አልተመረጠም፦ ሁሉም ይታያል</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
-        <source>Selected: {layers}</source>
-        <translation>የተመረጡ፦ {layers}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
-        <source>Shown: {layers}</source>
-        <translation>የሚታዩ፦ {layers}</translation>
-    </message>
-    <message>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>አጣራ</translation>
@@ -10453,6 +10488,86 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/criteria_band.py" line="50"/>
         <source>Take back every choice of the panels</source>
         <translation>የፓነሎቹን ምርጫዎች ሁሉ መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="32"/>
+        <source>{count} of {total} {layer} chosen</source>
+        <translation>ከ{total} {layer} {count} ተመርጠዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="33"/>
+        <source>{count} {layer} chosen</source>
+        <translation>{count} {layer} ተመርጠዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="34"/>
+        <source>{count} of {total} {layer} kept</source>
+        <translation>ከ{total} {layer} {count} ቀርተዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="35"/>
+        <source>{count} {layer} kept</source>
+        <translation>{count} {layer} ቀርተዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="36"/>
+        <source>{count} of {total} {layer}</source>
+        <translation>ከ{total} {layer} {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="37"/>
+        <source>{count} {layer}</source>
+        <translation>{count} {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} በ« {panel} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 ንብርብር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>የተቆጠሩት ሌሎች ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>የዚህን ንብርብር ማጣሪያ አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>{count} ቀርተዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>በEXPLORING የተመረጡትን አካላት መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>የምንጩን ንብርብር እና የሚጣሩትን ንብርብሮች ማጣሪያ አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Unfilter</source>
+        <translation>ማጣሪያውን አስወግድ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="110"/>
+        <source>Remove the filter of the layers of the panels</source>
+        <translation>የፓነሎቹን ንብርብሮች ማጣሪያ አስወግድ</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
@@ -11038,6 +11153,41 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>የአንድ ነገር ነጥቦችን ምረጥ፦ እነዚህ ፓነሎች የ{layer} የምድቦች ዝርዝር የላቸውም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>የነገር ኮንቱር ሳል፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>ነገር ላይ ጠቅ ያድርጉ፦ ኮንቱሩ በካርዱ ውስጥ ይሳላል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>በ{layers} ውስጥ ጠቅ የተደረገው ነገር ኮንቱሩ ሊሳል የማይችል ያህል በጣም ትልቅ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}፣ ኮንቱራቸው የተሳለ ነገሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>የፕሮጀክቱ ታሪክ…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>ፓነሎቹን ወደ ዶክ መልስ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>ፓነሎቹን በመስኮታቸው ውስጥ ክፈት፦ ዳሽቦርድና ግንኙነቶች</translation>
     </message>
 </context>
 <context>
@@ -16400,6 +16550,71 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>መስቀለኛ ክፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>የተጫነው ነገር</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>በቀጥታ አጣራ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>መጀመሪያ የፓነሉን አርትዖት ጨርስ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>በ“{panel}” እና በ“{mate}” ውስጥ የሚደረግ እያንዳንዱ ምርጫ ያለ «አጣራ» አዝራር ወዲያውኑ ያጣራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>በ“{panel}” ውስጥ የሚደረግ እያንዳንዱ ምርጫ ያለ «አጣራ» አዝራር ወዲያውኑ ያጣራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>ይቆራረጣል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>ይይዛል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>የተለየ ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>እኩል ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>ይነካል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>ይደራረባል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>ውስጥ ነው</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>ይሻገራል</translation>
     </message>
 </context>
 <context>
@@ -23333,6 +23548,16 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>ማጣሪያውን መመለስ አልተቻለም፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>ማጣሪያ፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>ዓለም አቀፍ ማጣሪያ፦ {0} ንብርብሮች</translation>
     </message>
 </context>
 <context>

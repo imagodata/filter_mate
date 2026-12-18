@@ -492,20 +492,21 @@ def main():
     spread = np.array([(point["X"], point["Y"], int(point["Classification"])) for point in every], "float64")
     roofs = spread[spread[:, 2] == 6][:, :2]
     require("the cloud has buildings", len(roofs) > 100, len(roofs))
-    cells = np.floor(roofs / 4.0).astype("int64")
-    keys, counts = np.unique(cells, axis=0, return_counts=True)
 
-    def building(away=None):
-        """A point of class 6 in the cell of 4 m that holds the most of them, among points of that class mostly (a
-        click on a cloud filtered reads the class of most points around it: no tree beside it), 80 m at least from
-        ``away``."""
+    def building(*away, code=6):
+        """A point of class ``code`` (a building) in the cell of 4 m that holds the most of them, among points of that
+        class mostly (a click on a cloud filtered reads the class of most points around it: no tree beside it), 80 m
+        at least from each of ``away``."""
+        held = spread[spread[:, 2] == code][:, :2]
+        cells = np.floor(held / 4.0).astype("int64")
+        keys, counts = np.unique(cells, axis=0, return_counts=True)
         for index in np.argsort(-counts, kind="stable"):
             centre = (keys[index] + 0.5) * 4.0
-            if away is not None and np.hypot(*(centre - away)) < 80:
+            if any(np.hypot(*(centre - point)) < 80 for point in away):
                 continue
             near = spread[np.hypot(spread[:, 0] - centre[0], spread[:, 1] - centre[1]) <= 8.0]
-            if len(near) and np.mean(near[:, 2] == 6) >= 0.8:
-                return roofs[(cells == keys[index]).all(axis=1)][0]
+            if len(near) and np.mean(near[:, 2] == code) >= 0.8:
+                return held[(cells == keys[index]).all(axis=1)][0]
         return None
 
     def boxes():
@@ -551,6 +552,26 @@ def main():
           and holds(found[0], second) and not holds(found[0], first)
           and control(lower, "values")[1]["chosen"] == [6], (found, first, second, control(lower, "values")[1]["chosen"],
                                                              modules.tab(upper)._status.text()))
+    # Filter again: each panel starts from the filter less its own conditions, what it keeps holds those of its
+    # mate. A tree clicked then is read as the cloud was before the panels, not under the class of the building
+    press("filter")
+    left = cloud.dataProvider().identify(0.0, QgsGeometry.fromRect(cloud.extent()), QgsDoubleRange(), 1000000)
+    check("Filter again shows the points of the second building", 0 < len(left) and all(
+        int(point["Classification"]) == 6 and holds(found[0], (point["X"], point["Y"])) for point in left), len(left))
+    check("filtered twice, the panels know the filter the cloud had before them",
+          margin._before_panels(cloud, cloud.subsetString()) == "", (cloud.subsetString(),
+                                                                     margin._before_panels(cloud, cloud.subsetString())))
+    offered = control(lower, "values")[1]["values"]
+    tree, grown = next(((spot, code) for code in (5, 4, 3) if code in offered for spot in (building(code=code),)
+                       if spot is not None), (None, None))
+    check("a tree among points of its class", tree is not None, offered)
+    if tree is not None:
+        click_map(*tree)
+        status, chosen, again = modules.tab(upper)._status.text(), control(lower, "values")[1]["chosen"], boxes()
+        check("and a tree clicked is read as the cloud was before them, not under the class of the building",
+              status != "No classified point under the click" and (
+                  chosen == [grown] and len(again) == 1 and holds(again[0], tree) or "too large" in status),
+              (status, grown, chosen, again, tree))
     QTest.mouseClick(outline, Qt.MouseButton.LeftButton)
     settle(300)
     check("put away, the map has another tool", not margin._zones().is_on(True) and not outline.isChecked(),

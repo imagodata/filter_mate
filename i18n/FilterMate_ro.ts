@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>Clic dreapta pentru a alege alte straturi</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>Aceste panouri filtrează la fiecare alegere: nimic nu așteaptă Filtrează.</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ Activați serverul MCP?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Fără agent, FilterMate filtrează, explorează și exportă ca înainte, iar panourile le construiești manual.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Construiește un duo manual</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -9205,6 +9220,36 @@ Activați serverul MCP?</translation>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Un raster primește un interval, o listă de clase sau valorile unei zone: nu are entități de numărat sau de desenat.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Obiect selectat prin clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 conturează următorul obiect selectat prin clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Culoare</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>Culoarea conturează următorul obiect selectat prin clic: pixelii asemănători celui selectat, în jurul lui</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 nu este instalat: instalați-l în EXPLORING, culoarea conturează obiectele</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Faceți clic pe un obiect de pe hartă cu „Conturează un obiect”, din margine.</translation>
     </message>
 </context>
 <context>
@@ -10435,16 +10480,6 @@ Activați serverul MCP?</translation>
         <translation>Nimic ales: se afișează tot</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
-        <source>Selected: {layers}</source>
-        <translation>Selectate: {layers}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
-        <source>Shown: {layers}</source>
-        <translation>Afișate: {layers}</translation>
-    </message>
-    <message>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>Filtrează</translation>
@@ -10453,6 +10488,86 @@ Activați serverul MCP?</translation>
         <location filename="../ui/widgets/criteria_band.py" line="50"/>
         <source>Take back every choice of the panels</source>
         <translation>Anulează toate alegerile acestor panouri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="32"/>
+        <source>{count} of {total} {layer} chosen</source>
+        <translation>{count} din {total} {layer} alese</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="33"/>
+        <source>{count} {layer} chosen</source>
+        <translation>{count} {layer} alese</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="34"/>
+        <source>{count} of {total} {layer} kept</source>
+        <translation>{count} din {total} {layer} păstrate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="35"/>
+        <source>{count} {layer} kept</source>
+        <translation>{count} {layer} păstrate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="36"/>
+        <source>{count} of {total} {layer}</source>
+        <translation>{count} din {total} {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="37"/>
+        <source>{count} {layer}</source>
+        <translation>{count} {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} de „{panel}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 strat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} straturi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Celelalte straturi numărate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Elimină filtrul acestui strat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>{count} păstrate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>Anulează alegerea entităților din EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>Elimină filtrul stratului sursă și al straturilor de filtrat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Unfilter</source>
+        <translation>Elimină filtrul</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="110"/>
+        <source>Remove the filter of the layers of the panels</source>
+        <translation>Elimină filtrul straturilor panourilor</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
@@ -11038,6 +11153,41 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Alege punctele unui obiect: aceste panouri nu au listă cu clasele din {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Conturează un obiect: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Faceți clic pe un obiect: este conturat în caseta sa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>Obiectul pe care ați făcut clic în {layers} este prea mare pentru a fi conturat.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, obiecte conturate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>Istoricul proiectului…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>Readu panourile în doc</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>Deschide panourile în fereastra lor: Dashboard și relațiile</translation>
     </message>
 </context>
 <context>
@@ -16400,6 +16550,71 @@ Asigurați-vă că tabelul PostgreSQL are un PRIMARY KEY definit.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Secțiune</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Obiect selectat prin clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>Filtrează direct</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>Terminați mai întâi editarea panoului.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>Fiecare alegere din „{panel}” și „{mate}” filtrează imediat, fără butonul Filtrează.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>Fiecare alegere din „{panel}” filtrează imediat, fără butonul Filtrează.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>Se intersectează</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>Conțin</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>Sunt disjuncte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>Sunt egale</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>Ating</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>Se suprapun</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>Sunt în interior</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>Traversează</translation>
     </message>
 </context>
 <context>
@@ -23333,6 +23548,16 @@ Dosar: {6}</translation>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>Filtrul nu a putut fi restaurat: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>Filtru: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>Filtru global: {0} straturi</translation>
     </message>
 </context>
 <context>

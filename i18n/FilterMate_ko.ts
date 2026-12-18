@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>오른쪽 클릭으로 다른 레이어 선택</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>이 패널은 선택할 때마다 필터링됩니다: 필터를 기다리는 것은 없습니다.</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>에이전트 없이도 FilterMate는 예전처럼 필터링하고, 탐색하고, 내보내며, 패널은 직접 구성합니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>듀오 직접 만들기</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -9205,6 +9220,36 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>래스터에는 범위, 클래스 목록 또는 영역의 값을 사용할 수 있습니다. 세거나 그릴 피처가 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>클릭한 객체</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1이 다음에 클릭한 객체의 윤곽을 땁니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>색상</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>색상이 다음에 클릭한 객체의 윤곽을 땁니다: 클릭한 픽셀과 비슷한 주변 픽셀</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1이 설치되어 있지 않습니다. EXPLORING에서 설치하세요. 색상으로 객체의 윤곽을 땁니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>여백의 “객체 윤곽 따기”로 지도에서 객체를 클릭하세요.</translation>
     </message>
 </context>
 <context>
@@ -10435,16 +10480,6 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>선택 없음: 모두 표시됨</translation>
     </message>
     <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="62"/>
-        <source>Selected: {layers}</source>
-        <translation>선택됨: {layers}</translation>
-    </message>
-    <message>
-        <location filename="../ui/controllers/panel_criteria.py" line="64"/>
-        <source>Shown: {layers}</source>
-        <translation>표시됨: {layers}</translation>
-    </message>
-    <message>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>필터</translation>
@@ -10453,6 +10488,86 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/widgets/criteria_band.py" line="50"/>
         <source>Take back every choice of the panels</source>
         <translation>패널의 선택을 모두 취소</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="32"/>
+        <source>{count} of {total} {layer} chosen</source>
+        <translation>{layer}: {total} 중 {count} 선택됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="33"/>
+        <source>{count} {layer} chosen</source>
+        <translation>{layer}: {count} 선택됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="34"/>
+        <source>{count} of {total} {layer} kept</source>
+        <translation>{layer}: {total} 중 {count} 유지됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="35"/>
+        <source>{count} {layer} kept</source>
+        <translation>{layer}: {count} 유지됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="36"/>
+        <source>{count} of {total} {layer}</source>
+        <translation>{layer}: {total} 중 {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="37"/>
+        <source>{count} {layer}</source>
+        <translation>{layer}: {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} (‘{panel}’ 패널)</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 레이어 1개</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ 레이어 {count}개</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>집계된 다른 레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>이 레이어의 필터 제거</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>{count} 유지됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>EXPLORING에서 선택한 피처 취소</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>원본 레이어와 필터링할 레이어의 필터 해제</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Unfilter</source>
+        <translation>필터 해제</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="110"/>
+        <source>Remove the filter of the layers of the panels</source>
+        <translation>패널 레이어의 필터 해제</translation>
     </message>
     <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
@@ -11038,6 +11153,41 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>객체의 점 선택: 이 패널에는 {layer}의 클래스 목록이 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>객체 윤곽 따기: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>객체를 클릭하세요: 그 윤곽이 카드에 표시됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>{layers}에서 클릭한 객체가 너무 커서 윤곽을 딸 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, 윤곽을 딴 객체</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>프로젝트 기록…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>패널을 도크로 되돌리기</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>패널을 별도 창에서 열기: Dashboard 및 관계</translation>
     </message>
 </context>
 <context>
@@ -16400,6 +16550,71 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>단면</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>클릭한 객체</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>바로 필터</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>먼저 패널 편집을 마치세요.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>“{panel}” 및 “{mate}”에서 선택할 때마다 필터 버튼 없이 즉시 필터링됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>“{panel}”에서 선택할 때마다 필터 버튼 없이 즉시 필터링됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>교차함</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>포함함</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>분리됨</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>동일함</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>접함</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>겹침</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>내부에 있음</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>가로지름</translation>
     </message>
 </context>
 <context>
@@ -23333,6 +23548,16 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>필터를 복원할 수 없습니다: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>필터: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>전역 필터: 레이어 {0}개</translation>
     </message>
 </context>
 <context>

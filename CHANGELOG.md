@@ -4,6 +4,53 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
+  the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
+  « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
+  layers to filter freed in one step of Undo). « kept » only while the layers hold the filters Filter left for the
+  choice: not after Unfilter, Undo or a filter set by a panel or the agent, again after Redo.
+- Without an AI model set up, the welcome of AGENT says that the panels are built by hand and has "Build a duo by
+  hand" under the setup: it opens the page of "+", the duos read in the project. Nothing is sent, no model is
+  needed. Under that page, a click on AGENT or EXPORTING in the row shows it again (it took the panels back).
+- The menu of a panel has "Filter directly": ticked, each choice in the panel and in the one it opens with filters
+  at once, without the Filter button. Choices that were waiting when it is ticked are filtered then, in one step
+  of Undo. It was only reachable from the bar of a layout session ("Apply automatically"), one panel at a time.
+  It is greyed while a filter runs or while a panel is being edited. In such panels the Filter button is off
+  while nothing waits for it, and its tooltip says why; it comes back for a choice that waits (a pass refused as
+  too slow) and when the layers lost the filter of the panel. Undo, Redo, Compare and Unfilter stay.
+- The list of the row of tabs ends with "Project history…": the history opened only by a right-click on Undo or
+  Redo, or from the menu of Compare.
+- Ctrl+PgDown and Ctrl+PgUp open the next and the previous tab of the dock, round the row: AGENT, the panels,
+  EXPORTING. With the upper and the lower panels chosen apart, they walk the row that holds the keyboard.
+- The row of tabs has a button for the window of panels, after "+", once the project has panels of widgets: a
+  click opens them all in their window (the dashboard and the relations), the button stays pressed while they are
+  there, and a second click brings them back to the dock. The window opened only from the menu of a panel.
+- A filter of FILTERING reads in the language of QGIS in the history ("Filter: …" and "Global filter: N layers"
+  stayed in English), and so does "Unfilter".
+- The spatial filter of a panel names its relation in the language of QGIS, in its summary and in the editor of
+  the panel ("Intersect" stayed in English in a duo that filters by a distance).
+- The band writes its first layer in full, the others behind « + N layers »: a click lists each layer with its
+  verb, and a cross on each filtered one removes its filter alone (one step of Undo). The whole sentence is in
+  the tooltip.
+- A choice made in a panel above FILTERING stays after Filter, its label in the band: the widget keeps it, and the
+  band says what is kept, in the blue of Filter. QGIS empties the selection with each new filter: that is no longer
+  taken for a selection made elsewhere. Its cross takes the choice back and leaves the filter; with Unfilter a bar
+  clicked in a chart still goes with the filter.
+- When a layer of the panels was filtered by a panel of another tab, the band names it: "57 of 300 places kept
+  by « Walk »". Its link Unfilter removes that filter too.
+- The band over the panels takes the look of what it says: the selection colour of the project (yellow unless the
+  project sets another one) while a choice waits for Filter, with the sign of the selection before its sentence;
+  the blue of Filter with a funnel once a layer of the panels is filtered; grey otherwise. A choice made over a
+  filter goes first. The colour is never alone: the sign and the verb of the sentence say the state too. With
+  nothing chosen and nothing filtered the band is hidden: it comes with the first choice.
+- The band over the panels counts "N of M", with a verb for each state: "24 of 48 places chosen" while the choices
+  wait for Filter, "57 of 300 places kept" once the layers are filtered ("Selected: 24 places" did not say of how
+  many). The total of a filtered layer is the one seen before its filter, or read once from its file without it (a
+  database or a web service is not asked again), and is left out when it is not known or while the layer is being
+  edited; what a filtered GeoPackage shows is counted exactly. Its link follows the state too: "Clear" takes the
+  choices back while nothing is filtered; as soon as a layer of the panels holds a filter, a point cloud or a
+  layer filtered by someone else too, it reads "Unfilter" and removes the filter of those layers, in one step of
+  Undo: what a list or a range chose stays, selected on the map again.
 - "+" and the card of the agent ask what a duo is made as: a duo (an upper and a lower panel that open and filter
   together, as before), a panel above and one below (the same two, each chosen on its own: the chain of the dock
   opens and each half has its tabs), or a single panel (the widgets of both in one, what is chosen first). A duo
@@ -80,10 +127,21 @@ All notable changes to FilterMate will be documented in this file.
   in the area SAM saw already, at once. An object larger than the area read around the click asks for a zone drawn.
 - "Choose the points of an object" in the margin of a panel that reads a point cloud: a click on a building chooses
   its points, as the object detector of EXPLORING reads them: the box around them is the zone of the panel, their
-  class the only one its list of classes keeps. A cloud the panels filter is read as it was before them, the
-  buildings they hide too; a filter of the user's own still holds. One click is one step of Undo, in both panels of
-  the pair. Panels with no list of the classes of the cloud have no object to choose: the button is greyed and says
-  why. A click made while the cloud is read takes the place of the one before.
+  class the only one its list of classes keeps. A cloud the panels filter is read as it was before them, however often
+  they filtered it, the buildings they hide too; a filter of the user's own still holds. One click is one step of
+  Undo, in both panels of the pair. Panels with no list of the classes of the cloud have no object to choose: the
+  button is greyed and says why, and a click there goes to another cloud of the pair that has one. A click made while
+  the cloud is read takes the place of the one before: it is read once that one is over, if its tool is still in
+  hand, and the panels filter by themselves after it. A box beside what the cloud covers leaves the zone and the
+  class of before.
+- An orthophoto in the panels: the form of a panel offers a raster of several bands, as a "Clicked object" card.
+  "Outline an object", in the margin, outlines the object clicked on the photo, by SAM 2.1 or by the colour (chips of
+  the card; SAM is greyed and says why when its model is not installed). The card shows the object cut out of the
+  photo and its area, the map its outline, in yellow; it shows, it does not filter, and it takes no step of Undo.
+  "Write the choice to a new layer" writes the objects outlined in a layer of their own, with their area. The picture
+  is drawn in the background, as a preview: the stretch of the photo stays as the map has it. The agent makes the
+  card on a photo of several bands only, with its engine; editing the card keeps its engine, and its object while
+  its photo stays.
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels

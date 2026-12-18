@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Sequence
-
-from qgis.PyQt.QtCore import QCoreApplication
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from ...core.modules import model
 from ...core.modules.apply_plan import settings
+from ...core.modules.band_words import CHOSEN, KEPT, Counted, Said, told
 from ...core.modules.criteria import Criterion, criteria, without_choice
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, SPATIAL
@@ -16,9 +15,7 @@ from ...adapters.qgis.point_cloud_capability import is_raster_layer
 
 logger = logging.getLogger("FilterMate.Modules")
 
-
-def _tr(text: str) -> str:
-    return QCoreApplication.translate("DockChrome", text)
+SHOWN_BUDGET = 0.3  # seconds, once for a filter: reading what a filtered GeoPackage shows (``_showing``)
 
 
 class PanelCriteria:
@@ -26,6 +23,10 @@ class PanelCriteria:
 
     def __init__(self, panels: Any) -> None:
         self._panels = panels
+        # (layer, source): (the filter it had when counted, its features without one)
+        self._wholes: Dict[Tuple[str, str], Tuple[str, Optional[int]]] = {}
+        self._unread: Dict[Tuple[str, str], str] = {}  # the filter under which what it shows was not read in time
+        self._generation: Any = None
 
     def _shown(self) -> Dict[str, Dict[str, Any]]:
         panels = self._panels
@@ -44,29 +45,124 @@ class PanelCriteria:
         panels = self._panels
         return panels._feedback is not None or panels._duos.running or panels._confirming is not None
 
-    def figures(self, keys: Sequence[str]) -> str:
-        """What the criteria of the panels keep, those of ``keys`` first: the features they select while they wait for Filter, then
-        those their layers still show, whoever filtered them. "" when no layer tells."""
-        panels = self._panels
+    def figures(self, keys: Sequence[str]) -> Said:
+        """What the criteria of the panels keep, those of ``keys`` first: the features they select while they wait for
+        Filter (``CHOSEN``), then those their layers still show, whoever filtered them (``KEPT``), each with the
+        features it is taken from; and whether a layer of the panels holds a filter, counted or not (a point cloud, a
+        web service). Empty when no layer tells."""
+        return self._read(keys)[0]
+
+    def filtered(self, keys: Sequence[str]) -> List[str]:
+        """The layers of the panels that hold a filter, that the link of the band removes: those they filter, the
+        layer a choice is made on with them, and those of their rows that someone else filtered."""
+        return self._read(keys)[1]
+
+    def _read(self, keys: Sequence[str]) -> Tuple[Said, List[str]]:
+        self._fresh()
         shown = {model.section_key(name): module for name, module in self._shown().items()}
         modules = [shown[key] for key in dict.fromkeys((*keys, *shown)) if key in shown]  # one choice for all of them
-        waiting = any(module.get("applied_settings", settings(dict(module, rows=[]))) != settings(module)
-                      for module in modules)
+        about = self._about(keys, modules)
+        held = [key for key, layer in about.items() if self._filtered([layer])]
+        self._note_wholes(layer for key, layer in about.items() if key not in held)
+        state, counted, spent = self._count(keys, modules)
+        if state == KEPT and not {layer.layer_id for layer in counted} & set(held):
+            state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
+        if state == KEPT:
+            counted = self._by(keys, counted, held)
+            counted = sorted(counted, key=lambda layer: layer.layer_id not in held)  # a filtered one written in full
+        counted = [layer._replace(held=True) if layer.layer_id in held else layer for layer in counted]
+        return told(state, counted, bool(held), self._waiting(modules) and not self._all_spent(modules, spent)), held
+
+    def _by(self, keys: Sequence[str], counted: List[Counted], held: Sequence[str]) -> List[Counted]:
+        """Each layer other panels filtered, with their names: the band is about those of ``keys`` and their mates,
+        never named. A panel is named while the layer still holds the conditions it wrote there (``runner.carried``);
+        when the panels of the band filter the layer too, it is theirs. Twice a second: nothing is read when no other
+        panel holds a layer counted."""
+        wanted = {layer.layer_id for layer in counted} & set(held)
+        if not wanted:
+            return counted
+        try:
+            holders = self._holders(keys, wanted)
+        except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):  # a layer removed meanwhile
+            logger.debug("The panels that filtered a layer were not read", exc_info=True)
+            return counted
+        return [layer._replace(by=", ".join(holders[layer.layer_id])) if holders.get(layer.layer_id) else layer
+                for layer in counted]
+
+    def _holders(self, keys: Sequence[str], wanted: Any) -> Dict[str, List[str]]:
+        """``{layer id: the titles of the other panels that filtered it}``, for the layers of ``wanted``."""
+        from ...adapters.modules import runner
+        modules = self._panels.modules()
+        own = {module["id"] for module in modules if model.section_key(module["id"]) in set(keys)}
+        own |= {module["duo"] for module in modules if module["id"] in own and module.get("duo")}  # an upper mate
+        own |= {module["id"] for module in modules if module.get("duo") in own}  # the lower mate of an upper one
+        project = self._panels._project
+
+        def stamps(module):
+            return {key: entry for key, entry in (module.get("applied") or {}).items() if key in wanted}
+        others = [module for module in modules if module["id"] not in own and stamps(module)]
+        if not others:
+            return {}
+        theirs = {key for module in modules if module["id"] in own and stamps(module)
+                  for key in runner.carried(dict(module, applied=stamps(module)), project)}
+        holders: Dict[str, List[str]] = {}
+        for module in others:
+            for key in runner.carried(dict(module, applied=stamps(module)), project) - theirs:
+                if module.get("title"):
+                    holders.setdefault(key, []).append(module["title"])
+        return holders
+
+    @staticmethod
+    def _waiting(modules: Sequence[Dict[str, Any]]) -> bool:
+        """A choice of these panels waits for Filter. Not one of a panel that applies by itself: its pass is on the
+        way, nothing is selected meanwhile."""
+        return any(not module.get("auto") and module.get("applied_settings", settings(dict(module, rows=[])))
+                   != settings(module) for module in modules)
+
+    def _fresh(self) -> None:
+        """Another project: what was counted in the one before is forgotten (its layers may come back by the same
+        ids, on files that changed)."""
+        generation = getattr(self._panels, "_generation", None)
+        if generation != self._generation:
+            self._generation = generation
+            self._wholes.clear()
+            self._unread.clear()
+
+    def _about(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+        """``{id: layer}`` of the layers the panels are about: those they filter, those of their rows, and those their
+        choices lead to (a district chosen above its places)."""
+        panels, found = self._panels, {}
+        names = [layer_id for module in modules for layer_id in module.get("applied") or ()]
+        names += [row.get("layer_id", "") for module in modules for row in module["rows"]]
+        for reading in map(panels._facets.known, keys):
+            names += list(getattr(reading, "layers", None) or ())
+        for layer_id in names:
+            if layer_id and layer_id not in found:
+                layer = panels._project.mapLayer(layer_id)
+                if layer is not None:
+                    found[layer_id] = layer
+        return found
+
+    def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted], Set[str]]:
+        """``(CHOSEN or KEPT, the layers counted, the ids of those a filter was made from)``: a layer a choice
+        selected before FILTERING under the panel filtered from it is kept, its choice waits no more."""
+        panels = self._panels
+        waiting = self._waiting(modules)
         layers = {}
         for module in modules:
             for layer_id in module.get("applied") or ():
                 layers.setdefault(layer_id, panels._project.mapLayer(layer_id))
         reading = next((found for found in map(panels._facets.known, keys) if found is not None), None)
-        said = []
         if reading is not None:
-            told = [panels._project.mapLayer(layer_id) for layer_id in reading.told]
-            said = self._counted(told, "selectedFeatureCount", least=1) if waiting else []
-            if said:
-                return _tr("Selected: {layers}").format(layers=" · ".join(said))
+            about = [panels._project.mapLayer(layer_id) for layer_id in reading.told]
+            spent = self._spent(about) if waiting else []
+            said = self._counted(about, "selectedFeatureCount", least=1) if waiting else []
+            if self._waits(said, spent):
+                return CHOSEN, said, set()
             above = set(reading.layers) - set(reading.told)
             layers = {key: layers.get(key) for key in (*reading.told, *layers) if key in layers and key not in above}
-            said = self._counted(layers.values() or self._filtered(told), "featureCount")
-            return _tr("Shown: {layers}").format(layers=" · ".join(said)) if said else ""
+            return KEPT, self._counted(layers.values() or self._filtered(about), "featureCount"), self._ids(spent)
+        spent = []
         if waiting:
             for module in modules:
                 held = {criterion.row_id for criterion in criteria(module)}
@@ -74,21 +170,56 @@ class PanelCriteria:
                     layer = panels._project.mapLayer(row.get("layer_id", "")) if row["id"] in held else None
                     if layer is not None:
                         layers.setdefault(layer.id(), layer)
+            spent = self._spent(layers.values())
             said = self._counted(layers.values(), "selectedFeatureCount", least=1)
-            if said:
-                return _tr("Selected: {layers}").format(layers=" · ".join(said))
+            if self._waits(said, spent):
+                return CHOSEN, said, set()
         held = [layers[key] for module in modules for key in module.get("applied") or ()]
-        said = self._counted(held or self._filtered(panels._project.mapLayer(row.get("layer_id", ""))
-                                                    for module in modules for row in module["rows"]), "featureCount")
-        return _tr("Shown: {layers}").format(layers=" · ".join(said)) if said else ""
+        return KEPT, self._counted(held or self._filtered(
+            panels._project.mapLayer(row.get("layer_id", "")) for module in modules for row in module["rows"]),
+            "featureCount"), self._ids(spent)
+
+    @staticmethod
+    def _ids(layers: Sequence[Any]) -> Set[str]:
+        return {layer.id() for layer in layers}
+
+    @staticmethod
+    def _all_spent(modules: Sequence[Dict[str, Any]], spent: Set[str]) -> bool:
+        """Every choice of the panels is on a layer a filter was made from: none waits for Filter."""
+        if not spent:
+            return False
+        chosen = []
+        for module in modules:
+            rows = {criterion.row_id for criterion in criteria(module)}
+            chosen += [row.get("layer_id", "") for row in module["rows"] if row["id"] in rows]
+        return bool(chosen) and all(layer_id in spent for layer_id in chosen)
+
+    def _spent(self, layers: Any) -> List[Any]:
+        """Those that hold a filter made from a choice of the panels (``WidgetsDriver.went_through``)."""
+        went = getattr(getattr(self._panels, "_driver", None), "went_through", None)
+        if not callable(went):
+            return []
+        return [layer for layer in self._filtered(layers) if went(layer.id()) is True]
+
+    @staticmethod
+    def _waits(said: List[Counted], spent: List[Any]) -> bool:
+        """A choice selects a layer that no filter followed: what is selected is said, every layer of it."""
+        gone = {layer.id() for layer in spent}
+        return any(layer.layer_id not in gone for layer in said)
 
     @staticmethod
     def _filtered(layers: Any) -> List[Any]:
         """Those that hold a filter: FILTERING under the panel, or another one, wrote it."""
         from ...adapters.modules import layer_filter
-        return [layer for layer in layers if layer is not None and (hasattr(layer, "subsetString")
-                                                                    or is_raster_layer(layer))
-                and layer_filter.read(layer)]
+        found = []
+        for layer in layers:
+            try:
+                if layer is not None and (hasattr(layer, "subsetString") or is_raster_layer(layer)) \
+                        and layer_filter.read(layer):
+                    found.append(layer)
+            except (AttributeError, RuntimeError, TypeError):  # removed since: it holds nothing
+                logger.debug("The filter of a layer of a panel was not read", exc_info=True)
+        return found
 
     def _area(self, layer: Any) -> str:
         """The area the filter of a raster keeps; "" while its pixels are not read."""
@@ -96,32 +227,141 @@ class PanelCriteria:
         held = layer_filter.read(layer)
         return self._panels._driver.rasters().kept(layer, held) if held else ""
 
-    def _counted(self, layers: Any, how: str, least: int = 0) -> List[str]:
-        from ...adapters.qgis.source_capability_probe import counts_cheaply
+    def _counted(self, layers: Any, how: str, least: int = 0) -> List[Counted]:
         from ..widgets.row_controls import number_text
-        said: Dict[str, str] = {}
+        said: Dict[str, Counted] = {}
         for layer in layers:
             try:
                 if how == "featureCount" and is_raster_layer(layer):
                     area = self._area(layer)
                     if area:
-                        said[layer.id()] = f"{area} {layer.name()}"
+                        said[layer.id()] = Counted(layer.id(), layer.name(), area)
                     continue
                 count = -1
-                if (layer is not None and layer.isValid() and hasattr(layer, how)  # not a cloud: it has no features
-                        and (how != "featureCount" or counts_cheaply(layer))):
-                    count = getattr(layer, how)()  # twice a second: never by a request to a service
+                if layer is not None and layer.isValid() and hasattr(layer, how):  # not a cloud: it has no features
+                    count = self._showing(layer) if how == "featureCount" else getattr(layer, how)()
                 if count >= least:  # a provider that does not know says -1
-                    said[layer.id()] = f"{number_text(count)} {layer.name()}"
+                    total = self._of(layer, how, count)
+                    said[layer.id()] = Counted(layer.id(), layer.name(), number_text(count),
+                                               "" if total is None else number_text(total))
             except (AttributeError, RuntimeError, TypeError):
                 logger.debug("A layer of a panel was not counted", exc_info=True)
         return list(said.values())
+
+    def _showing(self, layer: Any) -> int:
+        """The features ``layer`` shows, -1 when it is not known. Twice a second: never by a request to a service. The
+        own count of a filtered GeoPackage may ignore its filter (adapters/qgis/feature_count.py): it is read there,
+        within ``SHOWN_BUDGET``, and once only for a filter that takes longer."""
+        from ...adapters.qgis.source_capability_probe import counts_cheaply
+        if not counts_cheaply(layer):
+            return -1
+        held, key = self._held(layer), self._key(layer)
+        if held and self._unread.get(key) != held:
+            from ...adapters.qgis.feature_count import exact_feature_count
+            count = exact_feature_count(layer, SHOWN_BUDGET)
+            if isinstance(count, int) and not isinstance(count, bool):
+                return count
+            self._unread[key] = held
+        return layer.featureCount()
+
+    def _of(self, layer: Any, how: str, count: int) -> Optional[int]:
+        """What ``count`` is taken from: the features the layer shows for a selection, those it has without its filter
+        for what it shows. None when it is not known, or less than the count (read before an edit)."""
+        try:
+            total = self._showing(layer) if how == "selectedFeatureCount" else self._whole(layer, self._held(layer), count)
+        except (AttributeError, RuntimeError, TypeError):
+            logger.debug("The whole of a layer of a panel was not counted", exc_info=True)
+            return None
+        return total if isinstance(total, int) and not isinstance(total, bool) and total >= count else None
+
+    @staticmethod
+    def _held(layer: Any) -> str:
+        from ...adapters.modules import layer_filter
+        return layer_filter.read(layer) if hasattr(layer, "subsetString") else ""
+
+    @staticmethod
+    def _key(layer: Any) -> Tuple[str, str]:
+        """(its id, its source without its filter): another file under the same layer is another count."""
+        source, held = layer.source() or "", layer.subsetString() or ""
+        if held:
+            source = source.replace(held, "")
+        for end in ("|subset=", " sql="):  # OGR, then the databases: what names the filter goes with it
+            if source.endswith(end):
+                source = source[:-len(end)]
+        return layer.id(), source
+
+    def _note_wholes(self, layers: Any) -> None:
+        """The features of the layers that hold no filter, for the day they hold one: a table or a layer in memory
+        is not counted again then."""
+        from ...adapters.qgis.source_capability_probe import feature_count_or_none
+        for layer in layers:
+            try:
+                if not hasattr(layer, "featureCount") or not hasattr(layer, "subsetString") or is_raster_layer(layer):
+                    continue
+                count = feature_count_or_none(layer)
+                if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
+                    self._wholes[self._key(layer)] = ("", count)
+            except (AttributeError, RuntimeError, TypeError):
+                logger.debug("The whole of a layer of a panel was not noted", exc_info=True)
+
+    def _whole(self, layer: Any, held: str, shown: int) -> Optional[int]:
+        """The features ``layer`` has without its filter ``held``: those counted while it had none, else those of its
+        file read without it, once for the layer, and once more for a filter under which it shows more than was
+        counted. None for a layer that holds no filter, for one being edited (its file does not hold the edits), and
+        for one that is no local file (``_copied``)."""
+        key = self._key(layer)
+        if not held:
+            return None
+        if layer.isModified():
+            self._wholes.pop(key, None)
+            return None
+        known = self._wholes.get(key)
+        if known is not None and (known[0] == held or known[1] is not None and known[1] >= shown):
+            return known[1]
+        self._wholes[key] = (held, self._copied(layer))
+        return self._wholes[key][1]
+
+    @staticmethod
+    def _copied(layer: Any) -> Optional[int]:
+        """The features of the file of ``layer``, read without its filter by a second layer out of the project; None
+        when it is no local file. A database would count its table again on the thread of the interface, a layer in
+        memory would be held twice, a service is never asked."""
+        if layer.providerType() != "ogr":
+            return None
+        from ...adapters.qgis.feature_count import exact_feature_count, source_parts
+        if source_parts(layer.source())[0] is None:  # a database or a distant file read by OGR
+            return None
+        from ...adapters.backends.source_refusal import unfiltered_copy
+        copy = unfiltered_copy(layer)
+        count = exact_feature_count(copy) if copy is not None else None
+        return count if isinstance(count, int) and not isinstance(count, bool) and count >= 0 else None
 
     def title(self, key: str) -> str:
         """The name of the panel ``key``, that the tooltip of a criterion chosen in another tab says."""
         return next((module["title"] for module in self._panels.modules() if model.section_key(module["id"]) == key), "")
 
     # --- taken back -----------------------------------------------------------------------
+
+    def unfilter_layer(self, keys: Sequence[str], layer_id: str) -> None:
+        """The cross of a layer in the list of the band: that layer alone loses its filter, one step of Undo."""
+        panels = self._panels
+        if self.is_busy() or panels._closed or layer_id not in self.filtered(keys):
+            return
+        menu = getattr(panels._dock, "_unfilter_menu", None)
+        if menu is not None:
+            menu.unfilter([layer_id])
+
+    def unfilter(self, keys: Sequence[str]) -> None:
+        """« Unfilter » of the band: the layers of the panels lose their filter, as when they are chosen in the menu
+        of the Unfilter button (one click, one step of Undo). What a list or a range chose stays, selected on the map
+        again; a bar clicked in a chart goes with its filter, as with that button."""
+        panels = self._panels
+        if self.is_busy() or panels._closed:
+            return
+        layer_ids = self.filtered(keys)
+        menu = getattr(panels._dock, "_unfilter_menu", None)
+        if layer_ids and menu is not None:
+            menu.unfilter(layer_ids)
 
     def drop(self, key: str, row_id: str) -> None:
         """The cross of a criterion: its widget chooses nothing, as if the user had emptied it there. In a panel that

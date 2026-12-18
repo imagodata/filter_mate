@@ -572,8 +572,9 @@ def _chip_menu(dock, key):
 
 def test_the_chip_of_a_custom_panel_places_it_and_leads_to_its_session(layout_editor):
     editor, ctrl, state, project, dock, entries = layout_editor
-    # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with.
-    placed = ["action_section_move", "action_section_delete", "action_section_mates"]
+    # Deleted from its chip too, not only from its bar; « Opens with » says the panel it makes a duo with, and
+    # « Filter directly » whether a choice filters at once.
+    placed = ["action_section_move", "action_section_delete", "action_section_mates", "action_panel_direct"]
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_layout"] + placed
     assert editor.begin_panel("module_m1")
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + placed
@@ -586,7 +587,7 @@ def test_the_chip_keeps_the_commands_of_its_panel_where_no_bar_can_offer_them(la
     import json
     editor, ctrl, state, project, dock, entries = layout_editor
     properties = ["action_section_move", "action_section_rename", "action_section_duplicate", "action_section_delete",
-                  "action_section_mates"]
+                  "action_section_mates", "action_panel_direct"]
     assert editor.begin()  # every panel: the bar has no menu of a panel
     assert editor.panel_menu() is None
     assert _chip_menu(dock, "module_m1") == ["action_section_edit_done", "action_section_edit_discard"] + properties

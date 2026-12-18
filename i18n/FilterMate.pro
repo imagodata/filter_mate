@@ -125,6 +125,7 @@ SOURCES = \
     ../ui/controllers/panel_zone.py \
     ../ui/widgets/zone_values_control.py \
     ../ui/widgets/cloud_cut_control.py \
+    ../ui/widgets/clicked_object_control.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
     ../ui/widgets/shared_card.py \

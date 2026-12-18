@@ -12,7 +12,8 @@ What it holds:
 - a table without geometry leads to the places linked to what was chosen;
 - a selection larger than what the list of EXPLORING reads at once filters whole;
 - a panel opened with FILTERING stands in the place of EXPLORING: the bar serves FILTERING, which filters from what is
-  chosen above it, and nothing is left of a choice taken back; the same with the two halves chosen separately.
+  chosen above it; the choice stays after Filter, its label in the band, whose cross takes it back and leaves the
+  filter; nothing is left of a choice taken back; the same with the two halves chosen separately.
 """
 import faulthandler
 import json
@@ -378,9 +379,22 @@ def main():
         check(f"{name}: Filter keeps the trees at 15 m", at_15[0] <= trees.featureCount() <= at_15[1],
               (trees.featureCount(), at_15, subsets().keys()))
         check(f"{name}: and the places chosen", places.featureCount() == len(cafes), places.featureCount())
-        check(f"{name}: the band says what is left", sections.view.band.figures.text().endswith("57 Lieux"),
-              sections.view.band.figures.text())
+        said = sections.view.band.figures.toolTip()  # every layer: the band writes the first one
+        check(f"{name}: the band says what is left", "kept" in said
+              and any(part.startswith("57 ") and part.split(" kept")[0].endswith(" Lieux") for part in said.split(" · ")),
+              said)
+        band = sections.view.band
+        check(f"{name}: the choice stays after Filter, its label too", bool(tab().picks()) and picked(places) == cafes
+              and [text for _key, _row, text in band.criteria()] == ["Café"], (tab().picks(), band.criteria()))
+        check(f"{name}: in the blue of Filter, its link unfilters", band.state == "kept" and band.filtered,
+              (band.state, band.filtered))
         shot(f"{name}_filtered.png")
+        chips = [chip for chip in band._chips if not chip.isHidden()]
+        QTest.mouseClick(chips[0], Qt.MouseButton.LeftButton)
+        settle(1200)
+        check(f"{name}: its cross takes the choice back, the filter stays", not tab().picks() and not band.criteria()
+              and not places.selectedFeatureCount() and places.featureCount() == len(cafes) and band.filtered,
+              (tab().picks(), band.criteria(), places.selectedFeatureCount(), places.featureCount()))
         unfilter._unfilter([layer.id() for layer in layers], whole=True)
         done()
         check(f"{name}: nothing is filtered any more", not subsets(), subsets())

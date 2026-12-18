@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 RAIL_CHIP = "pushButton_rail_section"  # the chips of ui/widgets/section_rail.py: sized by their rail, not here
 # The actions beside the chips: the height of their rail
 RAIL_ACTIONS = ("pushButton_module_create", "pushButton_rail_more", "pushButton_duo_list", "pushButton_duo_create",
-                "pushButton_duo_back", "pushButton_duo_forth")
+                "pushButton_duo_window", "pushButton_duo_back", "pushButton_duo_forth")
 HALF_BUTTONS = "pushButton_half_"  # those of the line above each half (ui/widgets/half_header.py): its height
 
 

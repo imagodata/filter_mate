@@ -231,7 +231,7 @@ def main():
     click("exploring")
     check("the first tab opens EXPLORING and FILTERING", shown() == ("exploring", "filtering"), shown())
     check("each half has its line", lines() == (("exploring", True), ("filtering", True)), lines())
-    check("no band of criteria: EXPLORING has its strip", view.band.isHidden())
+    check("no band of criteria: EXPLORING has its strip", view.band.isHidden() and not view.said(), view.said())
     area = sections._pages["filtering"].parentWidget().parentWidget()
     check("FILTERING is whole, without a scroll bar", not area.verticalScrollBar().isVisible()
           and not area.horizontalScrollBar().isVisible(), (sections._splitter.sizes(), area.size()))
@@ -271,18 +271,26 @@ def main():
           modules.tab(above).actions.isVisible() and modules.tab(below).actions.isHidden()
           and modules.tab(below).values.width() > modules.tab(above).values.width() + 30,
           (modules.tab(above).values.geometry(), modules.tab(below).values.geometry()))
-    check("the band says that nothing is chosen", view.band.isVisible() and not view.band.criteria(),
-          (view.band.isVisible(), view.band.criteria()))
+    check("at rest, no band: nothing chosen, nothing filtered", view.band.isHidden(), view.band.isVisible())
     shot("03_duo.png")
     tick("cafe", "bar")
     check("a choice is a criterion", [text for _key, _row, text in view.band.criteria()] == ["cafe, bar"]
           or len(view.band.criteria()) == 1, view.band.criteria())
-    check("the band counts what it selects", "36" in view.band.figures.text(), view.band.figures.text())
+    whole = layer.featureCount()
+    check("the first choice brings the band", view.band.isVisible(), view.band.isVisible())
+    check("the band counts what it selects, and of how many",
+          view.band.figures.text() == f"36 of {whole} {layer.name()} chosen", (whole, view.band.figures.text()))
+    check("its link clears the choices", view.band._clear.text() == "Clear" and not view.band.filtered,
+          view.band._clear.text())
+    check("in the selection colour of the project, with the sign of the selection", view.band.state == "chosen"
+          and "border-left" in view.band.styleSheet() and view.band.sign.isVisible(),
+          (view.band.state, QgsProject.instance().selectionColor().name(), view.band.styleSheet()))
     check("the tab has the number", view.row.chip(a).count() == 1, view.row.chip(a).count())
     shot("04_chosen.png")
     press("filter")
-    check("filtered, the band says what is shown", layer.featureCount() == 36 and "36" in view.band.figures.text()
-          and view.band.figures.text().startswith("Shown"), (layer.featureCount(), view.band.figures.text()))
+    check("filtered, the band says what is kept, and of how many",
+          layer.featureCount() == 36 and view.band.figures.text() == f"36 of {whole} {layer.name()} kept",
+          (layer.featureCount(), whole, view.band.figures.text()))
     ranged = modules.tab(above).control(next(row["id"] for row in store.read_modules(project)[1]["rows"]
                                              if row["kind"] == "range"))
     ranged.low.setValue(13)
@@ -296,13 +304,32 @@ def main():
     settle(800)
     check("a cross takes its criterion back", len(view.band.criteria()) == 1, view.band.criteria())
     press("filter")
+    check("filtered, the link of the band unfilters", until(lambda: view.band.filtered, 5)
+          and view.band._clear.text() == "Unfilter", (view.band._clear.text(), view.band.figures.text()))
+    check("in the blue of Filter, with the funnel", view.band.state == "kept" and not view.band.styleSheet()
+          and view.band.sign.isVisible(), view.band.state)
+    shot("05b_filtered_link.png")
     QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
     settle(1200)
-    check("« Clear » takes back the choices and the filter", not view.band.criteria() and layer.subsetString() == "",
-          (view.band.criteria(), layer.subsetString()))
+    until(lambda: idle() and not modules._duos.running, 30)
+    check("« Unfilter » of the band takes the filter and leaves the choices",
+          len(view.band.criteria()) == 1 and layer.subsetString() == "" and until(lambda: not view.band.filtered, 5)
+          and view.band._clear.text() == "Clear", (view.band.criteria(), layer.subsetString(), view.band._clear.text()))
     press("undo")
     check("in one step of Undo", len(view.band.criteria()) == 1 and layer.subsetString() != "",
           (view.band.criteria(), layer.subsetString()))
+    press("redo")
+    check("done again, the link clears", layer.subsetString() == "" and until(lambda: not view.band.filtered, 5)
+          and view.band._clear.text() == "Clear", (layer.subsetString(), view.band._clear.text()))
+    QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
+    settle(1200)
+    until(lambda: idle() and not modules._duos.running, 30)
+    check("« Clear » then takes back the choices", not view.band.criteria() and layer.subsetString() == "",
+          (view.band.criteria(), layer.subsetString()))
+    press("undo")
+    check("in one step of Undo too", len(view.band.criteria()) == 1 and layer.subsetString() == "",
+          (view.band.criteria(), layer.subsetString()))
+    press("filter")
     press("unfilter")
     check("Unfilter leaves the choices, selected on the map again", layer.subsetString() == "" and len(chosen()) == 36
           and "36" in view.band.figures.text(), (layer.subsetString(), chosen(), view.band.figures.text()))
@@ -512,7 +539,8 @@ def main():
           and view.row.chip(last).text() != "", view.row.chip(last).text())
     menu = view.row.more_menu()
     listed = [action.objectName() for action in menu.actions() if action.objectName()]
-    check("every panel is in the list, with CONFIGURATION and the chain", len(listed) == len(view.listed()) + 2, listed)
+    check("every panel is in the list, with CONFIGURATION, the chain and the history of the project",
+          len(listed) == len(view.listed()) + 3 and listed[-1] == "action_duo_history", listed)
     menu.deleteLater()
     shot("14_many.png")
 

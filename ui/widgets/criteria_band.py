@@ -3,21 +3,106 @@
 
 One line of criteria and one of figures, always both: the first choice does not move what is under the pointer. The
 criteria without room are counted at the end, named in the tooltip.
+
+The figures are a sentence, « 24 of 48 places chosen » then « 57 of 300 places kept », and the link at the end of the
+criteria follows it: « Clear » takes the choices back, « Unfilter » removes the filter of the panels (chosen by the
+user on 18/12/2026, core/modules/band_words.py).
 """
 from __future__ import annotations
 
-from typing import Any, List, Sequence, Tuple
+import time
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
+from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtWidgets import (
+    QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout, QWidget, QWidgetAction,
+)
+
+from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, each, first, sentence
 
 HEIGHT = 62  # px, as the mockup; more with a larger font
+SIGN = 16  # px: the sign of the state, before the sentence (the size its icon is drawn at: sharp)
+EDGE = 4  # px: the edge of the band on the left, in the colour of its state
+QGIS_SELECTION = "#ffff00"  # the selection colour of a project that sets none
 CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
+REPLAY = 0.3  # s: the click on the link that closed its list is given to the link again by Qt: not opened again
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def _words(text: str) -> str:
+    """A sentence of ``band_words.WORDS`` in the language of the user: each is written here, for the catalogues."""
+    return {
+        "{count} of {total} {layer} chosen": _tr("{count} of {total} {layer} chosen"),
+        "{count} {layer} chosen": _tr("{count} {layer} chosen"),
+        "{count} of {total} {layer} kept": _tr("{count} of {total} {layer} kept"),
+        "{count} {layer} kept": _tr("{count} {layer} kept"),
+        "{count} of {total} {layer}": _tr("{count} of {total} {layer}"),
+        "{count} {layer}": _tr("{count} {layer}"),
+        "{said} by « {panel} »": _tr("{said} by « {panel} »"),
+    }.get(text, text)
+
+
+def said_text(figures: Any) -> str:
+    """The sentence of the band, every layer of it; a plain text is said as it is."""
+    return sentence(figures, _words) if isinstance(figures, Said) else str(figures or "")
+
+
+def others_text(count: int) -> str:
+    """The link to the other layers counted: the band writes the first one in full (chosen by the user on 18/12/2026).
+    In English when a translation lost its field: never an error raised twice a second."""
+    if count == 1:
+        return _tr("+ 1 layer")
+    try:
+        return _tr("+ {count} layers").format(count=count)
+    except (AttributeError, IndexError, KeyError, ValueError):
+        return "+ {count} layers".format(count=count)
+
+
+def selection_color() -> QColor:
+    """The colour the project selects in on the map: what the band counts while a choice waits for Filter."""
+    try:
+        from qgis.core import QgsProject
+        color = QColor(QgsProject.instance().selectionColor())
+    except (ImportError, AttributeError, RuntimeError, TypeError):
+        return QColor(QGIS_SELECTION)
+    return color if color.isValid() else QColor(QGIS_SELECTION)
+
+
+def _mixed(ground: QColor, color: QColor, share: float) -> QColor:
+    return QColor(*(round(a + (b - a) * share) for a, b in ((ground.red(), color.red()), (ground.green(), color.green()),
+                                                             (ground.blue(), color.blue()))))
+
+
+def _light(color: QColor) -> float:
+    return (0.299 * color.red() + 0.587 * color.green() + 0.114 * color.blue()) / 255.0
+
+
+def _apart(color: QColor, ground: QColor, least: float, dark: bool) -> QColor:
+    """``color``, darkened on a light panel and lightened on a dark one until its lightness is ``least`` away from
+    that of ``ground``: a white selection on a white dock, a black one on a black dock are seen all the same."""
+    toward = QColor("#ffffff" if dark else "#000000")
+    for step in range(11):
+        shown = _mixed(color, toward, step / 10)
+        if abs(_light(shown) - _light(ground)) >= least:
+            return shown
+    return toward
+
+
+def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "frame_criteria_band") -> Tuple[str, QColor]:
+    """``(style sheet, colour of the sign)`` of the band while a choice waits: a tint of the selection colour, its
+    edge in that colour, opaque, apart enough from the dock; the sign apart enough from the tint to be read.
+    ``frame``: the name of the band (the one of the duo EXPLORING + FILTERING too, ui/widgets/selection_strip.py)."""
+    edge = _apart(QColor(selection.red(), selection.green(), selection.blue()), ground, 0.12, dark)
+    tint, line = _mixed(ground, edge, 0.24 if dark else 0.2), _mixed(ground, edge, 0.6)
+    sign = _apart(edge, tint, 0.4, dark)
+    sheet = (f"QFrame#{frame}[fm_state=\"{CHOSEN}\"] {{ background-color: {tint.name()}; "
+             f"border: 1px solid {line.name()}; border-left: {EDGE}px solid {edge.name()}; }}")
+    return sheet, sign
 
 
 class CriteriaBand(QFrame):
@@ -31,8 +116,17 @@ class CriteriaBand(QFrame):
         self.setFixedHeight(HEIGHT)
         self._said: Any = None
         self._chips: List[QPushButton] = []
+        self._filtered = False
+        self._unfilter: Optional[Callable[[], None]] = None
+        self._unfilter_one: Optional[Callable[[str], None]] = None
+        self._layers_menu: Optional[QMenu] = None
+        self._menu_closed_at = 0.0
+        self._look: Any = None  # (aspect, selection colour, dark) as last drawn
+        self._signed = False  # a sign is drawn for the aspect
+        self.selection = selection_color  # read again at each saying: the project may change it
+        self.setProperty("fm_state", REST)
         column = QVBoxLayout(self)
-        column.setContentsMargins(8, 6, 6, 6)
+        column.setContentsMargins(9 - EDGE, 6, 6, 6)  # the text where it was with an edge of 1 px
         column.setSpacing(6)
         self._line = QHBoxLayout()
         self._line.setContentsMargins(0, 0, 0, 0)
@@ -47,17 +141,34 @@ class CriteriaBand(QFrame):
         self._clear.setObjectName("pushButton_criteria_clear")
         self._clear.setProperty("fm_criterion", "true")
         self._clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._clear.setToolTip(_tr("Take back every choice of the panels"))
-        self._clear.clicked.connect(lambda _checked=False: self.cleared.emit())
+        self._clear.clicked.connect(lambda _checked=False: self._on_link())
+        self._say_link()
         self._line.addWidget(self._more)
         self._line.addWidget(self._clear)
         self._line.addStretch(1)
         column.addLayout(self._line)
+        said = QHBoxLayout()
+        said.setContentsMargins(0, 0, 0, 0)
+        said.setSpacing(5)
+        self.sign = QLabel(self)  # the colour is never alone: the sign of the selection, or the funnel
+        self.sign.setObjectName("label_criteria_sign")
+        self.sign.setFixedSize(SIGN, SIGN)
+        self.sign.hide()
+        said.addWidget(self.sign)
         self.figures = QLabel(self)
         self.figures.setObjectName("label_criteria_figures")
         self.figures.setTextFormat(Qt.TextFormat.PlainText)
         self.figures.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        column.addWidget(self.figures)
+        said.addWidget(self.figures, 1)
+        self.others = QPushButton(self)  # « + 2 layers »: the list of the layers counted, a cross on each filtered
+        self.others.setObjectName("pushButton_criteria_layers")
+        self.others.setProperty("fm_criterion", "true")
+        self.others.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.others.setToolTip(_tr("The other layers counted"))
+        self.others.clicked.connect(lambda _checked=False: self._show_layers())
+        self.others.hide()
+        said.addWidget(self.others)
+        column.addLayout(said)
         self._fit_timer = QTimer(self)
         self._fit_timer.setSingleShot(True)
         self._fit_timer.setInterval(0)
@@ -66,21 +177,161 @@ class CriteriaBand(QFrame):
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
 
-    def say(self, criteria: Sequence[Tuple[str, ...]], figures: str, busy: bool = False) -> bool:
-        """``criteria``: ``(panel, widget, text, the name of the panel when its tab is not the one open)``. ``figures``: what they keep, "" when no layer tells. True when
-        the band is shown for the first time, or takes another height."""
+    def set_unfilter(self, unfilter: Optional[Callable[[], None]],
+                     one: Optional[Callable[[str], None]] = None) -> None:
+        """Who removes the filter of the layers the band counts, while its link says « Unfilter »; ``one``, of a
+        layer alone, from its cross in the list of layers."""
+        self._unfilter, self._unfilter_one = unfilter, one
+
+    @property
+    def filtered(self) -> bool:
+        """The band counts layers that hold a filter: its link removes it."""
+        return self._filtered
+
+    def _on_link(self) -> None:
+        if not self._filtered:
+            self.cleared.emit()
+        elif self._unfilter is not None:
+            self._unfilter()
+
+    def _say_link(self) -> None:
+        self._clear.setText(_tr("Unfilter") if self._filtered else _tr("Clear"))
+        self._clear.setToolTip(_tr("Remove the filter of the layers of the panels") if self._filtered
+                               else _tr("Take back every choice of the panels"))
+        self._clear.setAccessibleName(self._clear.toolTip())
+
+    def say(self, criteria: Sequence[Tuple[str, ...]], figures: Any, busy: bool = False) -> bool:
+        """``criteria``: ``(panel, widget, text, the name of the panel when its tab is not the one open)``.
+        ``figures``: what they keep (``band_words.Said``), empty when no layer tells. True when the band is shown for
+        the first time, or takes another height."""
         said = (tuple(tuple(item) for item in criteria), figures, busy)
+        self._show_aspect(aspect(figures if isinstance(figures, Said) else Said()))
         if said == self._said:
             return False
         before, self._said = self._said, said
+        self._close_layers()  # it said the layers of before
+        filtered = bool(getattr(figures, "filtered", False))
+        turned = filtered != self._filtered
+        if turned:
+            self._filtered = filtered
+            self._say_link()
         if before is None or before[0] != said[0]:
             self._draw(said[0])
+        elif turned:  # the same criteria, another link: it has another width
+            self._say_ends(bool(said[0]))
+            self._fit()
         for chip in self._chips:
             chip.setEnabled(not busy)
         self._clear.setEnabled(not busy)
-        self.figures.setText(figures or ("" if said[0] else _tr("Nothing chosen: everything is shown")))
-        self.figures.setToolTip(self.figures.text())
+        # Nothing counted while a layer is filtered (a point cloud, a service): not « everything is shown »
+        whole = said_text(figures)
+        layers = figures.layers if isinstance(figures, Said) else ()
+        self.figures.setText((said_text(first(figures)) if len(layers) > 1 else whole)
+                             or ("" if said[0] or filtered else _tr("Nothing chosen: everything is shown")))
+        self._say_sign()
+        self.figures.setToolTip(whole or self.figures.text())
+        self.others.setText(others_text(len(layers) - 1) if len(layers) > 1 else "")
+        self.others.setVisible(len(layers) > 1)
+        self.others.setEnabled(not busy)
         return self._take_height() or before is None
+
+    def _show_layers(self) -> None:
+        """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""
+        figures = self._said[1] if self._said is not None else None
+        if not isinstance(figures, Said) or len(figures.layers) < 2 \
+                or time.monotonic() - self._menu_closed_at < REPLAY:  # the click that closed it: it stays closed
+            return
+        if self._layers_menu is not None:
+            self._layers_menu.deleteLater()
+        menu = self._layers_menu = QMenu(self)
+        menu.setObjectName("menu_criteria_layers")
+        menu.aboutToHide.connect(self._layers_hidden)
+        busy = bool(self._said[2])
+        for told in each(figures):
+            layer = told.layers[0]
+            line = QWidget(menu)
+            row = QHBoxLayout(line)
+            row.setContentsMargins(8, 2, 4, 2)
+            row.setSpacing(6)
+            label = QLabel(said_text(told), line)
+            label.setTextFormat(Qt.TextFormat.PlainText)
+            row.addWidget(label, 1)
+            if layer.held and self._unfilter_one is not None:
+                cross = QToolButton(line)
+                cross.setObjectName("toolButton_criteria_layer_unfilter")
+                cross.setText("×")
+                cross.setAutoRaise(True)
+                cross.setToolTip(_tr("Remove the filter of this layer"))
+                cross.setAccessibleName(cross.toolTip() + " — " + layer.name)
+                cross.setEnabled(not busy)
+                cross.clicked.connect(lambda _checked=False, key=layer.layer_id: self._unfilter_layer(key))
+                row.addWidget(cross)
+                line.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # the arrows of the menu reach the cross
+                line.setFocusProxy(cross)
+            action = QWidgetAction(menu)
+            action.setText(said_text(told))  # what a screen reader says of the line
+            action.setDefaultWidget(line)
+            menu.addAction(action)
+        from .bubble_menu import bubble
+        bubble(menu, self.others)  # the colours of FilterMate, as its other menus: the labels are written in them
+        menu.popup(self.others.mapToGlobal(self.others.rect().bottomLeft()))
+
+    def _layers_hidden(self) -> None:
+        self._menu_closed_at = time.monotonic()
+
+    def _close_layers(self) -> None:
+        if self._layers_menu is not None and self._layers_menu.isVisible():
+            self._layers_menu.close()
+
+    def _unfilter_layer(self, layer_id: str) -> None:
+        if self._layers_menu is not None:
+            self._layers_menu.close()
+        if self._unfilter_one is not None:
+            self._unfilter_one(layer_id)
+
+    @property
+    def state(self) -> str:
+        """``CHOSEN``, ``KEPT`` or ``REST``: the look of the band (core/modules/band_words.aspect)."""
+        return str(self.property("fm_state") or REST)
+
+    def _show_aspect(self, state: str) -> None:
+        """The colour of the band and its sign for ``state``; drawn again only when it, the selection colour of the
+        project or the theme changed (read twice a second)."""
+        from ..styles.mockup_design import plugin_is_dark, tokens
+        dark = plugin_is_dark(self.figures)  # the theme of FilterMate, which may not be that of QGIS
+        selection = self.selection() if state == CHOSEN else None
+        look = (state, (selection.name(), selection.alpha()) if selection is not None else None, dark)
+        if look == self._look:
+            return
+        self._look = look
+        sign = None
+        if state == CHOSEN:
+            sheet, sign = chosen_look(selection, QColor(tokens(dark)["fm_bg"]), dark)
+            self.setStyleSheet(sheet)
+        elif self.styleSheet():
+            self.setStyleSheet("")
+        if self.property("fm_state") != state:
+            self.setProperty("fm_state", state)
+            self.style().unpolish(self)
+            self.style().polish(self)
+        self._draw_sign(state, sign, dark)
+
+    def _draw_sign(self, state: str, color: Optional[QColor], dark: bool) -> None:
+        icon = None
+        if state in (CHOSEN, KEPT):
+            from ..styles.mockup_design import render_icon, tokens
+            ink = color.name() if color is not None else tokens(dark)["fm_accent"]
+            icon = render_icon("select" if state == CHOSEN else "filter", dark, ink)
+        self._signed = icon is not None
+        if icon is None:
+            self.sign.clear()
+        else:
+            self.sign.setPixmap(icon.pixmap(SIGN, SIGN))
+        self._say_sign()
+
+    def _say_sign(self) -> None:
+        """The sign beside the sentence, never alone on an empty line."""
+        self.sign.setVisible(self._signed and bool(self.figures.text()))
 
     def _take_height(self) -> bool:
         """From the fonts alone, whatever is said: the first choice moves nothing under the pointer."""
@@ -112,15 +363,19 @@ class CriteriaBand(QFrame):
             chip.clicked.connect(lambda _checked=False, where=panel, which=widget: self.dropped.emit(where, which))
             self._line.insertWidget(index, chip)
             self._chips.append(chip)
-        self._clear.setVisible(bool(criteria))
-        self._none.setVisible(not criteria)
+        self._say_ends(bool(criteria))
         self._fit()
+
+    def _say_ends(self, chosen: bool) -> None:
+        """The link is there for a choice to take back or a filter to remove: one with no choice left too."""
+        self._clear.setVisible(chosen or self._filtered)
+        self._none.setVisible(not chosen and not self._filtered)
 
     def _fit(self) -> None:
         """As many criteria as the line has room for, in their order; the others are counted."""
         clear = self._clear.sizeHint().width() + GAP
         margins = self.layout().contentsMargins()
-        room = self.width() - margins.left() - margins.right() - clear
+        room = self.contentsRect().width() - margins.left() - margins.right() - clear  # inside the edges of the frame
         left = []
         for index, chip in enumerate(self._chips):
             chip.ensurePolished()
@@ -142,6 +397,10 @@ class CriteriaBand(QFrame):
         self._more.setText(f"+{len(left)}" if left else "")
         self._more.setToolTip("\n".join(left))
         self._more.setVisible(bool(left))
+
+    def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().hideEvent(event)
+        self._close_layers()  # a window of its own: not hidden with the band
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)

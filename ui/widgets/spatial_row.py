@@ -77,6 +77,18 @@ def _tr(text):
     return QCoreApplication.translate("Modules", text)
 
 
+def predicate_word(name):
+    """A predicate as a panel says it, in the language of the user (« Intersect » was read in English in a duo made
+    by « + », 2026-12-18). Its label of the catalog stays what the row keeps and what FILTERING, the favorites and the
+    filter read: only what is shown is translated, here and in the editor of the widget. A name the catalog does not
+    have is said as it is."""
+    words = {  # written out: the catalogs are filled from the texts found here
+        "Intersect": _tr("Intersect"), "Contain": _tr("Contain"), "Disjoint": _tr("Disjoint"), "Equal": _tr("Equal"),
+        "Touch": _tr("Touch"), "Overlap": _tr("Overlap"), "Are within": _tr("Are within"), "Cross": _tr("Cross"),
+    }
+    return words.get(name) or QCoreApplication.translate("ComboboxPopulationManager", name)
+
+
 def _catalog_rank(name):
     """Where a predicate stands in the catalog: the summary lists them in that order."""
     return PREDICATE_LABELS.index(name) if name in PREDICATE_LABELS else len(PREDICATE_LABELS)
@@ -96,7 +108,7 @@ def summary_text(row):
     names = [str(target.get("layer_name") or target.get("layer_id") or "") for target in row.get("targets", ())]
     parts = [", ".join(name for name in names if name)]
     predicates = sorted(set(settings.get("geometric_predicates") or ["Intersect"]), key=_catalog_rank)
-    parts.append(", ".join(QCoreApplication.translate("ComboboxPopulationManager", name) for name in predicates))
+    parts.append(", ".join(predicate_word(name) for name in predicates))
     parts.append(_operators(row, settings))
     if settings.get("buffer_value_expression"):
         parts.append(_tr("buffer by expression"))
