@@ -109,7 +109,7 @@ from .clicked_object import (  # noqa: E402
     CLICKED_OBJECT, ENGINES, clean_clicked_object, make_clicked_object, summary_clicked_object,
 )
 from .similar_objects import (  # noqa: E402
-    LEAST, MOST, SIMILAR_OBJECTS, clean_similar_objects, make_similar_objects, summary_similar_objects,
+    LEAST, MOST, NEAR, SIMILAR_OBJECTS, clean_similar_objects, make_similar_objects, summary_similar_objects,
 )
 from .spatial import clean_spatial, convert_cross, make_converted_cross, make_spatial, summary_spatial  # noqa: E402
 
@@ -145,7 +145,8 @@ register(Kind(CLICKED_OBJECT, SHOWS, "identify_alt.png", make_clicked_object, cl
 
 # The objects of an orthophoto like the one clicked: the user keeps or rejects each.
 register(Kind(SIMILAR_OBJECTS, SHOWS, "identify_alt.png", make_similar_objects, clean_similar_objects,
-              summary_similar_objects, schema={"likeness": {"type": "integer", "minimum": LEAST, "maximum": MOST}}))
+              summary_similar_objects, schema={"likeness": {"type": "integer", "minimum": LEAST, "maximum": MOST},
+                                               "near": {"type": "integer", "enum": [0, *NEAR]}}))
 
 # What was chosen on the map with the margin of a panel: it adds its condition to those of the widgets, as a chart.
 register(Kind(MAP_CHOICE, SHOWS_PICKS, "select_black.png", make_map_choice, clean_map_choice, summary_map_choice,

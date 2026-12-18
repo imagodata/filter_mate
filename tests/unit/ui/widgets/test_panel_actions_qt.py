@@ -1974,3 +1974,43 @@ def test_a_search_with_sam_from_another_object_takes_away_what_the_one_before_fo
     search = alike.searches[-1]
     alike.actions.act("m1", "alike", False)  # the same object looked for again: nothing to take away
     assert alike.searches[-1] is not search and alike_of(alike)["searched_from"] == ""
+
+
+def test_keep_nearby_chooses_the_features_near_the_objects_kept_and_the_one_clicked(alike, monkeypatch):
+    similar = importlib.import_module(PKG + ".core.modules.similar_objects")
+    near = importlib.import_module(PKG + ".adapters.modules.near_features")
+    asked = []
+    monkeypatch.setattr(near, "within", lambda layer, wkts, crs, distance, context: asked.append(
+        (layer.id(), list(wkts), crs, distance)) or [7, 3])
+    monkeypatch.setattr(alike.module.PanelActions, "layers", lambda actions, module_id: [alike.layer])
+    alike.layer.selectByIds = lambda ids: setattr(alike.said, "selected", list(ids))
+    alike.actions.refresh()
+    card = alike.ctrl.tab("m1").control("m1.w21")
+    assert card.near_box.isEnabled() and card.near_box.text() == "Keep nearby: Places"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))  # by its colour: found at once
+    reference, tab = "Polygon ((0 0, 2 0, 2 2, 0 0))", alike.ctrl.tab("m1")
+    assert kept(alike) == [] and asked == []  # nothing chosen near until the box is ticked
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.with_near(alike_of(alike), 25))
+    _APP.processEvents()
+    assert asked == [("L", [reference, LIKE[0]["wkt"]], "ortho crs", 25)]
+    assert [row["chosen"] for row in kept(alike)] == [[3, 7]] and alike.said.selected == [3, 7]
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.toggled(alike_of(alike), 0))  # rejected
+    _APP.processEvents()
+    assert asked[-1] == ("L", [reference], "ortho crs", 25)
+    alike.ctrl._row_changed(alike.ctrl._generation, tab, similar.with_near(alike_of(alike), 0))  # unticked
+    _APP.processEvents()
+    assert len(asked) == 2 and [row["chosen"] for row in kept(alike)] == [[]] and alike.said.selected == []
+
+
+def test_keep_nearby_says_when_nothing_is_near(alike, monkeypatch):
+    similar = importlib.import_module(PKG + ".core.modules.similar_objects")
+    near = importlib.import_module(PKG + ".adapters.modules.near_features")
+    monkeypatch.setattr(near, "within", lambda layer, wkts, crs, distance, context: [])
+    monkeypatch.setattr(alike.module.PanelActions, "layers", lambda actions, module_id: [alike.layer])
+    alike.layer.selectByIds = lambda ids: setattr(alike.said, "selected", list(ids))
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.ctrl._row_changed(alike.ctrl._generation, alike.ctrl.tab("m1"), similar.with_near(alike_of(alike), 10))
+    _APP.processEvents()
+    assert status(alike) == "Nothing of Places is within 10 m of the objects kept." and kept(alike) == []

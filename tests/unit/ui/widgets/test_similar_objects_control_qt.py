@@ -121,3 +121,22 @@ def test_a_search_that_found_none_says_so_and_another_search_lets_the_old_pictur
     assert "No object like it" in control.note.text() and not visible(control)
     control.take_row(similar.searched(dict(control.widget), ROOF, FOUND))
     assert control.tiles[0].image() is None  # not kept for an object found again after another search
+
+
+def test_keep_nearby_is_greyed_without_a_layer_of_features_and_chooses_a_distance_with_one():
+    control = shown(similar.searched(similar.make_similar_objects(dict(BASE)), ROOF, FOUND))
+    emitted = []
+    control.changed.connect(emitted.append)
+    assert not control.near_box.isEnabled() and control.near_box.text() == "Keep nearby"
+    assert "layer of features" in control.near_box.toolTip() and not control.near.isVisible()
+    control.set_near_layers(["Bâtiments"])
+    assert control.near_box.isEnabled() and control.near_box.text() == "Keep nearby: Bâtiments"
+    control.near_box.click()
+    assert emitted[-1]["near"] == 25 and control.near.isVisible() and control.near.current() == "25"
+    assert control.near_box.text() == "Keep within 25 m: Bâtiments"
+    control.near.button("50").click()
+    assert emitted[-1]["near"] == 50 and control.near_box.text() == "Keep within 50 m: Bâtiments"
+    control.set_near_layers([])  # the layer left the duo: what is ticked can still be unticked
+    assert control.near_box.isEnabled()
+    control.near_box.click()
+    assert emitted[-1]["near"] == 0 and not control.near.isVisible() and not control.near_box.isEnabled()

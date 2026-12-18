@@ -399,6 +399,7 @@ class PanelActions(QObject):
         elif clouds:  # its points are those of its class: a duo without a list of the classes of the cloud has none
             margin.say(OBJECT, _tr("Choose the points of an object: {layer}").format(layer=listed) if listed
                        else self._unlisted(clouds), bool(listed), held and self._tool[1] == OBJECT)
+        self._near_layers(pictures, layers)
         if alike:
             known = self._names(layer for layer in alike if self._reference(module["id"], layer)[0])
             margin.say(ALIKE, _tr("Look for similar objects in the map: {layer}").format(layer=known) if known
@@ -1160,6 +1161,71 @@ class PanelActions(QObject):
         soon = getattr(self._panels._driver, "figures_soon", None)
         if callable(soon):
             soon()  # their pictures, drawn in the background
+        self.refresh()
+
+    def _near_layers(self, pictures: List[Tuple[str, Any, Any]], layers: List[QgsVectorLayer]) -> None:
+        """Each « Similar objects » of the duo says in its box « Keep nearby » the layers of features it chooses in."""
+        names = [layer.name() for layer in layers]
+        for owner, row, _raster in pictures:
+            tab = self._panels.tab(owner) if row.get("kind") == SIMILAR_OBJECTS else None
+            try:
+                control = tab.control(row["id"]) if tab is not None else None
+            except KeyError:  # its card is being made again
+                continue
+            if hasattr(control, "set_near_layers"):
+                control.set_near_layers(names)
+
+    def near_soon(self, module_id: str, cleared: bool = False) -> None:
+        """``near`` once the change of the card is saved and drawn: it saves the choice of another row."""
+        def later() -> None:
+            try:
+                self.near(module_id, cleared)
+            except Exception:  # noqa: BLE001 - a call of a timer: what is chosen stays as it was
+                logger.warning("The features near the objects kept were not chosen", exc_info=True)
+        QTimer.singleShot(0, later)
+
+    def near(self, module_id: str, cleared: bool = False) -> None:
+        """« Keep nearby » of the « Similar objects » of the duo of ``module_id``: the features of its layers of
+        features within its distance of the objects kept, and of the one clicked, are selected on the map and are
+        what the duo chooses there (``choose``), as with a zone drawn.
+
+        Args:
+            cleared: The box was unticked: what it chose goes.
+        """
+        from ...adapters.modules.near_features import within
+        panels = self._panels
+        tab = panels.tab(module_id)
+        if panels._closed or panels._loading or tab is None:
+            return
+        cards = [(row, raster) for _owner, row, raster in self.pictures(module_id)
+                 if row.get("kind") == SIMILAR_OBJECTS and row.get("near")]
+        distance = max((row["near"] for row, _raster in cards), default=0)
+        if not distance and not cleared:
+            return
+        objects = {}  # raster id -> (its CRS, the objects: WKT in that CRS)
+        for row, raster in cards:
+            held = objects.setdefault(raster.id(), (raster.crs(), []))[1]
+            reference = self._reference(module_id, raster)[0]  # the one clicked is one of them
+            held.extend(wkt for wkt in [reference] + [item["wkt"] for item in similar_objects.kept(row)]
+                        if wkt and wkt not in held)
+        before, context, none = self._begin_gesture(), panels._project.transformContext(), []
+        self._hand = True  # what is selected below is the choice of the duo, as with a tool of QGIS
+        self._hand_timer.start()
+        self._keeping = module_id
+        try:
+            for layer in self.layers(module_id):
+                ids = sorted({fid for crs, wkts in objects.values() for fid in within(layer, wkts, crs, distance, context)})
+                layer.selectByIds(ids)
+                self.choose(module_id, layer)
+                if distance and not ids:
+                    none.append(layer.name())
+            tab.set_status(_tr("Nothing of {layers} is within {0} m of the objects kept.").format(
+                distance, layers=", ".join(none)) if none else "")
+        except (model.ModuleError, ValueError) as exc:  # a layer refused it: those written before keep it
+            tab.set_status(str(exc), True)
+        finally:
+            self._keeping = ""
+        self._one_step(module_id, before)
         self.refresh()
 
     def _outlined(self, task: Any, result: bool) -> None:

@@ -7,7 +7,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import choosers, duos, model, split
+from ...core.modules import choosers, duos, model, similar_objects, split
 from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
@@ -1030,6 +1030,9 @@ class ModulesController(QObject):
                     self._drawing = drawing
             tab.set_status(str(exc), error=True)
             return
+        if not result and row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(saved, row):
+            # « Keep nearby »: the features near the objects kept are the choice of the duo, made again
+            self._margin.near_soon(module_id, cleared=bool(saved and saved.get("near")) and not row.get("near"))
         after = next((module for module in modules if module["id"] == module_id), None)
         # Only a choice of the user that changes what the panel writes: neither a row folded or titled, nor what a
         # pass, an Undo or an Unfilter hands back to the rows (their stages, an operation's own result, a saved
