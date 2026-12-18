@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>Clic dret per triar altres capes</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>Aquests plafons filtren a cada elecció: res no espera Filtra.</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -11069,6 +11074,21 @@ Vols activar el servidor MCP?</translation>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Tria els punts d'un objecte: aquests plafons no tenen cap llista de les classes de {layer}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>Historial del projecte…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>Torna els panells a l'acoblador</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>Obre els panells a la seva finestra: el tauler i les relacions</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16430,6 +16450,66 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Secció</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>Filtra directament</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>Acabeu primer l'edició del panell.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>Cada elecció a «{panel}» i «{mate}» filtra a l'instant, sense el botó Filtra.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>Cada elecció a «{panel}» filtra a l'instant, sense el botó Filtra.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>Interseca</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>Conté</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>Disjunt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>Igual</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>Toca</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>Solapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>Dins de</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>Creua</translation>
     </message>
 </context>
 <context>
@@ -23363,6 +23443,16 @@ Carpeta: {6}</translation>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>No s'ha pogut restaurar el filtre: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>Filtre: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>Filtre global: {0} capes</translation>
     </message>
 </context>
 <context>

@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>अन्य परतें चुनने के लिए राइट-क्लिक करें</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>ये पैनल हर चुनाव पर फ़िल्टर करते हैं: कुछ भी फ़िल्टर का इंतज़ार नहीं करता।</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -11069,6 +11074,21 @@ MCP सर्वर चालू करें?</translation>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>किसी ऑब्जेक्ट के बिंदु चुनें: इन पैनलों में {layer} के वर्गों की सूची नहीं है</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>प्रोजेक्ट का इतिहास…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>पैनलों को डॉक में वापस लाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>पैनलों को उनकी विंडो में खोलें: Dashboard और संबंध</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16430,6 +16450,66 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>अनुप्रस्थ काट</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>सीधे फ़िल्टर करें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>पहले पैनल का संपादन पूरा करें।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>“{panel}” और “{mate}” में हर चयन तुरंत फ़िल्टर करता है, फ़िल्टर बटन के बिना।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>“{panel}” में हर चयन तुरंत फ़िल्टर करता है, फ़िल्टर बटन के बिना।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>प्रतिच्छेद करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>समाविष्ट करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>असंयुक्त हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>बराबर हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>स्पर्श करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>ओवरलैप करती हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>भीतर हैं</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>पार करती हैं</translation>
     </message>
 </context>
 <context>
@@ -23363,6 +23443,16 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>फ़िल्टर पुनर्स्थापित नहीं किया जा सका: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>फ़िल्टर: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>वैश्विक फ़िल्टर: {0} परतें</translation>
     </message>
 </context>
 <context>

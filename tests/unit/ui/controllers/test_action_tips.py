@@ -187,3 +187,28 @@ def test_a_click_the_layout_editor_holds_keeps_the_tooltip_of_the_buttons(tips):
     dock = _filtering_dock(tips, checked=("r",))
     dock._fm_layout_editor = types.SimpleNamespace(blocks_action=lambda command: True)
     assert _watcher(tips, dock).text_for("pushButton_action_filter") == ""
+
+
+def test_filter_off_in_panels_that_filter_directly_says_why(tips, monkeypatch):
+    shown = []
+    monkeypatch.setattr(tips.QToolTip, "showText", staticmethod(lambda pos, text, *rest: shown.append(text)))
+    dock = _dock()
+    state = {"idle": True}
+    dock._fm_modules = types.SimpleNamespace(direct_idle=lambda: state["idle"])
+    watcher = tips.ActionTips(dock)
+    monkeypatch.setattr(watcher, "text_for", lambda name: "Filter the panel Zones")
+    dock.pushButton_action_filter.setEnabled(False)
+    dock.pushButton_action_unfilter.setEnabled(False)
+    _hover(dock.pushButton_action_filter)
+    assert shown == ["These panels filter at each choice: nothing waits for Filter."]
+    _hover(dock.pushButton_action_unfilter)  # off for another reason: its own tooltip
+    state["idle"] = False
+    _hover(dock.pushButton_action_filter)  # off because it is busy, or has nothing to filter: its own tooltip
+    assert len(shown) == 1
+    dock.pushButton_action_filter.setEnabled(True)
+    _hover(dock.pushButton_action_filter)
+    assert shown[-1] == "Filter the panel Zones"
+    del dock._fm_modules  # a dock without panels
+    dock.pushButton_action_filter.setEnabled(False)
+    _hover(dock.pushButton_action_filter)
+    assert len(shown) == 2

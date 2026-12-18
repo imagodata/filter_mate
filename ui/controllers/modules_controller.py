@@ -12,7 +12,7 @@ from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import chooses
+from ...core.modules.spatial import chooses, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -387,11 +387,36 @@ class ModulesController(QObject):
                 # (HistoryController.focus): on while they have it to take
                 steps[side] = takes if where == "agent" else takes or steps[side]
         return dict(filter=not busy and any(self.can_filter(held[name]) and self._tabs[name].is_valid()
-                                            for name in names),
+                                            and self._has_to_filter(held[name]) for name in names),
                     undo=not busy and steps[0], redo=not busy and steps[1],
                     unfilter=not busy and (any(held[name].get("applied") for name in names)
                                            or getattr(getattr(self._dock, "_unfilter_menu", None), "filtered", False)
                                            is True))
+
+    def _has_to_filter(self, module):
+        """Whether Filter has something to do for ``module``: always in a panel that waits for it; in one that filters
+        at each choice (« Filter directly »), only while a choice waits (held as slow, refused, or made before the
+        option was ticked) or while its layers lost its filter. The mockup has no Filter there: « rien à valider »."""
+        if not module.get("auto") or self._duos._waits(module):
+            return True
+        # Its layers no longer hold what it left on them (FILTERING, the agent, a spatial filter of the other panel
+        # took it off): Filter gives it back, as it always did (``DuoActions._filter``).
+        from ...adapters.modules import runner
+        return runner.state_of(module, self._project) == "changed"
+
+    def direct_idle(self):
+        """Whether Filter is off because the panels that have the bar filter at each choice and none waits: what its
+        tooltip then says (ui/controllers/action_tips.py)."""
+        module_id = self.active_id()
+        if self._closed or self._loading or module_id is None:
+            return False
+        modules = self.modules()
+        held = {item["id"]: item for item in modules}
+        if module_id not in held:
+            return False
+        names = [name for name in self._duos.acting(module_id, modules) if name in held and name in self._tabs
+                 and self.can_filter(held[name])]
+        return bool(names) and not any(self._has_to_filter(held[name]) for name in names)
 
     def panel_state(self, module_id):
         """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
@@ -1384,7 +1409,7 @@ class ModulesController(QObject):
             ModuleError: While a panel works or is edited, or in a project that cannot be written.
         """
         names, _was = self.direct(module_id)
-        if not names:
+        if not names or self._closed or self._loading:
             return
         refusal = self._direct_refusal(names)
         if refusal:
@@ -1399,15 +1424,25 @@ class ModulesController(QObject):
                 self._driver.drop_selection(model.section_key(name))  # its choices filter, they select no more
             else:
                 self._slow.pop(name, None)  # Filter is clicked again as before: no word of its own
+                self._auto.pop(name, None)  # a pass that waited its turn: its choice waits for Filter now
         if on:
             held = {module["id"]: module for module in self.modules()}
             waiting = [name for name in names if self._tabs.get(name) is not None and self._duos._waits(held[name])]
-            lot = {} if len(waiting) > 1 else None  # the passes of one click: one step for Undo (``DuoActions.asked``)
+            # A spatial filter takes its targets over: first, the conditions of the other panel are added to it, as
+            # Filter of the bar orders them (``DuoActions._filter``); last, it would take them off without a word.
+            waiting.sort(key=lambda name: not takes_over(held[name]["rows"]))
+            # The passes of one click: one step for Undo (``DuoActions.asked``), that of a pass already waiting
+            lot = next((self._auto[name] for name in waiting if self._auto.get(name) is not None), None)
+            if lot is None and len(waiting) > 1:
+                lot = {}
             for name in waiting:
                 self._tries.pop(name, None)
+                self._auto.pop(name, None)  # asked again, in this order
                 self._auto[name] = lot
             if waiting:
                 self._auto_timer.start(0)
+        else:
+            self._driver.reselect()  # what waits for Filter again is selected on the map again
         self.refresh_status()
         self.update_actions()
 

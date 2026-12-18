@@ -45,6 +45,13 @@ def asked(ctrl, monkeypatch):
     return calls
 
 
+def layers_hold(monkeypatch):
+    """The layers hold what the panels left on them (``runner.state_of`` reads real layers, there are none here)."""
+    runner = support.importlib.import_module(support.PKG + ".adapters.modules.runner")
+    monkeypatch.setattr(runner, "state_of", lambda module, _project=None: "applied" if module.get("applied") else "none")
+    return runner
+
+
 def test_it_is_the_option_of_the_two_panels_of_a_duo(duo):
     ctrl = duo.ctrl
     assert ctrl.direct("m1") == (["m1", "m2"], False) and ctrl.direct("m2") == (["m2", "m1"], False)
@@ -192,3 +199,107 @@ def test_ticked_the_selection_its_choices_made_is_dropped(duo):
     duo_driver.drop_selection.reset_mock()
     ctrl.set_direct("m1", False)
     assert not duo_driver.drop_selection.called
+
+
+def test_filter_is_off_while_nothing_waits_in_panels_that_filter_directly(duo, monkeypatch):
+    """The mockup has no Filter in a duo that filters directly (« rien à valider »): the button is there for what
+    waits, and off the rest of the time; Undo, Compare and Unfilter stay."""
+    layers_hold(monkeypatch)
+    ctrl = duo.ctrl
+    ctrl.section_opened("module_m1")
+    assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()  # they wait for Filter: as before
+    ctrl.set_direct("m1", True)
+    _APP.processEvents()
+    assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()
+    choose(ctrl, "m2", 5)
+    (run,) = duo.made
+    assert run.running and ctrl.action_states()["filter"] is False  # busy: off, whatever waits
+    run.finish(applied=APPLIED)
+    _APP.processEvents()
+    assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()  # filtered: nothing waits
+    assert ctrl.action_states()["unfilter"] is True  # what it filtered can be taken back
+    ctrl.set_direct("m1", False)
+    assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()
+
+
+def test_filter_is_on_in_panels_that_filter_directly_while_a_choice_waits(duo, monkeypatch):
+    ctrl = duo.ctrl
+    ctrl.section_opened("module_m1")
+    ctrl.set_direct("m1", True)
+    _APP.processEvents()
+    monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)  # the choice is kept waiting: a slow panel
+    choose(ctrl, "m2", 5)
+    assert not duo.made
+    assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()
+
+
+def test_a_panel_that_waits_for_filter_keeps_the_button_when_its_mate_filters_directly(duo):
+    ctrl = duo.ctrl
+    ctrl.section_opened("module_m1")
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=True))  # one of the two only, as the old command did
+    assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()
+
+
+def test_ticked_while_both_wait_the_panel_of_a_spatial_filter_goes_first(duo, monkeypatch):
+    """A spatial filter takes its targets over: run last, it took off the conditions the other panel had just
+    written, without a word (the review of 18/12/2026). The order of Filter of the bar, whichever menu was used."""
+    ctrl = duo.ctrl
+    choose(ctrl, "m1", 3)
+    choose(ctrl, "m2", 5)
+    monkeypatch.setattr(support.controller_module, "takes_over",
+                        lambda rows: any(row["id"].startswith("m2.") for row in rows))
+    monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)
+    ctrl.set_direct("m1", True)  # from the menu of the other panel: it would have gone first
+    assert list(ctrl._auto) == ["m2", "m1"]
+
+
+def test_ticked_a_pass_that_already_waits_keeps_its_step_of_undo(duo, monkeypatch):
+    ctrl = duo.ctrl
+    ctrl.save(model.changed_module(ctrl.modules(), "m1", auto=True))
+    monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)
+    choose(ctrl, "m2", 5)
+    lot = {"mark": 1}
+    ctrl._auto["m1"] = lot  # a pass of the panel that filtered by itself already, waiting its turn with its lot
+    monkeypatch.setattr(ctrl._duos, "_waits", lambda module: True)
+    ctrl.set_direct("m2", True)
+    assert ctrl._auto["m1"] is lot and ctrl._auto["m2"] is lot  # one step for Undo, not two
+
+
+def test_unticked_a_pass_that_waited_its_turn_is_dropped_and_the_choice_waits_for_filter(duo, monkeypatch):
+    ctrl = duo.ctrl
+    ctrl.set_direct("m1", True)
+    monkeypatch.setattr(ctrl._auto_timer, "start", lambda *_args: None)
+    choose(ctrl, "m2", 5)
+    assert "m2" in ctrl._auto and not duo.made
+    asked = []
+    monkeypatch.setattr(ctrl._driver, "reselect", lambda: asked.append(True))
+    ctrl.set_direct("m1", False)
+    assert not ctrl._auto and asked == [True]  # what waits again is selected on the map again
+    _APP.processEvents()
+    assert not duo.made
+
+
+def test_filter_is_on_in_panels_that_filter_directly_whose_layers_lost_their_filter(duo, monkeypatch):
+    """FILTERING, the agent or a spatial filter of the other panel took the filter off: Filter gives it back, as it
+    always did; off, the only way was to change a choice (the review of 18/12/2026)."""
+    runner = layers_hold(monkeypatch)
+    ctrl = duo.ctrl
+    ctrl.section_opened("module_m1")
+    ctrl.set_direct("m1", True)
+    choose(ctrl, "m2", 5)
+    (run,) = duo.made
+    run.finish(applied=APPLIED)
+    _APP.processEvents()
+    assert ctrl.action_states()["filter"] is False and ctrl.direct_idle()
+    monkeypatch.setattr(runner, "state_of", lambda module, _project=None: "changed" if module["id"] == "m2" else "none")
+    assert ctrl.action_states()["filter"] is True and not ctrl.direct_idle()
+
+
+def test_nothing_changes_while_the_panels_load(duo):
+    ctrl = duo.ctrl
+    ctrl._loading = True
+    try:
+        ctrl.set_direct("m1", True)
+    finally:
+        ctrl._loading = False
+    assert autos(ctrl) == {"m1": False, "m2": False} and not ctrl._auto

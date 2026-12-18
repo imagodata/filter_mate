@@ -9,6 +9,8 @@ What it holds (the mockup « Option : filtrer directement, sans barre » and the
 - ticked while a choice waits in each panel, both are filtered at once and one Undo takes both back; from then on a
   choice in either panel filters by itself, without a click on Filter;
 - unticked, a choice selects on the map and waits for Filter again; the layers keep the filter they have;
+- while they filter directly and nothing waits, Filter of the bar is off and its tooltip says why; Undo, Redo and
+  Unfilter stay (the mockup has no bar there: kept, as Undo and Compare serve as much);
 - the list of the row ends with « Project history… », which shows the history over the bar;
 - the row ends with the button of the panels window: a click opens the window with the panels of the project, the
   button stays pressed, a second click brings them back to the dock;
@@ -26,9 +28,10 @@ import traceback
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
+from qgis.PyQt.QtGui import QHelpEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QApplication, QPushButton
+from qgis.PyQt.QtWidgets import QApplication, QPushButton, QToolTip
 import qgis.utils
 
 faulthandler.enable()
@@ -236,7 +239,23 @@ def main():
     check("what waited in both is filtered at once, without Filter", layer.featureCount() == 24 and not chosen(),
           (layer.subsetString(), layer.featureCount(), chosen()))
     shot("03_filtered_directly.png")
+    from filter_mate.ui.controllers.action_tips import direct_tip
+    check("Filter is off while nothing waits in panels that filter directly; Undo and Unfilter stay",
+          not bar["filter"].isEnabled() and modules.direct_idle() and bar["undo"].isEnabled()
+          and bar["unfilter"].isEnabled(),
+          (bar["filter"].isEnabled(), modules.direct_idle(), bar["undo"].isEnabled(), bar["unfilter"].isEnabled()))
+    QApplication.sendEvent(bar["filter"], QHelpEvent(QEvent.Type.ToolTip, QPoint(4, 4),
+                                                     bar["filter"].mapToGlobal(QPoint(4, 4))))
+    settle(200)
+    print("the tooltip of Filter, off:", QToolTip.text() or "(not shown in this display)", "|", direct_tip(),
+          flush=True)
+    check("its tooltip says why, in the language of QGIS", QToolTip.text() in ("", direct_tip())
+          and (direct_tip() != "These panels filter at each choice: nothing waits for Filter.") == translated,
+          (QToolTip.text(), direct_tip()))
+    QToolTip.hideText()
     press("undo")
+    check("the filter taken back, the choices wait again and Filter is on", bar["filter"].isEnabled()
+          and not modules.direct_idle(), (bar["filter"].isEnabled(), modules.direct_idle()))
     check("one Undo takes back what the tick filtered in both panels", layer.subsetString() == "",
           layer.subsetString())
     press("redo")
@@ -329,6 +348,23 @@ def main():
     keys = getattr(dock, "_fm_tab_shortcuts", [])
     check("the dock has the two keys", [shortcut.key().toString() for shortcut in keys] == ["Ctrl+PgDown", "Ctrl+PgUp"],
           [shortcut.key().toString() for shortcut in keys])
+    try:
+        from qgis.PyQt.QtGui import QAction
+    except ImportError:  # PyQt5 before the shim
+        from qgis.PyQt.QtWidgets import QAction
+    try:
+        from qgis.PyQt.QtGui import QShortcut as AnyShortcut
+    except ImportError:  # QGIS < 3.34.2 (Qt5)
+        from qgis.PyQt.QtWidgets import QShortcut as AnyShortcut
+    wanted = {shortcut.key().toString() for shortcut in keys}
+    window = qgis.utils.iface.mainWindow()
+    taken = sorted({"%s: %s" % (action.objectName() or action.text(), sequence.toString())
+                    for action in window.findChildren(QAction) for sequence in action.shortcuts()
+                    if sequence.toString() in wanted})
+    taken += sorted("%s (shortcut): %s" % (type(other.parent()).__name__, other.key().toString())
+                    for other in window.findChildren(AnyShortcut)
+                    if other not in keys and other.key().toString() in wanted)
+    check("no action nor shortcut of QGIS holds these two keys", not taken, taken)
     walk = view.row.walk()
     check("the walk is the row: AGENT, the tabs, EXPORTING", walk[0] == "agent" and walk[-1] == "exporting"
           and len(walk) == 4, walk)
@@ -373,8 +409,9 @@ def main():
                              settings=dict(geometric_predicates=["Intersect"], source_layer_combine_operator="",
                                            other_layers_combine_operator="", buffer_value=0.0,
                                            buffer_value_expression="")))
-    check("and so is the summary of a spatial filter", said.startswith("Roads · ") and ("Intersect" in said) != translated,
-          said)
+    # « Intersecte » holds « Intersect »: the word is compared whole
+    check("and so is the summary of a spatial filter", said.startswith("Roads · ")
+          and said.split(" · ")[1].split(" ")[0] == words[0].split(" ")[0], said)
     layer.setSubsetString('"stars" > 40')
     plugin.app._undo_redo_handler.push_filter_to_history(layer, {"task": {"layers": []}}, layer.featureCount(),
                                                          "ogr", 1)

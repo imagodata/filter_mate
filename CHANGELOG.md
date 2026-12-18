@@ -4,6 +4,23 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The menu of a panel has "Filter directly": ticked, each choice in the panel and in the one it opens with filters
+  at once, without the Filter button. Choices that were waiting when it is ticked are filtered then, in one step
+  of Undo. It was only reachable from the bar of a layout session ("Apply automatically"), one panel at a time.
+  It is greyed while a filter runs or while a panel is being edited. In such panels the Filter button is off
+  while nothing waits for it, and its tooltip says why; it comes back for a choice that waits (a pass refused as
+  too slow) and when the layers lost the filter of the panel. Undo, Redo, Compare and Unfilter stay.
+- The list of the row of tabs ends with "Project history…": the history opened only by a right-click on Undo or
+  Redo, or from the menu of Compare.
+- Ctrl+PgDown and Ctrl+PgUp open the next and the previous tab of the dock, round the row: AGENT, the panels,
+  EXPORTING. With the upper and the lower panels chosen apart, they walk the row that holds the keyboard.
+- The row of tabs has a button for the window of panels, after "+", once the project has panels of widgets: a
+  click opens them all in their window (the dashboard and the relations), the button stays pressed while they are
+  there, and a second click brings them back to the dock. The window opened only from the menu of a panel.
+- A filter of FILTERING reads in the language of QGIS in the history ("Filter: …" and "Global filter: N layers"
+  stayed in English), and so does "Unfilter".
+- The spatial filter of a panel names its relation in the language of QGIS, in its summary and in the editor of
+  the panel ("Intersect" stayed in English in a duo that filters by a distance).
 - The band over the panels counts "N of M", with a verb for each state: "24 of 48 places chosen" while the choices
   wait for Filter, "57 of 300 places kept" once the layers are filtered ("Selected: 24 places" did not say of how
   many). The total of a filtered layer is the one seen before its filter, or read once from its file without it (a

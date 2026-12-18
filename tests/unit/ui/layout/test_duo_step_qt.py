@@ -117,6 +117,39 @@ def test_a_dock_without_history_opens_none(dock):
     dock.view._show_history()
 
 
+def test_the_history_entry_is_off_while_the_dock_has_no_history_to_show(dock):
+    """A dock whose history is not built: an entry that opened nothing was a click for nothing (review, 18/12/2026)."""
+    dock.sections._dock._history_controller = lambda: None
+    creator = QtWidgets.QPushButton()
+    dock.view.set_panels(None, creator)
+    menu = dock.view.row.more_menu()
+    assert menu.actions()[-1].objectName() == "action_duo_history" and not menu.actions()[-1].isEnabled()
+    dock.sections._dock._history_controller = lambda: types.SimpleNamespace(open=lambda: None)
+    later = dock.view.row.more_menu()  # read when the list opens
+    assert later.actions()[-1].isEnabled()
+    for held in (menu, later, creator):
+        held.deleteLater()
+
+
+def test_a_step_hands_the_keyboard_back_to_the_row_when_the_dock_lost_it(dock, loaded, monkeypatch):
+    """The page that had the focus is hidden by the step: wherever Qt sent the focus, the next key is the dock's."""
+    together(dock)
+    dock.open("agent")
+    view, outside, given = dock.view, QtWidgets.QPushButton(), []  # outside: the map, another panel of QGIS
+    monkeypatch.setattr(view.row, "setFocus", lambda *reason: given.append(reason))
+    monkeypatch.setattr(loaded.view.QApplication, "focusWidget", staticmethod(lambda: outside))
+    assert view.step(True)
+    assert len(given) == 1
+    monkeypatch.setattr(loaded.view.QApplication, "focusWidget", staticmethod(lambda: None))
+    assert view.step(True)
+    assert len(given) == 2
+    assert view.row.isVisible() and dock.sections._dock.isAncestorOf(view.row)
+    monkeypatch.setattr(loaded.view.QApplication, "focusWidget", staticmethod(lambda: view.row))
+    assert view.step(True)
+    assert len(given) == 2  # in the dock, and shown: the focus stays where it is
+    outside.deleteLater()
+
+
 def test_the_row_has_no_history_entry_until_it_is_given_one(dock):
     menu = dock.view.row.more_menu()
     assert "action_duo_history" not in [action.objectName() for action in menu.actions()]

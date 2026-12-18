@@ -100,7 +100,7 @@ class DuoView(QObject):
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
         self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.pull)
-        self.row.set_history(self._show_history)
+        self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 
     def _say_window(self) -> None:
@@ -113,10 +113,13 @@ class DuoView(QObject):
     def _show_history(self) -> None:
         """« Project history… » of the list: the steps of the panels and of the dock, where a right click on Undo
         shows them, over the bar."""
-        history = getattr(self._sections._dock, "_history_controller", None)
-        controller = history() if callable(history) else None
+        controller = self._project_history()
         if controller is not None:
             controller.open()
+
+    def _project_history(self) -> Any:
+        history = getattr(self._sections._dock, "_history_controller", None)
+        return history() if callable(history) else None
 
     # --- what it shows ------------------------------------------------------------------
 
@@ -650,9 +653,11 @@ class DuoView(QObject):
         if key == current:
             return False
         self.choose(key)
-        focus = QApplication.focusWidget()
-        if focus is None or not focus.isVisible():
-            row.setFocus(Qt.FocusReason.ShortcutFocusReason)  # the keys stay those of the dock: the next step too
+        # The page that had the focus is hidden: Qt hands it to the next widget of the window, which may be the map
+        # or the other half. The keys stay those of the dock, and of the half walked: the next step too.
+        focus, home = QApplication.focusWidget(), row.parentWidget() if row is self.lower_row else self._sections._dock
+        if focus is None or not focus.isVisible() or home is None or not (focus is home or home.isAncestorOf(focus)):
+            row.setFocus(Qt.FocusReason.ShortcutFocusReason)
         return True
 
     def open_tab(self, key: str) -> bool:

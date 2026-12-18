@@ -51,6 +51,11 @@ def filter_tip(panel: Optional[str] = None, source: str = "", targets: Iterable[
     return _tr("Filter {}").format(source)
 
 
+def direct_tip() -> str:
+    """Filter, off in panels that filter at each choice."""
+    return _tr("These panels filter at each choice: nothing waits for Filter.")
+
+
 def unfilter_tip(mode: Optional[UnfilterMode] = None, names: Iterable[str] = (), others: bool = False) -> str:
     """What Unfilter does: the active layer, with how to reach the ``others`` (ACTIVE); the menu of the filtered layers
     (MENU); "" when nothing is filtered."""
@@ -103,7 +108,7 @@ class ActionTips(QObject):
         if event.type() != QEvent.Type.ToolTip:
             return False
         try:
-            text = self.text_for(watched.objectName()) if watched.isEnabled() else ""
+            text = self.text_for(watched.objectName()) if watched.isEnabled() else self.idle_text(watched.objectName())
         except Exception:  # whatever the dock holds now: the tooltip of the button shows
             logger.debug("Tooltip of an action not read", exc_info=True)
             return False
@@ -111,6 +116,14 @@ class ActionTips(QObject):
             return False
         QToolTip.showText(event.globalPos(), text, watched)
         return True
+
+    def idle_text(self, name: str) -> str:
+        """Why ``name`` is off, when the reason is worth a word: Filter in panels that filter at each choice (« Filter
+        directly » of their menu), where nothing waits for it. "" otherwise: the tooltip of the button itself."""
+        if name != FILTER_BUTTON:
+            return ""
+        idle = getattr(getattr(self._dock, "_fm_modules", None), "direct_idle", None)
+        return direct_tip() if callable(idle) and idle() is True else ""
 
     def _panel(self) -> Optional[str]:
         """The title of the custom panel that has the buttons ("" when it has none), None for FILTERING."""

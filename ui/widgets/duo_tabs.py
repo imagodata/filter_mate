@@ -115,6 +115,7 @@ def _tabs_class():
             self._elsewhere: List[Tuple[str, str]] = []  # the panels of the other half, while its row is hidden
             self._chain: Any = None  # (whether the halves open together, what parts them or puts them together)
             self._history: Any = None  # called to show the history of the project, None without one
+            self._history_there: Any = None  # called to know whether there is one to show now; None: always
             self._windowed: Optional[bool] = None  # the panels are in their window; None: no panel to show there
             self._to_window: Any = None  # called to open the panels window, or to bring its panels back
             self._window_shown = False  # its button is in the row (read by the size hints, before it is made)
@@ -173,9 +174,10 @@ def _tabs_class():
             there is nothing to part."""
             self._chain = (linked, part)
 
-        def set_history(self, show: Any) -> None:
-            """The list ends with « Project history… », which calls ``show``."""
-            self._history = show
+        def set_history(self, show: Any, there: Any = None) -> None:
+            """The list ends with « Project history… », which calls ``show``; off while ``there()`` is false (a dock
+            that has no history to show)."""
+            self._history, self._history_there = show, there
 
         def set_window(self, windowed: Optional[bool], run: Any = None) -> None:
             """The button of the panels window: ``windowed`` False while panels of widgets are in the dock (a click
@@ -549,6 +551,7 @@ def _tabs_class():
                 menu.addSeparator()
                 action = menu.addAction(_tr("Project history…"))
                 action.setObjectName("action_duo_history")
+                action.setEnabled(self._history_there is None or bool(self._history_there()))
                 action.triggered.connect(lambda _checked=False: self._history())
             return menu
 

@@ -1184,12 +1184,16 @@ class SectionPanels:
 
     def window_holds_all(self) -> Optional[bool]:
         """What the button of the panels window says, in the row of tabs of the dock: True while every panel of
-        widgets that can be there is in the window, False while one can still go, None when the project has none (the
-        window would show nothing)."""
+        widgets that can be there is in the window, False while one can still go, None when the project has none or
+        none can go there (the window would show nothing)."""
         custom = [key for key in self._present() if REGISTRY.get(key) is not None and REGISTRY.get(key).custom]
         if not custom:
             return None
-        return bool(self.windowed()) and not window_candidates(custom, self.in_dock(), self.windowed())
+        windowed = self.windowed()
+        waiting = window_candidates(custom, self.in_dock(), windowed)
+        if not windowed and not waiting:
+            return None  # none can leave the dock (it would keep no section): a button that did nothing
+        return bool(windowed) and not waiting
 
     def all_from_window(self) -> List[str]:
         """Every panel of the panels window back in the dock, at its place, as when the window is closed by its
