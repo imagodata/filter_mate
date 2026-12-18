@@ -1182,6 +1182,36 @@ class SectionPanels:
             self._remember()
         return moved
 
+    def window_holds_all(self) -> Optional[bool]:
+        """What the button of the panels window says, in the row of tabs of the dock: True while every panel of
+        widgets that can be there is in the window, False while one can still go, None when the project has none (the
+        window would show nothing)."""
+        custom = [key for key in self._present() if REGISTRY.get(key) is not None and REGISTRY.get(key).custom]
+        if not custom:
+            return None
+        return bool(self.windowed()) and not window_candidates(custom, self.in_dock(), self.windowed())
+
+    def all_from_window(self) -> List[str]:
+        """Every panel of the panels window back in the dock, at its place, as when the window is closed by its
+        cross. Those that came back."""
+        window = self._panels_window
+        if window is None or self._closing:
+            return []
+        self._keep_window_place()
+        members = list(window.members)
+        back = [key for key in members if self.attach(key, remember=False)]
+        if members:
+            self._remember()
+        return back
+
+    def toggle_window(self) -> None:
+        """The button of the panels window: every panel of widgets into the window, in front; with all of them
+        there, back to the dock."""
+        if self.window_holds_all():
+            self.all_from_window()
+        elif not self.all_to_window():
+            self._show_window(front=True)  # nothing more could go: what it holds comes in front
+
     def retitle_window(self, key: Optional[str] = None) -> None:
         """A panel renamed: its title in the window too."""
         if self._panels_window is not None:
@@ -3029,6 +3059,8 @@ class SectionPanels:
             mates = menu.addMenu(QCoreApplication.translate("Modules", "Opens with"))
             mates.menuAction().setObjectName("action_section_mates")
             modules.fill_mates(mates, key[len("module_"):])
+            # The options of a duo, as the mockup lists them: what it opens with, then whether a choice filters at once
+            modules.fill_direct(menu, key[len("module_"):])
         _add_jumps(self, menu, key)
         return menu
 

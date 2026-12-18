@@ -12,6 +12,13 @@ tab each time another one opens; moved by the user, it shows the names asked for
 
 With the two halves of the dock chosen separately, it lists the panels above, and a second row, over the lower half,
 those below (``serve_half``): its tabs only, and the list when some of them have no room.
+
+The list of the row at the top ends with « Project history… » (18/12/2026): the steps of every panel, to undo, redo
+and compare, were behind a right click on Undo that nobody guesses. The bar keeps its five buttons.
+
+The row at the top ends with the button of the panels window (the mockup of 16/12/2026, « Ouvrir la fenêtre »), while
+the project has panels of widgets: it opens the window with all of them, and stays pressed while they are there; a
+second click brings them back. Until then the window was behind the right click of a tab.
 """
 from __future__ import annotations
 
@@ -107,6 +114,10 @@ def _tabs_class():
             self._halved = False  # each half is chosen separately: EXPLORING and FILTERING have their own icons
             self._elsewhere: List[Tuple[str, str]] = []  # the panels of the other half, while its row is hidden
             self._chain: Any = None  # (whether the halves open together, what parts them or puts them together)
+            self._history: Any = None  # called to show the history of the project, None without one
+            self._windowed: Optional[bool] = None  # the panels are in their window; None: no panel to show there
+            self._to_window: Any = None  # called to open the panels window, or to bring its panels back
+            self._window_shown = False  # its button is in the row (read by the size hints, before it is made)
             self._first = 0  # how many tabs of custom panels the names were moved by
             self._roamed = False  # by the user: the open tab may be out of the row, until another one opens
             self._target: Optional[str] = None  # the tab the row was laid out for
@@ -133,6 +144,13 @@ def _tabs_class():
             self.left_creating: Any = None  # called when another section opens under that page
             self.on_theme: Any = None  # called once its icons took the colours of another theme
             self._create.clicked.connect(self._on_create)
+            self._window_button = QPushButton("", self)
+            self._window_button.setObjectName("pushButton_duo_window")
+            self._window_button.setFixedSize(SQUARE, ROW_HEIGHT)
+            self._window_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            self._window_button.setCheckable(True)
+            self._window_button.hide()
+            self._window_button.clicked.connect(self._on_window)
             for forth in (False, True):
                 button = QPushButton("›" if forth else "‹", self)
                 button.setObjectName("pushButton_duo_forth" if forth else "pushButton_duo_back")
@@ -154,6 +172,46 @@ def _tabs_class():
             """The list says whether the two halves open together, and changes it. ``linked``: called, None while
             there is nothing to part."""
             self._chain = (linked, part)
+
+        def set_history(self, show: Any) -> None:
+            """The list ends with « Project history… », which calls ``show``."""
+            self._history = show
+
+        def set_window(self, windowed: Optional[bool], run: Any = None) -> None:
+            """The button of the panels window: ``windowed`` False while panels of widgets are in the dock (a click
+            opens the window with them), True while they are all in the window (a click brings them back), None
+            when the project has none: no button. ``run``: what a click calls."""
+            if run is not None:
+                self._to_window = run
+            shown = windowed is not None and not self._below and self._to_window is not None
+            words = (_tr("Bring the panels back to the dock") if windowed
+                     else _tr("Open the panels in their window: the dashboard and the relations"))
+            self._window_button.setToolTip(words)
+            self._window_button.setAccessibleName(words)
+            self._window_button.setChecked(bool(windowed))
+            changed = shown != self._window_shown or windowed != self._windowed
+            self._windowed, self._window_shown = windowed, shown
+            self._window_button.setVisible(shown)
+            if changed:
+                self._fit_chips()
+                self.updateGeometry()
+
+        def _on_window(self) -> None:
+            self._window_button.setChecked(bool(self._windowed))  # what the panels say, once they moved (``set_window``)
+            if self._to_window is not None:
+                self._to_window()
+
+        def _end_squares(self) -> int:
+            """The buttons after the tabs that show an icon only: the list and « + », the panels window."""
+            if self._below:
+                return 0
+            return 3 if self._window_shown else 2
+
+        def walk(self) -> List[str]:
+            """The sections the row opens, in its order: AGENT, the tabs, EXPORTING, and CONFIGURATION while it is
+            open. What Ctrl+PgDown and Ctrl+PgUp of the dock go through, the tabs in the list included."""
+            fixed = self._fixed_shown()
+            return [key for key in self._order if self._is_tab(key) or key in fixed]
 
         # --- what it lists --------------------------------------------------------------
 
@@ -238,6 +296,9 @@ def _tabs_class():
             icon = render_icon("list", dark)
             if icon is not None:
                 self._more.setIcon(icon)
+            icon = render_icon("window", dark)
+            if icon is not None:
+                self._window_button.setIcon(icon)
 
         def refresh_icons(self, dark: Optional[bool] = None) -> None:
             dark = bool(self._dark()) if dark is None else bool(dark)
@@ -275,7 +336,7 @@ def _tabs_class():
                 self._chips[key].setText(text)
                 widths[key] = self._chips[key].name_width(text) + 22 if text else SQUARE
             room = self.width() if self._measured else 10 ** 6
-            room -= sum(widths.values()) + GAP * len(fixed) + (0 if self._below else 2 * (SQUARE + GAP))
+            room -= sum(widths.values()) + GAP * len(fixed) + self._end_squares() * (SQUARE + GAP)
             shown, opened = self._window(tabs, room)
             self._over = [key for key in tabs if key not in shown]
             for key, chip in self._chips.items():
@@ -424,14 +485,14 @@ def _tabs_class():
 
         def minimumSizeHint(self) -> Any:  # noqa: N802 - Qt name
             """The buttons that stay, and the open tab with its name cut: a narrow dock keeps them."""
-            fixed = len(self._fixed_shown()) + (1 if self._below else 2)
+            fixed = len(self._fixed_shown()) + (1 if self._below else self._end_squares())
             return QSize(fixed * (SQUARE + GAP) + NAME_LEAST, ROW_HEIGHT)
 
         def sizeHint(self) -> Any:  # noqa: N802 - Qt name
             return QSize(max(300, self.minimumSizeHint().width()), ROW_HEIGHT)
 
         def _lay_out(self) -> None:
-            """AGENT, the tabs, the room left, EXPORTING and CONFIGURATION, the list, « + »."""
+            """AGENT, the tabs, the room left, EXPORTING and CONFIGURATION, the list, « + », the panels window."""
             while self._row.count():
                 self._row.takeAt(0)
             for key in self._order:
@@ -443,7 +504,7 @@ def _tabs_class():
             for key in self._order:
                 if key in FIXED and key != AGENT:
                     self._row.addWidget(self._chips[key])
-            for button in (self._more, self._create):
+            for button in (self._more, self._create, self._window_button):
                 self._row.addWidget(button)
             self.set_current(self._current)
             self.updateGeometry()
@@ -484,6 +545,11 @@ def _tabs_class():
                 action.setCheckable(True)
                 action.setChecked(linked)
                 action.triggered.connect(lambda checked=False: self._chain[1](not checked))
+            if self._history is not None and not self._below:
+                menu.addSeparator()
+                action = menu.addAction(_tr("Project history…"))
+                action.setObjectName("action_duo_history")
+                action.triggered.connect(lambda _checked=False: self._history())
             return menu
 
         def _from_list(self, key: str) -> None:

@@ -1339,6 +1339,97 @@ class ModulesController(QObject):
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
 
+    # --- « Filter directly », in the options of a panel -----------------------------------------------------------
+
+    def direct(self, module_id):
+        """``(the panels « Filter directly » sets from module_id, whether it is on)``. The panels: it and the one the
+        project says it opens with, the two of a duo working on one choice. On: each choice filters by itself
+        (``auto``) in all of them."""
+        modules = self.modules()
+        held = {module["id"]: module for module in modules}
+        names = [name for name in (module_id, model.mate(modules, module_id)) if name in held]
+        return names, bool(names) and all(held[name].get("auto") for name in names)
+
+    def _direct_refusal(self, names):
+        """Why « Filter directly » cannot change now for the panels ``names``, "" when it can."""
+        if not store.writable():
+            return _tr("This project uses a newer custom panel format.")
+        if self.working():
+            return _tr("Wait for filtering to finish.")
+        held = {module["id"]: module for module in self.modules()}
+        hosts = {self._widget_host(name, row["id"]) for name in names for row in held[name]["rows"]}
+        if any(self._panel_editing(host) for host in hosts | {model.section_key(name) for name in names}):
+            # A value changed in a layout session is never applied by itself, at its end either (``_resume_auto``)
+            return _tr("Finish editing the panel first.")
+        return ""
+
+    def can_set_direct(self, module_id):
+        names, _on = self.direct(module_id)
+        return bool(names) and not self._direct_refusal(names)
+
+    def set_direct(self, module_id, on):
+        """« Filter directly » ticked or not in the options of a panel (the mockup of 2026-12-16): from now on each
+        choice in it and in the panel it opens with filters by itself, without the Filter button; unticked, a choice
+        selects on the map again and waits for Filter.
+
+        Ticked while choices wait, they are filtered now, in one step of Undo: the panels say what their layers hold,
+        as after each choice from then on. Unticked, the layers keep the filter they have. It is the « Apply
+        automatically » of the bar of a layout session, for the two panels at once and without a session.
+
+        Raises:
+            ModuleError: While a panel works or is edited, or in a project that cannot be written.
+        """
+        names, _was = self.direct(module_id)
+        if not names:
+            return
+        refusal = self._direct_refusal(names)
+        if refusal:
+            raise model.ModuleError(refusal)
+        self._flush_tabs()
+        modules = self.modules()
+        for name in names:
+            modules = model.changed_module(modules, name, auto=bool(on))
+        self.save(modules)
+        for name in names:
+            if on:
+                self._driver.drop_selection(model.section_key(name))  # its choices filter, they select no more
+            else:
+                self._slow.pop(name, None)  # Filter is clicked again as before: no word of its own
+        if on:
+            held = {module["id"]: module for module in self.modules()}
+            waiting = [name for name in names if self._tabs.get(name) is not None and self._duos._waits(held[name])]
+            lot = {} if len(waiting) > 1 else None  # the passes of one click: one step for Undo (``DuoActions.asked``)
+            for name in waiting:
+                self._tries.pop(name, None)
+                self._auto[name] = lot
+            if waiting:
+                self._auto_timer.start(0)
+        self.refresh_status()
+        self.update_actions()
+
+    def fill_direct(self, menu, module_id):
+        """« Filter directly » in ``menu``, the options of the panel ``module_id``: ticked when it is on for it and
+        for the panel it opens with; greyed, with the reason as its tooltip, while it cannot change."""
+        names, on = self.direct(module_id)
+        if not names:
+            return None
+        action = menu.addAction(_tr("Filter directly"))
+        action.setObjectName("action_panel_direct")
+        action.setCheckable(True)
+        action.setChecked(on)
+        refusal = self._direct_refusal(names)
+        action.setEnabled(not refusal)
+        held = {module["id"]: module["title"] for module in self.modules()}
+        both = len(names) > 1
+        action.setToolTip(refusal or (
+            _tr("Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.").format(
+                panel=held[names[0]], mate=held[names[1]]) if both else
+            _tr("Each choice in “{panel}” filters at once, without the Filter button.").format(panel=held[names[0]])))
+        menu.setToolTipsVisible(True)
+        action.triggered.connect(lambda checked=False: self._ask_mate(module_id,
+                                                                     lambda: self.set_direct(module_id, checked)))
+        return action
+
     def can_move_section(self, key):
         return (not self._closed and not self._loading and self._feedback is None and store.writable()
                 and key in self._dock._fm_sections._pages and key.startswith("module_"))
