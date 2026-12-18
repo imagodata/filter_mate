@@ -690,7 +690,7 @@ class PanelsWindow(QWidget):
         self.more_button.setAccessibleName(_tr("More"))
         self.more_button.hide()  # shown with the zones: the banner of the columns stays narrow (a block has its menu)
         row.addWidget(self.more_button)
-        # The map of the project in the middle of the dashboard, or not: a light button as columns and zones.
+        # The map of the project at the right of the blocks, or not: a light button as columns and zones.
         self.map_button = _Tab(_tr("Map"), self.bar)
         self.map_button.setObjectName("pushButton_panels_window_map")
         self.map_button.setCheckable(True)

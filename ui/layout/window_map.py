@@ -1,10 +1,9 @@
 # -*- coding: utf-8 -*-
-"""The map of the panels window: the layers of the project as the map of QGIS shows them, in the middle of the window.
+"""The map of the panels window: the layers of the project as the map of QGIS shows them, beside the blocks.
 
 * Hidden until the user shows it (« Map » in the banner, ui/layout/panels_window.py): with one screen, the map of QGIS
-  is beside the dock already; on a second screen, the dashboard has a map of its own. Between the rail and the tiles
-  in zones (over the tiles when the window is too narrow for the three), at the right of the columns otherwise
-  (core/modules/panels_window.py says where, and how wide).
+  is beside the dock already; on a second screen, the dashboard has a map of its own. At the right of the blocks, in
+  columns as in zones; hidden when the window leaves it no room (core/modules/panels_window.py says how wide).
 * The layers of the project, in the order and with the visibility of its layer tree, in its CRS, on its background,
   at the time and in the heights the map of QGIS shows, drawn with the options of rendering of QGIS: what the panels
   filter, and the features selected, show there as on the map of QGIS. It opens on the view of QGIS and keeps its own
