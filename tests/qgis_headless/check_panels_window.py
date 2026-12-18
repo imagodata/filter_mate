@@ -915,10 +915,11 @@ def map_checks(scope):
     check("wide again, beside the tiles", zones.active and window_map.isVisible()
           and zones.right.orientation() == Qt.Orientation.Horizontal)
     full = (window_map.width(), zones.tiles_area.width())
-    holder.full_button.click()
-    check("full screen: the map keeps the width its handle gave it, the tiles take what the window gains",
-          until(lambda: holder.isFullScreen(), 5) and until(lambda: zones.tiles_area.width() > full[1], 5)
-          and window_map.width() == full[0], (window_map.width(), zones.tiles_area.width(), full))
+    holder.resize(1500, 720)  # no window manager here: full screen keeps its size, a wider window does not
+    settle(800)
+    check("wider: the map keeps the width its handle gave it, the tiles take what the window gains",
+          window_map.width() == full[0] and zones.tiles_area.width() > full[1],
+          (window_map.width(), zones.tiles_area.width(), full))
     holder.more_button.click()
     menu = holder.more_button.findChild(QMenu, "menu_panels_window_more")
     reset = next((action for action in (menu.actions() if menu else []) if action.objectName()
@@ -930,9 +931,14 @@ def map_checks(scope):
     check("reset: the map takes what the window gains, the tiles keep a column", holder.map_width is None
           and window_map.width() > full[0] and abs(zones.tiles_area.width() - 320) <= 2,
           (holder.map_state(), window_map.width(), zones.tiles_area.width()))
-    shot("25_map_full_screen.png")
+    shot("25_map_1500_reset.png")
     holder.full_button.click()
-    until(lambda: not holder.isFullScreen(), 5)
+    entered = until(lambda: holder.isFullScreen(), 5) and window_map.isVisible() and not window_map.canvas.isFrozen()
+    holder.full_button.click()
+    back = until(lambda: not holder.isFullScreen(), 5)
+    check("full screen and back, the map stays shown and drawn", entered and back and window_map.isVisible()
+          and not window_map.canvas.isFrozen())
+    holder.resize(1280, 720)
     settle(600)
 
 
