@@ -14,13 +14,16 @@ from .widget_types import RANGE_BINS, decimals
 
 def around(row: Dict[str, Any], value: float) -> Dict[str, Any]:
     """The range ``row`` set around ``value``: a bar of its card on each side, within its ends. A value read out of
-    them (they are estimated on a large raster) is taken at the nearest."""
+    them (they are estimated on a large raster) is taken at the nearest. Whole numbers that each have their bar
+    (floors, a few codes) keep the value alone: a bar on each side would be the whole of a short range."""
     low, high = row["minimum"], row["maximum"]
     step, places = (high - low) / RANGE_BINS, decimals(row)
     if row.get("integer"):
-        step = max(1.0, float(round(step)))
+        step = float(round(step))
     value = min(high, max(low, float(value)))
-    return dict(row, low=max(low, round(value - step, places)), high=min(high, round(value + step, places)))
+    # Never the wrong way round: numbers too large for the decimals of the card round past the value
+    start, end = min(value, round(value - step, places)), max(value, round(value + step, places))
+    return dict(row, low=max(low, start), high=min(high, end))
 
 
 def toggled(row: Dict[str, Any], value: Any) -> Optional[Dict[str, Any]]:

@@ -59,6 +59,16 @@ class PanelZone(QObject):
         tool = self._pointer if pointing else self._tool
         return tool is not None and self._canvas.mapTool() is tool
 
+    def holds_map(self) -> bool:
+        """Whether the tool of the map is one of these two."""
+        return self.is_on() or self.is_on(True)
+
+    def put_away(self) -> None:
+        """The map is left without the tool it holds, when it is one of these two."""
+        for tool in (self._tool, self._pointer):
+            if tool is not None and self._canvas.mapTool() is tool:
+                self._canvas.unsetMapTool(tool)
+
     def point(self) -> None:
         """Take the tool that gives the point clicked, marked on the map until the tool is put away."""
         if self._pointer is None:

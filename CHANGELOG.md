@@ -36,9 +36,9 @@ All notable changes to FilterMate will be documented in this file.
   choose on the map, draw a zone, write to a layer. A raster takes the pipette and the zone; a point cloud the pipette
   and "Move the section". The pipette reads the point clicked on the map: the range of a raster is set around its
   value, a bar of its card on each side, and the class of a cloud or of a land cover is ticked in the list of the
-  classes, or unticked at a second click. "Move the section" makes the section of a cloud pass through the point
-  clicked. Both are choices of the panel as those made in its cards, that Filter applies; a click where there is
-  nothing to read says so.
+  classes, or unticked at a second click: a choice of the panel as one made in its card, that Filter applies. "Move
+  the section" makes the section of a cloud pass through the point clicked, as its handle does. A click where there
+  is nothing to read says so, and a tool whose panel is closed or out of view leaves the map.
 - Two panels that filter the same raster each still know their filter after the project is opened again, and the Undo
   of a panel takes away the preview EXPLORING was showing on that raster: a veil stayed over it.
 - A filtered raster is transparent around the pixels kept in QGIS 3.22 to 3.34 too: they were drawn in black.

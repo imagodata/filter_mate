@@ -28,11 +28,23 @@ def test_a_range_stays_within_its_ends():
         (0.0, 1.0), (23.0, 24.0)]
 
 
-def test_a_range_of_whole_numbers_is_set_on_whole_numbers_one_at_least_on_each_side():
-    row = map_drop.around(span(maximum=10.0, high=10.0, integer=True), 4)
-    assert (row["low"], row["high"]) == (3.0, 5.0)
+def test_a_range_of_whole_numbers_is_set_on_whole_numbers():
     row = map_drop.around(span(maximum=240.0, high=240.0, integer=True), 100)
     assert (row["low"], row["high"]) == (90.0, 110.0)
+
+
+def test_whole_numbers_that_each_have_their_bar_keep_the_value_alone():
+    for most, value in ((10.0, 4), (2.0, 1), (1.0, 0), (1.0, 1)):
+        row = map_drop.around(span(maximum=most, high=most, integer=True), value)
+        assert (row["low"], row["high"]) == (float(value), float(value)), most
+
+
+def test_a_range_is_never_the_wrong_way_round():
+    # Numbers too large for the decimals of the card: its ends round past the value
+    far = span(minimum=1e11 + 0.05, maximum=1e11 + 1.05, low=1e11 + 0.05, high=1e11 + 1.05)
+    for value in (far["minimum"], far["maximum"], 1e11 + 0.5):
+        row = map_drop.around(far, value)
+        assert far["minimum"] <= row["low"] <= value <= row["high"] <= far["maximum"]
 
 
 def test_a_narrow_range_is_set_with_the_decimals_its_card_shows():
