@@ -156,6 +156,20 @@ def get_optimal_metric_crs(
     return default_crs
 
 
+def metric_crs_for(crs: Optional[QgsCoordinateReferenceSystem], layer=None) -> Optional[QgsCoordinateReferenceSystem]:
+    """The CRS a filter draws its distance in around the features of a source layer whose CRS is ``crs``.
+
+    None when ``crs`` is in metres: the distance is drawn in it. Otherwise (degrees, feet) the UTM zone of the middle
+    of the extent of ``layer``, EPSG:3857 when none fits. One rule for the engines (``configure_metric_crs`` of the
+    filter task, the OGR source) and for the numbers said before Filter (ui/controllers/target_counts.py): a distance
+    of 150 m drawn in EPSG:3857 is 150 / cos(latitude) too short (121 m at La Valette, 36° N).
+    """
+    if not (is_geographic_crs(crs) or not is_metric_crs(crs)):
+        return None
+    extent = layer.extent() if layer else None
+    return get_optimal_metric_crs(geometry=QgsGeometry.fromRect(extent) if extent else None, source_crs=crs)
+
+
 def get_layer_crs_info(layer) -> dict:
     """
     Get CRS information for a layer.

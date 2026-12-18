@@ -189,6 +189,7 @@ def _setup_handler_mocks():
             is_geographic_crs=MagicMock(return_value=False),
             is_metric_crs=MagicMock(return_value=True),
             get_optimal_metric_crs=MagicMock(return_value='EPSG:2154'),
+            metric_crs_for=MagicMock(return_value=None),  # a CRS in metres
             get_layer_crs_info=MagicMock(return_value={}),
         ),
         f'{ROOT}.core.geometry.spatial_index': MagicMock(),
