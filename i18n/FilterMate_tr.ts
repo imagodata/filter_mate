@@ -10530,6 +10530,16 @@ MCP sunucusu açılsın mı?</translation>
         <translation>Üst ve alt paneller ayrı ayrı seçilir. Birlikte açmak için tıklayın.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>“{above}” ile “{below}” panellerini bağlamak için tıklayın: birlikte açılacaklar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” tek başına açılır. Diğer yarının panelini seçmek için tıklayın.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Üst ve alt panelleri birlikte aç</translation>
@@ -11053,6 +11063,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Bir binaya tıklayın: noktaları seçilir.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Bir nesnenin noktalarını seç: bu panellerde {layer} katmanının sınıf listesi yok</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ PostgreSQL tablosunun tanımlı bir PRIMARY KEY içerdiğinden emin olun.</trans
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Başka panel yok</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Bağlanmadı: “{panel}”, “{mate}” tarafından okunan bölgesini kaybederdi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

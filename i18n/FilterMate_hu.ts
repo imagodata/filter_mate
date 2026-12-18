@@ -10530,6 +10530,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A felső és az alsó panel külön választható. Kattintson, hogy együtt nyíljanak meg.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Kattintson a(z) „{above}” és a(z) „{below}” összekapcsolásához: ezután együtt nyílnak meg.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>A(z) „{title}” egyedül nyílik meg. Kattintson a másik fél paneljének kiválasztásához.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>A felső és az alsó panel megnyitása együtt</translation>
@@ -11053,6 +11063,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Kattintson egy épületre: a pontjai ki lesznek választva.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Objektum pontjainak kiválasztása: ezeknek a paneleknek nincs osztálylistájuk a(z) {layer} réteghez</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Nincs másik panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Nincs összekapcsolva: a(z) „{panel}” elveszítené a területét, amelyet a(z) „{mate}” olvas.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

@@ -10530,6 +10530,16 @@ Zapnout server MCP?</translation>
         <translation>Horní a dolní panely se vybírají zvlášť. Kliknutím je otevřete společně.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Kliknutím propojíte panely „{above}“ a „{below}“: budou se otevírat společně.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>Panel „{title}“ se otevírá samostatně. Kliknutím vyberete panel druhé poloviny.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Otevřít horní a dolní panely společně</translation>
@@ -11053,6 +11063,11 @@ Zapnout server MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Klikněte na budovu: vyberou se její body.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Vybrat body objektu: tyto panely nemají seznam tříd vrstvy {layer}</translation>
     </message>
 </context>
 <context>
@@ -16233,6 +16248,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Žádný další panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Nepropojeno: panel „{panel}“ by přišel o svou zónu, kterou čte „{mate}“.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

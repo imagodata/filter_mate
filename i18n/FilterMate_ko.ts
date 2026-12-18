@@ -10530,6 +10530,16 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>위쪽과 아래쪽 패널을 따로 선택합니다. 클릭하면 함께 열립니다.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>클릭하면 “{above}”과(와) “{below}”을(를) 연결합니다. 이후 함께 열립니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}”은(는) 단독으로 열립니다. 클릭하면 다른 쪽 절반의 패널을 선택합니다.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>위쪽과 아래쪽 패널을 함께 열기</translation>
@@ -11053,6 +11063,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>건물을 클릭하세요: 해당 건물의 점이 선택됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>객체의 점 선택: 이 패널에는 {layer}의 클래스 목록이 없습니다</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>다른 패널 없음</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>연결되지 않음: “{panel}”이(가) “{mate}”이(가) 읽는 영역을 잃게 됩니다.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

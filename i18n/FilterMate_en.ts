@@ -10535,6 +10535,16 @@ Turn the MCP server on?</translation>
         <translation>The upper and the lower panels are chosen separately. Click to open them together.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Click to link “{above}” and “{below}”: they will open together.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” opens alone. Click to choose the panel of the other half.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Open the upper and the lower panels together</translation>
@@ -11048,6 +11058,11 @@ Turn the MCP server on?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Click a building: its points are chosen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Choose the points of an object: these panels have no list of the classes of {layer}</translation>
     </message>
 </context>
 <context>
@@ -16235,6 +16250,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>No other panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

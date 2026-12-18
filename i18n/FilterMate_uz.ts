@@ -10530,6 +10530,16 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Yuqori va pastki panellar alohida tanlanadi. Birgalikda ochish uchun bosing.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>“{above}” va “{below}” panellarini bog‘lash uchun bosing: ular birgalikda ochiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” yakka o‘zi ochiladi. Boshqa yarmining panelini tanlash uchun bosing.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Yuqori va pastki panellarni birgalikda ochish</translation>
@@ -11053,6 +11063,11 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Binoni bosing: uning nuqtalari tanlanadi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Obyekt nuqtalarini tanlash: bu panellarda {layer} sinflari ro‘yxati yo‘q</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Boshqa panel yo‘q</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Bog‘lanmadi: “{panel}” “{mate}” o‘qiydigan zonasini yo‘qotadi.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

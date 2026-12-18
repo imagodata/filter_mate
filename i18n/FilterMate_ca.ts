@@ -10530,6 +10530,16 @@ Vols activar el servidor MCP?</translation>
         <translation>Els plafons de dalt i de baix es trien per separat. Feu clic per obrir-los junts.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Feu clic per enllaçar «{above}» i «{below}»: s’obriran junts.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>«{title}» s’obre sol. Feu clic per triar el plafó de l’altra meitat.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Obre junts els plafons de dalt i de baix</translation>
@@ -11053,6 +11063,11 @@ Vols activar el servidor MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Feu clic en un edifici: se'n trien els punts.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Tria els punts d'un objecte: aquests plafons no tenen cap llista de les classes de {layer}</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Cap altre plafó</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>No enllaçat: «{panel}» perdria la seva zona, que llegeix «{mate}».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

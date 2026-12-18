@@ -10530,6 +10530,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>ऊपर और नीचे के पैनल अलग-अलग चुने जाते हैं। साथ में खोलने के लिए क्लिक करें।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>“{above}” और “{below}” को जोड़ने के लिए क्लिक करें: वे साथ में खुलेंगे।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” अकेला खुलता है। दूसरे आधे हिस्से का पैनल चुनने के लिए क्लिक करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>ऊपर और नीचे के पैनल साथ में खोलें</translation>
@@ -11053,6 +11063,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>किसी इमारत पर क्लिक करें: उसके बिंदु चुन लिए जाते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>किसी ऑब्जेक्ट के बिंदु चुनें: इन पैनलों में {layer} के वर्गों की सूची नहीं है</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>कोई दूसरा पैनल नहीं</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>नहीं जोड़ा गया: “{panel}” अपना क्षेत्र खो देगा, जिसे “{mate}” पढ़ता है।</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

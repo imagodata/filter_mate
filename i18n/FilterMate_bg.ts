@@ -10530,6 +10530,16 @@ Turn the MCP server on?</source>
         <translation>Горният и долният панел се избират поотделно. Щракнете, за да ги отворите заедно.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Щракнете, за да свържете „{above}“ и „{below}“: ще се отварят заедно.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>„{title}“ се отваря самостоятелно. Щракнете, за да изберете панела за другата половина.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Отваряне заедно на горния и долния панел</translation>
@@ -11053,6 +11063,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Щракнете върху сграда: точките ѝ се избират.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Избор на точките на обект: тези панели нямат списък с класовете на {layer}</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Без друг панел</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Не е свързано: „{panel}“ би загубил зоната си, която „{mate}“ чете.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

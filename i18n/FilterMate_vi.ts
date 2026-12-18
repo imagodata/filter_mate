@@ -10530,6 +10530,16 @@ Bật máy chủ MCP?</translation>
         <translation>Các bảng trên và dưới được chọn riêng. Nhấp để mở cùng nhau.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Nhấp để liên kết “{above}” và “{below}”: chúng sẽ mở cùng nhau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” mở riêng. Nhấp để chọn bảng cho nửa còn lại.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Mở cùng lúc bảng trên và dưới</translation>
@@ -11053,6 +11063,11 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Nhấp vào một công trình: các điểm của nó được chọn.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Chọn các điểm của một đối tượng: các bảng này không có danh sách lớp phân loại của {layer}</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Không có bảng nào khác</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Chưa liên kết: “{panel}” sẽ mất vùng của nó, vùng mà “{mate}” đang đọc.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

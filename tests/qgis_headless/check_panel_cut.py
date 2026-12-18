@@ -531,6 +531,9 @@ def main():
     built = found[0]
     check("its box, not the cloud", 4 < (built[2] - built[0]) * (built[3] - built[1])
           < 0.25 * (whole[2] - whole[0]) * (whole[3] - whole[1]), (built, whole))
+    roof = roofs[np.hypot(roofs[:, 0] - first[0], roofs[:, 1] - first[1]) <= 3.0]
+    check("it holds the points of the roof around the click", len(roof) > 0 and all(holds(built, point)
+                                                                                     for point in roof), (len(roof), built))
     check("and its class alone in the list: its points", control(lower, "values")[1]["chosen"] == [6],
           control(lower, "values")[1]["chosen"])
     check("a change to apply, the cloud as it was", status == "Changes to apply · click Filter"

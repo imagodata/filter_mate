@@ -10530,6 +10530,16 @@ Aktifkan server MCP?</translation>
         <translation>Panel atas dan bawah dipilih secara terpisah. Klik untuk membukanya bersamaan.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klik untuk menautkan “{above}” dan “{below}”: keduanya akan terbuka bersamaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” terbuka sendiri. Klik untuk memilih panel di paruh lainnya.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Buka panel atas dan bawah bersamaan</translation>
@@ -11053,6 +11063,11 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="594"/>
         <source>Click a building: its points are chosen.</source>
         <translation>Klik sebuah bangunan: titik-titiknya dipilih.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="819"/>
+        <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
+        <translation>Pilih titik sebuah objek: panel ini tidak memiliki daftar kelas dari {layer}</translation>
     </message>
 </context>
 <context>
@@ -16240,6 +16255,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Tanpa panel lain</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Tidak ditautkan: “{panel}” akan kehilangan zonanya, yang dibaca oleh “{mate}”.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
