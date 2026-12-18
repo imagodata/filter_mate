@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The spatial filter the band of a duo proposes takes the distance of the ready duo « around »: twice the distance
+  between the features of the layer above (150 m around the 272 amenities of La Valette, 50 m at least; 0 m around
+  polygons), and it keeps the filter the layers below already hold (AND).
+- The agent, making a panel above FILTERING, is told by its first widget how to prepare FILTERING for that layer: the
+  layers to filter, Intersect and that distance (set_layer_options, now among the tools of the skill of panels).
 - The duos of "+" and of the agent leave out the fields worth nothing: identifiers (fid, osm_id and the osm_type
   beside it), fields empty for more than 80 % of the features (NULL, "" or blanks), fields of one value (a value and
   many without one is a yes or no), keys and values for software (the other tags of OpenStreetMap); empty and one
