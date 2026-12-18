@@ -170,4 +170,7 @@ class PanelCriteria:
                 panels.act(names[other], "reset")
         finally:
             if not panels._closed:
-                panels._duos.together_since(marks)
+                try:
+                    panels._duos.together_since(marks)
+                except Exception:  # the panels are reset: Undo takes them one by one
+                    logger.debug("Clear: steps not put together", exc_info=True)

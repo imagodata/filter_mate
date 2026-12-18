@@ -460,7 +460,7 @@ class UnfilterMenuController(QObject):
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))
             return
-        if report.done and released:
+        if report.done:  # with what a panel made before it failed too: no layer released, a step all the same
             self._one_step(marks, before)
         if report.done:
             _say("success", _tr("Unfiltered: {names}").format(names=", ".join(report.done.values())))

@@ -396,13 +396,20 @@ def test_nothing_is_released_while_an_operation_is_under_way(duo):
 
 def test_a_panel_being_edited_keeps_its_layers_and_one_that_fails_leaves_them_to_the_button(duo, monkeypatch):
     """2026-12-18 (review): a panel that could not take its conditions back counted its layers as given back all the
-    same, and the click did nothing more. Being edited, it says so and they stay; failed, or without its page, they
-    are the button's to clear."""
+    same, and the click did nothing more. Being edited, it says so and they stay; without its page, they are the
+    button's to clear; failed, they are too when nothing was to be left on them, and stay when its own conditions
+    were asked for: the button would clear the filter that was there before them too."""
     _filters(duo, m1="L", m2="V")
     answers = {"m1": None, "m2": types.SimpleNamespace(error="refused")}
     monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, **_more: answers[module_id])
-    assert duo.ctrl.release(["L"], names=["m1"]) == {"L"}
-    assert duo.ctrl.release(["V"], names=["m2"]) == set()
+    assert duo.ctrl.release(["L"], names=["m1"]) == {"L"} == duo.ctrl.release(["L"], names=["m1"], whole=True)
+    assert duo.ctrl.release(["V"], names=["m2"], whole=True) == set()
+    assert duo.ctrl.release(["V"], names=["m2"]) == {"V"}
+    # The panels left are not asked: their layers stay with those of the one that failed, or go to the button with them
+    duo.history.add("m1")
+    duo.history.add("m2")  # the last one applied, asked first
+    assert duo.ctrl.release(["L", "V"], names=["m1", "m2"]) == {"L", "V"}
+    assert duo.ctrl.release(["L", "V"], names=["m1", "m2"], whole=True) == set()
     page, asked = duo.ctrl.tab, []
     monkeypatch.setattr(duo.ctrl, "tab", lambda name: None if name == "m1" else page(name))
     monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command, **_more: asked.append(module_id))
@@ -470,6 +477,7 @@ def test_the_click_on_unfilter_and_the_step_of_the_panel_it_was_made_with_are_ta
     assert duos._groups == [{"m1": 1, KEY: 7}]
     assert duos.made_with(KEY, 7) == {"m1": 1} and duos.made_with(KEY, 8) == {} and duos.made_with(KEY, None) == {}
     assert duos.joined(KEY) == ({7}, set()) and duos.clicks("m1") == (1, 0)
+    assert duos.joined("another history") == (set(), set())
     assert duos.ready_with(KEY, 7) is True
     duos.take_with(KEY, 7, True)
     assert duo.ran == [("m1", "undo")] and duos.joined(KEY) == (set(), {7})
@@ -489,6 +497,16 @@ def test_the_tooltip_reads_the_words_of_the_whole_click(duo):
     duos.take_with(KEY, 7, True)
     assert duos.said_with(KEY, 7, True) == [] and duos.said_with(KEY, 7, False) == said
     assert duo.ctrl.click_of(KEY, [1]) == 7
+
+
+def test_the_click_is_counted_as_the_bar_counts_the_steps_of_the_panels(duo, monkeypatch):
+    """While the panel the bar serves is edited, Undo walks its steps alone (``walked``): the click of the button
+    made with a step of another panel is no longer counted with it, and counts for itself."""
+    duos = _click_of_the_menu(duo)
+    assert duos.joined(KEY, "m2") == ({7}, set())
+    monkeypatch.setattr(duo.ctrl, "_panel_editing", lambda key: key == "module_m2")
+    assert duos.walked("m2") == ["m2"] and duos.joined(KEY, "m2") == (set(), set())
+    assert duos.joined(KEY, "m1") == ({7}, set())  # from the other panel, the one edited is left out, not m1
 
 
 def test_the_step_of_the_panel_undone_alone_leaves_the_click_alone(duo):
@@ -518,8 +536,11 @@ def test_redo_of_the_step_of_the_panel_asks_for_the_click_made_with_it(duo, monk
         asked.append((op_id, undo, said)) or True))
     monkeypatch.setattr(duo.ctrl._dock, "_history_controller", lambda: history, raising=False)
     duos.take_with(KEY, 7, True)
+    run = duo.ctrl.run
+    monkeypatch.setattr(duo.ctrl, "run", lambda module_id, command: types.SimpleNamespace(
+        error=run(module_id, command).error, done={"L": "Layer"}))  # it changed a layer: its words are said
     duo.ctrl.act("m1", "redo")
-    assert duo.ran[-1] == ("m1", "redo") and asked == [(7, False, ())]
+    assert duo.ran[-1] == ("m1", "redo") and asked == [(7, False, ("step of m1",))]
     duo.history.add("m2")  # a step of no click of the button
     duo.ctrl.act("m1", "undo")
     assert len(asked) == 1
