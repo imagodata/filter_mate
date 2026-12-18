@@ -8807,6 +8807,196 @@ Activer le serveur MCP ?</translation>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>« {0} » est une mesure : une plage la filtre, pas une liste de valeurs.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>1 point sur {width} de large</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>Un nuage de points prend une plage, une liste de valeurs ou une coupe : il n'a pas d'entités à compter ni à dessiner.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>Un raster prend une plage ou une liste de classes : il n'a pas d'entités à compter ni à dessiner.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>Barre coupée : {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>Barres coupées : {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>Plus haut</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>En degrés</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>Plus bas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>Survolez la carte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>Il ne reste aucun pixel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>Aucun point sur {width} de large</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>Aucune valeur n'a pu être lue dans « {0} ».</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>Nord</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>Position de la coupe</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>QGIS indexe encore « {0} » : sa coupe vient une fois le nuage lu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>Lecture des points…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>Coupe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>Coupe du nuage, d'ouest en est</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>Pente</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>Sud</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>Le fichier de « {0} » est illisible.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>La légende de « {0} » a plus de {1} classes : une plage filtre ses valeurs.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>La légende de « {0} » ne nomme aucune classe : une plage filtre ses valeurs.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>Les points de ce nuage n'ont pas pu être lus.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>Les valeurs de « {0} » sont des codes : la liste de ses classes donne leurs surfaces.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>Le raster entier : aucune zone n'est dessinée.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>Valeur</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>Valeurs</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>Valeurs de la zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>{count} points dessinés, pas tous, sur {width} de large</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} points sur {width} de large</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} au-dessus de {value}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>« {0} » n'a pas de système de coordonnées : donnez-lui-en un dans QGIS pour le filtrer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>« {0} » a une seule bande, « @1 ».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>« {0} » a {1} bandes : un panneau filtre un raster d'une seule bande (des hauteurs, une occupation du sol). EXPLORING filtre celui-ci.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>« {0} » est une image dessinée par un service : elle n'a pas de valeur à filtrer.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>« {0} » est un nuage de points virtuel, lu dalle par dalle : ouvrez une de ses dalles pour une coupe.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>« {0} » est lu par le réseau : faites-en une copie locale pour le filtrer dans un panneau.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10514,6 +10704,26 @@ Activer le serveur MCP ?</translation>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>Ce qui ressemble au pixel cliqué, ou l'objet sous le clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>Effacer la zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Les pixels d'un raster ne se choisissent pas sur la carte : les widgets du panneau les filtrent</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>La zone est à côté de {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>Zone</translation>
     </message>
 </context>
 <context>
@@ -15819,6 +16029,26 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <source>This panel is being edited: click Done first.</source>
         <translation>Ce panneau est en cours de modification : cliquez d'abord sur « Terminer ».</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>Part de la zone au-dessus de</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>« {0} » n'est pas un nombre.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>Valeurs de la zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>Coupe</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -20210,6 +20440,11 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>L'échantillon raster a échoué ; réessayez avec une emprise visible plus petite.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate : coupe d'un nuage de points</translation>
     </message>
 </context>
 <context>

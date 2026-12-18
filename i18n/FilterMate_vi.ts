@@ -9011,6 +9011,196 @@ Bật máy chủ MCP?</translation>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>“{0}” là một số đo: lọc bằng khoảng giá trị, không phải danh sách giá trị.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>1 điểm trong dải rộng {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>Đám mây điểm dùng được khoảng, danh sách giá trị hoặc mặt cắt: nó không có đối tượng nào để đếm hay vẽ.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>Raster dùng được khoảng hoặc danh sách lớp phân loại: nó không có đối tượng nào để đếm hay vẽ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>Cột bị cắt: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>Các cột bị cắt: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>Cao nhất</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>Theo độ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>Thấp nhất</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>Di chuyển con trỏ lên bản đồ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>Không còn điểm ảnh nào.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>Không có điểm nào trong dải rộng {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>Không đọc được giá trị nào trong “{0}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>Bắc</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>Vị trí mặt cắt</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>QGIS vẫn đang lập chỉ mục “{0}”: mặt cắt sẽ có khi đọc xong.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>Đang đọc các điểm…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>Mặt cắt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>Mặt cắt của đám mây điểm, từ tây sang đông</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>Độ dốc</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>Nam</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>Không đọc được tệp của “{0}”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>Chú giải của “{0}” có hơn {1} lớp phân loại: hãy dùng khoảng để lọc các giá trị.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>Chú giải của “{0}” không đặt tên lớp phân loại nào: hãy dùng khoảng để lọc các giá trị.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>Không đọc được các điểm của đám mây điểm này.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>Các giá trị của “{0}” là mã: danh sách lớp phân loại cho biết diện tích của từng lớp.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>Toàn bộ raster: không có vùng nào được vẽ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>Giá trị</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>Giá trị</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>Giá trị của vùng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>Đã vẽ {count} điểm (không phải tất cả) trong dải rộng {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} điểm trong dải rộng {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} từ {value} trở lên</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>“{0}” chưa có hệ tọa độ: hãy gán một hệ trong QGIS để lọc nó.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>“{0}” chỉ có một băng, “@1”.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>“{0}” có {1} băng: một bảng chỉ lọc được raster một băng (độ cao, lớp phủ đất). Hãy dùng EXPLORING để lọc raster này.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>“{0}” là ảnh do một dịch vụ vẽ ra: không có giá trị nào để lọc.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>“{0}” là đám mây điểm ảo, đọc theo từng ô: hãy mở một trong các ô của nó để có mặt cắt.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>“{0}” được đọc qua mạng: hãy tạo bản sao cục bộ của nó để lọc trong một bảng.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9125,6 +9315,92 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/controllers/centroid_targets_sync.py" line="185"/>
         <source>Centroids apply to line and polygon targets: check one in the list of layers to filter</source>
         <translation>Tâm áp dụng cho đích đường và đa giác: hãy đánh dấu một đích trong danh sách lớp cần lọc</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>Công trình</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>Nhà kính</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>Bể bơi</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>Bề mặt không thấm nước</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>Bề mặt thấm nước</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>Đất trống</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>Nước</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>Tuyết</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>Thực vật thân thảo</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>Đất nông nghiệp</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>Đất đã cày</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>Vườn nho</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>Cây rụng lá</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>Cây lá kim</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>Bụi rậm</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="47"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate: đang tìm các đối tượng của một lớp phân loại</translation>
     </message>
 </context>
 <context>
@@ -10074,6 +10350,14 @@ Bật máy chủ MCP?</translation>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="19"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate: đang tải mô hình FLAIR</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -10619,6 +10903,26 @@ Bật máy chủ MCP?</translation>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>Những gì giống điểm ảnh đã nhấp, hoặc đối tượng dưới vị trí nhấp</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>Xóa vùng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Điểm ảnh của raster không được chọn trên bản đồ: hãy lọc chúng bằng các tiện ích của bảng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>Vùng nằm cạnh {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>Vùng</translation>
     </message>
 </context>
 <context>
@@ -15929,6 +16233,26 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <source>This panel is being edited: click Done first.</source>
         <translation>Bảng này đang được chỉnh sửa: hãy nhấp “Hoàn tất” trước.</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>Tỷ lệ của vùng vượt quá</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>“{0}” không phải là số.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>Giá trị của vùng</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>Mặt cắt</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -17698,6 +18022,381 @@ Raster được vẽ như trên bản đồ, với kiểu hiển thị của nó
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
         <source>The selected band is missing from one of the inputs.</source>
         <translation>Một trong các đầu vào không có băng đã chọn.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>Ảnh trực giao (khoảng 20 cm mỗi điểm ảnh)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="68"/>
+        <source>Classes to find</source>
+        <translation>Các lớp phân loại cần tìm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="70"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>Vùng cần đọc (toàn bộ raster nếu để trống)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="72"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>Diện tích tối thiểu của một đối tượng, tính bằng m² (tối đa 8 m² đối với bể bơi)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="75"/>
+        <source>Objects found</source>
+        <translation>Các đối tượng tìm được</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>Số đối tượng</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>Tỷ lệ vùng bị che bởi mosaic (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>Các ô không đọc được</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>Ảnh gồm các khối đơn sắc (1) hay không (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>onnxruntime chưa được cài đặt: hãy chọn Đối tượng đã nhấp trong nhóm PIPETTE của một raster trong bảng điều khiển FilterMate, rồi chấp nhận cài đặt</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>Thiếu mô hình FLAIR: hãy đặt tệp {0} vào filtermate/models/{1} trong thư mục các hồ sơ của QGIS</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="163"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>Không đọc được mô hình FLAIR</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>Vùng được yêu cầu nằm ngoài raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(lý do có trong nhật ký của FilterMate)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>Raster tính bằng độ: hãy chiếu lại sang mét trước</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>Vùng quá lớn để chạy một lần (tối đa 16 km²): hãy chọn phạm vi nhỏ hơn</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>Không có lớp phân loại nào để tìm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>Raster này có điểm ảnh {0:.1f} m: FLAIR được huấn luyện ở 0,2 m nên các đối tượng sẽ kém chính xác</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>{0} ô cần đọc</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>Đã hủy: không có đối tượng nào được vẽ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>Không đọc được ô nào</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>{0} trên {1} ô không đọc được, không có gì được tìm ở đó</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % vùng bị che bởi mosaic (địa điểm nhạy cảm): không có gì được tìm ở đó</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Ảnh này được vẽ bằng các khối đơn sắc: điểm ảnh quá lớn đối với FLAIR, hoặc địa điểm bị che. Đừng tin vào các đối tượng</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>Tìm thấy {0} đối tượng trong {1:.0f} giây</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>Tìm công trình, bể bơi hoặc các lớp phân loại khác của ảnh trực giao (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>FLAIR-HUB, một mô hình của IGN (Pháp), gán cho mỗi điểm ảnh của ảnh trực giao một trong 15 lớp phủ đất. Các mảng của những lớp được yêu cầu trở thành đa giác, kèm lớp phân loại và diện tích.
+
+Trên ba vùng 1 km² ở Pháp, hai trên ba công trình tìm được là đúng, và sáu trên mười công trình được tìm thấy. Mô hình được huấn luyện trên ảnh trực giao của Pháp ở 20 cm mỗi điểm ảnh: ở nơi khác, hoặc ở độ phân giải khác, hãy kiểm tra các đối tượng.
+
+Raster được vẽ như trên bản đồ, bằng màu thật. Mô hình chạy trên CPU, 1 đến 3 phút mỗi km², tối đa 16 km². Các địa điểm mà IGN che bằng mosaic bị loại ra.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="90"/>
+        <source>Point cloud (a LAS, LAZ, COPC or EPT file)</source>
+        <translation>Đám mây điểm (tệp LAS, LAZ, COPC hoặc EPT)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Classes of the points</source>
+        <translation>Lớp phân loại của các điểm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Used when the file has them</source>
+        <translation>Dùng khi tệp có</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Those of the file only</source>
+        <translation>Chỉ những lớp của tệp</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Not used: found again by their shape</source>
+        <translation>Không dùng: tìm lại theo hình dạng</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="95"/>
+        <source>Area to read (the whole cloud when empty, 4 km² at most)</source>
+        <translation>Vùng cần đọc (toàn bộ đám mây nếu để trống, tối đa 4 km²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="97"/>
+        <source>Least area of a building, in m²</source>
+        <translation>Diện tích tối thiểu của một công trình, tính bằng m²</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="100"/>
+        <source>Least height of a tree, in metres</source>
+        <translation>Chiều cao tối thiểu của một cây, tính bằng mét</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="103"/>
+        <source>Terrain (altitude)</source>
+        <translation>Địa hình (cao độ)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="104"/>
+        <source>Height above the terrain</source>
+        <translation>Chiều cao so với địa hình</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Buildings</source>
+        <translation>Công trình</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Trees</source>
+        <translation>Cây</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="109"/>
+        <source>Number of buildings</source>
+        <translation>Số công trình</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="110"/>
+        <source>Number of trees</source>
+        <translation>Số cây</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="111"/>
+        <source>Ground read from the classes of the file (1) or not (0)</source>
+        <translation>Mặt đất lấy từ các lớp phân loại của tệp (1) hay không (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="119"/>
+        <source>The point cloud cannot be read</source>
+        <translation>Không đọc được đám mây điểm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="123"/>
+        <source>PDAL 2.4 or later is needed: it comes with QGIS on Windows and macOS, and is a package on Linux</source>
+        <translation>Cần PDAL 2.4 trở lên: nó đi kèm QGIS trên Windows và macOS, còn trên Linux là một gói cần cài</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="126"/>
+        <source>The point cloud has no coordinate system: set the one of the layer first</source>
+        <translation>Đám mây điểm chưa có hệ tọa độ: hãy đặt hệ tọa độ của lớp trước</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="136"/>
+        <source>The coordinates of the point cloud must be in metres: reproject it first</source>
+        <translation>Tọa độ của đám mây điểm phải tính bằng mét: hãy chiếu lại trước</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="138"/>
+        <source>A metre of this projection is not one on the ground (Web Mercator is so): reproject the point cloud first</source>
+        <translation>Một mét của phép chiếu này không bằng một mét trên mặt đất (Web Mercator là như vậy): hãy chiếu lại đám mây điểm trước</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="144"/>
+        <source>The area asked is off the point cloud</source>
+        <translation>Vùng được yêu cầu nằm ngoài đám mây điểm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="156"/>
+        <source>The area to read is empty</source>
+        <translation>Vùng cần đọc đang trống</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="157"/>
+        <source>The area is too large for one run (4 km² at most): give a smaller extent</source>
+        <translation>Vùng quá lớn để xử lý một lần (tối đa 4 km²): hãy chọn phạm vi nhỏ hơn</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="158"/>
+        <source>Too many points to find the ground without classes (60 million at most): give a smaller extent</source>
+        <translation>Quá nhiều điểm để tìm mặt đất khi không có lớp phân loại (tối đa 60 triệu): hãy chọn phạm vi nhỏ hơn</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="159"/>
+        <source>This point cloud cannot be read by PDAL: choose a LAS, LAZ, COPC or EPT file (COPC or EPT on a server), not a virtual point cloud</source>
+        <translation>PDAL không đọc được đám mây điểm này: hãy chọn tệp LAS, LAZ, COPC hoặc EPT (COPC hoặc EPT trên máy chủ), không chọn đám mây điểm ảo</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="161"/>
+        <source>No point of a laser pulse in this area: it is empty, or the cloud was made from photographs</source>
+        <translation>Không có điểm xung laser nào trong vùng này: vùng trống, hoặc đám mây được tạo từ ảnh chụp</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="162"/>
+        <source>No ground in this area: no point there has the ground class, or nothing low enough was found</source>
+        <translation>Không có mặt đất trong vùng này: không điểm nào ở đây thuộc lớp mặt đất, hoặc không tìm thấy điểm nào đủ thấp</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="163"/>
+        <source>The point cloud could not be read</source>
+        <translation>Không đọc được đám mây điểm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="170"/>
+        <source>Nothing to write: choose at least one output</source>
+        <translation>Không có gì để ghi: hãy chọn ít nhất một đầu ra</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="172"/>
+        <source>The filter of the layer is not used: every point of the file is read</source>
+        <translation>Bộ lọc của lớp không được dùng: mọi điểm của tệp đều được đọc</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Reading the points…</source>
+        <translation>Đang đọc các điểm…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Finding the ground without classes…</source>
+        <translation>Đang tìm mặt đất khi không có lớp phân loại…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the buildings…</source>
+        <translation>Đang tìm công trình…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the trees…</source>
+        <translation>Đang tìm cây…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="190"/>
+        <source>Canceled: nothing was written</source>
+        <translation>Đã hủy: không có gì được ghi</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="201"/>
+        <source>A raster could not be written</source>
+        <translation>Không ghi được raster</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="246"/>
+        <source>ground</source>
+        <translation>mặt đất</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="248"/>
+        <source>buildings</source>
+        <translation>công trình</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="250"/>
+        <source>trees</source>
+        <translation>cây</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="252"/>
+        <source>Found by their shape, without the classes of the file: {0}. Check them</source>
+        <translation>Tìm theo hình dạng, không dùng các lớp phân loại của tệp: {0}. Hãy kiểm tra lại</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="255"/>
+        <source>No pulse came back twice in this area: its trees cannot be told from the rest</source>
+        <translation>Không có xung nào phản hồi nhiều lần trong vùng này: không phân biệt được cây với phần còn lại</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="256"/>
+        <source>{0} points read, {1} building(s), {2} tree(s), in {3:.0f} s</source>
+        <translation>Đã đọc {0} điểm, {1} công trình, {2} cây, trong {3:.0f} giây</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="263"/>
+        <source>Terrain, buildings and trees of a point cloud</source>
+        <translation>Địa hình, công trình và cây của một đám mây điểm</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="269"/>
+        <source>From a LiDAR file: the altitude of the terrain and the height above it (rasters of 0.5 m), the outline of the buildings and the crown of each tree, with their height.
+
+The classes of the file are used when the area read has them. Without classes the ground, the roofs and the crowns are found by their shape, without a model.
+
+Checked on five tiles of 1 km² of LiDAR HD (IGN, France), against the terrain of IGN, the buildings of BD TOPO and the trees of Lyon. Without classes: terrain within 5 cm for half of the cells, but several metres off under some very large halls; six buildings found out of ten, eight out of ten of those found were right; nine trees out of ten in the streets of Lyon. Woods were not checked: crowns there merge more.
+
+PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5.5 GB of memory. QGIS then takes 1 GB for 1 km², 3 GB for 4 km². A cloud made from photographs has no pulse to tell a tree from a roof.</source>
+        <translation>Từ một tệp LiDAR: cao độ của địa hình và chiều cao so với địa hình (raster 0,5 m), đường viền của công trình và tán của từng cây, kèm chiều cao.
+
+Các lớp phân loại của tệp được dùng khi vùng đọc có chúng. Khi không có lớp phân loại, mặt đất, mái nhà và tán cây được tìm theo hình dạng, không dùng mô hình.
+
+Đã kiểm tra trên năm ô 1 km² của LiDAR HD (IGN, Pháp), so với địa hình của IGN, các công trình của BD TOPO và cây ở Lyon. Khi không có lớp phân loại: địa hình sai lệch trong vòng 5 cm ở một nửa số ô, nhưng lệch vài mét dưới một số sảnh rất lớn; sáu trên mười công trình được tìm thấy, tám trên mười công trình tìm được là đúng; chín trên mười cây ở các đường phố Lyon. Rừng chưa được kiểm tra: tán cây ở đó hòa vào nhau nhiều hơn.
+
+PDAL đọc tệp bên ngoài QGIS: 10 đến 30 giây mỗi km², và khi không có lớp phân loại cần tới 5,5 GB bộ nhớ. Sau đó QGIS dùng 1 GB cho 1 km², 3 GB cho 4 km². Đám mây điểm tạo từ ảnh chụp không có xung để phân biệt cây với mái nhà.</translation>
     </message>
 </context>
 <context>
@@ -19675,6 +20374,50 @@ onnxruntime đến từ PyPI qua pip, mô hình từ huggingface.co/{1}, mỗi t
         <source>{0} sampled pixels</source>
         <translation>{0} điểm ảnh mẫu</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1432"/>
+        <source>Class to find</source>
+        <translation>Lớp phân loại cần tìm</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1438"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>Loại đối tượng mà FLAIR tìm, một mô hình của IGN được huấn luyện trên ảnh trực giao của Pháp ở 20 cm mỗi điểm ảnh</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1441"/>
+        <source>Find in the view</source>
+        <translation>Tìm trong khung nhìn</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1443"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>Đề xuất mọi đối tượng của lớp phân loại này trong bản đồ đang hiển thị (tối đa 3 km², 1 đến 3 phút mỗi km²); các công trình liền nhau sẽ thành một đối tượng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1454"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>Tìm mọi công trình, bể bơi hoặc lớp phân loại khác của bản đồ đang hiển thị mà không cần nhấp, bằng một mô hình của IGN tải về một lần vào hồ sơ QGIS của bạn; sau đó nó chạy cục bộ, trên CPU</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3162"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>Cài đặt FLAIR ({0} MB)…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Find by class</source>
+        <translation>Tìm theo lớp phân loại</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>Tải mô hình FLAIR-HUB ngay bây giờ (khoảng {0} MB)?
+
+Mô hình lấy từ {1}, được kiểm tra bằng SHA-256 và lưu vào hồ sơ QGIS của bạn. Sau đó nó chạy cục bộ: không có gì rời khỏi máy tính của bạn. Mô hình của IGN (Etalab 2.0), được huấn luyện trên ảnh trực giao của Pháp ở 20 cm mỗi điểm ảnh.</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -19787,6 +20530,11 @@ onnxruntime đến từ PyPI qua pip, mô hình từ huggingface.co/{1}, mỗi t
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>Lấy mẫu raster thất bại; hãy thử lại với phạm vi hiển thị nhỏ hơn.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate: mặt cắt của một đám mây điểm</translation>
     </message>
 </context>
 <context>
@@ -20479,6 +21227,86 @@ onnxruntime đến từ PyPI qua pip, mô hình từ huggingface.co/{1}, mỗi t
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>Mức chi tiết {0}/{1}: nhấn G để chuyển sang mức tiếp theo</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="488"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>Đang tải mô hình FLAIR… {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="496"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>Đã cài đặt mô hình FLAIR: hãy chọn một lớp phân loại, rồi nhấn Tìm trong khung nhìn</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="727"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>Thiếu mô hình FLAIR: hãy đặt tệp {0} vào thư mục {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="732"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>Raster này tính bằng độ: hãy chiếu lại sang mét trước</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>Bản đồ đang hiển thị không giao với raster này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="743"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>Khung nhìn hiển thị {0:.1f} km² của raster này, chỉ đọc tối đa {1:.0f} km²: hãy phóng to</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="752"/>
+        <source>This raster cannot be read</source>
+        <translation>Không đọc được raster này</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="770"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>Đang tìm trong khung nhìn: {0}… {1} % (nhấn Esc để dừng)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="784"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>Không tìm được các đối tượng: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0}: đã đề xuất {1} đối tượng: nhấp vào một đối tượng để giữ, nhấp chuột phải để loại, Enter giữ tất cả, Esc loại tất cả</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0}: không tìm thấy đối tượng mới nào trong khung nhìn</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="795"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>{0} đối tượng nhỏ hơn bị bỏ qua: hãy phóng to, hoặc dùng thuật toán xử lý</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="797"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Ảnh này được vẽ bằng các khối đơn sắc: điểm ảnh quá lớn đối với FLAIR, hoặc địa điểm bị che. Đừng tin vào các đối tượng</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="800"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % khung nhìn bị che bởi mosaic (địa điểm nhạy cảm): không có gì được tìm ở đó</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="803"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>{0} trên {1} ô không đọc được</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="928"/>
+        <source>{0} objects kept</source>
+        <translation>Đã giữ {0} đối tượng</translation>
     </message>
 </context>
 <context>

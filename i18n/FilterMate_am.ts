@@ -9011,6 +9011,196 @@ Turn the MCP server on?</source>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>«{0}» መለኪያ ነው፦ በክልል ይጣራል እንጂ በእሴቶች ዝርዝር አይደለም።</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>በ{width} ወርድ ውስጥ 1 ነጥብ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>የነጥብ ደመና ክልል፣ የእሴቶች ዝርዝር ወይም መስቀለኛ ክፍል ይወስዳል፦ የሚቆጠሩ ወይም የሚሳሉ ባህሪያት የሉትም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>ራስተር ክልል ወይም የክፍሎች ዝርዝር ይወስዳል፦ የሚቆጠሩ ወይም የሚሳሉ ባህሪያት የሉትም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>የተቆረጠ አምድ፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>የተቆረጡ አምዶች፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>ከፍተኛ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>በዲግሪ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>ዝቅተኛ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>ጠቋሚውን በካርታው ላይ ያንቀሳቅሱ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>ምንም ፒክሰል አልቀረም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>በ{width} ወርድ ውስጥ ምንም ነጥብ የለም</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>በ“{0}” ውስጥ ምንም እሴት ማንበብ አልተቻለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>ሰሜን</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>የመስቀለኛ ክፍሉ ቦታ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>QGIS “{0}”ን አሁንም እያመዘገበ ነው፦ ከተነበበ በኋላ መስቀለኛ ክፍሉ ይመጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>ነጥቦችን በማንበብ ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>መስቀለኛ ክፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>የደመናው መስቀለኛ ክፍል፣ ከምዕራብ ወደ ምሥራቅ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>ቁልቁለት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>ደቡብ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>የ“{0}” ፋይል ማንበብ አይቻልም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>የ“{0}” ማብራሪያ ከ{1} በላይ ክፍሎች አሉት፦ ክልል እሴቶቹን ያጣራል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>የ“{0}” ማብራሪያ ምንም ክፍል አልተሰየመበትም፦ ክልል እሴቶቹን ያጣራል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>የዚህ ደመና ነጥቦች ሊነበቡ አልቻሉም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>የ“{0}” እሴቶች ኮዶች ናቸው፦ የክፍሎቹ ዝርዝር ስፋታቸውን ይሰጣል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>ሙሉው ራስተር፦ ምንም ዞን አልተሳለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>እሴት</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>የዞኑ እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>{count} ነጥቦች ተሳሉ፣ ሁሉም አይደሉም፣ በ{width} ወርድ ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} ነጥቦች በ{width} ወርድ ውስጥ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} ከ{value} ጀምሮ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>“{0}” የማስተባበሪያ ስርዓት የለውም፦ ለማጣራት በQGIS ውስጥ አንድ ይስጡት።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>“{0}” አንድ ባንድ አለው፣ “@1”።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>“{0}” {1} ባንዶች አሉት፦ ፓነል አንድ ባንድ ያለው ራስተር (ከፍታዎች፣ የመሬት ሽፋን) ያጣራል። EXPLORING ይህን ያጣራል።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>“{0}” በአገልግሎት የተሳለ ሥዕል ነው፦ የሚጣራ እሴት የለውም።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>“{0}” ሰድር በሰድር የሚነበብ ምናባዊ የነጥብ ደመና ነው፦ ለመስቀለኛ ክፍል ከሰድሮቹ አንዱን ይክፈቱ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>“{0}” በኔትወርክ በኩል ይነበባል፦ በፓነል ለማጣራት የአካባቢ ቅጂ ያድርጉት።</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9125,6 +9315,92 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/centroid_targets_sync.py" line="185"/>
         <source>Centroids apply to line and polygon targets: check one in the list of layers to filter</source>
         <translation>ማዕከሎች ለመስመር እና ለብዙ-ጎን ዒላማዎች ይተገበራሉ፦ ለማጣራት ከንብርብሮች ዝርዝር ውስጥ አንዱን ምልክት ያድርጉ</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>ሕንፃ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>ግሪንሃውስ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>የመዋኛ ገንዳ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>የማያስገባ ወለል</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>የሚያስገባ ወለል</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>ባዶ አፈር</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>ውሃ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>በረዶ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>ሳር መሰል እፅዋት</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>የእርሻ መሬት</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>የታረሰ መሬት</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>የወይን ተክል ማሳ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>ቅጠል የሚያረግፉ ዛፎች</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>ሾጣጣ ዛፎች</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>ቁጥቋጦ</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="47"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate፦ የአንድ ክፍል ነገሮችን መፈለግ</translation>
     </message>
 </context>
 <context>
@@ -10074,6 +10350,14 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="19"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate፦ የFLAIR ሞዴልን በማውረድ ላይ</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -10619,6 +10903,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>ከተጫነው ፒክሰል ወይም ከጠቅታው በታች ካለው ነገር ጋር የሚመሳሰለው</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>ዞኑን አጽዳ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>የራስተር ፒክሰሎች በካርታው ላይ አይመረጡም፦ የፓነሉ ዊጀቶች ያጣሯቸዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>ዞኑ ከ{layers} ውጭ ነው።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>ዞን</translation>
     </message>
 </context>
 <context>
@@ -15929,6 +16233,26 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <source>This panel is being edited: click Done first.</source>
         <translation>ይህ ፓነል እየተስተካከለ ነው፤ መጀመሪያ «ተጠናቋል»ን ይጫኑ።</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>ከላይ ያለው የዞኑ ድርሻ</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>“{0}” ቁጥር አይደለም።</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>የዞኑ እሴቶች</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>መስቀለኛ ክፍል</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -17698,6 +18022,381 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
         <source>The selected band is missing from one of the inputs.</source>
         <translation>የተመረጠው ባንድ ከአንደኛው ግብዓት ጎድሏል።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>ኦርቶፎቶ (በአንድ ፒክሰል ወደ 20 ሴ.ሜ)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="68"/>
+        <source>Classes to find</source>
+        <translation>የሚፈለጉ ክፍሎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="70"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>የሚነበብ አካባቢ (ባዶ ሲሆን ሙሉው ራስተር)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="72"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>የአንድ ነገር ዝቅተኛ ስፋት በ m² (ለመዋኛ ገንዳዎች ቢበዛ 8 m²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="75"/>
+        <source>Objects found</source>
+        <translation>የተገኙ ነገሮች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>የነገሮች ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>በሞዛይክ ስር የተደበቀ የአካባቢ ድርሻ (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>ሊነበቡ ያልቻሉ ሰድሮች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>ጠንካራ ብሎኮች ምስል (1) ወይም አይደለም (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>onnxruntime አልተጫነም፦ በFilterMate ዶክ ውስጥ ባለ ራስተር PIPETTE ቡድን ውስጥ የተጫነው ነገርን ይምረጡ፣ መጫኑንም ይቀበሉ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>የFLAIR ሞዴል የለም፦ ፋይሉን {0} በQGIS መገለጫዎች አቃፊ ውስጥ በ filtermate/models/{1} ያስቀምጡ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="163"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>የFLAIR ሞዴል ሊነበብ አልቻለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>የተጠየቀው አካባቢ ከራስተሩ ውጭ ነው</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(ምክንያቱ በFilterMate መዝገብ ውስጥ ነው)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>ራስተሩ በዲግሪ ነው፦ መጀመሪያ ወደ ሜትር ፕሮጀክሽን ይቀይሩት</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>አካባቢው ለአንድ ሩጫ በጣም ትልቅ ነው (ቢበዛ 16 km²)፦ ትንሽ ስፋት ይስጡ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>የሚፈለግ ክፍል የለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>የዚህ ራስተር ፒክሰሎች {0:.1f} m ናቸው፦ FLAIR የሰለጠነው በ0.2 m ነው፣ ነገሮቹ ደካማ ይሆናሉ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>{0} ሰድር(ሮች) ለማንበብ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>ተሰርዟል፦ ምንም ነገር አልተሳለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>ምንም ሰድር ማንበብ አልተቻለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>ከ{1} ሰድር(ሮች) {0} ሊነበቡ አልቻሉም፣ እዚያ ምንም አልተፈለገም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % የአካባቢው በሞዛይክ ስር ተደብቋል (ሚስጥራዊ ቦታ)፦ እዚያ ምንም አልተፈለገም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>ይህ ምስል በጠንካራ ብሎኮች ተሳሏል፦ ፒክሰሎቹ ለFLAIR በጣም ትልቅ ናቸው፣ ወይም ቦታው ተደብቋል። በነገሮቹ አይተማመኑ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>{0} ነገር(ሮች) በ{1:.0f} ሰከንድ ተገኙ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>የኦርቶፎቶ ሕንፃዎችን፣ መዋኛ ገንዳዎችን ወይም ሌሎች ክፍሎችን ፈልግ (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>FLAIR-HUB፣ የIGN (ፈረንሳይ) ሞዴል፣ ለእያንዳንዱ የኦርቶፎቶ ፒክሰል ከ15 የመሬት ሽፋን ክፍሎች አንዱን ይሰጣል። የተጠየቁት ክፍሎች ቁርጥራጮች ከክፍላቸውና ከስፋታቸው ጋር ፖሊጎን ይሆናሉ።
+
+በፈረንሳይ በሦስት የ1 km² ዞኖች ከተገኙ ሦስት ሕንፃዎች ሁለቱ ትክክል ነበሩ፣ ከአሥር ሕንፃዎች ስድስቱ ተገኝተዋል። በፈረንሳይ ኦርቶፎቶዎች (በአንድ ፒክሰል 20 ሴ.ሜ) ላይ የሰለጠነ፦ በሌላ ቦታ ወይም በሌላ ጥራት ነገሮቹን ያረጋግጡ።
+
+ራስተሩ በካርታው ላይ እንዳለ በእውነተኛ ቀለሞች ይሳላል። በCPU ላይ ይሠራል፣ በአንድ km² ከ1 እስከ 3 ደቂቃ፣ ቢበዛ 16 km²። IGN በሞዛይክ ስር የሚደብቃቸው ቦታዎች ይቀራሉ።</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="90"/>
+        <source>Point cloud (a LAS, LAZ, COPC or EPT file)</source>
+        <translation>የነጥብ ደመና (LAS፣ LAZ፣ COPC ወይም EPT ፋይል)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Classes of the points</source>
+        <translation>የነጥቦች ክፍሎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Used when the file has them</source>
+        <translation>ፋይሉ ሲኖራቸው ጥቅም ላይ ይውላል</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Those of the file only</source>
+        <translation>የፋይሉ ብቻ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Not used: found again by their shape</source>
+        <translation>ጥቅም ላይ አይውልም፦ በቅርጻቸው ይገኛሉ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="95"/>
+        <source>Area to read (the whole cloud when empty, 4 km² at most)</source>
+        <translation>የሚነበብ አካባቢ (ባዶ ሲሆን ሙሉው ደመና፣ ቢበዛ 4 km²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="97"/>
+        <source>Least area of a building, in m²</source>
+        <translation>የአንድ ሕንፃ ዝቅተኛ ስፋት በ m²</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="100"/>
+        <source>Least height of a tree, in metres</source>
+        <translation>የአንድ ዛፍ ዝቅተኛ ቁመት በሜትር</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="103"/>
+        <source>Terrain (altitude)</source>
+        <translation>መልክዓ ምድር (ከፍታ)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="104"/>
+        <source>Height above the terrain</source>
+        <translation>ከመልክዓ ምድሩ በላይ ያለ ቁመት</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Buildings</source>
+        <translation>ሕንፃዎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Trees</source>
+        <translation>ዛፎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="109"/>
+        <source>Number of buildings</source>
+        <translation>የሕንፃዎች ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="110"/>
+        <source>Number of trees</source>
+        <translation>የዛፎች ብዛት</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="111"/>
+        <source>Ground read from the classes of the file (1) or not (0)</source>
+        <translation>መሬቱ ከፋይሉ ክፍሎች ተነብቧል (1) ወይም አልተነበበም (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="119"/>
+        <source>The point cloud cannot be read</source>
+        <translation>የነጥብ ደመናው ሊነበብ አይችልም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="123"/>
+        <source>PDAL 2.4 or later is needed: it comes with QGIS on Windows and macOS, and is a package on Linux</source>
+        <translation>PDAL 2.4 ወይም ከዚያ በኋላ ያስፈልጋል፦ በWindows እና macOS ከQGIS ጋር ይመጣል፣ በLinux ደግሞ ጥቅል ነው</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="126"/>
+        <source>The point cloud has no coordinate system: set the one of the layer first</source>
+        <translation>የነጥብ ደመናው የማስተባበሪያ ስርዓት የለውም፦ መጀመሪያ የንብርብሩን ስርዓት ያዘጋጁ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="136"/>
+        <source>The coordinates of the point cloud must be in metres: reproject it first</source>
+        <translation>የነጥብ ደመናው መጋጠሚያዎች በሜትር መሆን አለባቸው፦ መጀመሪያ ፕሮጀክሽኑን ይቀይሩ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="138"/>
+        <source>A metre of this projection is not one on the ground (Web Mercator is so): reproject the point cloud first</source>
+        <translation>የዚህ ፕሮጀክሽን አንድ ሜትር በመሬት ላይ አንድ ሜትር አይደለም (Web Mercator እንዲሁ ነው)፦ መጀመሪያ የነጥብ ደመናውን ፕሮጀክሽን ይቀይሩ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="144"/>
+        <source>The area asked is off the point cloud</source>
+        <translation>የተጠየቀው አካባቢ ከነጥብ ደመናው ውጭ ነው</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="156"/>
+        <source>The area to read is empty</source>
+        <translation>የሚነበበው አካባቢ ባዶ ነው</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="157"/>
+        <source>The area is too large for one run (4 km² at most): give a smaller extent</source>
+        <translation>አካባቢው ለአንድ ሩጫ በጣም ትልቅ ነው (ቢበዛ 4 km²)፦ ትንሽ ስፋት ይስጡ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="158"/>
+        <source>Too many points to find the ground without classes (60 million at most): give a smaller extent</source>
+        <translation>መሬቱን ያለ ክፍሎች ለማግኘት ነጥቦቹ በጣም ብዙ ናቸው (ቢበዛ 60 ሚሊዮን)፦ ትንሽ ስፋት ይስጡ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="159"/>
+        <source>This point cloud cannot be read by PDAL: choose a LAS, LAZ, COPC or EPT file (COPC or EPT on a server), not a virtual point cloud</source>
+        <translation>ይህ የነጥብ ደመና በPDAL ሊነበብ አይችልም፦ LAS፣ LAZ፣ COPC ወይም EPT ፋይል ይምረጡ (በአገልጋይ ላይ COPC ወይም EPT)፣ ምናባዊ የነጥብ ደመና አይደለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="161"/>
+        <source>No point of a laser pulse in this area: it is empty, or the cloud was made from photographs</source>
+        <translation>በዚህ አካባቢ የሌዘር ምት ነጥብ የለም፦ ባዶ ነው፣ ወይም ደመናው ከፎቶዎች ተሠርቷል</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="162"/>
+        <source>No ground in this area: no point there has the ground class, or nothing low enough was found</source>
+        <translation>በዚህ አካባቢ መሬት የለም፦ እዚያ ያለ ምንም ነጥብ የመሬት ክፍል የለውም፣ ወይም በቂ ዝቅተኛ የሆነ ነገር አልተገኘም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="163"/>
+        <source>The point cloud could not be read</source>
+        <translation>የነጥብ ደመናው ሊነበብ አልቻለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="170"/>
+        <source>Nothing to write: choose at least one output</source>
+        <translation>የሚጻፍ ነገር የለም፦ ቢያንስ አንድ ውጤት ይምረጡ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="172"/>
+        <source>The filter of the layer is not used: every point of the file is read</source>
+        <translation>የንብርብሩ ማጣሪያ ጥቅም ላይ አይውልም፦ የፋይሉ ነጥቦች ሁሉ ይነበባሉ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Reading the points…</source>
+        <translation>ነጥቦችን በማንበብ ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Finding the ground without classes…</source>
+        <translation>መሬቱን ያለ ክፍሎች በመፈለግ ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the buildings…</source>
+        <translation>ሕንፃዎችን በመፈለግ ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the trees…</source>
+        <translation>ዛፎችን በመፈለግ ላይ…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="190"/>
+        <source>Canceled: nothing was written</source>
+        <translation>ተሰርዟል፦ ምንም አልተጻፈም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="201"/>
+        <source>A raster could not be written</source>
+        <translation>ራስተር ሊጻፍ አልቻለም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="246"/>
+        <source>ground</source>
+        <translation>መሬት</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="248"/>
+        <source>buildings</source>
+        <translation>ሕንፃዎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="250"/>
+        <source>trees</source>
+        <translation>ዛፎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="252"/>
+        <source>Found by their shape, without the classes of the file: {0}. Check them</source>
+        <translation>ያለ የፋይሉ ክፍሎች በቅርጻቸው ተገኙ፦ {0}። ያረጋግጧቸው</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="255"/>
+        <source>No pulse came back twice in this area: its trees cannot be told from the rest</source>
+        <translation>በዚህ አካባቢ ምንም ምት ሁለት ጊዜ አልተመለሰም፦ ዛፎቹ ከሌላው ሊለዩ አይችሉም</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="256"/>
+        <source>{0} points read, {1} building(s), {2} tree(s), in {3:.0f} s</source>
+        <translation>{0} ነጥቦች ተነበቡ፣ {1} ሕንፃ(ዎች)፣ {2} ዛፍ(ዎች)፣ በ{3:.0f} ሰከንድ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="263"/>
+        <source>Terrain, buildings and trees of a point cloud</source>
+        <translation>የነጥብ ደመና መልክዓ ምድር፣ ሕንፃዎችና ዛፎች</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="269"/>
+        <source>From a LiDAR file: the altitude of the terrain and the height above it (rasters of 0.5 m), the outline of the buildings and the crown of each tree, with their height.
+
+The classes of the file are used when the area read has them. Without classes the ground, the roofs and the crowns are found by their shape, without a model.
+
+Checked on five tiles of 1 km² of LiDAR HD (IGN, France), against the terrain of IGN, the buildings of BD TOPO and the trees of Lyon. Without classes: terrain within 5 cm for half of the cells, but several metres off under some very large halls; six buildings found out of ten, eight out of ten of those found were right; nine trees out of ten in the streets of Lyon. Woods were not checked: crowns there merge more.
+
+PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5.5 GB of memory. QGIS then takes 1 GB for 1 km², 3 GB for 4 km². A cloud made from photographs has no pulse to tell a tree from a roof.</source>
+        <translation>ከLiDAR ፋይል፦ የመልክዓ ምድሩ ከፍታና ከእሱ በላይ ያለው ቁመት (0.5 m ራስተሮች)፣ የሕንፃዎች ዝርዝር ወሰንና የእያንዳንዱ ዛፍ ጉልላት፣ ከቁመታቸው ጋር።
+
+የተነበበው አካባቢ ሲኖራቸው የፋይሉ ክፍሎች ጥቅም ላይ ይውላሉ። ያለ ክፍሎች መሬቱ፣ ጣራዎቹና ጉልላቶቹ ያለ ሞዴል በቅርጻቸው ይገኛሉ።
+
+በአምስት የ1 km² የLiDAR HD (IGN፣ ፈረንሳይ) ሰድሮች ላይ ተፈትሿል፤ ከIGN መልክዓ ምድር፣ ከBD TOPO ሕንፃዎችና ከሊዮን ዛፎች ጋር ተነጻጽሯል። ያለ ክፍሎች፦ መልክዓ ምድር ለግማሽ ሴሎች በ5 cm ውስጥ፣ ነገር ግን በአንዳንድ ግዙፍ አዳራሾች ስር ብዙ ሜትር ልዩነት አለው፤ ከአሥር ሕንፃዎች ስድስቱ ተገኝተዋል፣ ከተገኙት ከአሥር ስምንቱ ትክክል ነበሩ፤ በሊዮን ጎዳናዎች ከአሥር ዛፎች ዘጠኙ። ጫካዎች አልተፈተሹም፦ እዚያ ጉልላቶች የበለጠ ይዋሃዳሉ።
+
+PDAL ፋይሉን ከQGIS ውጭ ያነባል፦ በአንድ km² ከ10 እስከ 30 s፣ ያለ ክፍሎች እስከ 5.5 GB ማህደረ ትውስታ። ከዚያ QGIS ለ1 km² 1 GB፣ ለ4 km² 3 GB ይወስዳል። ከፎቶዎች የተሠራ ደመና ዛፍን ከጣራ የሚለይ ምት የለውም።</translation>
     </message>
 </context>
 <context>
@@ -19675,6 +20374,50 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <source>{0} sampled pixels</source>
         <translation>{0} በናሙና የተወሰዱ ፒክሰሎች</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1432"/>
+        <source>Class to find</source>
+        <translation>የሚፈለግ ክፍል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1438"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>FLAIR የሚፈልገው የነገር ዓይነት፣ በፈረንሳይ በአንድ ፒክሰል 20 ሴ.ሜ ኦርቶፎቶዎች ላይ የሰለጠነ የIGN ሞዴል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1441"/>
+        <source>Find in the view</source>
+        <translation>በእይታ ውስጥ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1443"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>በሚታየው ካርታ ውስጥ የዚህን ክፍል ነገር ሁሉ አቅርብ (ቢበዛ 3 km²፣ በአንድ km² ከ1 እስከ 3 ደቂቃ)፤ የተጣበቁ ሕንፃዎች እንደ አንድ ነገር ይወጣሉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1454"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>በሚታየው ካርታ ውስጥ ያለ ጠቅታ ሕንፃ፣ መዋኛ ገንዳ ወይም ሌላ ክፍል ሁሉ ፈልግ፣ አንድ ጊዜ ወደ QGIS መገለጫዎ በሚወርድ የIGN ሞዴል፤ ከዚያ በአካባቢው በCPU ላይ ይሠራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3162"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>FLAIR ጫን ({0} MB)…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Find by class</source>
+        <translation>በክፍል ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>የFLAIR-HUB ሞዴልን አሁን ማውረድ ይፈልጋሉ (ወደ {0} MB)?
+
+ከ{1} ይመጣል፣ በSHA-256 ይረጋገጣል፣ ወደ QGIS መገለጫዎ ይሄዳል። ከዚያ በአካባቢው ይሠራል፦ ምንም ከኮምፒውተርዎ አይወጣም። የIGN ሞዴል (Etalab 2.0)፣ በፈረንሳይ በአንድ ፒክሰል 20 ሴ.ሜ ኦርቶፎቶዎች ላይ የሰለጠነ።</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -19787,6 +20530,11 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>የራስተር ናሙና አልተሳካም፤ በአነስ ያለ የሚታይ ክልል እንደገና ይሞክሩ።</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate፦ የነጥብ ደመና መስቀለኛ ክፍል</translation>
     </message>
 </context>
 <context>
@@ -20479,6 +21227,86 @@ onnxruntime ከPyPI በpip ይመጣል፣ ሞዴሉ ከhuggingface.co/{1}፣ �
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>የዝርዝር ደረጃ {0} ከ{1}፡ ለቀጣዩ G</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="488"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>የFLAIR ሞዴልን በማውረድ ላይ… {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="496"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>የFLAIR ሞዴል ተጭኗል፦ ክፍል ይምረጡ፣ ከዚያ በእይታ ውስጥ ፈልግ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="727"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>የFLAIR ሞዴል የለም፦ ፋይሉን {0} በአቃፊው {1} ውስጥ ያስቀምጡ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="732"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>ይህ ራስተር በዲግሪ ነው፦ መጀመሪያ ወደ ሜትር ፕሮጀክሽን ይቀይሩት</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>የሚታየው ካርታ ይህን ራስተር አያቋርጥም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="743"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>እይታው ከዚህ ራስተር {0:.1f} km² ያሳያል፣ ቢበዛ {1:.0f} km² ይነበባል፦ ያጉሉ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="752"/>
+        <source>This raster cannot be read</source>
+        <translation>ይህ ራስተር ሊነበብ አይችልም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="770"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>በእይታ ውስጥ በመፈለግ ላይ፦ {0}… {1} % (Escape ያቆመዋል)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="784"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>ነገሮቹ ሊፈለጉ አልቻሉም፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0}፦ {1} ነገሮች ቀርበዋል፦ ለማቆየት አንዱን ጠቅ ያድርጉ፣ ለመሻር በቀኝ ጠቅ ያድርጉ፣ Enter ሁሉንም ያቆያል፣ Escape ሁሉንም ይሽራል</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0}፦ በእይታ ውስጥ አዲስ ነገር አልተገኘም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="795"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>{0} ትናንሾቹ ቀርተዋል፦ ያጉሉ፣ ወይም የProcessing ስልተ ቀመርን ይጠቀሙ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="797"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>ይህ ምስል በጠንካራ ብሎኮች ተሳሏል፦ ፒክሰሎቹ ለFLAIR በጣም ትልቅ ናቸው፣ ወይም ቦታው ተደብቋል። በነገሮቹ አይተማመኑ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="800"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % የእይታው በሞዛይክ ስር ተደብቋል (ሚስጥራዊ ቦታ)፦ እዚያ ምንም አልተፈለገም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="803"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>ከ{1} ሰድሮች {0} ሊነበቡ አልቻሉም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="928"/>
+        <source>{0} objects kept</source>
+        <translation>{0} ነገሮች ተቀምጠዋል</translation>
     </message>
 </context>
 <context>

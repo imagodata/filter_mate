@@ -9011,6 +9011,196 @@ Turn the MCP server on?</source>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>Το «{0}» είναι μέτρηση: φιλτράρεται με εύρος, όχι με λίστα τιμών.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>1 σημείο σε πλάτος {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>Ένα νέφος σημείων δέχεται εύρος, λίστα τιμών ή τομή: δεν έχει οντότητες για μέτρηση ή σχεδίαση.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>Ένα ράστερ δέχεται εύρος ή λίστα κλάσεων: δεν έχει οντότητες για μέτρηση ή σχεδίαση.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>Κομμένη ράβδος: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>Κομμένες ράβδοι: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>Μέγιστη</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>Σε μοίρες</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>Ελάχιστη</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>Μετακινήστε τον δείκτη πάνω στον χάρτη</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>Δεν έμεινε κανένα εικονοστοιχείο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>Κανένα σημείο σε πλάτος {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>Δεν ήταν δυνατή η ανάγνωση καμίας τιμής στο «{0}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>Βορράς</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>Θέση της τομής</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>Το QGIS εξακολουθεί να ευρετηριάζει το «{0}»: η τομή του θα εμφανιστεί όταν διαβαστεί το νέφος.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>Ανάγνωση των σημείων…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>Τομή</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>Τομή του νέφους, από δυτικά προς ανατολικά</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>Κλίση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>Νότος</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>Το αρχείο του «{0}» δεν μπορεί να διαβαστεί.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>Η υπόμνηση του «{0}» έχει περισσότερες από {1} κλάσεις: ένα εύρος φιλτράρει τις τιμές του.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>Η υπόμνηση του «{0}» δεν ονομάζει καμία κλάση: ένα εύρος φιλτράρει τις τιμές του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>Τα σημεία αυτού του νέφους δεν μπόρεσαν να διαβαστούν.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>Οι τιμές του «{0}» είναι κωδικοί: η λίστα των κλάσεών του δίνει τις εκτάσεις τους.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>Ολόκληρο το ράστερ: δεν έχει σχεδιαστεί ζώνη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>Τιμή</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>Τιμές</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>Τιμές της ζώνης</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>{count} σημεία σχεδιασμένα, όχι όλα, σε πλάτος {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} σημεία σε πλάτος {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} από {value} και πάνω</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>Το «{0}» δεν έχει σύστημα συντεταγμένων: ορίστε του ένα στο QGIS για να το φιλτράρετε.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>Το «{0}» έχει ένα μόνο κανάλι, το «@1».</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>Το «{0}» έχει {1} κανάλια: ένα πάνελ φιλτράρει ένα ράστερ με ένα κανάλι (ύψη, κάλυψη γης). Αυτό το φιλτράρει το EXPLORING.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>Το «{0}» είναι εικόνα που σχεδιάζεται από μια υπηρεσία: δεν έχει τιμές για φιλτράρισμα.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>Το «{0}» είναι εικονικό νέφος σημείων, που διαβάζεται ανά πλακίδιο: ανοίξτε ένα από τα πλακίδιά του για μια τομή.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>Το «{0}» διαβάζεται μέσω δικτύου: φτιάξτε τοπικό αντίγραφο για να το φιλτράρετε σε ένα πάνελ.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9125,6 +9315,92 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/centroid_targets_sync.py" line="185"/>
         <source>Centroids apply to line and polygon targets: check one in the list of layers to filter</source>
         <translation>Τα κεντροειδή ισχύουν για στόχους γραμμών και πολυγώνων: επιλέξτε έναν στη λίστα των επιπέδων προς φιλτράρισμα</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>Κτίριο</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>Θερμοκήπιο</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>Πισίνα</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>Αδιαπέραστη επιφάνεια</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>Διαπερατή επιφάνεια</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>Γυμνό έδαφος</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>Νερό</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>Χιόνι</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>Ποώδης βλάστηση</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>Γεωργική γη</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>Οργωμένη γη</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>Αμπέλι</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>Φυλλοβόλα δέντρα</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>Κωνοφόρα δέντρα</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>Θάμνοι</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="47"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate: αναζήτηση των αντικειμένων μιας κλάσης</translation>
     </message>
 </context>
 <context>
@@ -10074,6 +10350,14 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="19"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate: λήψη του μοντέλου FLAIR</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -10619,6 +10903,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>Ό,τι μοιάζει με το εικονοστοιχείο που πατήθηκε, ή το αντικείμενο κάτω από το κλικ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>Εκκαθάριση της ζώνης</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>Τα εικονοστοιχεία ενός ράστερ δεν επιλέγονται στον χάρτη: τα φιλτράρουν τα γραφικά στοιχεία του πάνελ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>Η ζώνη βρίσκεται δίπλα στα {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>Ζώνη</translation>
     </message>
 </context>
 <context>
@@ -15929,6 +16233,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>This panel is being edited: click Done first.</source>
         <translation>Αυτός ο πίνακας είναι σε επεξεργασία: πατήστε πρώτα «Τέλος».</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>Ποσοστό της ζώνης πάνω από</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>Το «{0}» δεν είναι αριθμός.</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>Τιμές της ζώνης</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>Τομή</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -17698,6 +18022,381 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
         <source>The selected band is missing from one of the inputs.</source>
         <translation>Η επιλεγμένη ζώνη λείπει από μία από τις εισόδους.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>Ορθοφωτοχάρτης (περίπου 20 cm ανά εικονοστοιχείο)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="68"/>
+        <source>Classes to find</source>
+        <translation>Κλάσεις προς εύρεση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="70"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>Περιοχή ανάγνωσης (ολόκληρο το ράστερ αν είναι κενή)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="72"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>Ελάχιστη έκταση ενός αντικειμένου, σε m² (το πολύ 8 m² για τις πισίνες)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="75"/>
+        <source>Objects found</source>
+        <translation>Αντικείμενα που βρέθηκαν</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>Αριθμός αντικειμένων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>Ποσοστό της περιοχής που κρύβεται κάτω από μωσαϊκό (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>Πλακίδια που δεν μπόρεσαν να διαβαστούν</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>Εικόνα με συμπαγή μπλοκ (1) ή όχι (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>Το onnxruntime δεν είναι εγκατεστημένο: επιλέξτε Αντικείμενο του κλικ στην ομάδα PIPETTE ενός ράστερ στο πάνελ του FilterMate και αποδεχτείτε την εγκατάσταση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>Λείπει το μοντέλο FLAIR: τοποθετήστε το αρχείο {0} στο filtermate/models/{1} του φακέλου των προφίλ του QGIS</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="163"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>Το μοντέλο FLAIR δεν μπορεί να διαβαστεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>Η περιοχή που ζητήθηκε είναι εκτός του ράστερ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(ο λόγος βρίσκεται στο αρχείο καταγραφής του FilterMate)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>Το ράστερ είναι σε μοίρες: μετατρέψτε πρώτα την προβολή του σε μέτρα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>Η περιοχή είναι πολύ μεγάλη για μία εκτέλεση (το πολύ 16 km²): δώστε μικρότερη έκταση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>Καμία κλάση προς εύρεση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>Αυτό το ράστερ έχει εικονοστοιχεία των {0:.1f} m: το FLAIR εκπαιδεύτηκε στα 0,2 m, τα αντικείμενα θα είναι μέτρια</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>{0} πλακίδιο(-α) για ανάγνωση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>Ακυρώθηκε: δεν σχεδιάστηκε κανένα αντικείμενο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>Κανένα πλακίδιο δεν μπόρεσε να διαβαστεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>{0} από {1} πλακίδια δεν μπόρεσαν να διαβαστούν, δεν αναζητήθηκε τίποτα εκεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>Το {0:.0f} % της περιοχής κρύβεται κάτω από μωσαϊκό (ευαίσθητη τοποθεσία): δεν αναζητήθηκε τίποτα εκεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Αυτή η εικόνα σχεδιάζεται με συμπαγή μπλοκ: τα εικονοστοιχεία της είναι πολύ μεγάλα για το FLAIR ή η τοποθεσία είναι κρυμμένη. Μην βασίζεστε στα αντικείμενα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>{0} αντικείμενο(-α) βρέθηκαν σε {1:.0f} δλ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>Εύρεση των κτιρίων, των πισινών ή άλλων κλάσεων ενός ορθοφωτοχάρτη (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>Το FLAIR-HUB, ένα μοντέλο του IGN (Γαλλία), αποδίδει σε κάθε εικονοστοιχείο ενός ορθοφωτοχάρτη μία από τις 15 κλάσεις κάλυψης γης. Οι κηλίδες των κλάσεων που ζητήθηκαν γίνονται πολύγωνα, με την κλάση και την έκτασή τους.
+
+Σε τρεις ζώνες του 1 km² στη Γαλλία, δύο κτίρια στα τρία που βρέθηκαν ήταν σωστά και έξι κτίρια στα δέκα βρέθηκαν. Εκπαιδευμένο σε γαλλικούς ορθοφωτοχάρτες των 20 cm ανά εικονοστοιχείο: αλλού ή σε άλλη ανάλυση, ελέγξτε τα αντικείμενα.
+
+Το ράστερ σχεδιάζεται όπως στον χάρτη, σε πραγματικά χρώματα. Εκτελείται στην CPU, 1 έως 3 λεπτά ανά km², το πολύ 16 km². Οι τοποθεσίες που το IGN κρύβει κάτω από μωσαϊκό παραλείπονται.</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="90"/>
+        <source>Point cloud (a LAS, LAZ, COPC or EPT file)</source>
+        <translation>Νέφος σημείων (αρχείο LAS, LAZ, COPC ή EPT)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Classes of the points</source>
+        <translation>Κλάσεις των σημείων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Used when the file has them</source>
+        <translation>Χρησιμοποιούνται όταν το αρχείο τις έχει</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Those of the file only</source>
+        <translation>Μόνο αυτές του αρχείου</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Not used: found again by their shape</source>
+        <translation>Δεν χρησιμοποιούνται: ανακαλύπτονται από το σχήμα τους</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="95"/>
+        <source>Area to read (the whole cloud when empty, 4 km² at most)</source>
+        <translation>Περιοχή ανάγνωσης (ολόκληρο το νέφος αν είναι κενή, το πολύ 4 km²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="97"/>
+        <source>Least area of a building, in m²</source>
+        <translation>Ελάχιστη έκταση ενός κτιρίου, σε m²</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="100"/>
+        <source>Least height of a tree, in metres</source>
+        <translation>Ελάχιστο ύψος ενός δέντρου, σε μέτρα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="103"/>
+        <source>Terrain (altitude)</source>
+        <translation>Έδαφος (υψόμετρο)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="104"/>
+        <source>Height above the terrain</source>
+        <translation>Ύψος πάνω από το έδαφος</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Buildings</source>
+        <translation>Κτίρια</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Trees</source>
+        <translation>Δέντρα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="109"/>
+        <source>Number of buildings</source>
+        <translation>Αριθμός κτιρίων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="110"/>
+        <source>Number of trees</source>
+        <translation>Αριθμός δέντρων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="111"/>
+        <source>Ground read from the classes of the file (1) or not (0)</source>
+        <translation>Έδαφος που διαβάστηκε από τις κλάσεις του αρχείου (1) ή όχι (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="119"/>
+        <source>The point cloud cannot be read</source>
+        <translation>Το νέφος σημείων δεν μπορεί να διαβαστεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="123"/>
+        <source>PDAL 2.4 or later is needed: it comes with QGIS on Windows and macOS, and is a package on Linux</source>
+        <translation>Απαιτείται PDAL 2.4 ή νεότερο: συνοδεύει το QGIS σε Windows και macOS και είναι πακέτο στο Linux</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="126"/>
+        <source>The point cloud has no coordinate system: set the one of the layer first</source>
+        <translation>Το νέφος σημείων δεν έχει σύστημα συντεταγμένων: ορίστε πρώτα αυτό του επιπέδου</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="136"/>
+        <source>The coordinates of the point cloud must be in metres: reproject it first</source>
+        <translation>Οι συντεταγμένες του νέφους σημείων πρέπει να είναι σε μέτρα: μετατρέψτε πρώτα την προβολή του</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="138"/>
+        <source>A metre of this projection is not one on the ground (Web Mercator is so): reproject the point cloud first</source>
+        <translation>Ένα μέτρο αυτής της προβολής δεν είναι μέτρο στο έδαφος (όπως συμβαίνει με το Web Mercator): μετατρέψτε πρώτα την προβολή του νέφους σημείων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="144"/>
+        <source>The area asked is off the point cloud</source>
+        <translation>Η περιοχή που ζητήθηκε είναι εκτός του νέφους σημείων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="156"/>
+        <source>The area to read is empty</source>
+        <translation>Η περιοχή ανάγνωσης είναι κενή</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="157"/>
+        <source>The area is too large for one run (4 km² at most): give a smaller extent</source>
+        <translation>Η περιοχή είναι πολύ μεγάλη για μία εκτέλεση (το πολύ 4 km²): δώστε μικρότερη έκταση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="158"/>
+        <source>Too many points to find the ground without classes (60 million at most): give a smaller extent</source>
+        <translation>Πάρα πολλά σημεία για να βρεθεί το έδαφος χωρίς κλάσεις (το πολύ 60 εκατομμύρια): δώστε μικρότερη έκταση</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="159"/>
+        <source>This point cloud cannot be read by PDAL: choose a LAS, LAZ, COPC or EPT file (COPC or EPT on a server), not a virtual point cloud</source>
+        <translation>Αυτό το νέφος σημείων δεν μπορεί να διαβαστεί από το PDAL: επιλέξτε αρχείο LAS, LAZ, COPC ή EPT (COPC ή EPT σε διακομιστή), όχι εικονικό νέφος σημείων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="161"/>
+        <source>No point of a laser pulse in this area: it is empty, or the cloud was made from photographs</source>
+        <translation>Κανένα σημείο παλμού λέιζερ σε αυτή την περιοχή: είναι κενή ή το νέφος δημιουργήθηκε από φωτογραφίες</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="162"/>
+        <source>No ground in this area: no point there has the ground class, or nothing low enough was found</source>
+        <translation>Δεν υπάρχει έδαφος σε αυτή την περιοχή: κανένα σημείο δεν έχει την κλάση εδάφους ή δεν βρέθηκε τίποτα αρκετά χαμηλό</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="163"/>
+        <source>The point cloud could not be read</source>
+        <translation>Το νέφος σημείων δεν μπόρεσε να διαβαστεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="170"/>
+        <source>Nothing to write: choose at least one output</source>
+        <translation>Δεν υπάρχει τίποτα να γραφτεί: επιλέξτε τουλάχιστον μία έξοδο</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="172"/>
+        <source>The filter of the layer is not used: every point of the file is read</source>
+        <translation>Το φίλτρο του επιπέδου δεν χρησιμοποιείται: διαβάζονται όλα τα σημεία του αρχείου</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Reading the points…</source>
+        <translation>Ανάγνωση των σημείων…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Finding the ground without classes…</source>
+        <translation>Εύρεση του εδάφους χωρίς κλάσεις…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the buildings…</source>
+        <translation>Αναζήτηση των κτιρίων…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the trees…</source>
+        <translation>Αναζήτηση των δέντρων…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="190"/>
+        <source>Canceled: nothing was written</source>
+        <translation>Ακυρώθηκε: δεν γράφτηκε τίποτα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="201"/>
+        <source>A raster could not be written</source>
+        <translation>Ένα ράστερ δεν μπόρεσε να γραφτεί</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="246"/>
+        <source>ground</source>
+        <translation>έδαφος</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="248"/>
+        <source>buildings</source>
+        <translation>κτίρια</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="250"/>
+        <source>trees</source>
+        <translation>δέντρα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="252"/>
+        <source>Found by their shape, without the classes of the file: {0}. Check them</source>
+        <translation>Βρέθηκαν από το σχήμα τους, χωρίς τις κλάσεις του αρχείου: {0}. Ελέγξτε τα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="255"/>
+        <source>No pulse came back twice in this area: its trees cannot be told from the rest</source>
+        <translation>Κανένας παλμός δεν επέστρεψε δύο φορές σε αυτή την περιοχή: τα δέντρα της δεν διακρίνονται από τα υπόλοιπα</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="256"/>
+        <source>{0} points read, {1} building(s), {2} tree(s), in {3:.0f} s</source>
+        <translation>{0} σημεία διαβάστηκαν, {1} κτίριο(-α), {2} δέντρο(-α), σε {3:.0f} δλ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="263"/>
+        <source>Terrain, buildings and trees of a point cloud</source>
+        <translation>Έδαφος, κτίρια και δέντρα ενός νέφους σημείων</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="269"/>
+        <source>From a LiDAR file: the altitude of the terrain and the height above it (rasters of 0.5 m), the outline of the buildings and the crown of each tree, with their height.
+
+The classes of the file are used when the area read has them. Without classes the ground, the roofs and the crowns are found by their shape, without a model.
+
+Checked on five tiles of 1 km² of LiDAR HD (IGN, France), against the terrain of IGN, the buildings of BD TOPO and the trees of Lyon. Without classes: terrain within 5 cm for half of the cells, but several metres off under some very large halls; six buildings found out of ten, eight out of ten of those found were right; nine trees out of ten in the streets of Lyon. Woods were not checked: crowns there merge more.
+
+PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5.5 GB of memory. QGIS then takes 1 GB for 1 km², 3 GB for 4 km². A cloud made from photographs has no pulse to tell a tree from a roof.</source>
+        <translation>Από ένα αρχείο LiDAR: το υψόμετρο του εδάφους και το ύψος πάνω από αυτό (ράστερ των 0,5 m), το περίγραμμα των κτιρίων και η κόμη κάθε δέντρου, με το ύψος τους.
+
+Οι κλάσεις του αρχείου χρησιμοποιούνται όταν η περιοχή που διαβάστηκε τις έχει. Χωρίς κλάσεις, το έδαφος, οι στέγες και οι κόμες βρίσκονται από το σχήμα τους, χωρίς μοντέλο.
+
+Ελέγχθηκε σε πέντε πλακίδια του 1 km² του LiDAR HD (IGN, Γαλλία), με βάση το έδαφος του IGN, τα κτίρια της BD TOPO και τα δέντρα της Λυών. Χωρίς κλάσεις: έδαφος με ακρίβεια 5 cm για τα μισά κελιά, αλλά με απόκλιση πολλών μέτρων κάτω από ορισμένες πολύ μεγάλες αίθουσες· βρέθηκαν έξι κτίρια στα δέκα, οκτώ στα δέκα από αυτά που βρέθηκαν ήταν σωστά· εννέα δέντρα στα δέκα στους δρόμους της Λυών. Τα δάση δεν ελέγχθηκαν: εκεί οι κόμες συγχωνεύονται περισσότερο.
+
+Το PDAL διαβάζει το αρχείο έξω από το QGIS: 10 έως 30 δλ ανά km², και χωρίς κλάσεις έως 5,5 GB μνήμης. Έπειτα το QGIS χρειάζεται 1 GB για 1 km², 3 GB για 4 km². Ένα νέφος που δημιουργήθηκε από φωτογραφίες δεν έχει παλμό για να ξεχωρίσει ένα δέντρο από μια στέγη.</translation>
     </message>
 </context>
 <context>
@@ -19675,6 +20374,50 @@ onnxruntime comes from PyPI with pip, the model from huggingface.co/{1}, each fi
         <source>{0} sampled pixels</source>
         <translation>{0} εικονοστοιχεία στο δείγμα</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1432"/>
+        <source>Class to find</source>
+        <translation>Κλάση προς εύρεση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1438"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>Είδος αντικειμένου που ψάχνει το FLAIR, ένα μοντέλο του IGN εκπαιδευμένο σε γαλλικούς ορθοφωτοχάρτες των 20 cm ανά εικονοστοιχείο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1441"/>
+        <source>Find in the view</source>
+        <translation>Εύρεση στην προβολή</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1443"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>Προτείνει όλα τα αντικείμενα αυτής της κλάσης στον ορατό χάρτη (το πολύ 3 km², 1 έως 3 λεπτά ανά km²)· τα κτίρια που εφάπτονται βγαίνουν ως ένα αντικείμενο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1454"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>Εύρεση χωρίς κλικ όλων των κτιρίων, των πισινών ή άλλων κλάσεων του ορατού χάρτη, με ένα μοντέλο του IGN που κατεβαίνει μία φορά στο προφίλ σας του QGIS· έπειτα εκτελείται τοπικά, στην CPU</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3162"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>Εγκατάσταση του FLAIR ({0} MB)…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Find by class</source>
+        <translation>Εύρεση ανά κλάση</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>Να γίνει τώρα λήψη του μοντέλου FLAIR-HUB (περίπου {0} MB);
+
+Προέρχεται από το {1}, ελέγχεται με το SHA-256 και τοποθετείται στο προφίλ σας του QGIS. Έπειτα εκτελείται τοπικά: τίποτα δεν φεύγει από τον υπολογιστή σας. Μοντέλο του IGN (Etalab 2.0), εκπαιδευμένο σε γαλλικούς ορθοφωτοχάρτες των 20 cm ανά εικονοστοιχείο.</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -19787,6 +20530,11 @@ onnxruntime comes from PyPI with pip, the model from huggingface.co/{1}, each fi
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>Η δειγματοληψία ράστερ απέτυχε· δοκιμάστε ξανά με μικρότερη ορατή έκταση.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate: τομή ενός νέφους σημείων</translation>
     </message>
 </context>
 <context>
@@ -20479,6 +21227,86 @@ onnxruntime comes from PyPI with pip, the model from huggingface.co/{1}, each fi
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>Επίπεδο λεπτομέρειας {0} από {1}: G για το επόμενο</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="488"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>Λήψη του μοντέλου FLAIR… {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="496"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>Το μοντέλο FLAIR εγκαταστάθηκε: επιλέξτε μια κλάση και έπειτα Εύρεση στην προβολή</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="727"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>Λείπει το μοντέλο FLAIR: τοποθετήστε το αρχείο {0} στον φάκελο {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="732"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>Αυτό το ράστερ είναι σε μοίρες: μετατρέψτε πρώτα την προβολή του σε μέτρα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>Ο ορατός χάρτης δεν τέμνει αυτό το ράστερ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="743"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>Η προβολή δείχνει {0:.1f} km² αυτού του ράστερ, διαβάζονται το πολύ {1:.0f} km²: κάντε μεγέθυνση</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="752"/>
+        <source>This raster cannot be read</source>
+        <translation>Αυτό το ράστερ δεν μπορεί να διαβαστεί</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="770"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>Αναζήτηση στην προβολή: {0}… {1} % (το Escape τη σταματά)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="784"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>Η αναζήτηση των αντικειμένων απέτυχε: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0}: {1} αντικείμενα προτάθηκαν: ένα κλικ κρατά ένα, δεξί κλικ το απορρίπτει, το Enter τα κρατά όλα, το Escape τα απορρίπτει όλα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0}: δεν βρέθηκε νέο αντικείμενο στην προβολή</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="795"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>{0} μικρότερα παραλείπονται: κάντε μεγέθυνση ή χρησιμοποιήστε τον αλγόριθμο της Επεξεργασίας</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="797"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>Αυτή η εικόνα σχεδιάζεται με συμπαγή μπλοκ: τα εικονοστοιχεία της είναι πολύ μεγάλα για το FLAIR ή η τοποθεσία είναι κρυμμένη. Μην βασίζεστε στα αντικείμενα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="800"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>Το {0:.0f} % της προβολής κρύβεται κάτω από μωσαϊκό (ευαίσθητη τοποθεσία): δεν αναζητήθηκε τίποτα εκεί</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="803"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>{0} από {1} πλακίδια δεν μπόρεσαν να διαβαστούν</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="928"/>
+        <source>{0} objects kept</source>
+        <translation>{0} αντικείμενα κρατήθηκαν</translation>
     </message>
 </context>
 <context>
