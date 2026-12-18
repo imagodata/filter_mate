@@ -121,13 +121,15 @@ class TargetCounts(QObject):
     def schedule(self) -> None:
         self._timer.start()
 
-    def stop(self) -> None:
-        """The band went away: nothing is counted nor selected any more."""
+    def stop(self) -> bool:
+        """The band went away: nothing is counted nor selected any more. True when it held numbers, to say again."""
+        held = self._key is not None or bool(self._found)
         self._timer.stop()
         self._drop_read()
         self._key = self._asked = self._chosen_count = None
         self._found, self._bare = {}, {}
         self._clear_selections()
+        return held
 
     def _drop_read(self) -> None:
         slot = getattr(self, "_read_slot", None)
@@ -165,7 +167,9 @@ class TargetCounts(QObject):
         layer = getattr(self._dock, "current_layer", None)
         cards = self._native.filtering
         wanted = None
-        if cards is not None and cards.joined and isinstance(layer, QgsVectorLayer) and not self._native.choice._covered():
+        # Joined to EXPLORING, or under a panel of widgets in its place: the relation is in a band (``holder``)
+        if cards is not None and cards.holder() is not None and isinstance(layer, QgsVectorLayer) \
+                and not self._native.choice._covered():
             wanted = self._question(layer, cards)
         if wanted is None:
             changed = bool(self._found) or self._key is not None
@@ -357,6 +361,8 @@ class TargetCounts(QObject):
                 return None  # one feature: nothing is filtered without it
         if not 0 <= layer.featureCount() <= reads.MOST_CHOSEN or layer.selectedFeatureCount():
             return None  # the engines take what is selected in QGIS first
+        if self._native.under_panel():
+            return None  # what the panel above FILTERING chooses is the source: nothing chosen, nothing to say
         # no choice: every feature of the source layer
         return Choice(("whole",), request=QgsFeatureRequest().setNoAttributes(), all=True)
 

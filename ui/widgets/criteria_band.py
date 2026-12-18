@@ -181,6 +181,17 @@ class CriteriaBand(QFrame):
         self.others.clicked.connect(lambda _checked=False: self._show_layers())
         self.others.hide()
         said.addWidget(self.others)
+        # « → 484 matching »: what the choice keeps in the layers to filter of FILTERING, while a panel stands above
+        # it (``set_matching``), as the band of EXPLORING says it. Never cut: the sentence before it is
+        self.arrow = QLabel("→", self)
+        self.arrow.setObjectName("label_criteria_arrow")
+        self.arrow.hide()
+        said.addWidget(self.arrow)
+        self.matching = QLabel(self)
+        self.matching.setObjectName("label_criteria_matching")
+        self.matching.setTextFormat(Qt.TextFormat.PlainText)
+        self.matching.hide()
+        said.addWidget(self.matching)
         column.addLayout(said)
         # The relation and the distance of FILTERING, while a panel stands above it in the place of EXPLORING
         # (ui/layout/native_duo.py, ``_panel_band``): as in the band of EXPLORING, lent and given back
@@ -419,6 +430,16 @@ class CriteriaBand(QFrame):
         self.others.setVisible(len(layers) > 1)
         self.others.setEnabled(not busy)
         return self._take_height() or before is None or grown
+
+    def set_matching(self, text: str, tip: str = "") -> None:
+        """``text``: « 484 matching », what the choice of the panel keeps in the layers to filter of FILTERING, then
+        « 484 kept » once filtered (``NativeDuo.matching``); "" for none. ``tip``: what each layer would show."""
+        if (text, tip) == (self.matching.text(), self.matching.toolTip()):
+            return
+        self.matching.setText(text)
+        for part in (self.arrow, self.matching):
+            part.setToolTip(tip)
+            part.setVisible(bool(text))
 
     def _show_layers(self) -> None:
         """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""

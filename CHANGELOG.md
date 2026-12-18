@@ -4,6 +4,12 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A panel of widgets above FILTERING, in the place of EXPLORING, has the FILTERING of the duo of the dock: no row of
+  its source layer (the layer of what is chosen in the panel is the source), the band of the panels says what the
+  choice keeps of the layers to filter after its figures (« → 484 matching », then « 484 kept »; each layer in its
+  tooltip), and FILTERING says under its words what each layer would show (« With the filter already set »). The
+  agent knows it: it prepares the layers to filter, the relation and the distance for the layer the panel chooses in.
+- The band at the foot of EXPLORING, alone, names the vector layer « Unfilter » frees in its tooltip.
 - In a duo of panels, the band has the relation and the distance of the spatial filter of the panel below on a line
   of its own, set there as in its editor (only what is set is written: a distance changed keeps its relations);
   its box « Relation » turns it on or off, and the line stays. Without one, once something is chosen, the band

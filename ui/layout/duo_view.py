@@ -584,6 +584,12 @@ class DuoView(QObject):
         shown = offer or bool(getattr(self.band, "holds_relation", lambda: False)())
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
+        if hasattr(self.band, "set_matching"):
+            # Under a panel, what FILTERING would keep of its layers to filter: « → 484 matching », once chosen
+            native = getattr(self._sections._dock, "_fm_native", None)
+            matching = getattr(native, "matching", None) if said else None
+            counted = [layer.layer_id for layer in getattr(figures, "layers", ())]  # the source must be one of them
+            self.band.set_matching(*(matching(counted) if matching is not None else ("", "")))
         return hidden == shown or shown and moved  # it came, went, or took another height
 
     def update_criteria(self) -> None:
