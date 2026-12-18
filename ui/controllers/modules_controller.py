@@ -1337,7 +1337,10 @@ class ModulesController(QObject):
                     panel=left[0], mate=left[1]))
             saved = self.save(wanted)
             # A duo it undid: « Duo undone: Undo » in the upper panel for a few seconds (Simon, 18/12/2026)
-            offer_link_undo(self, module_id, modules, saved, duo_links.broken_by(modules, module_id, mate_id))
+            try:
+                offer_link_undo(self, module_id, modules, saved, duo_links.broken_by(modules, module_id, mate_id))
+            except Exception:  # the duo is written: a line that cannot show does not make the link fail
+                logger.warning("No « Duo undone » line after the chain", exc_info=True)
             return saved is not None
         except (model.ModuleError, WidgetError) as exc:
             tab = self.tab(module_id)

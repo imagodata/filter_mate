@@ -13,6 +13,12 @@ All notable changes to FilterMate will be documented in this file.
   panel merged away opens alone, and the note says so. The panel kept says what was done with « Undo », which gives
   back both panels and what their layers held. Keep both is kept in the project for the pair. The agent says when
   it made a panel that has such a twin.
+- A panel of widgets above FILTERING, in the place of EXPLORING, has the FILTERING of the duo of the dock: no row of
+  its source layer (the layer of what is chosen in the panel is the source), the band of the panels says what the
+  choice keeps of the layers to filter after its figures (« → 484 matching », then « 484 kept »; each layer in its
+  tooltip), and FILTERING says under its words what each layer would show (« With the filter already set »). The
+  agent knows it: it prepares the layers to filter, the relation and the distance for the layer the panel chooses in.
+- The band at the foot of EXPLORING, alone, names the vector layer « Unfilter » frees in its tooltip.
 - The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
   it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
   gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
