@@ -14,7 +14,7 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
-from qgis.PyQt.QtGui import QColor
+from qgis.PyQt.QtGui import QColor, QPainter, QPalette
 from qgis.PyQt.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
     QWidget, QWidgetAction,
@@ -118,6 +118,26 @@ def chosen_look(selection: QColor, ground: QColor, dark: bool, frame: str = "fra
     return sheet, sign
 
 
+class _Sentence(QLabel):
+    """The sentence of the figures: cut with « … » where the room ends, its text whole (its tooltip says it). « → 484
+    matching » after it keeps its room under a panel above FILTERING."""
+
+    def paintEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        rect = self.contentsRect()
+        text = self.text()
+        if not text or self.fontMetrics().horizontalAdvance(text) <= rect.width():
+            super().paintEvent(event)
+            return
+        painter = QPainter(self)
+        try:
+            cut = self.fontMetrics().elidedText(text, Qt.TextElideMode.ElideRight, rect.width())
+            flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+            self.style().drawItemText(painter, rect, int(getattr(flags, "value", flags)), self.palette(),
+                                      self.isEnabled(), cut, QPalette.ColorRole.WindowText)
+        finally:
+            painter.end()
+
+
 class CriteriaBand(QFrame):
     dropped = pyqtSignal(str, str)  # the cross of a criterion: (panel, widget)
     cleared = pyqtSignal()
@@ -168,7 +188,7 @@ class CriteriaBand(QFrame):
         self.sign.setFixedSize(SIGN, SIGN)
         self.sign.hide()
         said.addWidget(self.sign)
-        self.figures = QLabel(self)
+        self.figures = _Sentence(self)
         self.figures.setObjectName("label_criteria_figures")
         self.figures.setTextFormat(Qt.TextFormat.PlainText)
         self.figures.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)

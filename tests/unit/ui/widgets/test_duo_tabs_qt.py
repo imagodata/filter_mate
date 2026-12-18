@@ -508,6 +508,17 @@ def test_under_a_panel_the_band_says_what_filtering_keeps(band):
     assert band.matching.isHidden() and band.arrow.isHidden() and band.matching.toolTip() == ""
 
 
+def test_a_sentence_without_room_ends_with_three_dots_and_stays_whole(band):
+    long = "29 of 48 shops chosen · 12 of 48 trees chosen · 3 of 9 roads chosen"
+    band.say([("m1", "w1", "cafe", "")], long)
+    band.set_matching("29 matching")
+    band.resize(240, band.height())
+    settled()
+    assert band.figures.text() == long and band.figures.toolTip() == long
+    assert band.figures.width() < band.figures.fontMetrics().horizontalAdvance(long)
+    assert not band.grab().isNull()  # drawn cut, without an error of the style
+
+
 def test_the_band_of_the_panels_says_the_numbers_of_filtering_for_a_choice_of_its_layer(band):
     """``DuoView._say_criteria``: « → N matching » once the panel chose, for the source layer it counts only."""
     import types
