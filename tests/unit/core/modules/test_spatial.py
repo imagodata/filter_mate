@@ -230,3 +230,11 @@ def test_a_name_typed_chooses_the_equal_one_then_the_one_it_starts_then_the_one_
     assert spatial.typed_match(names, "nowhere") is None
     assert spatial.typed_match(names, "  ") is None and spatial.typed_match([], "a") is None
     assert spatial.typed_match(["Zone 130", " Zone 13 "], "zone 13") == 1  # the spaces around a name do not count
+
+
+def test_a_panel_whose_spatial_filter_is_on_and_chooses_takes_its_targets_over():
+    chosen = dict(kind="spatial", mode=spatial.MULTIPLE, key="id", chosen=["1"])
+    assert spatial.takes_over([dict(kind="range"), chosen])
+    assert not spatial.takes_over([dict(kind="range"), dict(chosen, on=False)])  # turned off: a step of no pass
+    assert not spatial.takes_over([dict(chosen, chosen=[])])  # nothing chosen: it filters nothing
+    assert not spatial.takes_over([dict(kind="values", chosen=["a"])]) and not spatial.takes_over(None)

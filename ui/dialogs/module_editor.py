@@ -25,6 +25,7 @@ from ...adapters.agent.agent_widgets import field_value_type
 from ...adapters.modules import chooser_rows, coverage_rows, store
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
+from ..widgets.spatial_row import predicate_word
 from .chooser_fields import AGGREGATES, KINDS, ChooserFields
 
 try:
@@ -344,7 +345,7 @@ class WidgetEditor(_Editor):
         spatial_form.addRow(self.targets)
         self.predicates = QListWidget(self.spatial)
         for name in PREDICATES:
-            item = QListWidgetItem(QCoreApplication.translate("ComboboxPopulationManager", name), self.predicates)
+            item = QListWidgetItem(predicate_word(name), self.predicates)  # its label of the catalog is its data
             item.setData(Qt.ItemDataRole.UserRole, name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if name in settings["geometric_predicates"]
