@@ -932,6 +932,9 @@ class Zones(QWidget):
         if (self.right.orientation() == Qt.Orientation.Horizontal and window_map.parentWidget() is self.right
                 and window_map.isVisible()):
             window.map_width = clean_map({"width": window_map.width()}).get("width")
+            # Shared so already: the tiles laid out again as the drag crosses a column of theirs keep it (``fit_map``)
+            handle = self.right.handleWidth() if not self.tiles_area.isHidden() else 0
+            self._map_fitted = (self.right.contentsRect().width() - handle, window.map_width)
             window.map_chosen.emit()
 
     def _columns_now(self) -> Tuple[int, int]:

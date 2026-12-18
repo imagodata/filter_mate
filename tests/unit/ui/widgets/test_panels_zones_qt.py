@@ -8,7 +8,7 @@ import pytest
 
 from .test_module_tab_qt import (BINDING, PKG, QtCore, QtGui, QtWidgets, controller_module,  # noqa: F401
                                  kinds, model, registry, real_qt, tab_module)
-from .test_panels_window_qt import fake_map
+from .test_panels_window_qt import _double_click, fake_map
 
 pytestmark = pytest.mark.unit
 KEYS = ("module_m1", "module_m2", "module_m3")
@@ -414,6 +414,24 @@ def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_leas
     assert urgent.property("fm_note") == "pending" and urgent.width() >= urgent.minimumSizeHint().width()
     assert zoned.window.heading.isHidden()  # the name of the window gave its room to the tabs and to what waits
     assert all(tab.shown_text() == tab.text() for tab in zoned.window.tab_buttons.values())
+
+
+def test_with_words_on_its_buttons_beside_map_the_note_that_waits_is_cut_never_gone(zoned):
+    """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words, and « Map », leave the notes
+    less room. What waits for Filter is cut, its panel still named; the tabs keep their words."""
+    modules, window = zoned.modules, zoned.window
+    modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
+    zoned.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
+    window.resize(1180, 700)
+    zoned.zones.refresh_banner()
+    _flush()
+    assert window.map_button.isVisible() and window.map_button.shown_text() == "Map"
+    urgent, *others = _notes(zoned)
+    assert urgent.property("fm_note") == "pending" and urgent.isVisible() and urgent.width() > 0
+    assert urgent.shown_text().startswith("Mixed") and urgent.shown_text().endswith("…")
+    assert all(note.toolTip() == note.text() for note in _notes(zoned))
+    assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
 
 
 def test_unfilter_undo_and_redo_name_their_panels(zoned):
@@ -1008,3 +1026,39 @@ def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zo
     _flush()
     assert window.map_width is None and window.map_state() == {"shown": True}
     assert abs(zones.tiles_area.width() - 320) <= 1
+
+
+def test_a_drag_of_its_handle_across_a_column_of_tiles_takes_the_map_all_the_way(zoned):
+    """The tiles laid out again as the drag crosses a column of theirs do not take the map back a step."""
+    zones, window = zoned.zones, zoned.window
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    right, window_map = zones.right, window.window_map
+    columns, missed = {zones._grid_columns[1]}, []
+    for place in range(right.width() - 340, 280, -40):  # the tiles wider, a step at a time, as a drag goes
+        right.moveSplitter(place, 1)
+        _flush()
+        columns.add(zones._grid_columns[1])
+        if window_map.width() != place or window.map_width != place:
+            missed.append((place, window_map.width(), window.map_width))
+    assert len(columns) > 1 and missed == []
+
+
+def test_back_in_columns_a_double_click_on_the_handle_of_the_map_gives_it_its_automatic_width(zoned):
+    window = zoned.window
+    fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window.set_layout("columns", by_user=True)  # the map leaves the zones for the columns: a handle of its own there
+    _flush()
+    page, window_map = window.columns_area, window.window_map
+    assert window_map.parentWidget() is page and window_map.isVisible()
+    page.moveSplitter(page.width() - 300, 1)
+    _flush()
+    assert window.map_width == window_map.width()
+    handle = page.handle(page.indexOf(window_map))
+    assert handle.toolTip() == "Drag to size the map. Double-click: its automatic width again"
+    _double_click(handle)
+    _flush()
+    assert window.map_width is None and window.map_state() == {"shown": True}

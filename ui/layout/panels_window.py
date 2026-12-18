@@ -308,7 +308,10 @@ class PanelsWindow(QWidget):
         self.stack.addWidget(self.zones)
         self.window_map = WindowMap(self.columns_area)
         self.window_map.hide()  # until the user shows it (``place_map`` puts it where the dashboard has room)
+        # Its canvas could not be made: hidden, « Map » greyed (once the show that tried it is over).
+        self.window_map.unavailable.connect(self._map_unavailable, Qt.ConnectionType.QueuedConnection)
         self.columns_area.addWidget(self.window_map)
+        self._watch_map_handle()
         self.columns_area.setStretchFactor(0, 1)
         self.columns_area.setStretchFactor(1, 0)
         self.columns_area.splitterMoved.connect(self._map_moved)
@@ -513,6 +516,7 @@ class PanelsWindow(QWidget):
     def set_map_shown(self, shown: bool, by_user: bool = False) -> None:
         """The map of the project in the middle of the dashboard, or not (``by_user``: said, the layout of the project
         keeps it)."""
+        shown = shown and self.window_map.failed is None  # a canvas that could not be made: nothing to show
         changed = shown != self.map_shown
         self.map_shown = shown
         self.map_button.setChecked(shown)
@@ -542,6 +546,7 @@ class PanelsWindow(QWidget):
             if home is self.columns_area:
                 home.addWidget(window_map)
                 home.setStretchFactor(home.indexOf(window_map), 0)  # the columns take what the window gains
+                self._watch_map_handle()  # a handle of its own each time it comes back
             else:
                 home.insertWidget(0, window_map)
         self.zones.fit_map()
@@ -569,15 +574,37 @@ class PanelsWindow(QWidget):
 
     def _map_moved(self, _pos: int, _index: int) -> None:
         """The user moved the handle between the columns and the map: its width is kept, in zones too, as the width
-        of the rail is (not a step of the layout)."""
-        if self.window_map.parentWidget() is self.columns_area and self.window_map.isVisible():
-            self.map_width = clean_map({"width": self.window_map.width()}).get("width")
+        of the rail is (not a step of the layout). Never wider than the window lays it out (``map_split``: a column
+        beside it): held there as the handle is dragged, the width kept is the one shown."""
+        page, window_map = self.columns_area, self.window_map
+        if window_map.parentWidget() is page and window_map.isVisible():
+            room = page.contentsRect().width() - page.handleWidth()
+            width, _rest = map_split(room, window_map.width(), window_map.width(), COLUMN_WIDTH)
+            self.map_width = clean_map({"width": width}).get("width")
+            self._fit_columns_map()
             self.map_chosen.emit()
 
+    def _watch_map_handle(self) -> None:
+        """The handle between the columns and the map: its double click gives the map its automatic width again
+        (``eventFilter``), as « Reset the layout of the window » does in zones."""
+        handle = self.columns_area.handle(self.columns_area.indexOf(self.window_map))
+        handle.setToolTip(_tr("Drag to size the map. Double-click: its automatic width again"))
+        handle.installEventFilter(self)
+
+    def _map_unavailable(self) -> None:
+        self.set_map_shown(False)  # hidden, « Map » greyed saying why (``_say_map``)
+
     def _say_map(self) -> None:
-        tip = _tr("Hide the map") if self.map_shown else _tr("Show the map in this window")
-        self.map_button.setToolTip(tip)
+        window_map = getattr(self, "window_map", None)
+        failed = window_map.failed if window_map is not None else None
+        if failed is not None:
+            tip = _tr("No map here: QGIS could not make it")
+            self.map_button.setToolTip(f"{tip}\n{failed}")
+        else:
+            tip = _tr("Hide the map") if self.map_shown else _tr("Show the map in this window")
+            self.map_button.setToolTip(tip)
         self.map_button.setAccessibleName(tip)
+        self.map_button.setEnabled(failed is None)
 
     # --- its panels -------------------------------------------------------------------
 
@@ -762,10 +789,15 @@ class PanelsWindow(QWidget):
     def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
         if watched is getattr(self, "columns_area", None) and event.type() == QEvent.Type.Resize:
             self._fit_columns_map()
+        elif event.type() == QEvent.Type.MouseButtonDblClick and watched is self.columns_area.handle(
+                self.columns_area.indexOf(self.window_map)):
+            self.set_map_width(None, by_user=True)
+            return True
         return False
 
     def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
-        # Only the keys no widget of a panel took: Escape in a field, or ending a layout session, stays theirs.
+        # Only the keys no widget of a panel took: Escape in a field, or ending a layout session, stays theirs. The
+        # map lets its Escape go on to here (ui/layout/window_map.py).
         if event.key() == Qt.Key.Key_Escape and self.isFullScreen():
             self.leave_full_screen()
             event.accept()
