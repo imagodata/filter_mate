@@ -5,7 +5,8 @@ reads (the mockup of 16/12/2026, tab « Relations » of the window of panels); i
 ``build`` says what there is to draw, ``reach`` what the choice of a widget leads to, ``place`` where each thing
 stands for a width. A duo is a band across the map: its upper panel at the left, its lower panel at the right. The
 layers stand in one column between them, as a tree is read: each one followed by those under it, so that no wire of
-a panel has a layer to cross.
+a panel has a layer to cross. A link only guessed (the values of two layers tell it, nothing declares it) is drawn
+too, apart from the others: no panel follows it until it is confirmed.
 """
 from __future__ import annotations
 
@@ -74,10 +75,12 @@ class Card(NamedTuple):
 class Map(NamedTuple):
     duos: Tuple[Tuple[Optional[Band], Optional[Band]], ...]  # (the upper panel, the lower one), in the order of the tabs
     cards: Tuple[Card, ...]  # each layer after those above it
-    links: Tuple[Link, ...]
+    links: Tuple[Link, ...]  # those the panels follow: of the project, of its databases
     subjects: Mapping[str, str]  # panel -> the layer its duo is about
     # The panels of a duo that filters by a place: QGIS alone says what its choices leave, no link is followed
     apart: FrozenSet[str] = frozenset()
+    # The links the fields and the values of two layers tell, that nothing declares: drawn, never followed
+    guessed: Tuple[Link, ...] = ()
 
     def bands(self) -> List[Band]:
         return [band for pair in self.duos for band in pair if band is not None]
@@ -120,7 +123,8 @@ def _node(panel: str, row: Mapping[str, Any]) -> Optional[Node]:
 
 
 def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names: Mapping[str, str],
-          links_of: Callable[[List[str]], Sequence[Link]], filtered: Optional[Collection[str]] = None) -> Map:
+          links_of: Callable[[List[str]], Sequence[Link]], filtered: Optional[Collection[str]] = None,
+          guessed_of: Optional[Callable[[List[str]], Sequence[Link]]] = None) -> Map:
     """The map of the panels of a project.
 
     Args:
@@ -129,6 +133,9 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
         names: ``{layer id: its name}`` for the layers of the project; a layer that is gone is not drawn.
         links_of: The links between the layers given, by their ids.
         filtered: The layers a duo can be about (those of ``names`` the panels filter: not a raster); None for all.
+        guessed_of: The links guessed between the layers given (``adapters/modules/ready_duos.py`` ``guesses``); None
+            for none. Drawn apart, they change nothing else of the map: one between two layers a link of ``links_of``
+            joins is left out, and of two between the same layers, the second.
     """
     bands: Dict[str, Band] = {}
     for module in modules:
@@ -180,7 +187,13 @@ def build(modules: Sequence[Mapping[str, Any]], pairs: Mapping[str, str], names:
         if any(kind is not None and kind.role == kinds.SPATIAL and row.get("layer_id") and row.get("on", True)
                and chooses(dict(row)) for row, kind in rows):
             apart.update(band.panel for band in pair if band is not None)
-    return Map(tuple(duos), cards, links, subjects, frozenset(apart))
+    linked = {frozenset((link.parent, link.child)) for link in links}
+    guessed: Dict[FrozenSet[str], Link] = {}
+    for link in guessed_of(read) if guessed_of is not None and len(read) > 1 else ():
+        pair = frozenset((link.parent, link.child))
+        if link.parent in read and link.child in read and len(pair) == 2 and pair not in linked:
+            guessed.setdefault(pair, link)
+    return Map(tuple(duos), cards, links, subjects, frozenset(apart), tuple(guessed.values()))
 
 
 def _carried(layer: str, subject: str, links: Sequence[Link],
@@ -221,16 +234,19 @@ def reach(layer: str, subject: str, links: Sequence[Link], order: Optional[Seque
 
 
 def _led(drawn: Map, node: Node) -> Tuple[List[str], Set[Link]]:
-    """(the layers that follow the choice of a widget, the links it goes through)."""
+    """(the layers that follow the choice of a widget, in the order the map shows them; the links it goes through)."""
     order = [card.layer for card in drawn.cards]
     if not node.acts:
         return [], set()
+    # A layer only a guessed link holds stands under the layer it would be linked to (``_frame``): what follows is
+    # worked out in the order of the cards, as without it, and said in the order of the map.
+    shown = _frame(drawn)[0] if drawn.guessed else order
     if node.targets:  # by where they stand: no link is followed
-        return [layer for layer in order if layer in node.targets], set()
+        return [layer for layer in shown if layer in node.targets], set()
     if node.panel in drawn.apart:
         return [], set()
     found, through = _carried(node.layer, drawn.subjects.get(node.panel) or node.layer, drawn.links, order)
-    return [layer for layer in order if layer in found], through
+    return [layer for layer in shown if layer in found], through
 
 
 def followed(drawn: Map, node: Node) -> List[str]:
@@ -266,6 +282,7 @@ class Bond(NamedTuple):
     link: Link
     path: Tuple[Point, ...]  # from the parent to the child
     label: Rect  # where its key is said: on its line between two layers, at its left when it passes beside layers
+    guessed: bool = False  # one of ``Map.guessed``: no panel follows it
 
 
 class Plan(NamedTuple):
@@ -351,13 +368,46 @@ def _lanes(order: Sequence[str], hangs: Mapping[str, Link]) -> Dict[Link, int]:
     return lanes
 
 
+def _hung(layers: Sequence[str], links: Sequence[Link], guessed: Sequence[Link]) -> List[Link]:
+    """The guessed links a layer may hang by: the first one to a layer no link of ``links`` hangs, from a layer that
+    is not under it. The layer stands under the one it would be linked to, where it is read; nothing follows it there.
+    """
+    wanted = set(layers)
+    under: Dict[str, Set[str]] = {layer: set() for layer in layers}
+    for link in links:
+        if link.parent in wanted and link.child in wanted and link.parent != link.child:
+            under[link.parent].add(link.child)
+    held = {child for children in under.values() for child in children}
+    taken = []
+    for link in guessed:
+        if link.parent not in wanted or link.child not in wanted or link.parent == link.child or link.child in held:
+            continue
+        below: Set[str] = set()
+        waiting = [link.child]
+        while waiting:
+            for child in under[waiting.pop()] - below:
+                below.add(child)
+                waiting.append(child)
+        if link.parent in below:
+            continue  # it would close a loop: it goes around the layers
+        taken.append(link)
+        held.add(link.child)
+        under[link.parent].add(link.child)
+    return taken
+
+
 def _frame(drawn: Map) -> Tuple[List[str], Dict[str, Link], Dict[Link, int], List[Link]]:
     """How the layers hang: their order from the top, the link each one hangs by, the lane of each of those that pass
     over layers, and the links that go around the layers: a second link to a layer, one that closes a loop. Of these,
-    the shortest first: it goes nearest to the layers, under the longer ones."""
-    order, hangs = _hang([card.layer for card in drawn.cards], drawn.links)
+    the shortest first: it goes nearest to the layers, under the longer ones.
+
+    A layer only a guessed link holds hangs by it (``_hung``): the map is read as if the link were there, the cards of
+    ``drawn`` keep their order, and what the panels follow is not changed by it.
+    """
+    layers = [card.layer for card in drawn.cards]
+    order, hangs = _hang(layers, [*drawn.links, *_hung(layers, drawn.links, drawn.guessed)])
     at = {layer: index for index, layer in enumerate(order)}
-    around = [link for link in dict.fromkeys(drawn.links)
+    around = [link for link in dict.fromkeys([*drawn.links, *drawn.guessed])
               if link.parent != link.child and link.parent in at and link.child in at and hangs.get(link.child) != link]
     around.sort(key=lambda link: (abs(at[link.child] - at[link.parent]), min(at[link.child], at[link.parent])))
     return order, hangs, _lanes(order, hangs), around
@@ -456,33 +506,40 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
 
     # The label of a link around the layers ends on its line, between two of the layers it passes: where it hides
     # the fewest other lines, then the nearest to its lower end. One beside the label of the link the layer under
-    # there hangs by, two where that layer hangs by none.
+    # there hangs by, two where that layer hangs by none. The links of the project choose first, as if no link were
+    # guessed: a guessed one takes what they leave.
+    guessed = set(drawn.guessed) - set(drawn.links)
     stands: Dict[Link, int] = {}
-    for link in around:
+    for link in sorted(around, key=lambda link: link in guessed):
         low, high = sorted((at[link.parent], at[link.child]))
         ends = line_of[link] + 10
 
         def cost(index: int, link: Link = link, ends: int = ends, high: int = high) -> Tuple[bool, int, int]:
-            full = sum(1 for other in stands.values() if other == index) >= (1 if order[index] in hangs else 2)
-            hidden = sum(1 for other, line in line_of.items()
-                         if other != link and ends - most(link) <= line <= ends and passes(other, index))
+            def seen(other: Optional[Link]) -> bool:
+                """Whether ``link`` makes room for ``other``: a link of the project sees no guessed one."""
+                return other is not None and (link in guessed or other not in guessed)
+            room = 1 if seen(hangs.get(order[index])) else 2
+            full = sum(1 for other in stands.values() if other == index) >= room
+            hidden = sum(1 for other, line in line_of.items() if other != link and seen(other)
+                         and ends - most(link) <= line <= ends and passes(other, index))
             return full, hidden, high - index
         stands[link] = min(range(high, low, -1), key=cost)
     labels: Dict[Link, Rect] = {}
     for index in range(1, len(order)):
         middle = cards[order[index]][1] - LEVEL_GAP // 2
         hung = hangs.get(order[index])
-        guests = [link for link in around if stands[link] == index]
-        if hung is not None:  # above those of the links around that stand here too
-            start = line_of[hung] + 10 - most(hung) if hung in lanes else line_of[hung] - most(hung) // 2
-            labels[hung] = (start, middle - PILL // 2 - (SLOT if guests else 0), most(hung), PILL)
-        if hung is None and len(guests) == 1:
-            slots = [0]
-        else:  # one above the other; past the room of the two, side by side
-            slots = ([] if hung is not None else [-SLOT]) + [SLOT] * len(guests)
+        # The link the layer under hangs by above those of the links around that stand here too; those of the project
+        # first. Alone, in the middle; else one above the others, and past the room of the two, side by side.
+        here = sorted([*([hung] if hung is not None else []), *(link for link in around if stands[link] == index)],
+                      key=lambda link: link in guessed)
         taken: Dict[int, int] = {}  # where the next label of a slot ends
-        for link, slot in zip(guests, slots):
-            ends = min(line_of[link] + 10, taken.get(slot, line_of[link] + 10))
+        for rank, link in enumerate(here):
+            slot = 0 if len(here) == 1 else -SLOT if rank == 0 else SLOT
+            if link == hung:
+                ends = line_of[hung] + 10 if hung in lanes else line_of[hung] - most(hung) // 2 + most(hung)
+            else:
+                ends = line_of[link] + 10
+            ends = min(ends, taken.get(slot, ends))
             labels[link] = (ends - most(link), middle + slot - PILL // 2, most(link), PILL)
             taken[slot] = ends - most(link) - 6
     arms: Dict[str, int] = {}
@@ -500,6 +557,7 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
     for child, link in hangs.items():
         parent = cards[link.parent]
         paths[link] = ((line_of[link], parent[1] + parent[3]), (line_of[link], cards[child][1]))
-    # A layer linked to itself has no line: its key is among its fields
+    # A layer linked to itself has no line: its key is among its fields. Those guessed come after the others.
     bonds = [Bond(link, paths[link], labels[link]) for link in dict.fromkeys(drawn.links) if link in paths]
+    bonds += [Bond(link, paths[link], labels[link], True) for link in dict.fromkeys(drawn.guessed) if link in paths]
     return Plan((width, max(sides_bottom, cards_bottom)), bands, nodes, cards, fields, wires, bonds)
