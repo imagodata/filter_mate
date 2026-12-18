@@ -4,6 +4,10 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- A choice made in a panel above FILTERING stays after Filter, its label in the band: the widget keeps it, and the
+  band says what is kept, in the blue of Filter. QGIS empties the selection with each new filter: that is no longer
+  taken for a selection made elsewhere. Its cross takes the choice back and leaves the filter; with Unfilter a bar
+  clicked in a chart still goes with the filter.
 - When a layer of the panels was filtered by a panel of another tab, the band names it: "57 of 300 places kept
   by « Walk »". Its link Unfilter removes that filter too.
 - The band over the panels takes the look of what it says: the selection colour of the project (yellow unless the

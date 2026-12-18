@@ -27,6 +27,7 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "WIDGET_PANEL_FULL"),
     ("adapters/agent/modules_tools.py", "SPLIT_SMALL"),
     ("adapters/agent/modules_tools.py", "SPLIT_CHAINED"),
+    ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
 }
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.
@@ -34,6 +35,8 @@ SKIP_PREFIXES = ("ui/styles/", "ui/layout/", "core/agent/basemaps.py")
 # The tokens of a tile address alone, wherever they are written (2026-11-27: core/agent/sources.py tells an XYZ
 # source by them): nothing formats them, and no SQL template holds only these.
 TILE_TOKENS = frozenset({"{z}", "{x}", "{y}"})
+# A table of sentences, each translated there (``_tr``) for the catalogues and filled where it is said.
+TRANSLATED_TABLE = "ui/widgets/criteria_band.py"
 
 
 def _python_files() -> Iterator[str]:
@@ -80,6 +83,9 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
                 "debug", "info", "warning", "error", "critical", "log", "exception",
                 "log_debug", "log_info", "log_warning", "log_error", "translate", "tr",
             }:
+                continue
+            # the sentences of the band, translated one by one and filled by core/modules/band_words.py
+            if isinstance(func, ast.Name) and func.id == "_tr" and path.replace(os.sep, "/").endswith(TRANSLATED_TABLE):
                 continue
         stmt = parent
         while stmt is not None and not isinstance(stmt, ast.stmt):
