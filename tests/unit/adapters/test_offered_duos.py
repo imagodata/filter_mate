@@ -130,6 +130,18 @@ def test_half_a_pair_is_none_whatever_the_form(dock, made):  # noqa: F811
     assert [(panel["title"], len(panel["rows"])) for panel in single] == [("Places", 3)]  # no « Trees » of a count
 
 
+def test_the_layers_around_a_choice_without_their_spatial_filter_are_none(dock, made):  # noqa: F811
+    """Reviewed on 18/12/2026: its spatial filter refused, a duo « … and the layers around » counted them whole."""
+    around = ready_duos.Duo(("Shops",), (dict(kind="pick", layer="shops", field="name", title="Shops"),),
+                            (dict(kind="spatial", layer="gone", title="Around"),
+                             dict(kind="stat", layer="places", aggregate="count", title="Places")))
+    offer = ready_duos.Offer(ready_duos.AROUND, ("Shops",), (ready_duos.WHY_AROUND, 150), (around, duo("Places")))
+    for form in ready_duos.FORMS:
+        dock.saved["modules"] = [dict(TAB)]
+        panels, _firsts = tools(dock).create_offered([offer], ("shops", "places", "gone"), form=form)
+        assert {panel["title"] for panel in panels} == {"Places"}, form
+
+
 def figures(title, layer="places"):
     """A duo of figures: what the stand-in rows of ``made`` are, so that the project is seen to show it."""
     count = dict(kind="stat", layer=layer, aggregate="count", title=title)

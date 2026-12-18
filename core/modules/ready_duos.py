@@ -224,8 +224,9 @@ class _Layer:
 
     @property
     def choosable(self) -> bool:
-        """Whether it has something to choose: two features at least, and a field to choose them by."""
-        return self.count >= 2 and self.weight > 0
+        """Whether it has something to choose: two features at least, or a count not known (a layer read late), and a
+        field to choose them by."""
+        return (self.own.feature_count is None or self.count >= 2) and self.weight > 0
 
     def useful(self, current: str) -> Tuple[Any, ...]:
         """Its place among the layers to offer, the most useful first: a category to click and names to choose by,
@@ -650,6 +651,7 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
     for layer, duo in near:
         if layer.id not in told and len(found) < limit:
             add(NEAR, [duo], (NAME_NEAR, layer.name, first.name), (WHY_NEAR,), [layer.id])
+            break  # one: the other layers no key links are those around what is chosen in them, below
     # A layer no offer speaks of, with something to choose: the other layers around what is chosen in it. One that has
     # nothing to choose (a feature, or no field worth a widget) is never offered; it may be counted under another.
     # A layer of more than MOST_AROUND features is no source: the spatial filter below would read it at each Filter.
