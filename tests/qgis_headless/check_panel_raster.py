@@ -25,7 +25,7 @@ from osgeo import gdal, osr
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings,
     QgsPalettedRasterRenderer, QgsPointXY, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorFileWriter,
-    QgsVectorLayer,
+    QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, QSize, Qt, QTimer
@@ -595,6 +595,60 @@ def main():
     press("redo")
     check("Redo gives it back", len(pixels(height)) == len(high) and len(zones()) == 1, (layer_filter.read(height), zones()))
 
+    # the choice written to a layer
+    write = modules.tab(above).actions.buttons["layer"]
+    margin.refresh()
+    check("the margin writes the choice of the raster", "layer" in modules.tab(above).actions.tools()
+          and write.isEnabled() and write.toolTip() == "Write the choice to a new layer: Hauteurs", write.toolTip())
+    before = set(project.mapLayers())
+    QTest.mouseClick(write, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(write, Qt.MouseButton.LeftButton)  # twice: one layer
+    require("its layer comes once its pixels are read", until(lambda: set(project.mapLayers()) - before and idle(), 30))
+    settle(600)
+    made = [project.mapLayer(name) for name in set(project.mapLayers()) - before]
+    require("one layer", len(made) == 1, [layer.name() for layer in made])
+    made = made[0]
+    shape = next(made.getFeatures()).geometry()
+    check("one multipolygon, in the CRS of the raster, named after it", (
+        made.name(), made.featureCount(), made.crs() == height.crs(), QgsWkbTypes.isMultiType(shape.wkbType())) == (
+        "Hauteurs, choice", 1, True, True), (made.name(), made.featureCount(), made.crs().authid()))
+    check("it covers the pixels the panels keep, no other", abs(shape.area() - len(high) * PIXEL ** 2)
+          <= 0.02 * len(high) * PIXEL ** 2, (shape.area(), len(high) * PIXEL ** 2))
+    measured = next(made.getFeatures())["area_m2"]
+    check("with its area", abs(measured - len(high) * ground) <= 0.02 * len(high) * ground, (measured, len(high) * ground))
+    tree = project.layerTreeRoot()
+    placed, below_it = tree.findLayer(made.id()), tree.findLayer(height.id())
+    check("above the raster in the list of layers", placed is not None and below_it is not None
+          and placed.parent() is below_it.parent()
+          and placed.parent().children().index(placed) < below_it.parent().children().index(below_it))
+    check("the raster is as it was", len(pixels(height)) == len(high), layer_filter.read(height))
+    check("the map draws it", until(lambda: made.id() in [layer.id() for layer in canvas.layers()], 5),
+          [layer.name() for layer in canvas.layers()])
+    settings = QgsMapSettings()
+    settings.setLayers([made])
+    settings.setDestinationCrs(made.crs())
+    settings.setExtent(made.extent().buffered(2))
+    settings.setOutputSize(QSize(400, 300))
+    settings.setBackgroundColor(QColor("#ffffff"))
+    job = QgsMapRendererSequentialJob(settings)
+    job.start()
+    job.waitForFinished()
+    image = job.renderedImage()
+    image.save(str(SHOTS / "09b_choice_layer_alone.png"))
+    tinted = sum(1 for x in range(0, 400, 4) for y in range(0, 300, 4) if image.pixelColor(x, y).name() != "#ffffff")
+    check("in the colour of the zones", tinted > 0, (tinted, made.renderer().symbol().color().name()))
+    seen = canvas.extent()
+    canvas.setExtent(made.extent().buffered(10))
+    canvas.refresh()
+    settle(800)
+    until(lambda: not canvas.isDrawing(), 20)
+    shot("09b_choice_layer.png")
+    project.removeMapLayer(made.id())
+    canvas.setExtent(seen)  # the pointer goes where it went
+    canvas.refresh()
+    settle(600)
+    until(lambda: not canvas.isDrawing(), 20)
+
     # the pointer
     line = control(above, "zone_values")[0].pointer
     QTest.mouseMove(canvas.viewport(), at(650045, 6860045))
@@ -650,8 +704,8 @@ def main():
     # --- the pipette of the margin ----------------------------------------------------------------------------------
     margin.refresh()
     tools = modules.tab(above).actions
-    check("the margin of a raster: zoom, follow, the pipette and the zone", tools.tools() == (
-        "zoom", "follow", "drop", "zone"), tools.tools())
+    check("the margin of a raster: zoom, follow, the pipette, the zone and the layer", tools.tools() == (
+        "zoom", "follow", "drop", "zone", "layer"), tools.tools())
     drop = tools.buttons["drop"]
     check("the pipette says the raster it reads", drop.isEnabled() and drop.toolTip() == "Pipette: Hauteurs",
           drop.toolTip())

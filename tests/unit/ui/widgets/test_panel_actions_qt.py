@@ -446,7 +446,8 @@ def zoned(world, monkeypatch):
         tab = world.ctrl.tab(name)
         tab.layer_resolver = lambda row: raster if row.get("layer_id") == "R" else world.layer
         tab.isVisible = lambda: True
-    world.raster, world.drawer = raster, drawer
+    world.raster, world.drawer, world.pixels = raster, drawer, None
+    world.driver.raster_choice = lambda host_id, layer: world.pixels  # what the panels choose of the raster
     return world
 
 
@@ -592,7 +593,7 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_neither_chooses_no
     tab, read = zoned.ctrl.tab("m1"), [zoned.raster]
     monkeypatch.setattr(zoned.module.PanelActions, "shown", lambda actions, module_id: list(read))
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "layer")
     drop = tab.actions.buttons["drop"]
     assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
     zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
@@ -863,3 +864,66 @@ def test_the_pipette_and_the_section_share_their_tool_and_each_keeps_its_button(
     assert buttons["cut"].isChecked() and not buttons["drop"].isChecked()
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w12")["at"] == 0.25 and row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+
+
+# --- the choice of a raster, written to a layer -------------------------------------------------------------------
+
+@pytest.fixture
+def writing(zoned, monkeypatch):
+    """The pixels of the raster are read in tasks that wait to be told they are done."""
+    world, started, said = zoned, [], []
+    monkeypatch.setattr(world.module.raster_choice, "start", lambda layer, selection, name, done: started.append(
+        types.SimpleNamespace(layer_id=layer.id(), selection=selection, name=name, done=done, failure="",
+                              isCanceled=lambda: False, cancel=lambda: None)) or started[-1])
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: said.append(("info", text)))
+    monkeypatch.setattr(feedback, "show_warning", lambda text, *_args: said.append(("warning", text)))
+    monkeypatch.setattr(world.ctrl._project, "mapLayer", lambda layer_id: world.raster if layer_id == "R" else None,
+                        raising=False)
+    added = []
+    monkeypatch.setattr(world.module.PanelActions, "_add", lambda actions, made, source: added.append((made, source)))
+    world.made = (types.SimpleNamespace(name=lambda: "Height, choice"), 4200.0)
+    monkeypatch.setattr(world.module.raster_choice, "layer_of", lambda task: world.made)
+    world.started, world.said, world.added = started, said, added
+    return world
+
+
+def test_the_pixels_a_duo_chooses_of_a_raster_are_written_to_a_layer(writing):
+    tab, button = writing.ctrl.tab("m1"), writing.ctrl.tab("m1").actions.buttons["layer"]
+    writing.actions.refresh()
+    assert not button.isEnabled() and button.toolTip() == "Nothing is chosen to write to a layer"
+    writing.pixels = types.SimpleNamespace(is_empty=False)
+    writing.actions.refresh()
+    assert button.isEnabled() and button.toolTip() == "Write the choice to a new layer: Height"
+    writing.actions.act("m1", "layer", False)
+    writing.actions.act("m1", "layer", False)  # asked again while its pixels are read: one layer
+    (task,) = writing.started
+    assert (task.layer_id, task.selection, task.name) == ("R", writing.pixels, "Height, choice")
+    task.done(task, True)
+    assert writing.added == [(writing.made[0], writing.raster)]
+    assert writing.said == [("info", "New layer “Height, choice”: 4\u202f200 m².")]
+    writing.actions.act("m1", "layer", False)
+    assert len(writing.started) == 2 and "layer" in tab.actions.tools()
+
+
+def test_a_choice_that_keeps_no_pixel_or_cannot_be_read_makes_no_layer_and_says_so(writing):
+    writing.pixels = types.SimpleNamespace(is_empty=False)
+    writing.made = (None, None)
+    writing.actions.act("m1", "layer", False)
+    writing.started[-1].done(writing.started[-1], True)
+    writing.actions.act("m1", "layer", False)
+    writing.started[-1].done(writing.started[-1], False)
+    assert writing.added == [] and writing.said == [("warning", "Height: the choice keeps no pixel."),
+                                                   ("warning", "Height: the layer could not be written.")]
+
+
+def test_a_choice_read_for_panels_gone_is_not_written(writing):
+    writing.pixels = types.SimpleNamespace(is_empty=False)
+    writing.actions.act("m1", "layer", False)
+    task, cancelled = writing.started[-1], []
+    task.cancel = lambda: cancelled.append(task.layer_id)
+    writing.actions.teardown()
+    assert cancelled == ["R"]
+    writing.ctrl._closed = True
+    task.done(task, True)
+    assert writing.added == [] and writing.said == []

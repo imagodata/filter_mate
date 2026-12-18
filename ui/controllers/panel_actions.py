@@ -10,7 +10,8 @@
 * The zone of a duo that reads a raster or a point cloud is drawn with the tool of FilterMate (``panel_zone.py``): it
   cuts the pixels of each raster, keeps the points of each cloud in the box around it (``core/modules/map_zone.py``)
   and chooses the features it touches in the other layers.
-* Write to a layer: what is chosen becomes a layer of its own, in memory.
+* Write to a layer: what is chosen becomes a layer of its own, in memory; of a raster, the pixels the panels keep, as
+  one multipolygon read in the background (``adapters/modules/raster_choice.py``).
 * The pipette, of a duo that reads a raster or a point cloud: the range of a raster is set around the value clicked,
   the class clicked is ticked in the list of the classes, or unticked (``core/modules/map_drop.py``).
 * Move the section: the section of a point cloud passes through the point clicked.
@@ -26,7 +27,7 @@ from qgis.core import QgsFeatureRequest, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtWidgets import QMenu
 
-from ...adapters.modules import cloud_cuts, layer_filter, raster_rows, store
+from ...adapters.modules import cloud_cuts, layer_filter, raster_choice, raster_rows, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.modules import map_drop, map_zone, model
 from ...core.modules.cloud_cut import CLOUD_CUT, STEPS, at_of
@@ -70,6 +71,7 @@ class PanelActions(QObject):
             timer.setInterval(delay)
             timer.timeout.connect(run)
         self._followed = ""  # the panel whose choice the map goes to next
+        self._writing: dict = {}  # id of a raster -> the task that reads the pixels of its choice for a layer
         self._viewport = self._canvas.viewport() if hasattr(self._canvas, "viewport") else None
         if self._viewport is not None:
             self._viewport.installEventFilter(self)
@@ -94,6 +96,12 @@ class PanelActions(QObject):
     def teardown(self) -> None:
         self.forget()
         self._hand_timer.stop()
+        writing, self._writing = list(self._writing.values()), {}
+        for task in writing:
+            try:
+                task.cancel()
+            except RuntimeError:  # over, and deleted by QGIS
+                pass
         driver = self._panels._driver
         driver.claims = None
         if self._drawer is not None:
@@ -265,9 +273,10 @@ class PanelActions(QObject):
         """
         clouds, rasters = any(map(is_point_cloud_layer, shown)), any(map(raster_rows.is_raster, shown))
         features = bool(layers) or not (clouds or rasters)
+        written = features or any(map(raster_rows.is_raster, cut))  # the pixels of a raster a panel filters, too
         return tuple(name for name, wanted in (
             (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (ZONE, features or bool(cut)),
-            (CUT, clouds), (LAYER, features)) if wanted)
+            (CUT, clouds), (LAYER, written)) if wanted)
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
@@ -295,8 +304,9 @@ class PanelActions(QObject):
         margin.say(CUT, _tr("Move the section: {layer}").format(layer=self._names(target[0] for target in moved))
                    if moved else _tr("Move the section: these panels show no section of a point cloud"), bool(moved),
                    held and self._tool[1] == CUT)
-        written = self._written(module["id"], layers)
-        margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=written[0].name())
+        written = self._names(self._written(module["id"], layers) + [raster for raster, _chosen in
+                                                                     self._pixels(module["id"])])
+        margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=written)
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
         if held:
             name = self._tool[1]
@@ -852,9 +862,23 @@ class PanelActions(QObject):
                    for layer_id in module.get("applied") or ()}
         return [layer for layer in layers if layer.id() in applied and layer.subsetString()]
 
+    def _pixels(self, module_id: str) -> List[Tuple[Any, Any]]:
+        """The rasters of the duo whose pixels the panels choose, each with its choice (``RasterSelection``)."""
+        found, host = [], model.section_key(module_id)
+        for raster in self.rasters(module_id):
+            chosen = self._panels._driver.raster_choice(host, raster)
+            if chosen is not None and not chosen.is_empty:
+                found.append((raster, chosen))
+        return found
+
     def write(self, module_id: str) -> List[QgsVectorLayer]:
-        """One layer in memory for each layer of the duo with a choice, drawn as it is, above it in the list."""
+        """One layer in memory for each layer of the duo with a choice, drawn as it is, above it in the list. The
+        pixels a raster keeps are read in the background: their layer comes once they are (``_pixels_read``)."""
         from ...infrastructure.feedback import show_info, show_warning
+        for raster, chosen in self._pixels(module_id):
+            if raster.id() not in self._writing:  # asked twice: the layer is already on its way
+                name = _tr("{layer}, choice").format(layer=raster.name())
+                self._writing[raster.id()] = raster_choice.start(raster, chosen, name, self._pixels_read)
         made = []
         for layer in self._written(module_id, self.layers(module_id)):
             picked = layer.selectedFeatureIds()
@@ -882,11 +906,39 @@ class PanelActions(QObject):
             show_info(_tr("New layer “{name}”: {count} features.").format(name=copy.name(), count=copy.featureCount()))
         return made
 
-    def _add(self, copy: QgsVectorLayer, source: QgsVectorLayer) -> None:
+    def _pixels_read(self, task: Any, result: bool) -> None:
+        """The pixels of the choice of a raster are read: their layer, above the raster."""
+        from ...core.modules.criteria import number
+        from ...core.modules.raster_filter import area_text
+        from ...infrastructure.feedback import show_info, show_warning
+        if self._writing.get(task.layer_id) is task:
+            del self._writing[task.layer_id]
+        if self._panels._closed:
+            return
+        try:
+            raster = self._panels._project.mapLayer(task.layer_id)
+            label = raster.name() if raster is not None else task.name
+            if not result:
+                if not task.isCanceled():
+                    logger.warning(f"The choice of the raster '{label}' was not written: {task.failure}")
+                    show_warning(_tr("{layer}: the layer could not be written.").format(layer=label))
+                return
+            made, area = raster_choice.layer_of(task)
+            if made is None:
+                show_warning(_tr("{layer}: the choice keeps no pixel.").format(layer=label))
+                return
+            self._add(made, raster)
+            size, unit = area_text(area)
+            show_info(_tr("New layer “{name}”: {area}.").format(name=made.name(), area=f"{number(float(size))} {unit}")
+                      if size else _tr("New layer “{name}”: {count} features.").format(name=made.name(), count=1))
+        except RuntimeError:  # the project, or the raster, on its way out
+            logger.debug("The layer of the choice of a raster was not added", exc_info=True)
+
+    def _add(self, copy: QgsVectorLayer, source: Any) -> None:
         project = self._panels._project
         project.addMapLayer(copy, False)
         root = project.layerTreeRoot()
-        node = root.findLayer(source.id())
+        node = root.findLayer(source.id()) if source is not None else None
         parent = node.parent() if node is not None and node.parent() is not None else root
         index = parent.children().index(node) if node is not None and node in parent.children() else 0
         parent.insertLayer(index, copy)

@@ -45,6 +45,9 @@ All notable changes to FilterMate will be documented in this file.
   The section of the cloud then goes across the zone, not the whole cloud, and "Move the section" takes it as near
   the point clicked as the zone lets it. A panel that reads a raster and a cloud draws one zone for both: the raster
   is cut by its shape, the cloud by its box.
+- "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
+  and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
+  The raster is not touched. A choice that keeps no pixel makes no layer, and says so.
 - Two panels that filter the same raster each still know their filter after the project is opened again, and the Undo
   of a panel takes away the preview EXPLORING was showing on that raster: a veil stayed over it.
 - A filtered raster is transparent around the pixels kept in QGIS 3.22 to 3.34 too: they were drawn in black.
