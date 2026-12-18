@@ -59,6 +59,10 @@ All notable changes to FilterMate will be documented in this file.
   The section of the cloud then goes across the zone, not the whole cloud, and "Move the section" takes it as near
   the point clicked as the zone lets it. A panel that reads a raster and a cloud draws one zone for both: the raster
   is cut by its shape, the cloud by its box.
+- "Outline an object" in the margin of a panel that reads a raster: a click on a roof, a tree or a pool makes its
+  outline the zone of the panel, as a zone drawn by hand. SAM 2.1 outlines it in the background when its model is
+  installed (in EXPLORING), as the raster is drawn; else the colour does it at once: the patch under the click of the
+  pixels the panel keeps (its range, its classes), or of those like the one clicked. The next click outlines another.
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels

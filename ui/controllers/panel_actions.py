@@ -27,7 +27,7 @@ from qgis.core import QgsFeatureRequest, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtWidgets import QMenu
 
-from ...adapters.modules import cloud_cuts, layer_filter, raster_choice, raster_rows, store
+from ...adapters.modules import cloud_cuts, layer_filter, raster_choice, raster_object, raster_rows, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
 from ...core.modules import map_drop, map_zone, model, raster_filter
 from ...core.modules.cloud_cut import CLOUD_CUT, STEPS, at_of
@@ -36,7 +36,7 @@ from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, MULTIPLE, SINGLE, SPATIAL
 from ...core.modules.widget_types import LAS, PIXELS, RANGE, VALUES
-from ..widgets.action_margin import CUT, DROP, FOLLOW, LAYER, PICK, ZONE, ZOOM
+from ..widgets.action_margin import CUT, DROP, FOLLOW, LAYER, OBJECT, PICK, ZONE, ZOOM
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -45,7 +45,7 @@ FOLLOW_MS = 250  # a list ticked twice moves the map once
 MOST_WRITTEN = 100000  # features written to a layer in memory at once: more would hold QGIS for long
 ZONE_TOOLS = ("actionSelectPolygon", "actionSelectFreehand", "actionSelectRadius")
 OWN = ""  # no action of QGIS: a tool of FilterMate, that draws a zone or gives the point clicked
-POINTED = (DROP, CUT)  # the buttons that wait for a point of the map
+POINTED = (DROP, OBJECT, CUT)  # the buttons that wait for a point of the map
 HINT_MS = 8000  # what a click will do, said under the map
 
 
@@ -72,6 +72,7 @@ class PanelActions(QObject):
             timer.timeout.connect(run)
         self._followed = ""  # the panel whose choice the map goes to next
         self._writing: dict = {}  # id of a raster -> the task that reads the pixels of its choice for a layer
+        self._outlining: dict = {}  # id of a panel -> the task in which SAM outlines the object clicked for its duo
         self._viewport = self._canvas.viewport() if hasattr(self._canvas, "viewport") else None
         if self._viewport is not None:
             self._viewport.installEventFilter(self)
@@ -94,11 +95,17 @@ class PanelActions(QObject):
             self._followed = ""
         if module_id is None:  # the pixels of a raster of the project left: their layer would go to the next one
             self._stop_writing(list(self._writing))
+        self._stop(self._outlining, list(self._outlining) if module_id is None else [module_id])
 
     def _stop_writing(self, raster_ids: List[str]) -> None:
         """The layers of the choice of these rasters are no longer awaited: their tasks end, and are not heard."""
-        for raster_id in raster_ids:
-            task = self._writing.pop(raster_id, None)
+        self._stop(self._writing, raster_ids)
+
+    @staticmethod
+    def _stop(tasks: dict, keys: List[str]) -> None:
+        """The tasks of ``keys`` in ``tasks`` are no longer awaited: they end, and are not heard."""
+        for key in keys:
+            task = tasks.pop(key, None)
             try:
                 if task is not None:
                     task.cancel()
@@ -279,10 +286,11 @@ class PanelActions(QObject):
         """
         clouds, rasters = any(map(is_point_cloud_layer, shown)), any(map(raster_rows.is_raster, shown))
         features = bool(layers) or not (clouds or rasters)
-        written = features or any(map(raster_rows.is_raster, cut))  # the pixels of a raster a panel filters, too
+        cut_rasters = any(map(raster_rows.is_raster, cut))
+        written = features or cut_rasters  # the pixels of a raster a panel filters, too
         return tuple(name for name, wanted in (
-            (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (ZONE, features or bool(cut)),
-            (CUT, clouds), (LAYER, written)) if wanted)
+            (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (OBJECT, cut_rasters),
+            (ZONE, features or bool(cut)), (CUT, clouds), (LAYER, written)) if wanted)
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
@@ -303,6 +311,11 @@ class PanelActions(QObject):
         margin.say(DROP, _tr("Pipette: {layer}").format(layer=self._names(target[0] for target in drops)) if drops
                    else _tr("Pipette: these panels have no range of a raster nor list of classes to set"), bool(drops),
                    held and self._tool[1] == DROP)
+        outlined = self._names(layer for layer in cut if raster_rows.is_raster(layer))
+        if outlined:
+            margin.say(OBJECT, (_tr("Outline an object with SAM 2.1: {layer}") if raster_object.ready()
+                                else _tr("Outline an object by its colour: {layer}")).format(layer=outlined), True,
+                       held and self._tool[1] == OBJECT)
         zoned = " · ".join(item.name() for item in cut + layers) if cut else name
         margin.say(ZONE, _tr("Draw a zone: {layer}").format(layer=zoned) if zoned else none, bool(zoned),
                    held and self._tool[1] == ZONE)
@@ -567,6 +580,8 @@ class PanelActions(QObject):
         """What a click on the map will do, said under it."""
         if name == CUT:
             text = _tr("Click on the map: the section passes through this point.")
+        elif name == OBJECT:
+            text = _tr("Click an object: its outline becomes the zone.")
         elif any(row["kind"] == RANGE for _layer, rows in self._drops(module_id)[:1] for _owner, row in rows):
             text = _tr("Click a point: the range is set around its value.")
         else:
@@ -590,7 +605,8 @@ class PanelActions(QObject):
             return
         panels.tab(module_id).set_status("")
         try:
-            said = self._drop(module_id, point) if tool[1] == DROP else self._cut_through(module_id, point)
+            said = (self._drop if tool[1] == DROP else self._outline if tool[1] == OBJECT else self._cut_through)(
+                module_id, point)
         except (model.ModuleError, ValueError) as exc:
             said = str(exc)
         except RuntimeError:  # a layer on its way out of the project
@@ -659,6 +675,97 @@ class PanelActions(QObject):
             logger.debug("A point clicked could not be taken to the CRS of a layer", exc_info=True)
             return (None, 0.0) if searched else None
 
+    def _outline(self, module_id: str, point: Any) -> str:
+        """The object under ``point`` in the first raster of the duo there: its outline is the zone of the duo, as a
+        zone drawn by hand. SAM 2.1 outlines it in the background when it is here, the colour at once else. What went
+        wrong, "" else."""
+        beside = []
+        for raster in [layer for layer in self.zoned(module_id) if raster_rows.is_raster(layer)]:
+            here = self._in_layer(point, raster)
+            if here is None or not raster.extent().contains(here):
+                beside.append(raster)
+                continue
+            sam = raster_object.model()
+            if sam is not None:
+                self._stop(self._outlining, [module_id])  # the last click is the object wanted
+                self._outlining[module_id] = raster_object.start(raster, here.x(), here.y(), self._visible_side(raster),
+                                                                 sam, self._outlined)
+                self._panels.tab(module_id).set_status(
+                    QCoreApplication.translate("SegmentationController", "Preparing the segmentation of this area…"))
+                return ""
+            chosen = self._panels._driver.raster_choice(model.section_key(module_id), raster)
+            try:
+                shape = raster_object.patch(raster, here.x(), here.y(), chosen)
+            except Exception:  # noqa: BLE001 - what the provider of the raster raises: no object, and QGIS goes on
+                logger.warning(f"No object was outlined in '{raster.name()}'", exc_info=True)
+                shape = QgsGeometry()
+            if shape.isEmpty():
+                return _tr("No object under the click in {layers}.").format(layers=raster.name())
+            self._keep_drawn(module_id, self._to_map(shape, raster))  # it says itself what went wrong
+            self._unmark()
+            return ""
+        return _tr("The click is beside {layers}.").format(layers=self._names(beside)) if beside else ""
+
+    def _outlined(self, task: Any, result: bool) -> None:
+        """SAM saw the object clicked for a duo, or none: the zone of the duo, or why not. Not for a click no longer
+        awaited: another one since, its panels or its project gone."""
+        module_id = next((key for key, held in self._outlining.items() if held is task), "")
+        if not module_id:
+            return
+        del self._outlining[module_id]
+        panels = self._panels
+        tab = panels.tab(module_id)
+        if panels._closed or panels._loading or tab is None or self._edited(module_id):
+            return
+        try:
+            raster = panels._project.mapLayer(task.layer_id)
+            tab.set_status("")
+            if raster is None:  # removed while SAM looked at it
+                return
+            if not result:
+                if not task.isCanceled():
+                    tab.set_status(QCoreApplication.translate(
+                        "SegmentationController", "The segmentation of this area failed: {0}").format(
+                        task.failure or _tr("No object under the click in {layers}.").format(layers=raster.name())),
+                        True)
+                return
+            if task.geometry.isEmpty():
+                tab.set_status(_tr("No object under the click in {layers}.").format(layers=raster.name()), True)
+                return
+            if panels._feedback is not None:
+                tab.set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
+                return
+            self._keep_drawn(module_id, self._to_map(task.geometry, raster))
+            self._unmark()
+        except Exception:  # noqa: BLE001 - a slot of a task of QGIS: the zone stays as it was, and QGIS goes on
+            logger.warning("The object outlined by SAM was not made the zone of a panel", exc_info=True)
+        self.refresh()
+
+    def _unmark(self) -> None:
+        """The point clicked goes: the outline of the object is drawn where it was."""
+        if self._drawer is not None:
+            self._drawer.unmark()
+
+    def _visible_side(self, layer: Any) -> float:
+        """The shortest side of the map in view, in the units of ``layer``: the object seen must fit in what SAM sees;
+        the extent of the layer when the map shows more than its CRS covers."""
+        from qgis.core import QgsCoordinateTransform
+        try:
+            visible = QgsCoordinateTransform(self._canvas.mapSettings().destinationCrs(), layer.crs(),
+                                             self._panels._project.transformContext()).transformBoundingBox(
+                self._canvas.mapSettings().visibleExtent())
+        except Exception:  # noqa: BLE001 - QgsCsException is no RuntimeError
+            visible = layer.extent()
+        return min(visible.width(), visible.height())
+
+    def _to_map(self, shape: Any, layer: Any) -> Any:
+        """``shape``, given in the CRS of ``layer``, in that of the map."""
+        from qgis.core import QgsCoordinateTransform
+        geometry, crs = QgsGeometry(shape), self._canvas.mapSettings().destinationCrs()
+        if layer.crs() != crs:
+            geometry.transform(QgsCoordinateTransform(layer.crs(), crs, self._panels._project.transformContext()))
+        return geometry
+
     def _cut_through(self, module_id: str, point: Any) -> str:
         """Each section of the duo whose cloud holds ``point`` passes through it: as near as the zone drawn for the
         cloud lets it, when the panels keep one (the zones its card reads, ``WidgetsDriver.boxes``). What went wrong,
@@ -680,8 +787,7 @@ class PanelActions(QObject):
     # --- the zone of a duo that reads a raster or a point cloud -------------------------
 
     def _zone_drawn(self, geometry: Any) -> None:
-        """The zone is a choice of the duo: of the pixels of its rasters, of the points of its clouds in the box around
-        it, of the features it touches elsewhere."""
+        """A zone drawn on the map, for the panel that holds the tool."""
         panels, module_id = self._panels, self._tool[0] if self._tool is not None else ""
         if not module_id or panels._closed or panels._loading or panels.tab(module_id) is None or self._edited(module_id):
             return
@@ -691,6 +797,12 @@ class PanelActions(QObject):
         if panels._feedback is not None:
             panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
             return
+        self._keep_drawn(module_id, geometry)
+
+    def _keep_drawn(self, module_id: str, geometry: Any) -> None:
+        """The zone ``geometry`` (CRS of the map) is a choice of the duo: of the pixels of its rasters, of the points of
+        its clouds in the box around it, of the features it touches elsewhere."""
+        panels = self._panels
         self._hand = True  # the features selected below are the choice of the duo, as those of a tool of QGIS
         self._hand_timer.start()
         panels.tab(module_id).set_status("")
