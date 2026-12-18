@@ -335,7 +335,7 @@ class ModuleTools:
             module_id = self._panel(modules, module_id)
         if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
-        made, created, found = None, None, None
+        made, created, found, flaw = None, None, None, ""
         try:
             if new_panel:
                 tab = model.make_module(modules, "panel")
@@ -368,7 +368,8 @@ class ModuleTools:
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
             elif name == "create_widget":
-                # A field worth no widget (an identifier, empty, one value, web addresses) is refused, said why
+                # A technical field, or web addresses as names or bars, is refused, said why; a field empty for most
+                # features or of one value is taken as asked, and the answer says it (``flaw``)
                 row = rows.create_row(modules, module_id, worth=True, **{
                     **widget_options(arguments.get("kind"), arguments.get("options") or {}),
                     **{key: value for key, value in arguments.items()
@@ -377,6 +378,8 @@ class ModuleTools:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
                 made = row["id"]
+                from ..modules.project_profile import widget_note
+                flaw = widget_note(row)
             elif name == "remove_widget":
                 module_id = arguments["widget_id"].split(".")[0]
                 modules = model.without_row(modules, arguments["widget_id"])
@@ -397,6 +400,8 @@ class ModuleTools:
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if flaw:
+            answer["flaw"] = flaw
         if created is not None:
             answer.update(created=list(created), how=found.how)
         if place:

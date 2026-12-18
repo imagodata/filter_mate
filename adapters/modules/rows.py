@@ -111,8 +111,8 @@ def _spatial_options(source, project, args):
 
 def create_row(modules, module_id, kind, layer="", title="", project=None, worth=False, **args):
     """Args:
-        worth: Refuse a field worth no widget (``project_profile.field_refusal``: an identifier, empty, one value, web
-            addresses), as the agent asks; the user chooses the fields of their own widgets.
+        worth: Refuse a field worth no widget (``project_profile.field_refusal``: an identifier, web addresses as
+            names or bars), as the agent asks; the user chooses the fields of their own widgets.
     """
     project = project if project is not None else QgsProject.instance()
     descriptor = kinds.get(kind)

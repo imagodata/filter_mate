@@ -6,9 +6,11 @@ agent's statistics), the smallest layers first, until ``budget`` seconds are spe
 of the project changes: no selection, no filter, no entry written, the project is not marked modified.
 
 What a field is worth (``profile.flaw``) is read with its values: the share of the features without one (NULL, "" or
-blanks, in one reading of the attributes of the layer), whether its values are web addresses or blobs of keys and
-values (the other tags of OpenStreetMap).
+blanks, in one reading of the attributes of at most ``EMPTIES_SAMPLE`` features), whether its values are web addresses
+or blobs of keys and values (the other tags of OpenStreetMap).
 """
+import dataclasses
+import logging
 import math
 import time
 
@@ -28,12 +30,19 @@ try:
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.stable_key import KNOWN_KEY_NAMES, LOCAL_ONLY_KEY_NAMES, looks_like_key_name
 
+logger = logging.getLogger("FilterMate.Modules")
+
 MAX_LAYERS, MAX_FIELDS = 40, 40
 BUDGET = 1.5  # seconds of the main thread
 # What the fields of one layer are worth, for the agent (``layer_flaws``): the seconds of the main thread, and the most
-# features of a layer read for it
+# features of a layer whose values are read for it; beyond, its fields are told by their names only
 FLAW_BUDGET, FLAW_FEATURES = 0.5, 100_000
+# The features read for the share of those without a value: the first ones, enough to tell a field mostly empty, and
+# a big layer leaves its time to the next ones
+EMPTIES_SAMPLE = 5000
 _CLOCK_EVERY = 1000  # the features read between two looks at the clock
+# A field that is technical by its name alone, whatever its values (a layer too big to read them)
+_TECHNICAL_NAMES = tuple(KNOWN_KEY_NAMES) + tuple(LOCAL_ONLY_KEY_NAMES) + profile.SOFTWARE_IDS
 _INTEGERS = (QMetaType.Type.Int, QMetaType.Type.UInt, QMetaType.Type.LongLong, QMetaType.Type.ULongLong)
 
 
@@ -129,8 +138,10 @@ def _facts(layer, project, protected, late):
         declared = [fields.at(index).name() for index in layer.primaryKeyAttributes()]
     except (RuntimeError, IndexError):
         declared = []
+    subset = layer.subsetString()
     return dict(layer_id=layer.id(), name=layer.name(), geometry=geometry, feature_count=count, extent=extent,
-                span=span, remote=remote, protected=layer.id() in protected, key=key.name if key.is_field else "",
+                span=span, filtered=isinstance(subset, str) and bool(subset.strip()), remote=remote,
+                protected=layer.id() in protected, key=key.name if key.is_field else "",
                 key_numeric=bool(definition is not None and definition.isNumeric()), declared=declared,
                 fields=[dict(name=field.name(), kind=_kind(field), alias=field.alias() or "")
                         for field in list(fields)[:MAX_FIELDS]])
@@ -159,15 +170,16 @@ def _read_values(layer, index, facts):
 
 def _read_empties(layer, facts, deadline, clock):
     """The share of the features of ``layer`` without a value in each field (``null_share``: NULL, "" or blanks), in
-    one reading of their attributes without their shapes; nothing once the time is up, rather than a part."""
+    one reading of the attributes of its first ``EMPTIES_SAMPLE`` features without their shapes; nothing once the time
+    is up, rather than a part. Whether it was read."""
     names = layer.fields()
     places = [names.lookupField(field["name"]) for field in facts["fields"]]
     request = QgsFeatureRequest().setFlags(QgsFeatureRequest.Flag.NoGeometry).setSubsetOfAttributes(
-        [place for place in places if place >= 0])
+        [place for place in places if place >= 0]).setLimit(EMPTIES_SAMPLE)
     empties, read = [0] * len(places), 0
     for feature in layer.getFeatures(request):
         if read % _CLOCK_EVERY == 0 and clock() > deadline:
-            return
+            return False
         read += 1
         attributes = feature.attributes()
         for rank, place in enumerate(places):
@@ -176,6 +188,7 @@ def _read_empties(layer, facts, deadline, clock):
     for field, empty, place in zip(facts["fields"], empties, places):
         if read and place >= 0:
             field["null_share"] = empty / read
+    return True
 
 
 def _field(field, facts):
@@ -232,46 +245,116 @@ def read_project(project=None, budget=BUDGET, max_layers=MAX_LAYERS, clock=time.
     return profile.ProjectProfile(tuple(profiles), tuple(relations))
 
 
-def layer_flaws(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
-    """``{field: its flaw}`` (``profile.flaw``: technical, empty, constant, url) of the fields of a local vector layer
-    of at most ``FLAW_FEATURES`` features, read as ``read_project`` reads them, within ``budget`` seconds: {} for
-    another layer; a field not read in time has none."""
+# The fields of the layers read for the agent (``_read_fields``): {layer id: (what the layer was, its profile)}. One
+# describe_layer and the create_widget calls after it read a layer once; a filter, features or fields that changed
+# read it again.
+_READ = {}
+
+
+def _state(layer):
+    return layer.id(), layer.subsetString(), layer.featureCount(), layer.fields().count()
+
+
+def _read_fields(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
+    """The ``profile.LayerProfile`` of a valid vector layer, its fields read as ``read_project`` reads them within
+    ``budget`` seconds; None for another layer. A web service, or a layer of more than ``FLAW_FEATURES`` features, is
+    not read: its fields are technical by their names only (fid, osm_id). Kept until the layer changes, when it was
+    read whole."""
+    if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
+        return None
+    state = _state(layer)
+    kept = _READ.get(state[0])
+    if kept is not None and kept[0] == state:
+        return kept[1]
     project = QgsProject.instance() if project is None else project
     deadline = clock() + budget
-    if not isinstance(layer, QgsVectorLayer) or not layer.isValid():
-        return {}
     facts = _facts(layer, project, (), late=False)
     if facts["remote"] or not facts["feature_count"] or facts["feature_count"] > FLAW_FEATURES:
-        return {}
-    names = layer.fields()
+        unread = _profiled(facts)
+        return dataclasses.replace(unread, fields=tuple(dataclasses.replace(
+            field, technical=field.name.casefold() in _TECHNICAL_NAMES) for field in unread.fields))
+    names, whole = layer.fields(), True
     for field in facts["fields"]:
         if clock() > deadline:
+            whole = False
             break
         _read_values(layer, names.lookupField(field["name"]), field)
-    _read_empties(layer, facts, deadline, clock)
-    return profile.flaws(_profiled(facts))
+    whole = _read_empties(layer, facts, deadline, clock) and whole
+    read = _profiled(facts)
+    if whole:
+        _READ[state[0]] = (state, read)
+    return read
 
 
-# Why the agent cannot put a field in a widget (``field_refusal``), said to the model.
+def layer_flaws(layer, project=None, budget=FLAW_BUDGET, clock=time.monotonic):
+    """``{field: its flaw}`` (``profile.flaw``: technical, empty, constant, url) of the fields of a vector layer, read
+    by ``_read_fields``: {} for another layer; a field not read in time has none."""
+    read = _read_fields(layer, project, budget, clock)
+    return {} if read is None else profile.flaws(read)
+
+
+# What the agent is told of a field worth no widget (``field_refusal``, ``field_note``).
 FLAWS_SAID = {profile.TECHNICAL: "is a technical field (an identifier, or keys and values for software)",
               profile.EMPTY: "is empty for most features (NULL, blank)",
               profile.CONSTANT: "has one value for every feature",
               profile.LINK: "holds web addresses: put it in the fields of a record, where it shows as a link"}
 WORTH_A_FIELD = ("chart", "values", "range", "pick", "results", "record")  # the widgets a field worth nothing spoils
+# The widgets that show the values of their field as names or bars, where a web address is a line nobody reads
+NAMED_BY_THE_FIELD = ("chart", "pick", "results", "record")
+# The kinds of field each widget takes, when not any read one: a range numbers, the others a name
+_FITS = {"range": (profile.INTEGER, profile.REAL), "pick": (profile.TEXT,), "results": (profile.TEXT,),
+         "record": (profile.TEXT,)}
+
+
+def _flaw_of(layer, kind, field, project):
+    """The flaw of ``field`` for a ``kind`` widget (one of ``WORTH_A_FIELD``) and the fields read worth one; ("", [])
+    when it cannot be told: whatever fails then refuses nothing."""
+    if kind not in WORTH_A_FIELD or not field:
+        return "", []
+    try:
+        read = _read_fields(layer, project)
+        if read is None:
+            return "", []
+        flaws = profile.flaws(read)
+        fits = _FITS.get(kind)
+        worth = [item.name for item in read.fields if item.distinct is not None and item.name not in flaws
+                 and item.kind != profile.OTHER and (fits is None or item.kind in fits)]
+        return flaws.get(field, ""), worth
+    except Exception:  # a field not told is taken as the agent asks it
+        logger.warning("The fields of a layer could not be told for a widget", exc_info=True)
+        return "", []
 
 
 def field_refusal(layer, kind, field, project=None):
-    """Why ``field`` of ``layer`` makes no ``kind`` widget the agent asks for: the words of ``FLAWS_SAID`` and the
-    fields worth one, "" when it makes one. A widget made by the user takes the field they chose."""
-    if kind not in WORTH_A_FIELD or not field:
+    """Why ``field`` of ``layer`` makes no ``kind`` widget the agent asks for: a technical field, or web addresses as
+    names or bars; the words of ``FLAWS_SAID`` and the fields read worth one. "" when it makes one: empty or of one
+    value, it is made as asked and ``field_note`` says so. A widget made by the user takes the field they chose."""
+    found, worth = _flaw_of(layer, kind, field, project)
+    if not (found == profile.TECHNICAL or found == profile.LINK and kind in NAMED_BY_THE_FIELD):
         return ""
-    flaws = layer_flaws(layer, project)
-    found = flaws.get(field, "")
-    if not found:
-        return ""
-    worth = [item.name() for item in layer.fields() if item.name() not in flaws][:6]
     return (f"{field!r} of {layer.name()!r} {FLAWS_SAID[found]}: no {kind} on it."
-            + (f" Fields worth one: {', '.join(worth)}." if worth else " No field of this layer is worth one."))
+            + (f" Fields worth one: {', '.join(worth[:6])}." if worth else ""))
+
+
+def field_note(layer, kind, field, project=None):
+    """One line on ``field`` of the ``kind`` widget the agent made, empty for most features or of one value; "" for a
+    field worth it."""
+    found, _worth = _flaw_of(layer, kind, field, project)
+    if found not in (profile.EMPTY, profile.CONSTANT):
+        return ""
+    return f"{field!r} of {layer.name()!r} {FLAWS_SAID[found]}: the {kind} is made as asked; tell the user."
+
+
+def widget_note(row, project=None):
+    """``field_note`` of the widget ``row`` the agent made, its layer found as the panels find it; "" when it cannot be
+    told: a note not told is no failure of the widget."""
+    try:
+        from .store import layer_of
+        layer = layer_of(row, project)
+    except Exception:
+        logger.debug("The layer of a widget made could not be found", exc_info=True)
+        return ""
+    return field_note(layer, row.get("kind", ""), row.get("field") or "", project)
 
 
 def propose_panels(project=None, limit=profile.DEFAULT_PROPOSALS, current_layer_id="", budget=BUDGET):

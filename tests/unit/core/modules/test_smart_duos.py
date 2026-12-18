@@ -64,13 +64,49 @@ def test_a_field_worth_nothing_says_why():
     assert flaws == {"fid": p.TECHNICAL, "osm_id": p.TECHNICAL, "osm_type": p.TECHNICAL, "other_tags": p.TECHNICAL,
                      "google_search": p.LINK, "photo": p.EMPTY, "horaires": p.EMPTY}
     assert p.flaws(TOURISM)["photo"] == p.EMPTY  # 2 % of the features have one: an address does not save it
-    assert p.flaws(PARKING) == {"fid": p.TECHNICAL, "osm_id": p.TECHNICAL, "osm_type": p.TECHNICAL,
-                                "name": p.EMPTY, "amenity": p.CONSTANT}
+    # One feature: each field has one value or none there, which says nothing of the field
+    assert p.flaws(PARKING) == {"fid": p.TECHNICAL, "osm_id": p.TECHNICAL, "osm_type": p.TECHNICAL}
+    assert p.flaws(CASH)["amenity"] == p.CONSTANT
     # The rule is no list of names: osm_type is a field of three values beside an identifier of each feature
     assert p.flaw(F("osm_type", p.TEXT, distinct=3)) == ""
     places = L("l", "Lieux", p.POINT, 300, fields=(F("lieu_id", p.INTEGER, technical=True, distinct=40),
                                                    F("lieu_type", p.TEXT, distinct=3)))
     assert p.flaws(places) == {"lieu_id": p.TECHNICAL}  # the key of another layer, repeated: its kind is a field
+
+
+def test_one_value_or_none_is_told_of_a_layer_read_whole_only():
+    """A filter, or one feature, leaves each field one value or none: a card on the commune chosen stays possible."""
+    commune = L("co", "Commune", p.POLYGON, 1, fields=(F("nom", p.TEXT, distinct=1, null_share=0.0),
+                                                       F("population", p.INTEGER, distinct=1, null_share=0.0),
+                                                       F("site_web", p.TEXT, distinct=1, link=True, null_share=0.0)))
+    assert p.flaws(commune) == {"site_web": p.LINK}  # a web address is one whatever the filter
+    left = L("t", "Tourisme", p.POINT, 40, filtered=True, fields=(F("tourism", p.TEXT, distinct=1, null_share=0.0),
+                                                                    F("photo", p.TEXT, distinct=0, null_share=1.0),
+                                                                    F("fid", p.INTEGER, technical=True, distinct=40)))
+    assert p.flaws(left) == {"fid": p.TECHNICAL}
+    assert p.flaws(L("t", "Tourisme", p.POINT, 40, fields=left.fields)) == {
+        "fid": p.TECHNICAL, "tourism": p.CONSTANT, "photo": p.EMPTY}
+
+
+def test_a_field_of_one_value_and_many_without_is_a_yes_or_no():
+    shops = L("s", "Shops", p.POINT, 200, fields=(F("wheelchair", p.TEXT, distinct=1, null_share=0.5),
+                                                  F("country", p.TEXT, distinct=1, null_share=0.02)))
+    assert p.flaws(shops) == {"country": p.CONSTANT}
+
+
+def test_a_field_beside_an_identifier_of_a_software_only_is_technical():
+    """osm_type tells the kind of osm_id; building_use is a field of the building that building_id numbers."""
+    count = 500
+    buildings = L("b", "Buildings", p.POLYGON, count, fields=(
+        F("building_id", p.INTEGER, technical=True, distinct=count),
+        F("building_use", p.TEXT, distinct=3, values=("house", "office", "shop"), null_share=0.0),
+        F("building_levels", p.INTEGER, distinct=3, minimum=1, maximum=3, null_share=0.0),
+        F("osm_id", p.TEXT, technical=True, distinct=count),
+        F("osm_type", p.TEXT, distinct=2, values=("node", "way"), null_share=0.0),
+        F("@id", p.TEXT, technical=True, distinct=count),
+        F("@type", p.TEXT, distinct=2, values=("node", "way"), null_share=0.0)))
+    assert p.flaws(buildings) == {"building_id": p.TECHNICAL, "osm_id": p.TECHNICAL, "osm_type": p.TECHNICAL,
+                                  "@id": p.TECHNICAL, "@type": p.TECHNICAL}
 
 
 @pytest.mark.parametrize("value, link, blob", [

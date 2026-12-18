@@ -55,8 +55,12 @@ NAME_HINTS = ("name", "nom", "label", "libelle", "lib", "title", "titre")
 # more than MAX_NULL_SHARE of the features (NULL, "" or blanks), one value only, web addresses (shown as a link).
 TECHNICAL, EMPTY, CONSTANT, LINK = "technical", "empty", "constant", "url"
 # A field beside an identifier that says what kind of identifier it is (osm_type beside osm_id: node, way, relation):
-# this many values at most, under the first word of the identifier's name.
+# this many values at most, under the first word of the name of an identifier a software writes (``SOFTWARE_IDS``),
+# never of one a database names after its features (building_use beside building_id is a field of the building).
 MOST_ID_KINDS = 3
+SOFTWARE_IDS = ("osm_id", "osm_way_id", "gml_id", "ogc_fid", "@id")  # the overpass exports write @id, @type, @user
+# One value and NULL for this share of the features at least: a yes or no (wheelchair: yes or nothing), no constant
+YES_NO_SHARE = 0.05
 SHARE_OF_KIND = 0.9  # the values read that look like web addresses, or like blobs, for the field to be one
 _LINK = re.compile(r"(?:https?|ftp)://\S+|www\.[^\s.]+\.\S+", re.IGNORECASE)
 _HSTORE = re.compile(r'\s*"[^"]*"\s*=>\s*(?:"|NULL\b)')  # what GDAL writes of the other tags of OSM: "key"=>"value"
@@ -105,7 +109,8 @@ class LayerProfile:
 
     ``remote``: a web service, never the source of a filter. ``protected``: protected from the agent, never filtered by
     a proposal. ``key``: the unique key field a spatial filter lists the features by ("" for none). ``span``: the width
-    and the height of its extent in metres, whatever its CRS; None when unknown.
+    and the height of its extent in metres, whatever its CRS; None when unknown. ``filtered``: it had a filter when it
+    was read, its values are those the filter left.
     """
 
     layer_id: str
@@ -119,6 +124,7 @@ class LayerProfile:
     key_numeric: bool = True
     fields: Tuple[FieldProfile, ...] = ()
     span: Optional[Tuple[float, float]] = None
+    filtered: bool = False
 
 
 @dataclass(frozen=True)
@@ -308,21 +314,31 @@ def mostly(values: Sequence[Any], test: Callable[[Any], bool]) -> bool:
 
 
 def _first_word(name: str) -> str:
-    words = name.casefold().split("_")
+    lower = name.casefold()
+    if lower.startswith("@"):
+        return "@"
+    words = lower.split("_")
     return words[0] if len(words) > 1 else ""
 
 
 def _beside_key(field: FieldProfile, layer: LayerProfile) -> bool:
     """Whether ``field`` says what kind of identifier another one is: ``osm_type`` (node, way, relation) beside
-    ``osm_id``, an identifier of the layer each feature has its own value of. A field of a few values under the first
-    word of its name; not a field of the feature."""
+    ``osm_id``, an identifier a software writes (``SOFTWARE_IDS``) each feature has its own value of. A field of a few
+    values under the first word of its name; not a field of the feature."""
     word = _first_word(field.name)
     if (not word or field.kind not in (TEXT, INTEGER) or field.distinct is None or field.capped
-            or field.distinct > MOST_ID_KINDS):
+            or field.distinct > MOST_ID_KINDS or field.name.casefold() in SOFTWARE_IDS):
         return False
-    return any(other is not field and other.technical and _first_word(other.name) == word
+    return any(other is not field and other.technical and other.name.casefold() in SOFTWARE_IDS
+               and _first_word(other.name) == word
                and (other.capped or other.distinct is not None and other.distinct == layer.feature_count)
                for other in layer.fields)
+
+
+def _measured(layer: Optional[LayerProfile]) -> bool:
+    """Whether the values read of ``layer`` tell those of the whole layer: read without a filter, of two features at
+    least. A layer filtered, or of one feature, has each of its fields of one value; empty, maybe, there only."""
+    return layer is None or not layer.filtered and (layer.feature_count or 0) >= 2
 
 
 def flaw(field: FieldProfile, layer: Optional[LayerProfile] = None) -> str:
@@ -334,15 +350,19 @@ def flaw(field: FieldProfile, layer: Optional[LayerProfile] = None) -> str:
     One rule for any source: an OpenStreetMap extract has each of them (``fid`` and ``osm_id``, ``osm_type`` beside it,
     ``other_tags``, a photo for 2 % of the features, an address on Google Maps).
 
+    ``EMPTY`` and ``CONSTANT`` are told of a layer read whole only (``_measured``): a filter or a feature alone says
+    nothing of the field. One value with NULL for ``YES_NO_SHARE`` of the features or more is a yes or no.
+
     Args:
         layer: Its layer, to read the other fields: without it, a field beside an identifier is not told.
     """
     if field.technical or layer is not None and _beside_key(field, layer):
         return TECHNICAL
-    if field.null_share is not None and field.null_share > MAX_NULL_SHARE or field.distinct == 0:
-        return EMPTY
-    if field.distinct == 1 and not field.capped:
-        return CONSTANT
+    if _measured(layer):
+        if field.null_share is not None and field.null_share > MAX_NULL_SHARE or field.distinct == 0:
+            return EMPTY
+        if field.distinct == 1 and not field.capped and (field.null_share or 0.0) < YES_NO_SHARE:
+            return CONSTANT
     return LINK if field.link else ""
 
 

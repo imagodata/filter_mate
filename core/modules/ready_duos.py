@@ -651,10 +651,11 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
         if layer.id not in told and len(found) < limit:
             add(NEAR, [duo], (NAME_NEAR, layer.name, first.name), (WHY_NEAR,), [layer.id])
     # A layer no offer speaks of, with something to choose: the other layers around what is chosen in it. One that has
-    # nothing to choose (a feature, or no field worth a widget) is never offered, and is still filtered by the distance.
+    # nothing to choose (a feature, or no field worth a widget) is never offered; it may be counted under another.
     # A layer of more than MOST_AROUND features is no source: the spatial filter below would read it at each Filter.
+    # The layers counted below, the richest first; one of a feature last, whose count says little.
     spatial = sorted((layer for layer in read.layers.values() if layer.spatial and layer.count),
-                     key=lambda layer: (-layer.weight, -layer.count, layer.name.casefold(), layer.id))
+                     key=lambda layer: (layer.count < 2, -layer.weight, -layer.count, layer.name.casefold(), layer.id))
     candidates = sorted((layer for layer in spatial if layer.id not in told | used and layer.choosable
                          and layer.count <= MOST_AROUND and _above(layer, read.keys.get(layer.id, ""))),
                         key=lambda item: (item.id != current, item.useful(current)))
