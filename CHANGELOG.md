@@ -19,6 +19,12 @@ All notable changes to FilterMate will be documented in this file.
   and the range keep, the area they cover and, when a value is given, the share of it from that value up ("100 % from
   3 m up"). Its second segment gives the same for the slope. The last line says the value under the pointer of the map,
   of a pixel the filter hides too. The unit is the one the file gives its values ("m").
+- "Section", a new widget for a point cloud: the points of a strip two metres wide that crosses the cloud from west to
+  east, seen from the south, each in the colour of its class, with their number and the length of the strip. Its
+  handle moves the strip from the north to the south; the card follows it as it moves, and so does its line on the
+  map. The points the classes and the ranges of the panel do not keep, and those the filter of the cloud hides, stay
+  in the section, in grey. A few points far above or under the others (a bird, noise) do not flatten it. A strip
+  crowded with points is drawn with part of them, and says so.
 - Two panels that filter the same raster each still know their filter after the project is opened again, and the Undo
   of a panel takes away the preview EXPLORING was showing on that raster: a veil stayed over it.
 - A filtered raster is transparent around the pixels kept in QGIS 3.22 to 3.34 too: they were drawn in black.

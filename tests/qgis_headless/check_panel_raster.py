@@ -441,7 +441,8 @@ def main():
     check("its classes first", form.kind.currentData() == "values" and form.is_valid(), form.kind.currentData())
     offered(vector)
     enabled = [form.kind.itemData(n) for n in range(form.kind.count()) if form.kind.model().item(n).isEnabled()]
-    check("back on a vector layer, every widget is offered", len(enabled) == form.kind.count(), enabled)
+    check("back on a vector layer, every widget of features is offered",
+          enabled == ["range", "values", "spatial", "stat", "summary", "chart"], enabled)
     form.close()
     form.deleteLater()
 

@@ -13,8 +13,9 @@ from ...core.agent.panel_options import MAX_BUFFER
 from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
+from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.widget_types import (
-    HISTOGRAM, MAX_WIDGET_EXPRESSION, NUMBER, SELECTION, SUMMARY, SUMMARY_DEFAULTS, SUMMARY_STATISTICS,
+    HISTOGRAM, MAX_WIDGET_EXPRESSION, NO_FEATURES, NUMBER, SELECTION, SUMMARY, SUMMARY_DEFAULTS, SUMMARY_STATISTICS,
     chart_format,
 )
 from ...core.modules.zone_values import ZONE_VALUES
@@ -235,7 +236,7 @@ class WidgetEditor(_Editor):
         self.kind = QComboBox(self)
         for name, title in (("range", "Numeric range"), ("values", "Values"), ("spatial", "Spatial filter"),
                             ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart"),
-                            (ZONE_VALUES, "Values of the zone")):
+                            (ZONE_VALUES, "Values of the zone"), (CLOUD_CUT, "Section")):
             descriptor = kinds.get(name)
             if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
@@ -480,16 +481,24 @@ class WidgetEditor(_Editor):
             return list(coverage_rows.fields(layer, self.kind.currentData() if self._kind_chosen else ""))
         return list(layer.fields())
 
+    @staticmethod
+    def _taken(layer):
+        return coverage_rows.kinds(layer) if layer is not None and coverage_rows.is_coverage(layer) else ()
+
     def _offer_kinds(self, layer):
-        """A point cloud or a raster takes a range or a list of values: the other widgets are greyed while it is the
-        layer. One of them chosen before gives way to the widget that suits the attribute."""
+        """A point cloud or a raster takes a range or a list of values, and the widgets made for it alone (the values
+        of a zone, a section): the others are greyed while it is the layer, as those are for a layer of features. One
+        of them chosen before gives way to the widget that suits the attribute."""
         taken = coverage_rows.kinds(layer) if coverage_rows.is_coverage(layer) else None
+
+        def offered(name):
+            return name in taken if taken is not None else name not in NO_FEATURES
         for index in range(self.kind.count()):
-            self.kind.model().item(index).setEnabled(taken is None or self.kind.itemData(index) in taken)
-        if taken is not None and self.kind.currentData() not in taken:
+            self.kind.model().item(index).setEnabled(offered(self.kind.itemData(index)))
+        if not offered(self.kind.currentData()):
             self._kind_chosen, self._proposing = False, True
             try:
-                _select(self.kind, taken[-1])
+                _select(self.kind, taken[-1] if taken is not None else "values")
             finally:
                 self._proposing = False
 
@@ -658,7 +667,9 @@ class WidgetEditor(_Editor):
             self.show_title.blockSignals(True)  # not a choice of the user
             self.show_title.setChecked(kinds.named_when_new(kind))
             self.show_title.blockSignals(False)
-        self._visible(self.field, kind != "spatial" and (kind != "stat" or self.aggregate.currentData() != "count"))
+        # A section draws the elevations of its cloud: no attribute to choose
+        self._visible(self.field, kind not in ("spatial", CLOUD_CUT)
+                      and (kind != "stat" or self.aggregate.currentData() != "count"))
         self.spatial.setVisible(kind == "spatial")
         if self._spatial_area is not None:
             self._spatial_area.setVisible(kind == "spatial")
@@ -798,6 +809,8 @@ class WidgetEditor(_Editor):
                 for n in range(self.targets.topLevelItemCount()))
             valid = valid and all(self._valid_optional_expression(picker, MAX_EXPRESSION)
                                   for picker in (self.display, self.buffer_expression))
+        elif kind == CLOUD_CUT:
+            valid = valid and CLOUD_CUT in self._taken(self._layers.get(self.layer.currentData()))
         elif kind != "stat" or self.aggregate.currentData() != "count":
             text, is_expression, field_valid = self.field.currentField()
             layer = self._layers.get(self.layer.currentData())
@@ -872,7 +885,7 @@ class WidgetEditor(_Editor):
                       show_title=self.show_title.isChecked())
         if kind != "spatial":
             text, is_expression, _valid = self.field.currentField()
-            uses_field = kind != "stat" or self.aggregate.currentData() != "count"
+            uses_field = kind != CLOUD_CUT and (kind != "stat" or self.aggregate.currentData() != "count")
             result["field"] = text if uses_field and not is_expression else ""
             if uses_field and is_expression and text.strip():
                 result["data_expression"] = text.strip()

@@ -69,6 +69,7 @@ class PanelActions(QObject):
         driver.claims = self._claims
         driver.user_selected.connect(self._selected)
         driver.chosen.connect(self._chosen)
+        driver.cut_moved.connect(self._show_cuts)
 
     def forget(self, module_id: Optional[str] = None) -> None:
         """The panel ``module_id`` is gone, or (None) all of them, with their project. A panel made later may take its
@@ -89,6 +90,7 @@ class PanelActions(QObject):
         for run in (lambda: self._canvas.mapToolSet.disconnect(self._tool_set),
                     lambda: driver.user_selected.disconnect(self._selected),
                     lambda: driver.chosen.disconnect(self._chosen),
+                    lambda: driver.cut_moved.disconnect(self._show_cuts),
                     lambda: self._viewport.removeEventFilter(self)):
             try:
                 run()
@@ -156,6 +158,19 @@ class PanelActions(QObject):
                 logger.debug("The margin of a panel was not said", exc_info=True)
         if zones or self._drawer is not None:
             self._zones().show(zones)
+        self._show_cuts()
+
+    def _show_cuts(self) -> None:
+        """The line of each section a panel in view shows, on the map."""
+        from .panel_zone import cut_shape
+        if self._viewport is None:
+            return
+        try:
+            cuts = [(cut_shape(where, half), layer.crs()) for where, layer, half in self._panels._driver.cut_lines()]
+        except RuntimeError:  # a cloud on its way out of the project
+            cuts = []
+        if cuts or self._drawer is not None:
+            self._zones().show_cuts(cuts)
 
     def _drawn(self, tab: Any) -> List[Tuple[str, Any]]:
         """The zones a panel keeps, each with the CRS of its raster."""

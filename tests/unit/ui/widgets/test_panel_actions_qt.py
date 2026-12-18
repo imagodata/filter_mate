@@ -46,6 +46,7 @@ class Canvas(QtCore.QObject):
 class Signals(QtCore.QObject):
     user_selected = QtCore.pyqtSignal(str)
     chosen = QtCore.pyqtSignal(str, str)
+    cut_moved = QtCore.pyqtSignal()
 
 
 @pytest.fixture
@@ -64,6 +65,7 @@ def world(duo, monkeypatch):
     ctrl._margin.teardown()
     driver, signals = ctrl._driver, Signals()
     driver.user_selected, driver.chosen, driver.claims = signals.user_selected, signals.chosen, None
+    driver.cut_moved, driver.cut_lines = signals.cut_moved, lambda: []
     monkeypatch.setattr(ctrl._dock, "iface", iface, raising=False)
     monkeypatch.setattr(module.store, "layer_of", lambda row, project=None: layer)
     monkeypatch.setattr(module.PanelActions, "_keys", staticmethod(lambda chosen, field: sorted(said.selected)))
@@ -385,6 +387,9 @@ def zoned(world, monkeypatch):
 
         def show(self, zones):
             self.outlines = list(zones)
+
+        def show_cuts(self, cuts):
+            self.cuts = list(cuts)
 
         def teardown(self):
             self.gone = True

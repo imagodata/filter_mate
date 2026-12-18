@@ -11,6 +11,7 @@ from decimal import ROUND_HALF_UP, Context, Decimal
 from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
 from .chart_picks import pick_expression
+from .cloud_cut import CLOUD_CUT
 from .errors import WidgetError
 from .map_zone import MAP_ZONE
 from .zone_values import ZONE_VALUES
@@ -19,7 +20,8 @@ RANGE, VALUES, STAT, CHART = "range", "values", "stat", "chart"
 KINDS = (RANGE, VALUES, STAT, CHART)
 # The widgets a point cloud takes: their condition is the one its own filter understands, and what they show comes from
 # the statistics QGIS keeps of it (adapters/modules/cloud_rows.py). The others read features, which a cloud has not.
-CLOUD_KINDS = (RANGE, VALUES)
+CLOUD_ONLY = (CLOUD_CUT,)  # a point cloud only: nothing in them is read in features
+CLOUD_KINDS = CLOUD_ONLY + (RANGE, VALUES)
 LAS = "las"  # ``coding`` of a list of values: the classes of a LiDAR point, shown by their names
 PIXELS = "pixels"  # ``coding`` too: the classes of a raster (a land cover), shown by the names of its legend
 CODED = (LAS, PIXELS)  # drawn as in EXPLORING, none kept is all of them
@@ -27,6 +29,7 @@ CODED = (LAS, PIXELS)  # drawn as in EXPLORING, none kept is all of them
 # what they show comes from its pixels (adapters/modules/raster_rows.py).
 PIXEL_KINDS = (MAP_ZONE, ZONE_VALUES)  # a raster only: nothing in them is read in features
 RASTER_KINDS = (RANGE, VALUES) + PIXEL_KINDS
+NO_FEATURES = PIXEL_KINDS + CLOUD_ONLY  # a vector layer takes none of them
 # Widgets that show the layer; a chart filters only with a choice that Filtrer applied (``applied_pick``).
 SHOWING = (STAT, CHART)
 CATEGORIES, HISTOGRAM = "categories", "histogram"

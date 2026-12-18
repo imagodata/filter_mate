@@ -33,6 +33,7 @@ from ...core.modules.widget_types import (
     BARS, CATEGORIES, COLUMNS, COMPARE, DATE, EXTENT, HISTOGRAM, LAS, LAYER, PIE, PIXELS, SEGMENTS, SELECTION,
     SUMMARY, ZONE_VALUES, decimals, summary_keys,
 )
+from ...core.modules.cloud_cut import CLOUD_CUT
 from .coverage_panels.histogram_widget import _GRIP_HEIGHT, HIGH_HANDLE, LOW_HANDLE, RangeHistogramWidget, x_of
 from .check_field import CheckField
 from .checkable_menu import CheckableMenu
@@ -1798,3 +1799,4 @@ register(PERIOD, _late("period_control", "PeriodControl"))
 register(RECORD, _late("record_control", "RecordControl"))
 register(RESULTS, _late("results_control", "ResultsControl"))
 register(ZONE_VALUES, _late("zone_values_control", "ZoneValuesControl"))
+register(CLOUD_CUT, _late("cloud_cut_control", "CutControl"))

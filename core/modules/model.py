@@ -518,7 +518,7 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 
 # What the control of a row changes outside an editing session (its choice), and what only shows the row.
 _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area")
-_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity")
+_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at")
 
 
 def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:

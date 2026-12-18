@@ -121,6 +121,7 @@ SOURCES = \
     ../ui/controllers/panel_actions.py \
     ../ui/controllers/panel_zone.py \
     ../ui/widgets/zone_values_control.py \
+    ../ui/widgets/cloud_cut_control.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
     ../ui/widgets/chain_button.py \
@@ -135,6 +136,7 @@ SOURCES = \
     ../adapters/agent/cloud_account.py \
     ../adapters/modules/dashboard.py \
     ../adapters/modules/cloud_rows.py \
+    ../adapters/modules/cloud_cuts.py \
     ../adapters/modules/raster_rows.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \

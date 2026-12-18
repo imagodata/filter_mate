@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 from ...adapters.modules import store
 from ...core.modules import choosers, duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
+from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
@@ -835,6 +836,8 @@ class ModulesController(QObject):
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
                 elif "quantity" in old:
                     row["quantity"] = old["quantity"]  # the value or the slope: picked on the widget, not in the form
+                elif row["kind"] == CLOUD_CUT:
+                    row.update(at=old["at"], width=old["width"])  # where its handle is left
             if old.get("applied_pick") and pick_criterion(old) == pick_criterion(row):
                 # The same condition (its shape, its labels changed): the choice it applied stays its own. Else the
                 # condition left on the layer is the panel's change to apply: the next Filter takes it back.

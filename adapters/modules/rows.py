@@ -9,7 +9,7 @@ from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ...core.modules.widget_types import (
-    CATEGORIES, CLOUD_KINDS, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, left_pick,
+    CATEGORIES, CLOUD_KINDS, CLOUD_ONLY, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, left_pick,
     picked_rows, side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
@@ -37,6 +37,8 @@ def _layer(reference, project, kind=""):
     if layer is None:
         if kind in PIXEL_KINDS:
             raise WidgetError(f"No unambiguous raster {reference!r} in the project: this widget reads pixels.")
+        if kind in CLOUD_ONLY:
+            raise WidgetError(f"No unambiguous point cloud {reference!r} in the project: this widget reads points.")
         raise WidgetError(f"No unambiguous vector layer {reference!r} in the project.")
     return layer
 
@@ -120,7 +122,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if cloud:
         field = cloud_rows.spelled(target, field)
         definition, known = None, cloud_rows.options(target, kind, field)
-        title = title or cloud_rows.title(field)
+        title = title or cloud_rows.title(field, kind)
     elif raster:
         field = field or raster_filter.band_field(1)
         definition, known = None, raster_rows.options(target, kind, field)
