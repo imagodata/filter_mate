@@ -860,12 +860,16 @@ def map_checks(scope):
           and sorted(one.id() for one in canvas.layers()) == tree)
 
     # Its width from its handle, kept with the project: not a step of the layout.
+    until(done, 30)
+    settle(1000)  # what the plugin writes of the layer removed, before the project is said saved
     project.setDirty(False)
     zones.right.moveSplitter(zones.right.width() - zones.right.handleWidth() - 360, 1)  # the tiles 360 px wide
     settle(600)
     width = window_map.width()
     check("its handle sets its width, kept with the window", holder.map_state() == {"shown": True, "width": width}
-          and abs(zones.tiles_area.width() - 360) <= 2 and not project.isDirty(), (holder.map_state(), width))
+          and abs(zones.tiles_area.width() - 360) <= 2,
+          (holder.map_state(), width, zones.tiles_area.width(), zones.right.width(), zones.right.sizes()))
+    check("a width set is no change of the project to save", not project.isDirty())
     require("the project is saved with the map shown", project.write(project_path))
     written = QgsProject()
     written.read(project_path)
