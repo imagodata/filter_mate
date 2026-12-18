@@ -9211,6 +9211,36 @@ Vols activar el servidor MCP?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Un ràster accepta un interval, una llista de classes o els valors d'una zona: no té entitats per comptar ni dibuixar.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Objecte clicat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 perfila el proper objecte clicat</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Color</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>El color perfila el proper objecte clicat: els píxels semblants al clicat, al seu voltant</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 no està instal·lat: instal·la'l a EXPLORING, el color perfila els objectes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Fes clic en un objecte del mapa amb «Perfila un objecte», al marge.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10480,6 +10510,31 @@ Vols activar el servidor MCP?</translation>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} per « {panel} »</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 capa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} capes</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Les altres capes comptades</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Treu el filtre d'aquesta capa</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Treu el filtre</translation>
@@ -11073,6 +11128,26 @@ Vols activar el servidor MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Tria els punts d'un objecte: aquests plafons no tenen cap llista de les classes de {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Perfila un objecte: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Fes clic en un objecte: es perfila a la seva targeta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>L'objecte clicat a {layers} és massa gran per perfilar-lo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, objectes perfilats</translation>
     </message>
     <message>
         <location filename="../ui/widgets/duo_tabs.py" line="550"/>
@@ -16450,6 +16525,11 @@ Assegureu-vos que la taula PostgreSQL tingui una PRIMARY KEY definida.</translat
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Secció</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Objecte clicat</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1416"/>

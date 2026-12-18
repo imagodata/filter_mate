@@ -9211,6 +9211,36 @@ Włączyć serwer MCP?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Raster przyjmuje zakres, listę klas lub wartości strefy: nie ma obiektów do zliczenia ani narysowania.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Obiekt wskazany kliknięciem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 obrysuje następny kliknięty obiekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Kolor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>Kolor obrysuje następny kliknięty obiekt: piksele podobne do klikniętego, wokół niego</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 nie jest zainstalowany: zainstaluj go w EXPLORING, kolor obrysuje obiekty</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Kliknij obiekt na mapie przyciskiem „Obrysuj obiekt” na marginesie.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10480,6 +10510,31 @@ Włączyć serwer MCP?</translation>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} przez „{panel}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 warstwa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>więcej warstw: {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Pozostałe policzone warstwy</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Usuń filtr tej warstwy</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Usuń filtr</translation>
@@ -11073,6 +11128,26 @@ Włączyć serwer MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Wybierz punkty obiektu: te panele nie mają listy klas warstwy {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Obrysuj obiekt: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Kliknij obiekt: zostanie obrysowany w swojej ramce.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>Obiekt kliknięty w {layers} jest zbyt duży, aby go obrysować.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, obrysowane obiekty</translation>
     </message>
     <message>
         <location filename="../ui/widgets/duo_tabs.py" line="550"/>
@@ -16450,6 +16525,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Przekrój</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Obiekt wskazany kliknięciem</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1416"/>

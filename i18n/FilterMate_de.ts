@@ -9211,6 +9211,36 @@ MCP-Server einschalten?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Ein Raster nimmt einen Bereich, eine Liste von Klassen oder die Werte einer Zone: Es hat keine Objekte zu zählen oder zu zeichnen.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Angeklicktes Objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 umrandet das nächste angeklickte Objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Farbe</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>Die Farbe umrandet das nächste angeklickte Objekt: die Pixel, die dem angeklickten ähneln, um es herum</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 ist nicht installiert: Installieren Sie es in EXPLORING, die Farbe umrandet die Objekte</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Klicken Sie mit „Ein Objekt umranden“ im Rand auf ein Objekt der Karte.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10480,6 +10510,31 @@ MCP-Server einschalten?</translation>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} durch „{panel}“</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 Ebene</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} Ebenen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Die anderen gezählten Ebenen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Den Filter dieser Ebene entfernen</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Filter aufheben</translation>
@@ -11073,6 +11128,26 @@ MCP-Server einschalten?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Punkte eines Objekts auswählen: Diese Bedienfelder haben keine Liste der Klassen von {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Ein Objekt umranden: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Klicken Sie auf ein Objekt: Es wird in seiner Karte umrandet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>Das angeklickte Objekt in {layers} ist zu groß, um umrandet zu werden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, umrandete Objekte</translation>
     </message>
     <message>
         <location filename="../ui/widgets/duo_tabs.py" line="550"/>
@@ -16450,6 +16525,11 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Schnitt</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Angeklicktes Objekt</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1416"/>

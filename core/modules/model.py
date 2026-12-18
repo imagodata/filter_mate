@@ -548,7 +548,9 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 
 # What the control of a row changes outside an editing session (its choice), and what only shows the row.
 _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area")
-_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at")
+# The object of a « Clicked object » too (``clicked_object.SHOWN``): a click outlines it, nothing is chosen
+_SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at",
+               "engine", "object_wkt", "object_area", "object_at")
 
 
 def shows_only(old: Dict[str, Any], new: Dict[str, Any]) -> bool:

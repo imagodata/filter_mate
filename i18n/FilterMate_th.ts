@@ -9211,6 +9211,36 @@ Turn the MCP server on?</source>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>ราสเตอร์รับช่วงค่า รายการคลาส หรือค่าของโซน: ไม่มีฟีเจอร์ให้นับหรือวาด</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>วัตถุที่คลิก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 ระบุเส้นขอบวัตถุที่คลิกครั้งถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>สี</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>สีระบุเส้นขอบวัตถุที่คลิกครั้งถัดไป: พิกเซลที่คล้ายกับพิกเซลที่คลิก รอบ ๆ จุดนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>ยังไม่ได้ติดตั้ง SAM 2.1: ติดตั้งใน EXPLORING ส่วนสีจะระบุเส้นขอบวัตถุ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>คลิกวัตถุบนแผนที่ด้วย “ระบุเส้นขอบวัตถุ” ที่ขอบข้าง</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10480,6 +10510,31 @@ Turn the MCP server on?</source>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} โดย “{panel}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 ชั้นข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} ชั้นข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>ชั้นข้อมูลอื่นที่นับ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>ลบตัวกรองของชั้นข้อมูลนี้</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>ยกเลิกตัวกรอง</translation>
@@ -11073,6 +11128,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>เลือกจุดของวัตถุ: แผงเหล่านี้ไม่มีรายการคลาสของ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>ระบุเส้นขอบวัตถุ: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>คลิกที่วัตถุ: เส้นขอบของวัตถุจะแสดงในการ์ดของมัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>วัตถุที่คลิกใน {layers} ใหญ่เกินกว่าจะระบุเส้นขอบได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer} วัตถุที่ระบุเส้นขอบแล้ว</translation>
     </message>
     <message>
         <location filename="../ui/widgets/duo_tabs.py" line="550"/>
@@ -16450,6 +16525,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>หน้าตัด</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>วัตถุที่คลิก</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="1416"/>

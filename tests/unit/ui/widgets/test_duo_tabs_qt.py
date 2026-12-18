@@ -6,7 +6,7 @@ import types
 import pytest
 
 from . import test_module_tab_qt as support
-from .test_module_tab_qt import _APP, PKG, QtCore, QtWidgets, registry
+from .test_module_tab_qt import _APP, PKG, QtCore, QtGui, QtWidgets, registry
 
 real_qt = support.real_qt
 pytestmark = pytest.mark.unit
@@ -561,7 +561,7 @@ def test_the_band_says_what_is_chosen_then_what_is_kept_in_a_sentence(band):
     band.say(said, words.told(words.CHOSEN, [words.Counted("L", "places", "24", "48")]))
     assert band.figures.text() == "24 of 48 places chosen" and band.figures.toolTip() == band.figures.text()
     band.say(said, words.told(words.KEPT, [words.Counted("L", "places", "57", "300"), words.Counted("T", "trees", "46")]))
-    assert band.figures.text() == "57 of 300 places kept · 46 trees"
+    assert band.figures.text() == "57 of 300 places kept" and band.figures.toolTip() == "57 of 300 places kept · 46 trees"
     band.say([], words.Said())
     assert band.figures.text() == "Nothing chosen: everything is shown"
 
@@ -599,6 +599,52 @@ def test_the_link_of_the_band_clears_the_choices_then_removes_the_filter(band):
     assert band._clear.text() == "Unfilter", "a choice that waits over a filter: the link removes the filter"
 
 
+def test_the_link_to_the_other_layers_is_said_in_english_when_its_translation_lost_its_field(monkeypatch):
+    module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
+    monkeypatch.setattr(module, "_tr", lambda text: text.replace("{count}", "{nombre}"))
+    assert module.others_text(3) == "+ 3 layers" and module.others_text(1) == "+ 1 layer"
+
+
+def test_the_band_writes_its_first_layer_the_others_behind_a_link(band):
+    """« + N layers » (chosen by the user on 18/12/2026): the first layer in full, the list on a click, a cross on each
+    layer filtered, that unfilters it alone."""
+    words, asked = _words(), []
+    band.resize(600, 60)
+    band.set_unfilter(lambda: asked.append("all"), asked.append)
+    layers = [words.Counted("L", "places", "57", "300", held=True), words.Counted("T", "trees", "46", "800"),
+              words.Counted("V", "visits", "9", "90", held=True)]
+    band.say([], words.told(words.KEPT, layers, filtered=True))
+    settled()
+    assert band.figures.text() == "57 of 300 places kept" and band.others.isVisible()
+    assert band.others.text() == "+ 2 layers" and "46 of 800 trees" in band.figures.toolTip()
+    band.others.click()
+    settled()
+    menu = band._layers_menu
+    lines = [action.defaultWidget() for action in menu.actions()]
+    texts = [line.findChild(QtWidgets.QLabel).text() for line in lines]
+    assert texts == ["57 of 300 places kept", "46 of 800 trees", "9 of 90 visits kept"], "kept: the layers it holds"
+    assert [action.text() for action in menu.actions()] == texts, "what a screen reader says of each line"
+    crossed = [line.findChild(QtWidgets.QToolButton) for line in lines]
+    assert [cross is not None for cross in crossed] == [True, False, True], "a cross on each layer it can unfilter"
+    assert lines[0].focusProxy() is crossed[0], "the arrows of the menu reach the cross"
+    crossed[2].click()
+    assert asked == ["V"] and not menu.isVisible()
+    band.others.click()
+    assert band._layers_menu is menu, "the click that closed the list does not open it again"
+    band._menu_closed_at = 0.0
+    band.others.click()
+    settled()
+    assert band._layers_menu is not menu and band._layers_menu.isVisible()
+    band.say([], words.told(words.KEPT, layers[1:], filtered=True))
+    assert not band._layers_menu.isVisible(), "what it listed changed: the list goes"
+    band.say([], words.told(words.KEPT, layers[:2], filtered=True))
+    assert band.others.text() == "+ 1 layer"
+    band.say([], words.told(words.KEPT, layers[:1], filtered=True))
+    assert band.others.isHidden() and band.figures.text() == "57 of 300 places kept"
+    band.say([], words.told(words.KEPT, layers, filtered=True), busy=True)
+    assert not band.others.isEnabled()
+
+
 def test_a_filter_with_no_choice_left_is_removed_from_the_band(band):
     words, asked = _words(), []
     band.set_unfilter(lambda: asked.append("unfilter"))
@@ -615,6 +661,53 @@ def test_a_filter_with_no_choice_left_is_removed_from_the_band(band):
     band.say([], words.Said())
     assert not band._clear.isVisible() and band._none.isVisible()
     assert band.figures.text() == "Nothing chosen: everything is shown"
+
+
+def test_the_band_takes_three_aspects_and_a_sign_beside_the_colour(band, monkeypatch):
+    """Chosen by the user on 18/12/2026: the selection colour of the project while a choice waits, the blue of Filter
+    once filtered, grey at rest; the sign of the selection, then the funnel: the colour is never alone."""
+    drawn = []
+
+    def icon(key, dark, color=None):  # QtSvg is not among the bindings of these tests
+        drawn.append((key, color))
+        pixmap = QtGui.QPixmap(16, 16)
+        pixmap.fill(QtGui.QColor(color))
+        return QtGui.QIcon(pixmap)
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.styles.mockup_design"), "render_icon", icon)
+    words, said = _words(), [("module_m1", "m1.w1", "cafe")]
+    places = [words.Counted("L", "places", "24", "48")]
+    assert band.state == "rest" and band.sign.isHidden()
+    band.selection = lambda: QtGui.QColor("#ff00ff")
+    band.say(said, words.told(words.CHOSEN, places, waiting=True))
+    assert band.state == "chosen" and not band.sign.isHidden() and not band.sign.pixmap().isNull()
+    assert "#ff00ff" in band.styleSheet(), "the edge in the selection colour of the project"
+    band.selection = lambda: QtGui.QColor("#00c0ff")
+    band.say(said, words.told(words.CHOSEN, places, waiting=True))
+    assert "#00c0ff" in band.styleSheet(), "a colour changed in the project is read again, the rest unchanged"
+    band.say(said, words.told(words.KEPT, places, filtered=True))
+    assert band.state == "kept" and band.styleSheet() == "" and not band.sign.isHidden()
+    band.say([], words.Said())
+    assert band.state == "rest" and band.sign.isHidden()
+    assert [key for key, _color in drawn] == ["select", "select", "filter"], drawn
+    band.say(said, words.told("", [], waiting=True))
+    assert band.state == "chosen" and band.sign.isHidden(), "a choice on a raster: no sentence, no sign alone"
+
+
+def test_the_sign_stands_out_on_a_light_panel_and_on_a_dark_one():
+    module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
+    yellow, white, black = QtGui.QColor("#ffff00"), QtGui.QColor("#f3f3f3"), QtGui.QColor("#2b2b2b")
+    sheet, sign = module.chosen_look(yellow, white, dark=False)
+    assert module._light(sign) < 0.55 and "border-left: 4px solid #e6e600" in sheet, "the yellow of QGIS, seen"
+    _sheet, sign = module.chosen_look(QtGui.QColor("#202080"), black, dark=True)
+    assert module._light(sign) >= 0.4
+    for selection, ground, dark in (("#ffffff", white, False), ("#000000", black, True), ("#ff00ff", white, False)):
+        sheet, sign = module.chosen_look(QtGui.QColor(selection), ground, dark)
+        edge = QtGui.QColor(sheet.split("border-left: 4px solid ")[1][:7])
+        tint = QtGui.QColor(sheet.split("background-color: ")[1][:7])
+        assert abs(module._light(edge) - module._light(ground)) >= 0.12, (selection, edge.name())
+        assert abs(module._light(sign) - module._light(tint)) >= 0.4, (selection, sign.name(), tint.name())
+    _sheet, sign = module.chosen_look(QtGui.QColor(255, 255, 0, 0), white, dark=False)
+    assert sign.alpha() == 255, "a transparent selection colour: drawn opaque"
 
 
 # --- the main button of the bar -----------------------------------------------------------------------------------

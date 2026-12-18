@@ -519,6 +519,83 @@ def test_a_choice_made_over_a_filter_keeps_the_link_that_removes_it(duo, told, p
     assert _said(told, KEYS) == "12 of 57 places chosen" and said.filtered and told.filtered(KEYS) == ["L"]
 
 
+def test_a_choice_that_selects_nothing_over_a_filter_waits_all_the_same(duo, told, places):
+    """The selection colour while a choice waits for Filter, whatever it selects: nothing here."""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    choose(duo, "m1", 3)
+    said = told.figures(KEYS)
+    assert said.waiting and said.filtered and said.state == "kept", "nothing selected: the filter is counted"
+
+
+def test_a_choice_a_filter_was_made_from_is_kept_and_waits_no_more(duo, told, places):
+    """FILTERING under the panel filtered from its choice (the driver saw the selection live through the new filter):
+    the choice stays a criterion, the band says what is kept, in the blue of Filter (chosen by the user on 18/12/2026).
+    A choice made over a filter that was already there waits, even when it selects all it shows."""
+    places.filter('"type" = 1', 57)
+    places.chosen = 57
+    choose(duo, "m1", 3)
+    assert _said(told, KEYS) == "57 of 57 places chosen" and told.figures(KEYS).waiting
+    duo.ctrl._driver.went_through = lambda key: key == "L"
+    said = told.figures(KEYS)
+    assert _said(told, KEYS) == "57 of 300 places kept" and said.filtered and not said.waiting
+    assert told.every()["module_m1"], "the choice is still a criterion"
+    places.chosen = 0  # Filter did not give the selection back: the same
+    assert _said(told, KEYS) == "57 of 300 places kept" and not told.figures(KEYS).waiting
+    places.filter("", 300)  # unfiltered since: the choice waits again
+    assert told.figures(KEYS).waiting
+
+
+def test_a_panel_that_applies_by_itself_waits_for_nothing(duo, told, places):
+    """Its pass is on the way: nothing is selected meanwhile, the band does not flash the selection colour."""
+    choose(duo, "m1", 3)
+    assert told.figures(KEYS).waiting
+    for name in ("m1", "m2"):
+        duo.ctrl.save(model.changed_module(duo.ctrl.modules(), name, auto=True))
+    assert not told.figures(KEYS).waiting
+
+
+def test_a_layer_another_panel_filtered_is_said_with_its_name(duo, told, places):
+    """The band of the duo m1 + m2 counts a layer that a panel of another tab filtered: it names it, while the layer
+    holds what that panel wrote; the duo's own filter is never named."""
+    from core.modules.cross import fingerprint
+    places.filter('"type" = 1', 57)
+    carried = {"print": fingerprint('"type" = 1'), "conditions": ['"type" = 1'], "base": ""}
+    stale = {"print": fingerprint('"type" = 2'), "conditions": ['"type" = 2'], "base": ""}
+
+    def stamped(walk, own=None):
+        modules = [module for module in duo.ctrl.modules() if module["title"] != "Walk"]
+        modules = model.with_module(modules, model.copy_module(modules, "m1", "Walk"))
+        duo.ctrl.save([dict(module, applied={"L": walk}) if module["title"] == "Walk"
+                       else dict(module, applied={"L": own}) if own and module["id"] == "m1" else module
+                       for module in modules])
+
+    stamped(carried)
+    assert _said(told, KEYS) == "57 of 300 places kept by « Walk »" and told.filtered(KEYS) == ["L"]
+    stamped(stale)  # filtered since by something else: Walk is not who filtered it
+    assert _said(told, KEYS) == "57 of 300 places kept"
+    stamped(carried, own=carried)  # filtered by the duo too: its own, not named
+    assert _said(told, KEYS) == "57 of 300 places kept"
+
+
+def test_every_other_panel_that_filtered_the_layer_is_named_never_the_mate(duo, told, places):
+    """Two panels of other tabs hold the layer: both are named. The mate of the duo is never named, even when the
+    band is read for one half only."""
+    from core.modules.cross import fingerprint
+    places.filter('"type" = 1 AND "size" > 2', 40)
+    walk = {"print": fingerprint("x"), "conditions": ['"type" = 1'], "base": ""}
+    bike = {"print": fingerprint("y"), "conditions": ['"size" > 2'], "base": ""}
+    modules = duo.ctrl.modules()
+    for title in ("Walk", "Bike"):
+        modules = model.with_module(modules, model.copy_module(modules, "m1", title))
+    duo.ctrl.save([dict(module, applied={"L": walk if module["title"] == "Walk" else bike})
+                   if module["title"] in ("Walk", "Bike") else module for module in modules])
+    assert _said(told, KEYS) == "40 of 300 places kept by « Walk, Bike »"
+    duo.ctrl.save([dict(module, applied={"L": walk}) if module["id"] == "m2" else module
+                   for module in duo.ctrl.modules() if module["title"] != "Bike"])
+    assert _said(told, ["module_m1"]) == "40 of 300 places kept", "m2 is the mate of m1: the duo filtered it"
+
+
 def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
     layers = {"L": Layer("places", 36, key="L"), "V": Layer("visits", 90, key="V"), "D": Layer("districts", 4, key="D")}
     layers["L"].chosen, layers["V"].chosen, layers["D"].chosen = 12, 30, 1
@@ -884,3 +961,19 @@ def test_a_mate_in_its_own_panel_stays_one(apart):
     apart.view._sections.detached.add("module_m1")
     apart.show("module_m3", "module_m2")
     assert apart.ctrl._duos.of("m1") == ["m1", "m2"] and apart.ctrl._duos.of("m3") == ["m3"]
+
+
+def test_the_cross_of_a_layer_in_the_list_of_the_band_unfilters_it_alone(duo, told, places, monkeypatch):
+    """« + N layers »: each layer filtered has its cross, that removes its filter alone (chosen on 18/12/2026)."""
+    asked = []
+    monkeypatch.setattr(duo.ctrl._dock, "_unfilter_menu", types.SimpleNamespace(unfilter=asked.append), raising=False)
+    assert not any(layer.held for layer in told.figures(KEYS).layers)
+    told.unfilter_layer(KEYS, "L")
+    assert asked == [], "nothing is filtered: nothing to remove"
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    assert [layer.held for layer in told.figures(KEYS).layers] == [True]
+    told.unfilter_layer(KEYS, "X")
+    assert asked == [], "a layer the band does not count is left alone"
+    told.unfilter_layer(KEYS, "L")
+    assert asked == [["L"]]

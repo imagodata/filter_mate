@@ -9,8 +9,8 @@ from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ...core.modules.widget_types import (
-    CATEGORIES, CLOUD_ONLY, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, VALUES, left_pick,
-    picked_rows, side_by_side,
+    CATEGORIES, CLOUD_ONLY, COUNTS, PER, PICK_FIELD, PICK_INVALID, PICTURE_KINDS, PIXEL_KINDS, RANGE, SEGMENTS, VALUES,
+    left_pick, picked_rows, side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
 from . import chooser_rows, cloud_rows, raster_rows
@@ -36,7 +36,7 @@ def _layer(reference, project, kind=""):
         if cloud_rows.is_cloud(other):
             raise WidgetError(cloud_rows.refusal())
     if layer is None:
-        if kind in PIXEL_KINDS:
+        if kind in PIXEL_KINDS + PICTURE_KINDS:
             raise WidgetError(f"No unambiguous raster {reference!r} in the project: this widget reads pixels.")
         if kind in CLOUD_ONLY:
             raise WidgetError(f"No unambiguous point cloud {reference!r} in the project: this widget reads points.")
