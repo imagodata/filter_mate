@@ -132,6 +132,17 @@ All notable changes to FilterMate will be documented in this file.
   from a spatial filter to each layer it filters; a grey one, its tip at the widget, from one that only shows. A
   widget clicked says which layers follow its choice, as the panels work it out, and the rest fades. The map changes
   nothing: the actions of the banner give way to its legend.
+- "Map" in the banner of the dashboard shows a map of the project in the window of panels: between the rail and the
+  tiles in zones (over the tiles when the window is too narrow for the three), at the right of the columns. It opens
+  on the view of QGIS, then keeps its own; "Same view as QGIS" takes that view again. What the panels filter, it
+  draws filtered. Its handle sets its width, and the project keeps whether it shows and how wide; hidden until asked.
+- The map of the window of panels keeps its own view when the layers are unticked then ticked again: only the first
+  layers of a project bring the view of QGIS back. "Same view as QGIS" shows what the map of QGIS shows when it is
+  turned, no further out. The map shows the time and the heights the map of QGIS shows, is drawn with the rendering
+  options of QGIS, and writes nothing of its own in the project file. Escape leaves full screen with the focus in
+  the map. In columns its handle leaves a column beside it, and a double click gives it its automatic width again;
+  in zones a drag across a column of tiles is no longer taken back. A map QGIS cannot make is said once, and "Map"
+  is greyed, saying why.
 - Custom panels filter rasters. A raster of one band (heights, a land cover) takes a range of its values, over the bars
   of its pixels, or the classes of its legend with their names, their colours and the area of each. Filter, Unfilter,
   Undo and Redo serve it with the other layers of the panel, the project keeps its filter, and the band says the area

@@ -1,9 +1,9 @@
 """The panels window: custom panels side by side in a window of their own, for another screen.
 
 Plain rules, no Qt (ui/layout/panels_window.py shows the window, ui/layout/panels_zones.py its zones,
-ui/layout/section_panels.py moves the panels): the widths its columns get back, where it opens, and, in zones, where
-each widget of its panels goes. What it holds is kept with the layout of the project, under ``window``
-(core/modules/panel_layout.py checks it).
+ui/layout/section_panels.py moves the panels): the widths its columns get back, where it opens, in zones where each
+widget of its panels goes, and where the map of the project goes when the user shows it. What it holds is kept with
+the layout of the project, under ``window`` (core/modules/panel_layout.py checks it).
 """
 from __future__ import annotations
 
@@ -35,6 +35,11 @@ HEIGHT_STEP = 24  # a tile is made higher or lower by this much
 HEIGHT_LIMITS = (48, 1200)
 MAX_NAMES = 512
 MOST_PIXELS = 10000  # a height or a width read larger is no setting (and a huge integer is never made a float)
+# The map of the project in the window (ui/layout/window_map.py), hidden until the user shows it: with one screen,
+# the map of QGIS is beside the dock already. Between the rail and the tiles in zones, at the right of the columns.
+MAP_LEAST = 240  # the narrowest the map is beside the tiles or the columns
+MAP_TILES = 320  # the tiles beside the map while the user has not set its width: one column of them
+MAP_SHARE = 0.5  # of the room beside the columns, the map while the user has not set its width
 
 
 def column_sizes(members: Sequence[str], saved_members: Sequence[str], saved_sizes: Sequence[int]) -> List[int]:
@@ -264,3 +269,42 @@ def use_zones(layout: str, editing: bool, width: int) -> bool:
     """Whether the window shows zones: chosen, no layout session on its panels (their rows are edited in columns, as
     in the dock), and wide enough."""
     return layout_of(layout) == ZONES and not editing and width >= ZONES_FROM
+
+
+# --- the map ----------------------------------------------------------------------------------------------------
+
+def map_beside(room: int, tiles: bool) -> bool:
+    """Whether the map goes beside the tiles in zones, in ``room`` (the width at the right of the rail, less the
+    handles): when both fit at their narrowest. Narrower, it goes over the tiles; with no tile, beside the rail."""
+    return not tiles or int(room) >= MAP_LEAST + TILE_WIDTH
+
+
+def map_beside_columns(room: int) -> bool:
+    """Whether the map shows at the right of the columns, in ``room`` (the width of the window, less the handle): when
+    it fits beside a column at its first width. Narrower, it hides: the columns scroll across already."""
+    return int(room) >= MAP_LEAST + COLUMN_WIDTH
+
+
+def map_split(room: int, wanted: Optional[int], automatic: int, least: int) -> Tuple[int, int]:
+    """The width of the map and of what is beside it (the tiles, the columns) in ``room``: as wide as the user set it
+    (``wanted``), else ``automatic``; never narrower than ``MAP_LEAST``, nor so wide that the other is narrower than
+    ``least``. A room too narrow for both goes to the map first."""
+    room = max(0, int(room))
+    width = int(wanted) if wanted else int(automatic)
+    width = max(min(width, room - int(least)), min(MAP_LEAST, room))
+    return width, room - width
+
+
+def clean_map(value: object) -> Dict[str, object]:
+    """The map of the window as the layout of a project keeps it, well formed: ``shown`` when the user showed it
+    (hidden when the layout says nothing, as a project of before the map), ``width`` when the user gave it one from
+    its handle. Empty: hidden, its width automatic."""
+    out: Dict[str, object] = {}
+    if not isinstance(value, dict):
+        return out
+    if value.get("shown") is True:
+        out["shown"] = True
+    width = value.get("width")
+    if _number(width):
+        out["width"] = width
+    return out
