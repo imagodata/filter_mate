@@ -477,13 +477,13 @@ def test_zoom_goes_to_the_zone_when_nothing_is_selected(zoned, monkeypatch):
     assert went == [[(zoned.text[0], "crs")]] and zoned.said.zoomed == []
 
 
-def test_the_cross_of_the_zone_and_a_new_one_take_every_zone_of_the_duo(zoned):
+def test_a_zone_no_widget_reads_goes_when_the_panels_are_saved_and_the_cross_takes_the_other(zoned):
     zoned.actions.act("m1", "zone", True)
     zoned.drawer.drawn.emit("polygon")
     held = zone_rows(zoned)[0]
     gone = dict(held, id="m1.w20", layer_id="gone", layer_name="Gone")  # of a raster no widget reads any more
     zoned.ctrl.save(model.with_row(zoned.ctrl.modules(), "m1", gone))
-    assert len([row for row in zone_rows(zoned) if row["wkt"]]) == 2
+    assert [row["layer_id"] for row in zone_rows(zoned)] == ["R"]  # nothing would show it, and Filter would cut by it
     zoned.drawer.drawn.emit("polygon")
     assert [row["layer_id"] for row in zone_rows(zoned) if row["wkt"]] == ["R"]
     criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(zoned.ctrl)

@@ -455,8 +455,30 @@ def settled(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The panels without the links that make no duo (``duos``): kept, one would hold again for another panel that takes
     the id of the one that went."""
     held, above = duos(modules), explorers(modules)
-    return [module if "duo" not in module or held.get(module["duo"]) == module["id"] or module["id"] in above
-            else {key: value for key, value in module.items() if key != "duo"} for module in modules]
+    return _without_lone_zones(
+        [module if "duo" not in module or held.get(module["duo"]) == module["id"] or module["id"] in above
+         else {key: value for key, value in module.items() if key != "duo"} for module in modules])
+
+
+def _without_lone_zones(modules: Sequence[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The zone a panel keeps for a raster goes with the last widget of its duo that reads this raster: no card would
+    show it any more, and Filter would still cut the raster by it.
+
+    A widget reads the raster of a zone when it has its id or its name: a layer found again by its name keeps its zone.
+    """
+    mates = duos(modules)
+    mates.update({lower: upper for upper, lower in list(mates.items())})
+    rows_of = {module["id"]: module["rows"] for module in modules}
+    result = []
+    for module in modules:
+        read = [row for name in (module["id"], mates.get(module["id"])) for row in rows_of.get(name, ())
+                if row.get("kind") != MAP_ZONE]
+        ids = {row.get("layer_id") for row in read} - {None, ""}
+        names = {row.get("layer_name") for row in read} - {None, ""}
+        kept = [row for row in module["rows"] if row.get("kind") != MAP_ZONE
+                or row.get("layer_id") in ids or row.get("layer_name") in names]
+        result.append(module if len(kept) == len(module["rows"]) else dict(module, rows=kept))
+    return result
 
 
 def changed_module(modules, module_id: str, title=None, place=None, icon=None, position=None, layout=None,
@@ -519,6 +541,13 @@ def find_row(modules, row_id: str) -> Tuple[Dict[str, Any], Dict[str, Any]]:
 # What the control of a row changes outside an editing session (its choice), and what only shows the row.
 _CHOICE_KEYS = ("on", "low", "high", "chosen", "name", "preset", "wkt", "area")
 _SHOWN_KEYS = ("title", "show_title", "collapsed", "icon", "card", "sort", "descending", "lines", "quantity", "at")
+
+
+def shows_only(old: Dict[str, Any], new: Dict[str, Any]) -> bool:
+    """Whether ``new`` differs from ``old`` in what only shows the row (its title, the place of a handle, a segment):
+    nothing is chosen then, and nothing waits for Filter."""
+    return ({key: value for key, value in old.items() if key not in _SHOWN_KEYS}
+            == {key: value for key, value in new.items() if key not in _SHOWN_KEYS})
 
 
 def with_choices(module: Dict[str, Any], rows: Sequence[Dict[str, Any]]) -> Dict[str, Any]:

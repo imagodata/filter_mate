@@ -80,3 +80,10 @@ def test_a_section_is_a_widget_of_a_cloud_only():
     assert CLOUD_CUT in widget_types.CLOUD_KINDS and CLOUD_CUT in widget_types.NO_FEATURES
     assert CLOUD_CUT not in widget_types.RASTER_KINDS
     assert widget_types.CLOUD_KINDS[-1] == "values"  # the widget a form proposes first for a cloud
+
+
+def test_the_place_of_a_handle_is_no_choice():
+    from core.modules import model
+    row = dict(id="m1.w1", kind="cloud_cut", layer_id="c", at=0.5, width=2.0, title="Section")
+    assert model.shows_only(row, dict(row, at=0.25)) and model.shows_only(row, dict(row, title="Profile"))
+    assert not model.shows_only(row, dict(row, width=5.0)) and not model.shows_only(row, dict(row, on=False))

@@ -119,3 +119,22 @@ def test_a_zone_drawn_for_two_rasters_is_one_criterion():
     assert [found.row_id for found in said] == ["m1.w9"]
     said = criteria.criteria(panel(dict(first, wkt="", area=None), second))  # beside the first raster
     assert [found.row_id for found in said] == ["m1.w1", "m1.w8"]
+
+
+def test_a_zone_goes_with_the_last_widget_of_its_duo_that_reads_its_raster():
+    upper = dict(panel(zone()), place="top")
+    lower = dict(model.make_module([upper], "Canopy"), id="m2", place="bottom", duo="m1", rows=[dict(
+        kinds.get("range").make(dict(id="m2.w1", kind="range", layer_id="R", layer_name="Heights", title="",
+                                     field="@1"), field="@1", minimum=0, maximum=18))])
+    kinds_of = lambda modules: [[row["kind"] for row in module["rows"]] for module in modules]  # noqa: E731
+
+    assert kinds_of(model.settled([upper, lower])) == [["range", MAP_ZONE], ["range"]]
+    alone = model.without_row([upper, lower], "m1.w1")
+    assert kinds_of(model.settled(alone)) == [[MAP_ZONE], ["range"]]  # its mate still reads the raster
+    assert kinds_of(model.settled(model.without_row(alone, "m2.w1"))) == [[], []]
+    assert kinds_of(model.settled([dict(upper, rows=upper["rows"][1:])])) == [[]]  # no mate: no widget reads it
+
+
+def test_a_zone_stays_with_a_widget_that_finds_its_raster_by_its_name():
+    renamed = [dict(row, layer_id="another id") if row["kind"] == "range" else row for row in panel(zone())["rows"]]
+    assert [row["kind"] for row in model.settled([dict(panel(), rows=renamed)])[0]["rows"]] == ["range", MAP_ZONE]

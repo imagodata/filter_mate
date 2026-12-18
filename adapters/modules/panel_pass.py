@@ -67,14 +67,15 @@ def _prepared(module, project, report):
 
     A spatial filter keeps the targets still there, and is left out with none. A chart is found only with the choice
     it applies: without one it filters nothing. A chart whose layer is gone is left out without a word, as a row off
-    (the choice it applied stays its own, ``widget_types.picked_rows``).
+    (the choice it applied stays its own, ``widget_types.picked_rows``). A zone drawn on the map (``wkt``) filters its
+    raster as a range does: gone, it is named too.
     """
     rows = []
     for row in module["rows"]:
         kind = kinds.get(row.get("kind"))
         filters = kind is not None and (kind.role in (kinds.FIELD, kinds.SPATIAL)
                                         or kind.role == kinds.SHOWS_PICKS
-                                        and bool(row.get("applied_pick") or row.get("chosen")))
+                                        and bool(row.get("applied_pick") or row.get("chosen") or row.get("wkt")))
         if not filters or not row.get("on", True):
             rows.append(row)
             continue
