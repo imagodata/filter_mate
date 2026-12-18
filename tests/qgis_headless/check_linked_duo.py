@@ -273,8 +273,9 @@ def main():
                                                           visits.selectedFeatureCount()) == (1, left, shown),
           (districts.selectedFeatureCount(), places.selectedFeatureCount(), visits.selectedFeatureCount(), left, shown))
     said = view.band.figures.text()
-    check("the band names the places and the visits", f"{left} places" in said and f"{shown} visits" in said
-          and "district" not in said, said)
+    check("the band names the places and the visits, each of how many",
+          f"{left} of {len(PLACES)} places" in said and f"{shown} of {len(VISITS)} visits" in said
+          and "chosen" in said and "district" not in said, said)
     check("the average stands beside that of every place", "all: " + average in control("Average stars").value.text(),
           control("Average stars").value.text())
     shot("02_district.png")
@@ -291,7 +292,8 @@ def main():
           == (1, left, shown), (districts.subsetString(), places.subsetString(), visits.subsetString()))
     check("and no figure moves", figures() == before, (figures(), before))
     said = view.band.figures.text()
-    check("the band says what shows", f"{left} places" in said and f"{shown} visits" in said and "Shown" in said, said)
+    check("the band says what is kept", f"{left} of {len(PLACES)} places" in said
+          and f"{shown} of {len(VISITS)} visits" in said and "kept" in said and view.band.filtered, said)
     shot("04_filtered.png")
 
     # --- another choice over the filter -----------------------------------------------------------------------------

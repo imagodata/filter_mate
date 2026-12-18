@@ -446,17 +446,33 @@ def main():
         settle(900)
 
     click_tab(C)
-    check("the band offers Clear", not view.band.isHidden() and view.band._clear.isVisible()
-          and view.band._clear.isEnabled(), band())
+    held = view.band.criteria()
+    check("filtered, the band offers Unfilter", not view.band.isHidden() and view.band._clear.isVisible()
+          and view.band._clear.isEnabled() and view.band.filtered and bool(held), band())
+    QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
+    wait(); state("Unfilter of the band clicked"); shot("20_unfiltered.png")
+    check("it takes the filters of every duo, of the layer the choice is made on too",
+          left() == every and not view.band.filtered, (left(), band()))
+    kept = view.band.criteria()
+    check("what a list chose stays, selected on the map again; the bars clicked went with their filter",
+          [text for _key, _row, text in kept] == ["Port"] and len(kept) < len(held)
+          and districts.selectedFeatureCount() == 1, (kept, held, districts.selectedFeatureCount()))
+    press("undo"); state("Unfilter of the band undone")
+    check("one Undo gives them all back", left() == made and view.band.criteria() == held,
+          (left(), made, band(), tip("undo")))
+    press("redo")
+    check("one Redo takes them all again", left() == every, (left(), tip("redo")))
+    wait()
+    check("unfiltered, the band offers Clear", view.band._clear.isVisible() and view.band._clear.isEnabled()
+          and not view.band.filtered and view.band.criteria() == kept, band())
     QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
     wait(); state("Clear clicked"); shot("20_cleared.png")
-    check("Clear takes back the choices of every duo", left() == every, (left(), band()))
+    check("Clear takes back the choices of every duo", left() == every and not view.band.criteria(), (left(), band()))
     press("undo"); state("Clear undone")
-    check("one Undo gives them all back", left() == made, (left(), made, tip("undo")))
-    press("redo")
-    check("one Redo clears them all again", left() == every, (left(), tip("redo")))
+    check("one Undo gives them all back", left() == every and view.band.criteria() == kept,
+          (left(), band(), tip("undo")))
     press("undo")
-    check("and Undo once more", left() == made, (left(), made))
+    check("and one more, their filters", left() == made, (left(), made))
 
     # The menu of Unfilter, every layer: two the panels hold, one that no panel filters
     held = '"id" < 4'
