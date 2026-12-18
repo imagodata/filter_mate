@@ -1062,7 +1062,9 @@ class PanelsWindow(QWidget):
         found = [self._blocks[name] for name in names]
         for block in found:
             block.fit_heights()
-        handles = self.splitter.handleWidth() * (len(found) - 1)
+        # As wide as the splitter lays them out (their hint): a style sheet may make them wider than ``handleWidth``,
+        # and the splitter takes the difference from a block
+        handles = sum(self.splitter.handle(index).sizeHint().width() for index in range(1, len(found)))
         room = self.columns_scroll.viewport().width() - handles
         widths = self.adjustments.get("widths", {})
         least = [max(block.minimumSizeHint().width(), block.minimumWidth()) for block in found]
