@@ -69,6 +69,9 @@ class WidgetsDriver(QObject):
         self._data_changes, self._data_subsets = {}, {}
         self._selection_summaries, self._selection_changes = {}, {}
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
+        # layer id -> the filter it held when a host selected there; the layers where that selection lived through a
+        # new filter (``_on_selection_changed``): QGIS empties a selection with each new filter, and no one chose then
+        self._under, self._through = {}, set()
         self.claims = None  # layer id -> the host the user is choosing for on the map, None for none (PanelActions)
         self.facets = None  # what the choices of the panels leave (PanelFacets); None: each widget reads its layer
         self._epochs, self._epoch = {}, 0  # layer id -> when it was first seen here: an id may come back, reloaded
@@ -375,8 +378,10 @@ class WidgetsDriver(QObject):
         origin = token["host"] if token["ids"] is None or token["ids"] == ids else None
         if origin is not None and ids is not None:
             self._last_selected[layer_id] = (origin, ids)
+            self._under[layer_id] = self._subset_of(layer)
         else:
-            self._last_selected.pop(layer_id, None)
+            self._forget_selected(layer_id)
+        self._through.discard(layer_id)
         self._clear_picks(layer_id, origin)
         if origin is not None and ids and not self._quiet:
             self.chosen.emit(host_id, layer_id)
@@ -401,8 +406,15 @@ class WidgetsDriver(QObject):
         elif previous is not None:
             if self._same_selection(layer, previous[1]):
                 origin = previous[0]
+                self._under[layer_id] = self._subset_of(layer)  # given back after a new filter: still its own
+            elif self._emptied_by_filter(layer_id, layer):
+                # QGIS empties the selection with each new filter, before it says the filter changed: nobody chose
+                # there, the choices that made it stay (chosen by the user on 18/12/2026: they stay after Filter)
+                origin = previous[0]
+                self._under[layer_id] = self._subset_of(layer)
+                self._through.add(layer_id)
             else:
-                self._last_selected.pop(layer_id, None)
+                self._forget_selected(layer_id)
         by_hand = token is None and origin is None
         if by_hand and callable(self.claims):
             origin = self.claims(layer_id)
@@ -413,11 +425,32 @@ class WidgetsDriver(QObject):
         if by_hand:
             self.user_selected.emit(layer_id)
 
+    def _emptied_by_filter(self, layer_id, layer):
+        """The selection of ``layer`` is empty, and the layer holds a filter it did not hold when it was made. Not
+        when it loses its filter: a bar clicked in a chart goes with it, as with Unfilter."""
+        try:
+            return (layer is not None and layer.selectedFeatureCount() == 0 and layer_id in self._under
+                    and self._subset_of(layer) not in (None, "", self._under[layer_id]))
+        except (RuntimeError, AttributeError, TypeError):
+            return False
+
+    def _forget_selected(self, layer_id):
+        self._last_selected.pop(layer_id, None)
+        self._under.pop(layer_id, None)
+        self._through.discard(layer_id)
+
+    def went_through(self, layer_id):
+        """The choices of a panel selected ``layer_id``, then it was filtered, by them or from them (FILTERING under
+        the panel): they wait for nothing more there."""
+        return layer_id in self._through and layer_id in self._last_selected
+
     def remove_host(self, host_id, host=None):
         if host is not None and self._hosts.get(host_id) is not host:
             return  # an older panel is being destroyed after its replacement was registered
         self._hosts.pop(host_id, None)
         self._last_selected = {key: value for key, value in self._last_selected.items() if value[0] != host_id}
+        self._under = {key: value for key, value in self._under.items() if key in self._last_selected}
+        self._through &= set(self._last_selected)
         self._disconnect(self._host_slots.pop(host_id, []))
         self._waiting.discard(host_id)
         self._sync_layers()
@@ -462,8 +495,9 @@ class WidgetsDriver(QObject):
                 self._forget_summaries(layer_id)
                 self._summary_changes.pop(layer_id, None)
                 for mapping in (self._selection_changes, self._last_selected, self._selecting, self._selection_writes,
-                                self._data_changes, self._data_subsets, self._style_changes, self._epochs):
+                                self._under, self._data_changes, self._data_subsets, self._style_changes, self._epochs):
                     mapping.pop(layer_id, None)
+                self._through.discard(layer_id)
                 self._colors = {key: value for key, value in self._colors.items() if key[0] != layer_id}
                 self._readings = {key: value for key, value in self._readings.items() if key[0] != layer_id}
                 self._opened = {key: value for key, value in self._opened.items() if value[0][0] != layer_id}
@@ -545,7 +579,7 @@ class WidgetsDriver(QObject):
         for layer_id in self._layers:
             self._clear_picks(layer_id)
         for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
-                        self._selecting, self._selection_writes):
+                        self._selecting, self._selection_writes, self._under, self._through):
             mapping.clear()
         self._readings.clear()
         self._opened.clear()
@@ -1277,5 +1311,6 @@ class WidgetsDriver(QObject):
         self._summaries.clear()
         self._summary_changes.clear()
         for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
-                        self._selecting, self._selection_writes, self._data_changes, self._data_subsets):
+                        self._selecting, self._selection_writes, self._under, self._through, self._data_changes,
+                        self._data_subsets):
             mapping.clear()

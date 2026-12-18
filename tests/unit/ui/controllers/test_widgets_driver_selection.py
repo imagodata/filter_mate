@@ -111,6 +111,63 @@ def test_own_selection_and_same_id_echo_keep_origin_choices_but_clear_another_ho
     assert selected.writer.call_count == 1
 
 
+def test_a_selection_a_new_filter_empties_keeps_the_choice_given_back_or_not(env, selected):
+    """QGIS empties the selection with each new filter, and Filter may give it back: nobody chose, the choice that made
+    it stays, its label too (chosen by the user on 18/12/2026)."""
+    chosen = {selected.chart['id']: picks_support.picked('a')}
+    selected.host.choices = dict(chosen)
+    selected.host.picks_changed.emit(selected.chart['id'])
+    assert not env.driver.went_through('L')
+    heard = []
+    env.driver.user_selected.connect(heard.append)
+    env.layer.subsetString = lambda: '"type" = 1'
+    selected.state['ids'] = set()
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == chosen and heard == [] and env.driver.went_through('L')
+    selected.state['ids'] = {1, 2}  # given back
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == chosen and env.driver.went_through('L')
+    env.layer.subsetString = lambda: '"type" = 2'  # another filter, the selection not given back
+    selected.state['ids'] = set()
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == chosen and heard == []
+    selected.state['ids'] = {99}  # then a selection made elsewhere
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == {} and not env.driver.went_through('L') and heard == ['L']
+
+
+def test_a_bar_goes_with_its_filter_when_the_layer_is_unfiltered(env, selected):
+    """Unfilter empties the selection too: a bar clicked in a chart goes with the filter, as before."""
+    selected.host.choices = {selected.chart['id']: picks_support.picked('a')}
+    env.layer.subsetString = lambda: '"type" = 1'
+    selected.host.picks_changed.emit(selected.chart['id'])
+    env.layer.subsetString = lambda: ''
+    selected.state['ids'] = set()
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == {} and not env.driver.went_through('L')
+
+
+def test_a_selection_emptied_by_hand_takes_the_choice_back_at_once(env, selected):
+    """No new filter: the user deselected, the choice goes, as before."""
+    selected.host.choices = {selected.chart['id']: picks_support.picked('a')}
+    selected.host.picks_changed.emit(selected.chart['id'])
+    selected.state['ids'] = set()
+    env.layer.selectionChanged.emit([], [], True)
+    assert selected.host.picks() == {} and not env.driver.went_through('L')
+
+
+def test_a_new_choice_after_a_filter_waits_again(env, selected):
+    chosen = {selected.chart['id']: picks_support.picked('a')}
+    selected.host.choices = dict(chosen)
+    selected.host.picks_changed.emit(selected.chart['id'])
+    env.layer.subsetString = lambda: '"type" = 1'
+    selected.state['ids'] = set()
+    env.layer.selectionChanged.emit([], [], True)
+    assert env.driver.went_through('L')
+    selected.host.picks_changed.emit(selected.chart['id'])  # written again by the chart
+    assert not env.driver.went_through('L')
+
+
 def test_external_change_during_a_selection_write_clears_the_obsolete_choice(env, selected):
     selected.host.choices = {selected.chart['id']: picks_support.picked('a')}
 

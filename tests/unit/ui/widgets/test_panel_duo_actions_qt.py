@@ -528,6 +528,24 @@ def test_a_choice_that_selects_nothing_over_a_filter_waits_all_the_same(duo, tol
     assert said.waiting and said.filtered and said.state == "kept", "nothing selected: the filter is counted"
 
 
+def test_a_choice_a_filter_was_made_from_is_kept_and_waits_no_more(duo, told, places):
+    """FILTERING under the panel filtered from its choice (the driver saw the selection live through the new filter):
+    the choice stays a criterion, the band says what is kept, in the blue of Filter (chosen by the user on 18/12/2026).
+    A choice made over a filter that was already there waits, even when it selects all it shows."""
+    places.filter('"type" = 1', 57)
+    places.chosen = 57
+    choose(duo, "m1", 3)
+    assert _said(told, KEYS) == "57 of 57 places chosen" and told.figures(KEYS).waiting
+    duo.ctrl._driver.went_through = lambda key: key == "L"
+    said = told.figures(KEYS)
+    assert _said(told, KEYS) == "57 of 300 places kept" and said.filtered and not said.waiting
+    assert told.every()["module_m1"], "the choice is still a criterion"
+    places.chosen = 0  # Filter did not give the selection back: the same
+    assert _said(told, KEYS) == "57 of 300 places kept" and not told.figures(KEYS).waiting
+    places.filter("", 300)  # unfiltered since: the choice waits again
+    assert told.figures(KEYS).waiting
+
+
 def test_a_panel_that_applies_by_itself_waits_for_nothing(duo, told, places):
     """Its pass is on the way: nothing is selected meanwhile, the band does not flash the selection colour."""
     choose(duo, "m1", 3)
