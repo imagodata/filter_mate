@@ -7,7 +7,7 @@ from ...core.modules.similar_objects import LEAST, MOST, NEAR
 from ...core.modules import duos, kinds, model, profile, split
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
-from ...core.modules.ready_duos import DUO, FORMS, SINGLE, there
+from ...core.modules.ready_duos import DUO, FORMS, SINGLE, explained, there
 from ..modules import rows, runner, store
 
 logger = logging.getLogger("FilterMate.agent")
@@ -103,12 +103,14 @@ def proposals_answer(found):
 
 
 def offers_answer(offers, words=str):
-    """What propose_panels tells the model of the duos offered (``ready_duos.Offer``): each dashboard in a few words,
-    as the card shows it; what « Create » makes of an offer whose links stay to be confirmed in « + »."""
+    """What propose_panels tells the model of the duos offered (``ready_duos.Offer``): each dashboard by the titles the
+    card shows, what stands above and below each pair in plain words (``ready_duos.explained``: « the values of Type to
+    click », not « Choice », 18/12/2026); what « Create » makes of an offer whose links stay to be confirmed in
+    « + »."""
     if not offers:
         return {"proposed": [], "reason": NO_OFFER}
     return {"proposed": [dict(title=offer.named(words), reason=offer.reason(words), duos=[
-        dict(zip(("title", "above", "below"), (duo.named(words), *duo.said(words)))) for duo in offer.made()],
+        dict(zip(("title", "above", "below"), (duo.named(words), *explained(duo)))) for duo in offer.made()],
         **({"guessed_link": GUESSED_NOTE} if offer.links else {})) for offer in offers], "note": OFFERS_NOTE}
 
 
@@ -333,7 +335,7 @@ class ModuleTools:
             module_id = self._panel(modules, module_id)
         if name == "remove_widget" and "." not in str(arguments.get("widget_id", "")):
             raise ToolFailure(UNSCOPED_WIDGET)
-        made, created, found = None, None, None
+        made, created, found, flaw = None, None, None, ""
         try:
             if new_panel:
                 tab = model.make_module(modules, "panel")
@@ -366,13 +368,18 @@ class ModuleTools:
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
             elif name == "create_widget":
-                row = rows.create_row(modules, module_id, **{
+                # A technical field, or web addresses as names or bars, is refused, said why; a field empty for most
+                # features or of one value is taken as asked, and the answer says it (``flaw``)
+                row = rows.create_row(modules, module_id, worth=True, **{
                     **widget_options(arguments.get("kind"), arguments.get("options") or {}),
-                    **{key: value for key, value in arguments.items() if key not in ("module", "position", "options")}})
+                    **{key: value for key, value in arguments.items()
+                       if key not in ("module", "position", "options", "worth")}})
                 if new_panel:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))
                 made = row["id"]
+                from ..modules.project_profile import widget_note
+                flaw = widget_note(row)
             elif name == "remove_widget":
                 module_id = arguments["widget_id"].split(".")[0]
                 modules = model.without_row(modules, arguments["widget_id"])
@@ -393,6 +400,8 @@ class ModuleTools:
             answer["module"] = next(tab for tab in descriptions if tab["id"] == module_id)
         if made is not None:  # the row this call made: with a position it is not the last of its panel
             answer["widget"] = next(row for row in answer["module"]["rows"] if row["id"] == made)
+        if flaw:
+            answer["flaw"] = flaw
         if created is not None:
             answer.update(created=list(created), how=found.how)
         if place:

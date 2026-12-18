@@ -9147,6 +9147,11 @@ Activer le serveur MCP ?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Un widget d'une couche d'entités dans ce duo : celles proches des objets gardés y sont choisies</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Ouvrir le lien</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21233,6 +21238,21 @@ Il vient de {1}, est vérifié par sa somme SHA-256 et va dans votre profil QGIS
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Aucun duo à proposer : les couches de ce projet n'ont pas de champ pour choisir ni pour filtrer, ou leurs duos existent déjà.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Aucune clé : les autres couches à moins de {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} et les couches autour</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>À moins de {} m</translation>
     </message>
 </context>
 <context>

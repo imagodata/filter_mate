@@ -9351,6 +9351,11 @@ Vklopiti strežnik MCP?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Gradnik sloja objektov v tem duu: tam so izbrani objekti blizu ohranjenih</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Odpri povezavo</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Ni dvojic za predlog: sloji tega projekta nimajo polja za izbiro ali filtriranje ali pa njihove dvojice že obstajajo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Brez ključa: druge plasti v razdalji do {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} in plasti okoli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Do {} m</translation>
     </message>
 </context>
 <context>

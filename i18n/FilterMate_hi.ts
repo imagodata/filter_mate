@@ -9351,6 +9351,11 @@ MCP सर्वर चालू करें?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>इस जोड़ी में फ़ीचर परत का एक विजेट: रखे गए ऑब्जेक्ट के पास के फ़ीचर वहाँ चुने जाते हैं</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>लिंक खोलें</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>सुझाने के लिए कोई जोड़ी नहीं: इस प्रोजेक्ट की परतों में न चुनने के लिए कोई फ़ील्ड है, न फ़िल्टर करने के लिए, या उनकी जोड़ियाँ पहले से मौजूद हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>कोई कुंजी नहीं: {} मी के भीतर की अन्य परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} और आसपास की परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} मी के भीतर</translation>
     </message>
 </context>
 <context>

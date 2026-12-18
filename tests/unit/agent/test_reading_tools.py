@@ -14,6 +14,13 @@ def test_describe_layer_writes_alias_and_filterable_only_when_they_say_something
     assert field_row("double_pop", "Real", "", False) == {"name": "double_pop", "type": "Real", "filterable": False}
 
 
+def test_describe_layer_marks_a_field_worth_no_widget():
+    """2026-12-18: the model charted « osm_type » and « Photo de couverture » (25 empty), as « + » did."""
+    assert field_row("osm_id", "String", "", True, "technical") == {"name": "osm_id", "type": "String",
+                                                                    "avoid": "technical"}
+    assert field_row("nom", "String", "", True, "") == {"name": "nom", "type": "String"}
+
+
 @pytest.mark.parametrize("name, default", [("field_values", 20), ("layer_statistics", 10), ("sample_features", 3)])
 def test_the_reading_tools_return_less_by_default(name, default):
     tool = next(tool for tool in chat_tools() if tool.name == name)
@@ -25,7 +32,8 @@ def test_the_agent_reads_short_rows_and_the_accessor_keeps_complete_ones(tmp_pat
     from filtermate_api.agent_tools import build_handlers
 
     whole = [{"name": "nom", "type": "String", "alias": "", "filterable": True},
-             {"name": "double_pop", "type": "Real", "alias": "Pop x2", "filterable": False}]
+             {"name": "double_pop", "type": "Real", "alias": "Pop x2", "filterable": False},
+             {"name": "photo", "type": "String", "alias": "", "filterable": True, "avoid": "empty"}]
 
     class Fields(InMemoryAccessor):
         def describe_layer(self, layer):
@@ -34,7 +42,8 @@ def test_the_agent_reads_short_rows_and_the_accessor_keeps_complete_ones(tmp_pat
     accessor = Fields()
     rows = build_handlers(accessor, export_root=tmp_path)["describe_layer"]({"layer": "communes"})["fields"]
     assert rows == [{"name": "nom", "type": "String"},
-                    {"name": "double_pop", "type": "Real", "alias": "Pop x2", "filterable": False}]
+                    {"name": "double_pop", "type": "Real", "alias": "Pop x2", "filterable": False},
+                    {"name": "photo", "type": "String", "avoid": "empty"}]
     assert accessor.describe_layer("communes").fields == whole
 
 

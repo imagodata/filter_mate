@@ -9351,6 +9351,11 @@ Turn the MCP server on?</source>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>በዚህ ዱኦ ውስጥ የባህሪያት ንብርብር ዊጅት፦ ከተያዙት ነገሮች አጠገብ ያሉት እዚያ ይመረጣሉ</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>ሊንኩን ክፈት</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>የሚቀርብ ዱኦ የለም፦ የዚህ ፕሮጀክት ንብርብሮች ለመምረጥ ወይም ለማጣራት የሚሆን መስክ የላቸውም፤ ወይም ዱኦዎቻቸው አስቀድሞ አሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>ቁልፍ የለም፦ በ{} ሜ ውስጥ ያሉ ሌሎች ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} እና በዙሪያው ያሉ ንብርብሮች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>በ{} ሜ ውስጥ</translation>
     </message>
 </context>
 <context>
