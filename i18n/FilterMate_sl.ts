@@ -11379,6 +11379,11 @@ Vklopiti strežnik MCP?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Nič iz {layers} ni znotraj {0} m od ohranjenih objektov.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Zgornje in spodnje plošče izberi ločeno</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Podobni objekti</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Dvojica razdružena: »{upper}« in »{lower}«.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Ni česa razveljaviti: dvojice so se medtem spremenile.</translation>
     </message>
 </context>
 <context>
@@ -23710,6 +23725,24 @@ Mapa: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Plast '{0}' še ni inicializirana. Poskusite izbrati drugo plast in se nato vrnite na to.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Razveljavi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Zapri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Razveljavitev ni uspela.</translation>
     </message>
 </context>
 <context>

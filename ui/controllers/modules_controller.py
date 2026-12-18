@@ -7,7 +7,7 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import choosers, duos, model, similar_objects, split
+from ...core.modules import choosers, duo_links, duos, model, similar_objects, split
 from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
@@ -18,6 +18,7 @@ from ...core.modules.spatial import chooses, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
+from .link_undo import offer as offer_link_undo
 from ..widgets.module_tab import ModuleTab
 from ..widgets.row_controls import APPLY_DELAY_MS
 from ..widgets.section_rail import RAIL_HEIGHT
@@ -1341,7 +1342,13 @@ class ModulesController(QObject):
             if left is not None:
                 raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
                     panel=left[0], mate=left[1]))
-            return self.save(wanted) is not None
+            saved = self.save(wanted)
+            # A duo it undid: « Duo undone: Undo » in the upper panel for a few seconds (Simon, 18/12/2026)
+            try:
+                offer_link_undo(self, module_id, modules, saved, duo_links.broken_by(modules, module_id, mate_id))
+            except Exception:  # the duo is written: a line that cannot show does not make the link fail
+                logger.warning("No « Duo undone » line after the chain", exc_info=True)
+            return saved is not None
         except (model.ModuleError, WidgetError) as exc:
             tab = self.tab(module_id)
             if tab is not None:

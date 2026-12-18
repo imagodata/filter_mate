@@ -136,6 +136,8 @@ SOURCES = \
     ../ui/layout/panels_window.py \
     ../ui/layout/panels_zones.py \
     ../ui/layout/relations_view.py \
+    ../ui/controllers/link_undo.py \
+    ../ui/widgets/undo_line.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \
@@ -159,6 +161,7 @@ SOURCES = \
     ../ui/widgets/record_control.py \
     ../ui/widgets/results_control.py \
     ../ui/widgets/segments_control.py \
+    ../ui/widgets/similar_objects_control.py \
     ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \
     ../ui/widgets/export_band.py \

@@ -3,7 +3,7 @@ name: panels
 title: Set up the panels of FilterMate
 description: FilterMate panels: EXPLORING, filtering, export
 metadata:
-  version: 4
+  version: 5
   plugin_min: 5.1.0
   audience: chat, mcp
   tools: layer_options, set_layer_options, set_exploring, export_options, set_export_options, list_layers, describe_layer, field_values, cross_filter, select_features, export_layers, ask_user
@@ -89,6 +89,20 @@ The user often does not know the panel can do it. Offer, never impose:
 layers_to_filter, geometric_predicates, the combine operators, buffer_value and buffer_type are what the FILTERING
 panel uses when the user clicks Filter on that layer. Set them when the user asks to prepare a filter for later; to
 filter now, use the filtering tools instead.
+
+## A panel of widgets above FILTERING
+
+When the user wants to filter other layers from what they choose in a chart, a list or a map of a panel (« filter the
+schools within 300 m of the districts I pick »), the panel goes above FILTERING in the place of EXPLORING (the duo
+filtering of the modules skill). FILTERING is then the short one of the duo of the dock:
+- no row for its source layer: the layer of what is chosen in the panel becomes the source;
+- the relation and the distance sit on a line of the blue band of the panels;
+- once something is chosen, the band says « → N matching » for the layers to filter;
+- under the four words (Replace, Refine, Add, Exclude), it shows what each layer would keep.
+
+Prepare it with set_layer_options on the layer the panel chooses in: layers_to_filter (the other layers),
+geometric_predicates (Intersect unless asked) and buffer_value in metres. Never set the source layer for it. Then say
+in one line what to do: choose in the panel, read the band, click Filter.
 
 ## Export options
 

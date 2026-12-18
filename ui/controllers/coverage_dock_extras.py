@@ -987,13 +987,13 @@ class CoverageDockExtras(QObject):
             return ''
         alone = not native.beside()  # FILTERING is not beside it: its layers to filter are none of its business
         self._watch_source(getattr(self.dockwidget, 'current_layer', None))
-        group, names, _count, expression = choice[:4]
+        group, names, _count, expression, layer_name = choice[:5]
         chosen, filtered = bool(names or expression), bool(native.filtered_layers(alone))
         state = native.state(native.choice_key(group, names, expression), chosen, filtered, alone)
         strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
         strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '',
-                       self._strip_layer_name() if alone and filtered else "")
+                       layer_name if alone and filtered else "")  # the vector layer of EXPLORING
         keys = getattr(self, '_chosen_keys', ())
         named = group in TAKEN_BACK and len(keys) == len(names) and all(str(name).strip() for name in names)
         strip.set_chips(names if named else (), keys if named else ())  # each feature with its cross; a NULL name: said

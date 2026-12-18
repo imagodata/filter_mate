@@ -17,7 +17,7 @@ and they are cards as well (``ui/widgets/coverage_panels/panel_cards.py``).
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QComboBox, QHBoxLayout, QLabel, QToolButton
@@ -456,6 +456,8 @@ class NativeDuo(QObject):
         button = getattr(self._dock, SELECT, None)
         if self._chosen_here or not self.cards or self.choice._covered() or button is None or not button.isChecked():
             return
+        if self.under_panel():  # the choice is the one of the panel above FILTERING, not of EXPLORING
+            return
         self._chosen_here = True
         if self.expression_selects():
             self.follow_expression()
@@ -611,7 +613,8 @@ class NativeDuo(QObject):
         if not self._asks_band():  # first out of the band: what is given back must find its row
             if panel_band is None or cards.holder() is not panel_band:
                 changed = cards.set_joined(None)
-            self.counts.stop()
+            if panel_band is None and self.counts.stop():
+                self._say_figures()  # the list of the layers to filter and the words say their numbers no longer
         changed = cards.set_on(self.cards) or changed
         if self.cards and not self._follows_targets:
             self._follows_targets = True
@@ -622,6 +625,8 @@ class NativeDuo(QObject):
             changed = cards.set_joined(strip) or changed
         elif panel_band is not None:
             changed = cards.set_joined(panel_band, panel=True) or changed
+            if changed:
+                self.counts.schedule()  # what the panel chooses is counted in the layers to filter as well
         self._place_strip(extras)
         self._sections.view.show_slot()
         if changed:
@@ -674,18 +679,48 @@ class NativeDuo(QObject):
         return (self.joined and extras is not None and extras._strip is not None
                 and not any(self._moved(name) for name in BAND_ROWS))
 
+    def under_panel(self) -> bool:
+        """A panel of widgets stands above FILTERING in the place of EXPLORING: FILTERING is the one of the duo of the
+        dock, simplified the same way (asked by the user on 18/12/2026: « utiliser version simplifiée »). What is
+        chosen in the panel is its source (ui/controllers/choice_follower.py), counted in its layers to filter."""
+        view = getattr(self._sections, "view", None)
+        try:
+            return bool(self.cards and not self.joined and view is not None and view.explorer()
+                        and not self._rows_edited())
+        except RuntimeError:  # the dock went away
+            return False
+
     def _panel_band(self) -> Any:
         """The band of the panels, while a panel of widgets stands above FILTERING in the place of EXPLORING: the
         relation and the distance in it, as in the band of EXPLORING (asked by the user on 18/12/2026: « pour encart
         dans panel type exploring ou duo doit faire apparaître la proposition de filtre intersect par défaut et
         buffer »). None otherwise, or when the project shows one of their rows elsewhere."""
-        view = getattr(self._sections, "view", None)
-        if not self.cards or self.joined or view is None or not view.explorer() or self._rows_edited():
+        if not self.under_panel() or any(self._moved(name) for name in BAND_ROWS):
             return None
-        if any(self._moved(name) for name in BAND_ROWS):
-            return None
-        band = getattr(view, "band", None)
+        band = getattr(self._sections.view, "band", None)
         return band if band is not None and hasattr(band, "form") else None
+
+    def lends_to_panels(self) -> bool:
+        """The relation and the distance of FILTERING are in the band of the panels (``_panel_band``)."""
+        cards = self.filtering
+        return cards is not None and not cards.joined and cards.holder() is not None
+
+    def matching(self, layer_ids: Any = ()) -> Tuple[str, str]:
+        """``(« 484 matching », what each layer would show)`` for the band of the panels, while it holds the relation
+        and the distance of FILTERING: as the band of EXPLORING says it after the choice. Empty otherwise, and while
+        the source layer is none of ``layer_ids``, those the band counts: another layer made active since (the legend),
+        whose numbers are not those of the choice of the panel."""
+        if not self.lends_to_panels() or self.counts is None:
+            return "", ""
+        layer = getattr(self._dock, "current_layer", None)
+        try:
+            if layer is None or layer.id() not in set(layer_ids):
+                return "", ""
+        except (AttributeError, RuntimeError):  # removed meanwhile
+            return "", ""
+        from .native_filtering import told
+        cards = self.filtering
+        return self.counts.total(), told(cards.outcomes_of(cards.way()))
 
     def lent_rows(self) -> tuple:
         """The rows of FILTERING whose field is in a band: the one of EXPLORING or the one of the panels."""
@@ -738,7 +773,7 @@ class NativeDuo(QObject):
             self.filtering.list.set_figures(self.counts.figures())
             self.filtering.say_outcomes(self.counts.outcomes())
             self.counts.follow_select()
-            if self.filtering.joined:
+            if self.filtering.holder() is not None:  # in the band of EXPLORING or in the one of the panels
                 self.counts.schedule()
 
     def release(self) -> None:
@@ -759,6 +794,22 @@ class NativeDuo(QObject):
         extras = self.extras()
         if extras is not None and self.filtering.joined:
             extras.say_joined()
+        elif self.lends_to_panels():
+            self._say_to_panels()
+
+    def _say_to_panels(self) -> None:
+        """The band of the panels says the numbers of the layers to filter: once this refresh is over, if one runs."""
+        if self._busy:
+            self._criteria_wanted = True
+            return
+        view = getattr(self._sections, "view", None)
+        try:
+            if getattr(view, "update_criteria", None) is not None:
+                view.update_criteria()
+        except RuntimeError:  # the dock went away
+            pass
+        except Exception:  # said at the end of a count, in a task: never an error of QGIS for numbers
+            logger.debug("The band of the panels did not say the numbers of FILTERING", exc_info=True)
 
     def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str,
              kept: Optional[bool] = None, labelled: bool = False, alone: bool = False) -> tuple:
@@ -966,8 +1017,12 @@ class NativeDuo(QObject):
                    if host != "filtering" and (editor is None or host in editor.hosts))
 
     def holds_source(self) -> bool:
-        """The source layer is chosen at the top of EXPLORING, unless the project shows its row in another panel."""
-        return self.joined and not self._moved("filtering.source")
+        """The source layer is chosen at the top of EXPLORING, unless the project shows its row in another panel.
+        Under a panel of widgets too: what is chosen in the panel makes its layer the source (``under_panel``)."""
+        if self._moved("filtering.source"):
+            return False
+        # EXPLORING out of the dock, in its own panel of QGIS: its chooser would be seen there, and not FILTERING's
+        return self.joined or self.under_panel() and "exploring" not in getattr(self._sections, "detached", ())
 
     def _place_source(self) -> None:
         sections, editor = self._sections, self._editor()

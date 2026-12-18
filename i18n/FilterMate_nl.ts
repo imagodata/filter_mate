@@ -11379,6 +11379,11 @@ De MCP-server inschakelen?</translation>
         <source>Nothing of {layers} is within {0} m of the objects kept.</source>
         <translation>Niets van {layers} ligt binnen {0} m van de behouden objecten.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Bovenste en onderste panelen apart kiezen</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
@@ -16810,6 +16815,16 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>Vergelijkbare objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Duo opgeheven: ‘{upper}’ en ‘{lower}’.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Niets ongedaan te maken: de duo's zijn sindsdien gewijzigd.</translation>
     </message>
 </context>
 <context>
@@ -23710,6 +23725,24 @@ Map: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Laag '{0}' is nog niet geinitialiseerd. Probeer een andere laag te selecteren en schakel dan terug naar deze.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Ongedaan maken</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Dit kon niet ongedaan worden gemaakt.</translation>
     </message>
 </context>
 <context>
