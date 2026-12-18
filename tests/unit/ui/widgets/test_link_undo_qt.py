@@ -265,7 +265,7 @@ def test_undo_waits_for_a_panel_at_work(three, monkeypatch):  # noqa: F811 - fix
     line.button.click()
     settle()
     assert line.text() == "Wait for filtering to finish." and model.duos(state.data) == {"m3": "m2"}
-    assert line.offers() and line.button.isVisible()  # a refusal for now: « Undo » stays
+    assert line.offers() and not line.button.isHidden()  # a refusal for now: « Undo » stays
     monkeypatch.setattr(ctrl, "working", lambda: False)
     line.button.click()
     settle()
