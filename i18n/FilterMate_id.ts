@@ -9206,6 +9206,36 @@ Aktifkan server MCP?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Raster menerima rentang, daftar kelas, atau nilai zona: tidak ada fitur untuk dihitung maupun digambar.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Objek yang diklik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 melacak kontur objek yang diklik berikutnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Warna</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>Warna melacak kontur objek yang diklik berikutnya: piksel yang mirip dengan yang diklik, di sekelilingnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 belum terpasang: pasang di EXPLORING, warna melacak kontur objek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Klik sebuah objek di peta dengan “Lacak kontur objek”, di margin.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11073,6 +11103,26 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Pilih titik sebuah objek: panel ini tidak memiliki daftar kelas dari {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Lacak kontur objek: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Klik sebuah objek: konturnya dilacak di kartunya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>Objek yang diklik pada {layers} terlalu besar untuk dilacak konturnya.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, objek yang dilacak konturnya</translation>
     </message>
 </context>
 <context>
@@ -16435,6 +16485,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Potongan</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Objek yang diklik</translation>
     </message>
 </context>
 <context>

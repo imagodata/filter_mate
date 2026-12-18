@@ -19,6 +19,7 @@ from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
 from ...core.modules import choosers, kinds, map_zone, raster_filter
+from ...core.modules.clicked_object import CLICKED_OBJECT
 from ...core.modules.cloud_cut import CLOUD_CUT, WIDTH
 from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
 from ..widgets.row_controls import number_text
@@ -91,6 +92,7 @@ class WidgetsDriver(QObject):
         self._selection_timer.timeout.connect(self.refresh_stats)
         self._rasters = self._pointer = self._cuts = None
         self._cut_lines = {}  # (host id, row id) -> (the line of its section, the id of its cloud, half its width)
+        self._pictures = {}  # what makes the picture of a clicked object (``raster_object.picture_key``) -> the picture
         self._others_timer = QTimer(self)
         self._others_timer.setSingleShot(True)
         self._others_timer.setInterval(0)
@@ -678,6 +680,8 @@ class WidgetsDriver(QObject):
                     self._show_zone(host_id, host, row)
                 elif row["kind"] == CLOUD_CUT:
                     self._show_cut(host_id, host, row)
+                elif row["kind"] == CLICKED_OBJECT:
+                    self._show_object(host, row)
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -914,6 +918,30 @@ class WidgetsDriver(QObject):
         if self._pointer is None and self._canvas is not None:
             from .zone_pointer import ZonePointer
             self._pointer = ZonePointer(lambda: list(self._hosts.values()), agent_widgets.widget_layer, self._canvas, self)
+
+    PICTURE = 192  # pixels of the side of the picture of a clicked object: its card shows 96, on a screen of 2x too
+
+    def _show_object(self, host, row):
+        """The object clicked in an orthophoto, in the square of the picture around it; whether SAM can outline."""
+        from ...adapters.modules import raster_object
+        show = getattr(host, "show_read", None)
+        if not callable(show):
+            return
+        show(row["id"], "set_engines", raster_object.ready())
+        layer, wkt, image = agent_widgets.widget_layer(row), row.get("object_wkt") or "", None
+        if layer is not None and wkt:
+            try:
+                key = raster_object.picture_key(layer, wkt, self.PICTURE)
+                image = self._pictures.get(key)
+                if image is None:
+                    image = raster_object.picture(layer, wkt, self.PICTURE)
+                    if image is not None:
+                        while len(self._pictures) >= 16:  # the last ones: a picture is 150 kB
+                            self._pictures.pop(next(iter(self._pictures)))
+                        self._pictures[key] = image
+            except RuntimeError:  # its layer leaves the project
+                image = None
+        show(row["id"], "set_picture", image)
 
     def cuts(self):
         """The sections of the clouds, made for the first widget that shows one (``cloud_cuts``)."""

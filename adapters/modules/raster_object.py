@@ -279,3 +279,91 @@ def start(layer: Any, x: float, y: float, visible_side: float, sam: Any,
     task = SamTask(layer, x, y, visible_side, sam, done)
     QgsApplication.taskManager().addTask(task)
     return task
+
+
+OUTLINE = "#ffe100"  # the yellow of the mockup, around an object on the picture
+MARGIN = 1.3  # the square around an object: this many times its longest side
+LEAST_SIDE = 8.0  # metres at least, or pixels of the raster: a small object is seen with what is around it
+
+
+def picture(layer: Any, wkt: str, side: int) -> Optional[Any]:
+    """The square of ``layer`` as it is drawn around the object ``wkt`` (its CRS), ``side`` pixels wide, its outline in
+    yellow over it; None without an object, or when it cannot be drawn. Read at once: a few pixels of a local raster."""
+    from qgis.core import QgsMapRendererCustomPainterJob, QgsMapSettings
+    from qgis.PyQt.QtCore import QPointF, QSize, Qt
+    from qgis.PyQt.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
+    shape = QgsGeometry.fromWkt(wkt) if wkt else QgsGeometry()
+    if shape.isEmpty() or side <= 0:
+        return None
+    box, extent = shape.boundingBox(), layer.extent()
+    cell = max(extent.width() / max(1, layer.width()), extent.height() / max(1, layer.height()))
+    half = max(box.width(), box.height(), LEAST_SIDE * cell if layer.crs().isGeographic() else LEAST_SIDE) * MARGIN / 2
+    centre = box.center()
+    settings = QgsMapSettings()
+    settings.setLayers([layer])
+    settings.setDestinationCrs(layer.crs())
+    settings.setOutputSize(QSize(side, side))
+    settings.setExtent(QgsRectangle(centre.x() - half, centre.y() - half, centre.x() + half, centre.y() + half))
+    settings.setBackgroundColor(QColor(0, 0, 0, 0))
+    image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(image)
+    try:
+        job = QgsMapRendererCustomPainterJob(settings, painter)
+        job.start()
+        job.waitForFinished()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = QPen(QColor(OUTLINE))
+        pen.setWidthF(max(1.5, side / 64))
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        to_pixel = settings.mapToPixel()
+        for part in shape.asGeometryCollection() if shape.isMultipart() else [shape]:
+            for ring in part.asPolygon() if not part.isEmpty() else []:
+                painter.drawPolygon(QPolygonF([QPointF(*_xy(to_pixel.transform(point))) for point in ring]))
+    except Exception:  # noqa: BLE001 - a provider that cannot draw here: no picture, the card stays
+        logger.debug("The picture of an object was not drawn", exc_info=True)
+        return None
+    finally:
+        painter.end()
+    return image
+
+
+def _xy(point: Any) -> Tuple[float, float]:
+    return point.x(), point.y()
+
+
+def picture_key(layer: Any, wkt: str, side: int) -> Tuple[Any, ...]:
+    """What makes another picture: another object, another style, another size."""
+    return layer.id(), wkt, _style_key(layer), side
+
+
+def objects_layer(raster: Any, objects: Sequence[Tuple[str, Optional[float]]], name: str) -> Optional[Any]:
+    """A layer in memory of the objects ``(WKT in the CRS of raster, area in m²)`` outlined in ``raster``, drawn in the
+    yellow of their outline; None when none of them is a polygon its layer takes."""
+    from qgis.core import QgsFeature, QgsFillSymbol, QgsVectorLayer
+    crs = raster.crs()
+    made = QgsVectorLayer("MultiPolygon?field=area_m2:double(20,2)" + (f"&crs={crs.authid()}" if crs.authid() else ""),
+                          name, "memory")
+    if crs.isValid():
+        made.setCrs(crs)  # a CRS without authid (a custom one) too
+    features = []
+    for wkt, area in objects:
+        shape = QgsGeometry.fromWkt(wkt or "")
+        if shape.isNull() or shape.isEmpty():
+            continue
+        shape.convertToMultiType()
+        feature = QgsFeature(made.fields())
+        feature.setAttributes([round(float(area), 2) if area is not None else None])  # a number of Python: 3.28
+        feature.setGeometry(shape)
+        features.append(feature)
+    if not features:
+        return None
+    made.dataProvider().addFeatures(features)
+    if made.featureCount() < len(features):  # PyQGIS answers (True, …) whatever it refused
+        logger.warning(f"The objects of '{raster.name()}' were refused by their layer in memory")
+        return None
+    made.updateExtents()
+    made.renderer().setSymbol(QgsFillSymbol.createSimple({"color": "255,225,0,40", "outline_color": OUTLINE,
+                                                         "outline_width": "0.6"}))
+    return made

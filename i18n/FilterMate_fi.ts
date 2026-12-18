@@ -9206,6 +9206,36 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Rasteri ottaa vaihteluvälin, luokkaluettelon tai alueen arvot: siinä ei ole laskettavia tai piirrettäviä kohteita.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Napsautettu objekti</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 rajaa seuraavaksi napsautetun kohteen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Väri</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>Väri rajaa seuraavaksi napsautetun kohteen: napsautetun kaltaiset pikselit sen ympärillä</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 ei ole asennettu: asenna se EXPLORING-osiossa, väri rajaa kohteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Napsauta kohdetta kartalla marginaalin ”Rajaa kohde” -toiminnolla.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11073,6 +11103,26 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Valitse objektin pisteet: näissä paneeleissa ei ole luetteloa kohteen {layer} luokista</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Rajaa kohde: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Napsauta kohdetta: se rajataan kehyksessään.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>Napsautettu kohde tasossa {layers} on liian suuri rajattavaksi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, rajatut kohteet</translation>
     </message>
 </context>
 <context>
@@ -16435,6 +16485,11 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Poikkileikkaus</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Napsautettu objekti</translation>
     </message>
 </context>
 <context>
