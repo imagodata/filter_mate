@@ -632,26 +632,36 @@ def test_the_band_takes_three_aspects_and_a_sign_beside_the_colour(band, monkeyp
     places = [words.Counted("L", "places", "24", "48")]
     assert band.state == "rest" and band.sign.isHidden()
     band.selection = lambda: QtGui.QColor("#ff00ff")
-    band.say(said, words.told(words.CHOSEN, places))
+    band.say(said, words.told(words.CHOSEN, places, waiting=True))
     assert band.state == "chosen" and not band.sign.isHidden() and not band.sign.pixmap().isNull()
     assert "#ff00ff" in band.styleSheet(), "the edge in the selection colour of the project"
     band.selection = lambda: QtGui.QColor("#00c0ff")
-    band.say(said, words.told(words.CHOSEN, places))
+    band.say(said, words.told(words.CHOSEN, places, waiting=True))
     assert "#00c0ff" in band.styleSheet(), "a colour changed in the project is read again, the rest unchanged"
     band.say(said, words.told(words.KEPT, places, filtered=True))
     assert band.state == "kept" and band.styleSheet() == "" and not band.sign.isHidden()
     band.say([], words.Said())
     assert band.state == "rest" and band.sign.isHidden()
     assert [key for key, _color in drawn] == ["select", "select", "filter"], drawn
+    band.say(said, words.told("", [], waiting=True))
+    assert band.state == "chosen" and band.sign.isHidden(), "a choice on a raster: no sentence, no sign alone"
 
 
 def test_the_sign_stands_out_on_a_light_panel_and_on_a_dark_one():
     module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
     yellow, white, black = QtGui.QColor("#ffff00"), QtGui.QColor("#f3f3f3"), QtGui.QColor("#2b2b2b")
     sheet, sign = module.chosen_look(yellow, white, dark=False)
-    assert module._light(sign) < 0.45 and "border-left: 4px solid #ffff00" in sheet
+    assert module._light(sign) < 0.55 and "border-left: 4px solid #e6e600" in sheet, "the yellow of QGIS, seen"
     _sheet, sign = module.chosen_look(QtGui.QColor("#202080"), black, dark=True)
     assert module._light(sign) >= 0.4
+    for selection, ground, dark in (("#ffffff", white, False), ("#000000", black, True), ("#ff00ff", white, False)):
+        sheet, sign = module.chosen_look(QtGui.QColor(selection), ground, dark)
+        edge = QtGui.QColor(sheet.split("border-left: 4px solid ")[1][:7])
+        tint = QtGui.QColor(sheet.split("background-color: ")[1][:7])
+        assert abs(module._light(edge) - module._light(ground)) >= 0.12, (selection, edge.name())
+        assert abs(module._light(sign) - module._light(tint)) >= 0.4, (selection, sign.name(), tint.name())
+    _sheet, sign = module.chosen_look(QtGui.QColor(255, 255, 0, 0), white, dark=False)
+    assert sign.alpha() == 255, "a transparent selection colour: drawn opaque"
 
 
 # --- the main button of the bar -----------------------------------------------------------------------------------

@@ -546,14 +546,18 @@ class DuoView(QObject):
         chosen in a tab filters in all of them. True when it came, went or took another height."""
         keys = self._said_by_band(listed) if self.criteria is not None else []
         hidden = self.band.isHidden()
-        said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
-                for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())] if keys else []
-        figures = self.criteria.figures(keys) if keys else None
-        # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say
-        self.band.setVisible(bool(said) or bool(getattr(figures, "filtered", False)))
-        if self.band.isHidden():
+        if not keys:
+            self.band.setVisible(False)
             return not hidden
-        return self.band.say(said, figures, self.criteria.is_busy()) or hidden
+        said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
+                for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
+        figures = self.criteria.figures(keys)
+        # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
+        # the same: what it holds is never that of before
+        shown = bool(said) or bool(getattr(figures, "filtered", False))
+        self.band.setVisible(shown)
+        moved = self.band.say(said, figures, self.criteria.is_busy())
+        return hidden == shown or shown and moved  # it came, went, or took another height
 
     def update_criteria(self) -> None:
         """A choice, a filter or a selection changed: the numbers of the tabs and the band are said again."""

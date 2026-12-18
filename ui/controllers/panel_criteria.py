@@ -67,7 +67,14 @@ class PanelCriteria:
         state, counted = self._count(keys, modules)
         if state == KEPT and not {layer.layer_id for layer in counted} & set(held):
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
-        return told(state, counted, bool(held)), held
+        return told(state, counted, bool(held), self._waiting(modules)), held
+
+    @staticmethod
+    def _waiting(modules: Sequence[Dict[str, Any]]) -> bool:
+        """A choice of these panels waits for Filter. Not one of a panel that applies by itself: its pass is on the
+        way, nothing is selected meanwhile."""
+        return any(not module.get("auto") and module.get("applied_settings", settings(dict(module, rows=[])))
+                   != settings(module) for module in modules)
 
     def _fresh(self) -> None:
         """Another project: what was counted in the one before is forgotten (its layers may come back by the same
@@ -96,8 +103,7 @@ class PanelCriteria:
     def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted]]:
         """``(CHOSEN or KEPT, the layers counted)``."""
         panels = self._panels
-        waiting = any(module.get("applied_settings", settings(dict(module, rows=[]))) != settings(module)
-                      for module in modules)
+        waiting = self._waiting(modules)
         layers = {}
         for module in modules:
             for layer_id in module.get("applied") or ():

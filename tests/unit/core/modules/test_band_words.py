@@ -55,10 +55,12 @@ def test_every_sentence_names_its_layer_and_its_count():
 def test_three_aspects_the_choice_that_waits_first():
     """Chosen by the user on 18/12/2026: grey at rest, the selection colour while a choice waits, blue once filtered."""
     places = [Counted("L", "places", "57", "300")]
-    assert aspect(Said(), criteria=False) == REST
-    assert aspect(told(CHOSEN, places), criteria=True) == CHOSEN
-    assert aspect(told(KEPT, places, filtered=True), criteria=True) == KEPT
-    assert aspect(told(KEPT, [], filtered=True), criteria=False) == KEPT, "a point cloud filtered, nothing counted"
-    assert aspect(told(CHOSEN, places, filtered=True), criteria=True) == CHOSEN, "a choice over a filter goes first"
-    assert aspect(Said(), criteria=True) == CHOSEN, "a choice on a raster waits, with nothing to count yet"
-    assert aspect(told("", places), criteria=False) == REST, "counted, and kept from nothing"
+    assert aspect(Said()) == REST
+    assert aspect(told(CHOSEN, places, waiting=True)) == CHOSEN
+    assert aspect(told(KEPT, places, filtered=True)) == KEPT
+    assert aspect(told(KEPT, [], filtered=True)) == KEPT, "a point cloud filtered, nothing counted"
+    assert aspect(told(CHOSEN, places, filtered=True, waiting=True)) == CHOSEN, "a choice over a filter goes first"
+    assert aspect(told(KEPT, places, filtered=True, waiting=True)) == CHOSEN, \
+        "a choice over a filter that selects nothing countable (a raster) waits all the same"
+    assert aspect(told("", [], waiting=True)) == CHOSEN, "a choice on a raster waits, with nothing to count yet"
+    assert aspect(told("", places)) == REST, "counted, and kept from nothing"

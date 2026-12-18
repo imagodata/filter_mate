@@ -231,7 +231,7 @@ def main():
     click("exploring")
     check("the first tab opens EXPLORING and FILTERING", shown() == ("exploring", "filtering"), shown())
     check("each half has its line", lines() == (("exploring", True), ("filtering", True)), lines())
-    check("no band of criteria: EXPLORING has its strip", view.band.isHidden())
+    check("no band of criteria: EXPLORING has its strip", view.band.isHidden() and not view.said(), view.said())
     area = sections._pages["filtering"].parentWidget().parentWidget()
     check("FILTERING is whole, without a scroll bar", not area.verticalScrollBar().isVisible()
           and not area.horizontalScrollBar().isVisible(), (sections._splitter.sizes(), area.size()))
@@ -282,9 +282,9 @@ def main():
           view.band.figures.text() == f"36 of {whole} {layer.name()} chosen", (whole, view.band.figures.text()))
     check("its link clears the choices", view.band._clear.text() == "Clear" and not view.band.filtered,
           view.band._clear.text())
-    selection = QgsProject.instance().selectionColor().name()
     check("in the selection colour of the project, with the sign of the selection", view.band.state == "chosen"
-          and selection in view.band.styleSheet() and view.band.sign.isVisible(), (view.band.state, selection))
+          and "border-left" in view.band.styleSheet() and view.band.sign.isVisible(),
+          (view.band.state, QgsProject.instance().selectionColor().name(), view.band.styleSheet()))
     check("the tab has the number", view.row.chip(a).count() == 1, view.row.chip(a).count())
     shot("04_chosen.png")
     press("filter")
