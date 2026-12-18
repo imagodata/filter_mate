@@ -10989,6 +10989,26 @@ Bật máy chủ MCP?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>Lớp mới “{name}”: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Phác đường viền đối tượng bằng SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Phác đường viền đối tượng theo màu: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Nhấp vào một đối tượng: đường viền của nó trở thành vùng.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Không có đối tượng nào dưới vị trí nhấp trong {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

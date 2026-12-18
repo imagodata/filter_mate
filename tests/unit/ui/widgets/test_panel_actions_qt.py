@@ -12,7 +12,7 @@ from .test_spatial_row_qt import QTest
 
 real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
 pytestmark = pytest.mark.unit
-BUTTONS = ["zoom", "follow", "pick", "drop", "zone", "cut", "layer"]
+BUTTONS = ["zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer"]
 FEATURES = ("zoom", "follow", "pick", "zone", "layer")
 
 
@@ -129,7 +129,7 @@ def test_the_margin_holds_actions_of_one_size_and_takes_no_place_while_it_is_hid
     assert not actions.isHidden() and actions.room.width() == 32
     assert {(button.width(), button.height()) for button in actions.buttons.values()} == {(32, 32)}
     assert [name for name, button in actions.buttons.items() if button.isCheckable()] == [
-        "follow", "pick", "drop", "zone", "cut"]
+        "follow", "pick", "drop", "object", "zone", "cut"]
 
 
 def test_the_margin_shows_the_buttons_it_is_told_and_is_as_high_as_they_are(margin):
@@ -593,12 +593,12 @@ def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_writes_the_pixels_
     tab, read = zoned.ctrl.tab("m1"), [zoned.raster]
     monkeypatch.setattr(zoned.module.PanelActions, "shown", lambda actions, module_id: list(read))
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone", "layer")
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "object", "zone", "layer")
     drop = tab.actions.buttons["drop"]
     assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
     zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
     zoned.actions.refresh()
-    assert tab.actions.tools() == ("zoom", "follow", "pick", "drop", "zone", "layer")
+    assert tab.actions.tools() == ("zoom", "follow", "pick", "drop", "object", "zone", "layer")
 
 
 def test_a_duo_of_a_point_cloud_takes_the_pipette_the_zone_and_the_place_of_its_section(clouded):
@@ -864,6 +864,132 @@ def test_the_pipette_and_the_section_share_their_tool_and_each_keeps_its_button(
     assert buttons["cut"].isChecked() and not buttons["drop"].isChecked()
     clouded.drawer.clicked.emit("point")
     assert row_of(clouded, "m1.w12")["at"] == 0.25 and row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+
+
+# --- the object clicked in a raster, made the zone of the duo -----------------------------------------------------
+
+class Shape:
+    """A geometry of QGIS, as far as the margin reads it."""
+
+    def __init__(self, empty=False):
+        self.empty = empty
+
+    def isEmpty(self):  # noqa: N802 - QGIS name
+        return self.empty
+
+
+@pytest.fixture
+def outlined(zoned, monkeypatch):
+    """A click in the raster; SAM is not on the machine unless a test puts it there."""
+    world, found, started = zoned, [], []
+    objects = importlib.import_module(PKG + ".adapters.modules.raster_object")
+    world.raster.extent = lambda: types.SimpleNamespace(contains=lambda point: point != "beside")
+    monkeypatch.setattr(world.module.PanelActions, "_in_layer", lambda actions, point, layer, searched=False: point)
+    monkeypatch.setattr(world.module.PanelActions, "_to_map", lambda actions, shape, layer: shape)
+    monkeypatch.setattr(world.module.PanelActions, "_visible_side", lambda actions, layer: 120.0)
+    world.sam, world.shape = None, Shape()
+    monkeypatch.setattr(objects, "ready", lambda: world.sam is not None)
+    monkeypatch.setattr(objects, "model", lambda: world.sam)
+    monkeypatch.setattr(objects, "patch", lambda layer, x, y, chosen: found.append((layer, x, y, chosen)) or world.shape)
+
+    def start(layer, x, y, side, sam, done):
+        task = types.SimpleNamespace(layer_id=layer.id(), at=(x, y), side=side, sam=sam, done=done, failure="",
+                                     geometry=Shape(), canceled=False)
+        task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        started.append(task)
+        return task
+    monkeypatch.setattr(objects, "start", start)
+    monkeypatch.setattr(world.ctrl._project, "mapLayer", lambda layer_id: world.raster if layer_id == "R" else None,
+                        raising=False)
+    world.found, world.started = found, started
+    return world
+
+
+def point(x, y):
+    return types.SimpleNamespace(x=lambda: x, y=lambda: y)
+
+
+def status(world, module_id="m1"):
+    return world.ctrl.tab(module_id)._status.text()
+
+
+def test_the_object_clicked_in_a_raster_is_outlined_by_its_colour_and_made_the_zone(outlined):
+    button = outlined.ctrl.tab("m1").actions.buttons["object"]
+    outlined.actions.refresh()
+    assert button.isEnabled() and button.toolTip() == "Outline an object by its colour: Height"
+    outlined.actions.act("m1", "object", True)
+    assert button.isChecked() and outlined.drawer.pointing
+    outlined.pixels = pixels_of(3.0)  # the patch of what the panels keep, when they keep the pixel clicked
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert outlined.found == [(outlined.raster, 4.0, 5.0, outlined.pixels)]
+    (row,) = zone_rows(outlined)
+    assert (row["layer_id"], row["wkt"], row["area"]) == ("R", *outlined.text)
+    assert not outlined.drawer.marked  # its outline is drawn where the point was
+    assert status(outlined) == "Changes to apply · click Filter"  # a zone, as one drawn by hand
+    assert outlined.drawer.pointing and button.isChecked()  # the next click outlines another one
+
+
+def test_no_object_under_the_click_or_a_click_beside_the_raster_says_so(outlined):
+    outlined.actions.act("m1", "object", True)
+    outlined.shape = Shape(empty=True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert zone_rows(outlined) == [] and status(outlined) == "No object under the click in Height."
+    outlined.drawer.clicked.emit("beside")
+    assert status(outlined) == "The click is beside Height." and len(outlined.found) == 1
+
+
+def test_sam_outlines_the_object_in_the_background_and_the_last_click_wins(outlined):
+    outlined.sam = "SAM 2.1"
+    button = outlined.ctrl.tab("m1").actions.buttons["object"]
+    outlined.actions.refresh()
+    assert button.toolTip() == "Outline an object with SAM 2.1: Height"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    outlined.drawer.clicked.emit(point(6.0, 7.0))
+    first, last = outlined.started
+    assert first.canceled and not last.canceled and outlined.found == []
+    assert (last.layer_id, last.at, last.side, last.sam) == ("R", (6.0, 7.0), 120.0, "SAM 2.1")
+    assert status(outlined) == "Preparing the segmentation of this area…"
+    first.done(first, True)  # it ended before it heard it was stopped: not heard
+    assert zone_rows(outlined) == []
+    last.done(last, True)
+    (row,) = zone_rows(outlined)
+    assert row["wkt"] == outlined.text[0] and status(outlined) == "Changes to apply · click Filter"
+    assert not outlined.drawer.marked
+
+
+def test_what_sam_misses_or_fails_is_said_and_a_cancel_is_not(outlined):
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    for failure, geometry, result, said in (
+            ("", Shape(empty=True), True, "No object under the click in Height."),
+            ("no memory", Shape(), False, "The segmentation of this area failed: no memory")):
+        outlined.drawer.clicked.emit(point(4.0, 5.0))
+        task = outlined.started[-1]
+        task.failure, task.geometry = failure, geometry
+        task.done(task, result)
+        assert status(outlined) == said and zone_rows(outlined) == []
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    task.canceled = True
+    task.done(task, False)
+    assert status(outlined) == "" and zone_rows(outlined) == []
+
+
+def test_an_object_awaited_for_a_project_gone_or_a_raster_removed_is_no_zone(outlined, monkeypatch):
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.actions.forget()  # another project
+    assert task.canceled
+    task.done(task, True)
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    monkeypatch.setattr(outlined.ctrl._project, "mapLayer", lambda layer_id: None, raising=False)
+    task.done(task, True)
+    assert zone_rows(outlined) == []
 
 
 # --- the choice of a raster, written to a layer -------------------------------------------------------------------

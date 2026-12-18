@@ -10989,6 +10989,26 @@ MCP सर्वर चालू करें?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>नई परत “{name}”: {area}।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>SAM 2.1 से ऑब्जेक्ट की रूपरेखा बनाएँ: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>रंग के आधार पर ऑब्जेक्ट की रूपरेखा बनाएँ: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>किसी ऑब्जेक्ट पर क्लिक करें: उसकी रूपरेखा क्षेत्र बन जाती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>{layers} में क्लिक के नीचे कोई ऑब्जेक्ट नहीं है।</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

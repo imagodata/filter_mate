@@ -10989,6 +10989,26 @@ Włączyć serwer MCP?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>Nowa warstwa „{name}”: powierzchnia {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Obrysuj obiekt za pomocą SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Obrysuj obiekt według koloru: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Kliknij obiekt: jego obrys stanie się strefą.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Brak obiektu pod kliknięciem w {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

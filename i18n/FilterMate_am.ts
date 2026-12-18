@@ -10989,6 +10989,26 @@ Turn the MCP server on?</source>
         <source>New layer “{name}”: {area}.</source>
         <translation>አዲስ ንብርብር “{name}”፦ {area}።</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>በ SAM 2.1 የነገር ኮንቱር ሳል፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>በቀለሙ የነገር ኮንቱር ሳል፦ {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>ነገር ላይ ጠቅ ያድርጉ፦ ኮንቱሩ ዞን ይሆናል።</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>በ{layers} ውስጥ ከጠቅታው ስር ምንም ነገር የለም።</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
