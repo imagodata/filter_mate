@@ -69,6 +69,7 @@ class PanelCriteria:
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
         if state == KEPT:
             counted = self._by(keys, counted, held)
+            counted = sorted(counted, key=lambda layer: layer.layer_id not in held)  # a filtered one written in full
         counted = [layer._replace(held=True) if layer.layer_id in held else layer for layer in counted]
         return told(state, counted, bool(held), self._waiting(modules) and not self._all_spent(modules, spent)), held
 

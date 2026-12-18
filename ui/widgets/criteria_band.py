@@ -10,6 +10,7 @@ user on 18/12/2026, core/modules/band_words.py).
 """
 from __future__ import annotations
 
+import time
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
@@ -26,6 +27,7 @@ EDGE = 4  # px: the edge of the band on the left, in the colour of its state
 QGIS_SELECTION = "#ffff00"  # the selection colour of a project that sets none
 CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
+REPLAY = 0.3  # s: the click on the link that closed its list is given to the link again by Qt: not opened again
 
 
 def _tr(text: str) -> str:
@@ -51,8 +53,14 @@ def said_text(figures: Any) -> str:
 
 
 def others_text(count: int) -> str:
-    """The link to the other layers counted: the band writes the first one in full (chosen by the user on 18/12/2026)."""
-    return _tr("+ 1 layer") if count == 1 else _tr("+ {count} layers").format(count=count)
+    """The link to the other layers counted: the band writes the first one in full (chosen by the user on 18/12/2026).
+    In English when a translation lost its field: never an error raised twice a second."""
+    if count == 1:
+        return _tr("+ 1 layer")
+    try:
+        return _tr("+ {count} layers").format(count=count)
+    except (AttributeError, IndexError, KeyError, ValueError):
+        return "+ {count} layers".format(count=count)
 
 
 def selection_color() -> QColor:
@@ -111,6 +119,7 @@ class CriteriaBand(QFrame):
         self._unfilter: Optional[Callable[[], None]] = None
         self._unfilter_one: Optional[Callable[[str], None]] = None
         self._layers_menu: Optional[QMenu] = None
+        self._menu_closed_at = 0.0
         self._look: Any = None  # (aspect, selection colour, dark) as last drawn
         self._signed = False  # a sign is drawn for the aspect
         self.selection = selection_color  # read again at each saying: the project may change it
@@ -199,6 +208,7 @@ class CriteriaBand(QFrame):
         if said == self._said:
             return False
         before, self._said = self._said, said
+        self._close_layers()  # it said the layers of before
         filtered = bool(getattr(figures, "filtered", False))
         turned = filtered != self._filtered
         if turned:
@@ -227,12 +237,14 @@ class CriteriaBand(QFrame):
     def _show_layers(self) -> None:
         """The list of the layers counted under the link, each with its verb, a cross on each the band can unfilter."""
         figures = self._said[1] if self._said is not None else None
-        if not isinstance(figures, Said) or len(figures.layers) < 2:
+        if not isinstance(figures, Said) or len(figures.layers) < 2 \
+                or time.monotonic() - self._menu_closed_at < REPLAY:  # the click that closed it: it stays closed
             return
         if self._layers_menu is not None:
             self._layers_menu.deleteLater()
         menu = self._layers_menu = QMenu(self)
         menu.setObjectName("menu_criteria_layers")
+        menu.aboutToHide.connect(self._layers_hidden)
         busy = bool(self._said[2])
         for told in each(figures):
             layer = told.layers[0]
@@ -253,10 +265,22 @@ class CriteriaBand(QFrame):
                 cross.setEnabled(not busy)
                 cross.clicked.connect(lambda _checked=False, key=layer.layer_id: self._unfilter_layer(key))
                 row.addWidget(cross)
+                line.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # the arrows of the menu reach the cross
+                line.setFocusProxy(cross)
             action = QWidgetAction(menu)
+            action.setText(said_text(told))  # what a screen reader says of the line
             action.setDefaultWidget(line)
             menu.addAction(action)
+        from .bubble_menu import bubble
+        bubble(menu, self.others)  # the colours of FilterMate, as its other menus: the labels are written in them
         menu.popup(self.others.mapToGlobal(self.others.rect().bottomLeft()))
+
+    def _layers_hidden(self) -> None:
+        self._menu_closed_at = time.monotonic()
+
+    def _close_layers(self) -> None:
+        if self._layers_menu is not None and self._layers_menu.isVisible():
+            self._layers_menu.close()
 
     def _unfilter_layer(self, layer_id: str) -> None:
         if self._layers_menu is not None:
@@ -372,6 +396,10 @@ class CriteriaBand(QFrame):
         self._more.setText(f"+{len(left)}" if left else "")
         self._more.setToolTip("\n".join(left))
         self._more.setVisible(bool(left))
+
+    def hideEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().hideEvent(event)
+        self._close_layers()  # a window of its own: not hidden with the band
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)

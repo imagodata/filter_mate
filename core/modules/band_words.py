@@ -97,8 +97,11 @@ def first(said: Said) -> Said:
 
 
 def each(said: Said) -> Tuple[Said, ...]:
-    """``said`` of each of its layers, each with the verb of the state: the lines of the list of layers."""
-    return tuple(said._replace(layers=(layer,)) for layer in said.layers)
+    """``said`` of each of its layers: the lines of the list of layers, each with the verb of the state. « kept » only
+    on the first one, as in the sentence, and on those that hold a filter of the panels: the others say their count."""
+    return tuple(said._replace(layers=(layer,), state=said.state if said.state != KEPT or index == 0 or layer.held
+                               else "")
+                 for index, layer in enumerate(said.layers))
 
 
 def sentence(said: Said, translate: Callable[[str], str] = str) -> str:

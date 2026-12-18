@@ -28,7 +28,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QLabel
+from qgis.PyQt.QtWidgets import QLabel, QToolButton
 import qgis.utils
 
 faulthandler.enable()
@@ -313,6 +313,24 @@ def main():
     check("one Filter for both", shops.featureCount() == 9 and trees.featureCount() == 24,
           (shops.featureCount(), trees.featureCount(), modules.tab(ids["Shops"]).status(),
            modules.tab(ids["Tree species"]).status()))
+    settle(800)  # the band says what is kept
+    QTest.mouseClick(view.band.others, Qt.MouseButton.LeftButton)
+    settle(300)
+    listed = view.band._layers_menu
+    crosses = {action.text(): action.defaultWidget().findChild(QToolButton)
+               for action in listed.actions()} if listed is not None and listed.isVisible() else {}
+    check("filtered, its list has a cross on each layer, said kept", len(crosses) == 2
+          and all(cross is not None for cross in crosses.values()) and all("kept" in text for text in crosses), crosses)
+    cross = next((cross for text, cross in crosses.items() if "trees" in text), None)
+    if cross is not None:
+        QTest.mouseClick(cross, Qt.MouseButton.LeftButton)
+        settle(800)
+    check("the cross of a layer in the list unfilters it alone", trees.subsetString() == ""
+          and shops.featureCount() == 9 and not (listed is not None and listed.isVisible()),
+          (trees.subsetString(), shops.featureCount()))
+    press("undo")
+    check("one Undo gives it its filter back", trees.featureCount() == 24 and shops.featureCount() == 9,
+          (trees.featureCount(), shops.featureCount()))
     press("undo")
     check("one Undo for both", shops.subsetString() == "" and trees.subsetString() == "",
           (shops.subsetString(), trees.subsetString()))

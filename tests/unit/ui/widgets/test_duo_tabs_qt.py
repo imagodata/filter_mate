@@ -599,6 +599,12 @@ def test_the_link_of_the_band_clears_the_choices_then_removes_the_filter(band):
     assert band._clear.text() == "Unfilter", "a choice that waits over a filter: the link removes the filter"
 
 
+def test_the_link_to_the_other_layers_is_said_in_english_when_its_translation_lost_its_field(monkeypatch):
+    module = importlib.import_module(PKG + ".ui.widgets.criteria_band")
+    monkeypatch.setattr(module, "_tr", lambda text: text.replace("{count}", "{nombre}"))
+    assert module.others_text(3) == "+ 3 layers" and module.others_text(1) == "+ 1 layer"
+
+
 def test_the_band_writes_its_first_layer_the_others_behind_a_link(band):
     """« + N layers » (chosen by the user on 18/12/2026): the first layer in full, the list on a click, a cross on each
     layer filtered, that unfilters it alone."""
@@ -616,11 +622,21 @@ def test_the_band_writes_its_first_layer_the_others_behind_a_link(band):
     menu = band._layers_menu
     lines = [action.defaultWidget() for action in menu.actions()]
     texts = [line.findChild(QtWidgets.QLabel).text() for line in lines]
-    assert texts == ["57 of 300 places kept", "46 of 800 trees kept", "9 of 90 visits kept"]
-    crossed = [line.findChild(QtWidgets.QToolButton) is not None for line in lines]
-    assert crossed == [True, False, True], "a cross on each layer the band can unfilter"
-    lines[2].findChild(QtWidgets.QToolButton).click()
+    assert texts == ["57 of 300 places kept", "46 of 800 trees", "9 of 90 visits kept"], "kept: the layers it holds"
+    assert [action.text() for action in menu.actions()] == texts, "what a screen reader says of each line"
+    crossed = [line.findChild(QtWidgets.QToolButton) for line in lines]
+    assert [cross is not None for cross in crossed] == [True, False, True], "a cross on each layer it can unfilter"
+    assert lines[0].focusProxy() is crossed[0], "the arrows of the menu reach the cross"
+    crossed[2].click()
     assert asked == ["V"] and not menu.isVisible()
+    band.others.click()
+    assert band._layers_menu is menu, "the click that closed the list does not open it again"
+    band._menu_closed_at = 0.0
+    band.others.click()
+    settled()
+    assert band._layers_menu is not menu and band._layers_menu.isVisible()
+    band.say([], words.told(words.KEPT, layers[1:], filtered=True))
+    assert not band._layers_menu.isVisible(), "what it listed changed: the list goes"
     band.say([], words.told(words.KEPT, layers[:2], filtered=True))
     assert band.others.text() == "+ 1 layer"
     band.say([], words.told(words.KEPT, layers[:1], filtered=True))
