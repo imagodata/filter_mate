@@ -1,5 +1,5 @@
 """The sentence of the band over the splitter (core/modules/band_words.py): « N of M », a verb for each state."""
-from core.modules.band_words import CHOSEN, KEPT, WORDS, Counted, Said, sentence, told
+from core.modules.band_words import CHOSEN, KEPT, REST, WORDS, Counted, Said, aspect, sentence, told
 
 
 def test_nothing_is_said_of_no_layer():
@@ -50,3 +50,31 @@ def test_a_translation_orders_the_words_as_its_language_does():
 def test_every_sentence_names_its_layer_and_its_count():
     for (_state, with_total), words in WORDS.items():
         assert "{count}" in words and "{layer}" in words and ("{total}" in words) == with_total
+
+
+def test_three_aspects_the_choice_that_waits_first():
+    """Chosen by the user on 18/12/2026: grey at rest, the selection colour while a choice waits, blue once filtered."""
+    places = [Counted("L", "places", "57", "300")]
+    assert aspect(Said()) == REST
+    assert aspect(told(CHOSEN, places, waiting=True)) == CHOSEN
+    assert aspect(told(KEPT, places, filtered=True)) == KEPT
+    assert aspect(told(KEPT, [], filtered=True)) == KEPT, "a point cloud filtered, nothing counted"
+    assert aspect(told(CHOSEN, places, filtered=True, waiting=True)) == CHOSEN, "a choice over a filter goes first"
+    assert aspect(told(KEPT, places, filtered=True, waiting=True)) == CHOSEN, \
+        "a choice over a filter that selects nothing countable (a raster) waits all the same"
+    assert aspect(told("", [], waiting=True)) == CHOSEN, "a choice on a raster waits, with nothing to count yet"
+    assert aspect(told("", places)) == REST, "counted, and kept from nothing"
+
+
+def test_a_layer_another_panel_filtered_names_it():
+    """Chosen by the user on 18/12/2026: a layer filtered elsewhere is said, with who filtered it when it is a panel."""
+    said = told(KEPT, [Counted("L", "places", "57", "300"), Counted("T", "trees", "46", "800", by="Walk")],
+                filtered=True)
+    assert sentence(said) == "57 of 300 places kept · 46 of 800 trees by « Walk »"
+    french = {"{count} of {total} {layer}": "{count} {layer} sur {total}", "{said} by « {panel} »": "{said} par « {panel} »",
+              "{count} of {total} {layer} kept": "{count} {layer} gardés sur {total}"}
+    assert sentence(said, lambda text: french.get(text, text)) == (
+        "57 places gardés sur 300 · 46 trees sur 800 par « Walk »")
+    for lost in ("{said} par « {panneau} »", "{said} par", "{said.x} « {panel} »"):  # a field lost or mangled
+        assert sentence(said, lambda text: {"{said} by « {panel} »": lost}.get(text, text)).endswith(
+            "46 of 800 trees by « Walk »"), lost

@@ -13,11 +13,15 @@ from __future__ import annotations
 from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
+from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
 
-from ...core.modules.band_words import Said, sentence
+from ...core.modules.band_words import CHOSEN, KEPT, REST, Said, aspect, sentence
 
 HEIGHT = 62  # px, as the mockup; more with a larger font
+SIGN = 16  # px: the sign of the state, before the sentence (the size its icon is drawn at: sharp)
+EDGE = 4  # px: the edge of the band on the left, in the colour of its state
+QGIS_SELECTION = "#ffff00"  # the selection colour of a project that sets none
 CHIP_MOST = 170  # px: a criterion longer is elided
 GAP = 4
 
@@ -35,12 +39,54 @@ def _words(text: str) -> str:
         "{count} {layer} kept": _tr("{count} {layer} kept"),
         "{count} of {total} {layer}": _tr("{count} of {total} {layer}"),
         "{count} {layer}": _tr("{count} {layer}"),
+        "{said} by « {panel} »": _tr("{said} by « {panel} »"),
     }.get(text, text)
 
 
 def said_text(figures: Any) -> str:
     """The sentence of the band; a plain text is said as it is."""
     return sentence(figures, _words) if isinstance(figures, Said) else str(figures or "")
+
+
+def selection_color() -> QColor:
+    """The colour the project selects in on the map: what the band counts while a choice waits for Filter."""
+    try:
+        from qgis.core import QgsProject
+        color = QColor(QgsProject.instance().selectionColor())
+    except (ImportError, AttributeError, RuntimeError, TypeError):
+        return QColor(QGIS_SELECTION)
+    return color if color.isValid() else QColor(QGIS_SELECTION)
+
+
+def _mixed(ground: QColor, color: QColor, share: float) -> QColor:
+    return QColor(*(round(a + (b - a) * share) for a, b in ((ground.red(), color.red()), (ground.green(), color.green()),
+                                                             (ground.blue(), color.blue()))))
+
+
+def _light(color: QColor) -> float:
+    return (0.299 * color.red() + 0.587 * color.green() + 0.114 * color.blue()) / 255.0
+
+
+def _apart(color: QColor, ground: QColor, least: float, dark: bool) -> QColor:
+    """``color``, darkened on a light panel and lightened on a dark one until its lightness is ``least`` away from
+    that of ``ground``: a white selection on a white dock, a black one on a black dock are seen all the same."""
+    toward = QColor("#ffffff" if dark else "#000000")
+    for step in range(11):
+        shown = _mixed(color, toward, step / 10)
+        if abs(_light(shown) - _light(ground)) >= least:
+            return shown
+    return toward
+
+
+def chosen_look(selection: QColor, ground: QColor, dark: bool) -> Tuple[str, QColor]:
+    """``(style sheet, colour of the sign)`` of the band while a choice waits: a tint of the selection colour, its
+    edge in that colour, opaque, apart enough from the dock; the sign apart enough from the tint to be read."""
+    edge = _apart(QColor(selection.red(), selection.green(), selection.blue()), ground, 0.12, dark)
+    tint, line = _mixed(ground, edge, 0.24 if dark else 0.2), _mixed(ground, edge, 0.6)
+    sign = _apart(edge, tint, 0.4, dark)
+    sheet = (f"QFrame#frame_criteria_band[fm_state=\"{CHOSEN}\"] {{ background-color: {tint.name()}; "
+             f"border: 1px solid {line.name()}; border-left: {EDGE}px solid {edge.name()}; }}")
+    return sheet, sign
 
 
 class CriteriaBand(QFrame):
@@ -56,8 +102,12 @@ class CriteriaBand(QFrame):
         self._chips: List[QPushButton] = []
         self._filtered = False
         self._unfilter: Optional[Callable[[], None]] = None
+        self._look: Any = None  # (aspect, selection colour, dark) as last drawn
+        self._signed = False  # a sign is drawn for the aspect
+        self.selection = selection_color  # read again at each saying: the project may change it
+        self.setProperty("fm_state", REST)
         column = QVBoxLayout(self)
-        column.setContentsMargins(8, 6, 6, 6)
+        column.setContentsMargins(9 - EDGE, 6, 6, 6)  # the text where it was with an edge of 1 px
         column.setSpacing(6)
         self._line = QHBoxLayout()
         self._line.setContentsMargins(0, 0, 0, 0)
@@ -78,11 +128,20 @@ class CriteriaBand(QFrame):
         self._line.addWidget(self._clear)
         self._line.addStretch(1)
         column.addLayout(self._line)
+        said = QHBoxLayout()
+        said.setContentsMargins(0, 0, 0, 0)
+        said.setSpacing(5)
+        self.sign = QLabel(self)  # the colour is never alone: the sign of the selection, or the funnel
+        self.sign.setObjectName("label_criteria_sign")
+        self.sign.setFixedSize(SIGN, SIGN)
+        self.sign.hide()
+        said.addWidget(self.sign)
         self.figures = QLabel(self)
         self.figures.setObjectName("label_criteria_figures")
         self.figures.setTextFormat(Qt.TextFormat.PlainText)
         self.figures.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        column.addWidget(self.figures)
+        said.addWidget(self.figures, 1)
+        column.addLayout(said)
         self._fit_timer = QTimer(self)
         self._fit_timer.setSingleShot(True)
         self._fit_timer.setInterval(0)
@@ -117,6 +176,7 @@ class CriteriaBand(QFrame):
         ``figures``: what they keep (``band_words.Said``), empty when no layer tells. True when the band is shown for
         the first time, or takes another height."""
         said = (tuple(tuple(item) for item in criteria), figures, busy)
+        self._show_aspect(aspect(figures if isinstance(figures, Said) else Said()))
         if said == self._said:
             return False
         before, self._said = self._said, said
@@ -136,8 +196,53 @@ class CriteriaBand(QFrame):
         # Nothing counted while a layer is filtered (a point cloud, a service): not « everything is shown »
         self.figures.setText(said_text(figures) or ("" if said[0] or filtered
                                                     else _tr("Nothing chosen: everything is shown")))
+        self._say_sign()
         self.figures.setToolTip(self.figures.text())
         return self._take_height() or before is None
+
+    @property
+    def state(self) -> str:
+        """``CHOSEN``, ``KEPT`` or ``REST``: the look of the band (core/modules/band_words.aspect)."""
+        return str(self.property("fm_state") or REST)
+
+    def _show_aspect(self, state: str) -> None:
+        """The colour of the band and its sign for ``state``; drawn again only when it, the selection colour of the
+        project or the theme changed (read twice a second)."""
+        from ..styles.mockup_design import plugin_is_dark, tokens
+        dark = plugin_is_dark(self.figures)  # the theme of FilterMate, which may not be that of QGIS
+        selection = self.selection() if state == CHOSEN else None
+        look = (state, (selection.name(), selection.alpha()) if selection is not None else None, dark)
+        if look == self._look:
+            return
+        self._look = look
+        sign = None
+        if state == CHOSEN:
+            sheet, sign = chosen_look(selection, QColor(tokens(dark)["fm_bg"]), dark)
+            self.setStyleSheet(sheet)
+        elif self.styleSheet():
+            self.setStyleSheet("")
+        if self.property("fm_state") != state:
+            self.setProperty("fm_state", state)
+            self.style().unpolish(self)
+            self.style().polish(self)
+        self._draw_sign(state, sign, dark)
+
+    def _draw_sign(self, state: str, color: Optional[QColor], dark: bool) -> None:
+        icon = None
+        if state in (CHOSEN, KEPT):
+            from ..styles.mockup_design import render_icon, tokens
+            ink = color.name() if color is not None else tokens(dark)["fm_accent"]
+            icon = render_icon("select" if state == CHOSEN else "filter", dark, ink)
+        self._signed = icon is not None
+        if icon is None:
+            self.sign.clear()
+        else:
+            self.sign.setPixmap(icon.pixmap(SIGN, SIGN))
+        self._say_sign()
+
+    def _say_sign(self) -> None:
+        """The sign beside the sentence, never alone on an empty line."""
+        self.sign.setVisible(self._signed and bool(self.figures.text()))
 
     def _take_height(self) -> bool:
         """From the fonts alone, whatever is said: the first choice moves nothing under the pointer."""
@@ -181,7 +286,7 @@ class CriteriaBand(QFrame):
         """As many criteria as the line has room for, in their order; the others are counted."""
         clear = self._clear.sizeHint().width() + GAP
         margins = self.layout().contentsMargins()
-        room = self.width() - margins.left() - margins.right() - clear
+        room = self.contentsRect().width() - margins.left() - margins.right() - clear  # inside the edges of the frame
         left = []
         for index, chip in enumerate(self._chips):
             chip.ensurePolished()

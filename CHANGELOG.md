@@ -4,6 +4,13 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- When a layer of the panels was filtered by a panel of another tab, the band names it: "57 of 300 places kept
+  by « Walk »". Its link Unfilter removes that filter too.
+- The band over the panels takes the look of what it says: the selection colour of the project (yellow unless the
+  project sets another one) while a choice waits for Filter, with the sign of the selection before its sentence;
+  the blue of Filter with a funnel once a layer of the panels is filtered; grey otherwise. A choice made over a
+  filter goes first. The colour is never alone: the sign and the verb of the sentence say the state too. With
+  nothing chosen and nothing filtered the band is hidden: it comes with the first choice.
 - The band over the panels counts "N of M", with a verb for each state: "24 of 48 places chosen" while the choices
   wait for Filter, "57 of 300 places kept" once the layers are filtered ("Selected: 24 places" did not say of how
   many). The total of a filtered layer is the one seen before its filter, or read once from its file without it (a

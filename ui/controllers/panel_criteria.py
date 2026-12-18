@@ -67,7 +67,55 @@ class PanelCriteria:
         state, counted = self._count(keys, modules)
         if state == KEPT and not {layer.layer_id for layer in counted} & set(held):
             state = ""  # their filter was removed elsewhere: they are counted, and kept from nothing
-        return told(state, counted, bool(held)), held
+        if state == KEPT:
+            counted = self._by(keys, counted, held)
+        return told(state, counted, bool(held), self._waiting(modules)), held
+
+    def _by(self, keys: Sequence[str], counted: List[Counted], held: Sequence[str]) -> List[Counted]:
+        """Each layer other panels filtered, with their names: the band is about those of ``keys`` and their mates,
+        never named. A panel is named while the layer still holds the conditions it wrote there (``runner.carried``);
+        when the panels of the band filter the layer too, it is theirs. Twice a second: nothing is read when no other
+        panel holds a layer counted."""
+        wanted = {layer.layer_id for layer in counted} & set(held)
+        if not wanted:
+            return counted
+        try:
+            holders = self._holders(keys, wanted)
+        except (AttributeError, KeyError, RuntimeError, TypeError, ValueError):  # a layer removed meanwhile
+            logger.debug("The panels that filtered a layer were not read", exc_info=True)
+            return counted
+        return [layer._replace(by=", ".join(holders[layer.layer_id])) if holders.get(layer.layer_id) else layer
+                for layer in counted]
+
+    def _holders(self, keys: Sequence[str], wanted: Any) -> Dict[str, List[str]]:
+        """``{layer id: the titles of the other panels that filtered it}``, for the layers of ``wanted``."""
+        from ...adapters.modules import runner
+        modules = self._panels.modules()
+        own = {module["id"] for module in modules if model.section_key(module["id"]) in set(keys)}
+        own |= {module["duo"] for module in modules if module["id"] in own and module.get("duo")}  # an upper mate
+        own |= {module["id"] for module in modules if module.get("duo") in own}  # the lower mate of an upper one
+        project = self._panels._project
+
+        def stamps(module):
+            return {key: entry for key, entry in (module.get("applied") or {}).items() if key in wanted}
+        others = [module for module in modules if module["id"] not in own and stamps(module)]
+        if not others:
+            return {}
+        theirs = {key for module in modules if module["id"] in own and stamps(module)
+                  for key in runner.carried(dict(module, applied=stamps(module)), project)}
+        holders: Dict[str, List[str]] = {}
+        for module in others:
+            for key in runner.carried(dict(module, applied=stamps(module)), project) - theirs:
+                if module.get("title"):
+                    holders.setdefault(key, []).append(module["title"])
+        return holders
+
+    @staticmethod
+    def _waiting(modules: Sequence[Dict[str, Any]]) -> bool:
+        """A choice of these panels waits for Filter. Not one of a panel that applies by itself: its pass is on the
+        way, nothing is selected meanwhile."""
+        return any(not module.get("auto") and module.get("applied_settings", settings(dict(module, rows=[])))
+                   != settings(module) for module in modules)
 
     def _fresh(self) -> None:
         """Another project: what was counted in the one before is forgotten (its layers may come back by the same
@@ -96,8 +144,7 @@ class PanelCriteria:
     def _count(self, keys: Sequence[str], modules: Sequence[Dict[str, Any]]) -> Tuple[str, List[Counted]]:
         """``(CHOSEN or KEPT, the layers counted)``."""
         panels = self._panels
-        waiting = any(module.get("applied_settings", settings(dict(module, rows=[]))) != settings(module)
-                      for module in modules)
+        waiting = self._waiting(modules)
         layers = {}
         for module in modules:
             for layer_id in module.get("applied") or ():
