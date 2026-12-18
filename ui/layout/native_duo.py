@@ -391,6 +391,14 @@ class NativeDuo(QObject):
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
         self._follows_targets = False
         self._covered_panels: List[Any] = []  # those of a raster and of a point cloud, followed
+        self._made: Dict[str, tuple] = {}  # {source layer id: (the choice, {layer id: the filter Filter left on it})}
+        self._launched: Any = None  # (the choice, the filters before, the task seen running) since Filter was clicked
+        self._settler = QTimer(self)  # until the task of Filter is over
+        self._settler.setInterval(250)
+        self._settler.timeout.connect(self._settle_later)
+        launching = getattr(dock, "launchingTask", None)
+        if launching is not None:
+            launching.connect(self._on_task)
         self.choice.used.connect(self.choose_here)
         self.choice.switched.connect(lambda _group: self.follow_expression())
         button = getattr(dock, SELECT, None)
@@ -721,13 +729,15 @@ class NativeDuo(QObject):
         if extras is not None and self.filtering.joined:
             extras.say_joined()
 
-    def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str) -> tuple:
+    def band(self, group: str, names: List[str], count: Optional[int], has_expression: str, layer: str,
+             kept: Optional[bool] = None) -> tuple:
         """``(what is chosen, what it keeps)`` for a vector layer. ``names``: those of the features chosen, when they
-        have one; ``count``: how many there are, None when unknown.
+        have one; ``count``: how many there are, None when unknown; ``kept``: the layers hold the filter of the choice
+        (``state``), « 33 kept », not « 33 matching ».
 
         The features chosen are counted whatever the layers to filter say: « 3 features · 162 matching », not the
         162 of the layers to filter alone, which read as the choice (Simon, 2026-12-17)."""
-        kept = self.counts.total() if self.counts is not None else ""
+        kept = self.counts.total(kept) if self.counts is not None else ""
 
         def both(own: str) -> str:
             return " · ".join(part for part in (own, kept) if part)
@@ -746,51 +756,128 @@ class NativeDuo(QObject):
 
     # --- its look and its link: those of the band of the panels (chosen by the user on 18/12/2026) ---------------
 
-    def state(self, chosen: bool, filtered: bool) -> str:
-        """The look of the band for a vector layer (core/modules/band_words.py). ``KEPT`` once Filter filtered by the
-        choice of now; ``CHOSEN`` while something chosen waits for it; ``KEPT`` too with nothing chosen and a layer
-        filtered by something else, that the band says with « Unfilter »; ``REST`` otherwise.
+    def state(self, choice: Any, chosen: bool, filtered: bool) -> str:
+        """The look of the band for a vector layer (core/modules/band_words.py). ``KEPT`` while the layers hold the
+        filters Filter left for the choice of now; ``CHOSEN`` while something chosen, or the whole layer with layers to
+        filter, waits for Filter; ``KEPT`` too with nothing chosen and a layer filtered by something else, that the band
+        says with « Unfilter »; ``REST`` otherwise.
 
         Args:
+            choice: What tells the choice of now from another one (``choice_key``).
             chosen: Features or an expression are chosen in EXPLORING.
             filtered: The source layer or a layer to filter holds a filter (``filtered_layers``).
         """
         from ...core.modules.band_words import CHOSEN, KEPT, REST
-        counts = self.counts
-        if counts is not None and counts.kept():
+        self._settle()
+        if self.kept(choice):
             return KEPT
+        counts = self.counts
         if chosen or (counts is not None and counts.pending()):
             return CHOSEN
         return KEPT if filtered else REST
 
-    def filtered_layers(self) -> List[str]:
-        """The source layer and the layers to filter that hold a filter: those « Unfilter » frees."""
-        from qgis.core import QgsProject, QgsVectorLayer
+    # --- what Filter left: the choice it filtered by and the filters it set ---------------------------------------
+
+    def choice_key(self, group: str, names: List[str], expression: str) -> Any:
+        """The choice of now and what Filter does with it: the source layer, the features or the expression, the word,
+        the relation and the layers to filter. None without a vector source layer."""
+        from qgis.core import QgsVectorLayer
+        layer = getattr(self._dock, "current_layer", None)
+        if not isinstance(layer, QgsVectorLayer) or self.filtering is None:
+            return None
+        try:
+            return (layer.id(), group, tuple(names), expression, self.filtering.way(), self.filtering.relation(),
+                    tuple(self._target_ids()))
+        except RuntimeError:  # a layer or a field went away
+            return None
+
+    def _target_ids(self) -> List[str]:
         from .native_filtering import TARGETS_KEY
-        dock, project = self._dock, QgsProject.instance()
-        layers = [getattr(dock, "current_layer", None)]
-        key = getattr(dock, TARGETS_KEY, None)
-        if key is not None and key.isChecked():
-            layers += [project.mapLayer(layer_id) for layer_id in dock.get_layers_to_filter() or []]
-        found: List[str] = []
-        for layer in layers:
+        key = getattr(self._dock, TARGETS_KEY, None)
+        return list(self._dock.get_layers_to_filter() or []) if key is not None and key.isChecked() else []
+
+    @staticmethod
+    def _filters(layer_ids: Any) -> Dict[str, Optional[str]]:
+        """``{layer id: its filter}``; None for a layer that went away."""
+        from qgis.core import QgsProject
+        project, found = QgsProject.instance(), {}
+        for layer_id in layer_ids:
+            layer = project.mapLayer(layer_id)
             try:
-                if isinstance(layer, QgsVectorLayer) and layer.subsetString() and layer.id() not in found:
-                    found.append(layer.id())
-            except RuntimeError:  # removed meanwhile
-                continue
+                found[layer_id] = layer.subsetString() if layer is not None and hasattr(layer, "subsetString") else None
+            except RuntimeError:
+                found[layer_id] = None
         return found
+
+    def _on_task(self, name: Any) -> None:
+        """Filter clicked: what it is asked to filter by, and the filters before it, to tell what it changed."""
+        self._launched = None
+        if name != "filter":
+            return
+        extras = self.extras()
+        try:
+            group, names, _count, expression, _name = extras._vector_choice()
+        except (AttributeError, KeyError, RuntimeError, TypeError):  # no vector layer, a list that went away
+            return
+        choice = self.choice_key(group, names, expression)
+        if choice is not None:
+            self._launched = (choice, self._filters((choice[0], *choice[-1])),
+                              getattr(self._dock, "_filtering_in_progress", False) is True)
+            self._settler.start()
+
+    def _settle_later(self) -> None:
+        self._settle()
+        if self._launched is None:
+            self._settler.stop()
+            extras = self.extras()
+            if extras is not None:
+                extras.schedule_strip()  # the band says what Filter left
+
+    def _settle(self) -> None:
+        """Once the task of Filter is over: the filters it left are those of its choice. Not when nothing changed and
+        the task was never seen running (refused: the layer being edited, another task)."""
+        launched = self._launched
+        if launched is None:
+            return
+        choice, before, seen = launched
+        if getattr(self._dock, "_filtering_in_progress", False) is True:
+            if not seen:
+                self._launched = (choice, before, True)
+            return
+        self._launched = None
+        now = self._filters(before)
+        if (seen or now != before) and any(now.values()):
+            self._made[choice[0]] = (choice, now)
+
+    def kept(self, choice: Any) -> bool:
+        """The layers still hold the filters Filter left for ``choice``: not after Unfilter, Undo, nor a filter set by
+        something else (a panel, the agent); again after Redo."""
+        made = self._made.get(choice[0]) if choice is not None else None
+        return made is not None and made[0] == choice and self._filters(made[1]) == made[1]
+
+    def filtered_layers(self) -> List[str]:
+        """The source layer and the layers to filter (vector, point cloud) that hold a filter: those « Unfilter »
+        frees."""
+        layer = getattr(self._dock, "current_layer", None)
+        ids = ([layer.id()] if layer is not None and hasattr(layer, "id") else []) + self._target_ids()
+        try:
+            return [layer_id for layer_id, subset in self._filters(dict.fromkeys(ids)).items() if subset]
+        except RuntimeError:  # removed meanwhile
+            return []
 
     def take_back(self) -> None:
         """« Clear »: no feature chosen any more, as when the user empties its field."""
         group = getattr(self._dock, "current_exploring_groupbox", "") or ""
-        if group == "multiple_selection":
-            self.choice._check_features(False)
-        elif group == "single_selection":
-            picker = getattr(self._dock, PICKER, None)
-            if picker is not None:
-                self.choice.used.emit()
-                picker.setFeature(FID_NULL)  # with its signals: the empty row chosen empties the choice of EXPLORING
+        try:
+            if group == "multiple_selection":
+                self.choice._check_features(False)
+            elif group == "single_selection":
+                picker = getattr(self._dock, PICKER, None)
+                if picker is not None:
+                    self.choice.used.emit()
+                    picker.setFeature(FID_NULL)  # with its signals: the empty row chosen empties the choice
+        except (RuntimeError, TypeError, OverflowError):  # the list went away meanwhile
+            logger.debug("The choice of EXPLORING was not taken back", exc_info=True)
 
     def unfilter(self) -> None:
         """« Unfilter »: the source layer and the layers to filter lose their filter, in one step of Undo."""

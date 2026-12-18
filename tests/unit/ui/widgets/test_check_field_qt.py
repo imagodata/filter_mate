@@ -345,8 +345,44 @@ def test_a_word_says_what_it_does_to_the_filter_there_is():
     (False, False, False, True, "kept"),  # nothing chosen, a layer filtered by something else: said, with Unfilter
     (False, False, False, False, "rest")])
 def test_the_band_of_the_duo_looks_as_the_band_of_the_panels(kept, pending, chosen, filtered, state):
-    duo = types.SimpleNamespace(counts=types.SimpleNamespace(kept=lambda: kept, pending=lambda: pending))
-    assert native_duo.NativeDuo.state(duo, chosen, filtered) == state
+    duo = types.SimpleNamespace(counts=types.SimpleNamespace(pending=lambda: pending), _settle=lambda: None,
+                                kept=lambda choice: kept and choice == "now")
+    assert native_duo.NativeDuo.state(duo, "now", chosen, filtered) == state
+
+
+def test_kept_while_the_layers_hold_the_filters_filter_left_for_the_choice():
+    """Not after Unfilter, Undo nor a filter set by something else; again after Redo; never for another choice."""
+    filters = {"Q": "", "P": ""}
+    dock = types.SimpleNamespace(_filtering_in_progress=False)
+    duo = types.SimpleNamespace(_made={}, _launched=None, _dock=dock,
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
+
+    def kept(choice):
+        return native_duo.NativeDuo.kept(duo, choice)
+    choice = ("Q", "single_selection", ("Centre",), "", "replace", None, ("P",))
+    duo._launched = (choice, dict(filters), False)  # Filter clicked
+    dock._filtering_in_progress = True
+    native_duo.NativeDuo._settle(duo)
+    assert duo._launched == (choice, {"Q": "", "P": ""}, True), "the task is seen running"
+    filters.update(Q='"id" = 1', P='"fid" IN (3)')
+    dock._filtering_in_progress = False
+    native_duo.NativeDuo._settle(duo)
+    assert duo._launched is None and kept(choice)
+    assert not kept(("Q", "single_selection", ("Port",), "", "replace", None, ("P",))), "another choice waits"
+    assert not kept(None)
+    filters["Q"] = '"id" = 2'  # the agent filters the source
+    assert not kept(choice)
+    filters["Q"] = '"id" = 1'  # Redo
+    assert kept(choice)
+    filters.update(Q="", P="")  # Unfilter
+    assert not kept(choice)
+    duo._launched = (choice, dict(filters), False)  # refused: never running, nothing changed
+    native_duo.NativeDuo._settle(duo)
+    assert duo._launched is None and duo._made["Q"][1] == {"Q": '"id" = 1', "P": '"fid" IN (3)'}
+    duo._launched = (choice, dict(filters), False)  # over before the band looked
+    filters.update(Q='"id" = 1')
+    native_duo.NativeDuo._settle(duo)
+    assert kept(choice) and duo._made["Q"][1] == {"Q": '"id" = 1', "P": ""}
 
 
 def test_clear_empties_the_list_of_several_features_or_the_one_feature_never_an_expression():

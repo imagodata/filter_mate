@@ -945,27 +945,31 @@ class CoverageDockExtras(QObject):
                     tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
                 choice = self._vector_choice()
-                caption, value = native.band(*choice)
+                caption, value = native.band(*choice, kept=self._say_look(choice) == 'kept')
+        if choice is None:
+            self._say_look(None)
         strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
                           caption, value, tooltip)
-        self._say_look(choice)
         host.setVisible(True)
 
-    def _say_look(self, choice: Optional[tuple]) -> None:
+    def _say_look(self, choice: Optional[tuple]) -> str:
         """The look of the band and its link, for a vector layer with FILTERING (``choice``, of ``_vector_choice``),
-        those of the band of the panels; the look of before otherwise (a raster, a cloud, the band alone)."""
+        those of the band of the panels; the look of before otherwise (a raster, a cloud, the band alone). Returns
+        the look given."""
         strip, native = self._strip, self._native()
         if strip is None or not hasattr(strip, 'set_state'):
-            return
+            return ''
         if choice is None or native is None or not strip.is_joined():
             strip.set_state('')
             strip.set_link('')
-            return
+            return ''
         group, names, _count, expression = choice[:4]
         chosen, filtered = bool(names or expression), bool(native.filtered_layers())
-        strip.set_state(native.state(chosen, filtered))
+        state = native.state(native.choice_key(group, names, expression), chosen, filtered)
+        strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
         strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '')
+        return state
 
     def _on_strip_link(self, role: str) -> None:
         """« Clear » takes the choice of EXPLORING back, « Unfilter » removes the filter (``NativeDuo``)."""
@@ -1005,9 +1009,8 @@ class CoverageDockExtras(QObject):
         if self._strip is not None and self._strip_kind == 'vector' \
                 and self._safe_id(getattr(self.dockwidget, 'current_layer', None)) is not None:
             choice = self._vector_choice()
-            caption, value = self._native().band(*choice)
+            caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept')
             self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
-            self._say_look(choice)
 
     def _vector_choice(self) -> tuple:
         """``(group, names, count, expression, layer name)`` of the choice of EXPLORING: the names the lists show of the
