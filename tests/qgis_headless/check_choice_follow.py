@@ -379,7 +379,7 @@ def main():
         check(f"{name}: Filter keeps the trees at 15 m", at_15[0] <= trees.featureCount() <= at_15[1],
               (trees.featureCount(), at_15, subsets().keys()))
         check(f"{name}: and the places chosen", places.featureCount() == len(cafes), places.featureCount())
-        said = sections.view.band.figures.text()
+        said = sections.view.band.figures.toolTip()  # every layer: the band writes the first one
         check(f"{name}: the band says what is left", "kept" in said
               and any(part.startswith("57 ") and part.split(" kept")[0].endswith(" Lieux") for part in said.split(" · ")),
               said)
