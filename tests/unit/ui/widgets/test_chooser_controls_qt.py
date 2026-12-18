@@ -191,6 +191,23 @@ def test_a_day_typed_leaves_the_other_end_open_when_the_field_is_not_read():
     assert (control.widget["low"], control.widget["high"]) == (None, "2026-01-31")
 
 
+def test_a_step_of_the_keyboard_from_no_day_goes_to_today():
+    """Arrow up or Page up on « — »: the day after the one that stands for none (2 January 100) is never written."""
+    control = build("period", "seen")
+    control.set_unread("")
+    today = QtCore.QDate.currentDate().toString(QtCore.Qt.DateFormat.ISODate)
+    control.first.stepBy(-1)
+    assert control.first.day() is None and control.widget["low"] is None
+    control.first.stepBy(1)
+    assert control.first.day() == today and control.widget["low"] == today
+    control.last.stepBy(10)
+    assert control.widget["high"] == today
+    control.first.setDate(QtCore.QDate(2026, 1, 30))
+    control.first.setCurrentSection(control.first.sectionAt(0))
+    control.first.stepBy(1)  # a day shown steps as any other
+    assert control.first.date() != QtCore.QDate(2026, 1, 30) and control.first.date().year() >= 2026
+
+
 def test_a_click_on_the_bars_takes_the_one_under_it():
     control = build("period", "seen")
     control.set_dates(dates(["2026-01-05", "2026-01-20"]))
