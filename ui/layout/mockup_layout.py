@@ -50,6 +50,13 @@ _SPLITTER_SHEET = (
     "QSplitter::handle:vertical:enabled:hover, QSplitter::handle:vertical:enabled:pressed"
     " {{ background-image: url({hover}); }}"
 )
+# Where the chain stands (ui/widgets/chain_button.py), the line stays on a handle turned off, at each side of it:
+# over a panel that opens without another one, the chain floated alone between the band and the panel (2026-12-18).
+_SPLITTER_LINE = (
+    "QSplitter::handle:vertical:disabled {{ background-image: url({grip}); background-repeat: no-repeat;"
+    " background-position: center; }}"
+)
+HANDLE_LINED = "fm_handle_lined"  # the property of the splitter that says its handle holds the chain
 
 
 def _style_file(name: str) -> str:
@@ -1156,6 +1163,27 @@ def _crs_row_gap(dw: Any) -> None:
             layout.takeAt(index)  # QGIS puts 3 px between them, on top of the spacing
 
 
+def splitter_sheet(lined: bool = False) -> str:
+    """The sheet of the splitter of the dock: a short centred grip on its handle (a bar of the dock width hugged the
+    selection strip and the header on hover, and nothing showed at rest); it beats the dock-wide handle colours of
+    default.qss / mockup.qss.
+
+    Args:
+        lined: The chain stands on the handle: its line shows even while the handle is off (``_SPLITTER_LINE``).
+    """
+    grip = _style_file('splitter_grip.svg')
+    sheet = _SPLITTER_SHEET.format(grip=grip, hover=_style_file('splitter_grip_hover.svg'))
+    return sheet + (_SPLITTER_LINE.format(grip=grip) if lined else "")
+
+
+def set_handle_lined(splitter: Any, lined: bool) -> None:
+    """Whether the handle keeps its line while it is off (``splitter_sheet``); kept by ``harmonize_spacing``."""
+    splitter.setProperty(HANDLE_LINED, bool(lined))
+    sheet = splitter_sheet(bool(lined))
+    if splitter.styleSheet() != sheet:
+        splitter.setStyleSheet(sheet)
+
+
 def set_handle_height(splitter: Any, height: int) -> None:
     """The handle ``height`` px high, what the style sheets add around it included."""
     handle = splitter.handle(1) if splitter.count() > 1 else None
@@ -1183,12 +1211,8 @@ def harmonize_spacing(dw: Any) -> bool:
     if splitter is not None:
         # EXPLORING -> FILTERING header, one block. The handle is handleWidth plus what the
         # stylesheets add around it (it came out 12 px, then 14): the width is lowered until
-        # the handle measures one block. The splitter manager's sheet is replaced.
-        # The handle shows a short centred grip (a bar of the dock width hugged the selection
-        # strip and the header on hover, and nothing showed at rest); this sheet beats the
-        # dock-wide handle colours of default.qss / mockup.qss.
-        splitter.setStyleSheet(_SPLITTER_SHEET.format(grip=_style_file('splitter_grip.svg'),
-                                                      hover=_style_file('splitter_grip_hover.svg')))
+        # the handle measures one block. The splitter manager's sheet is replaced (``splitter_sheet``).
+        splitter.setStyleSheet(splitter_sheet(splitter.property(HANDLE_LINED) is True))
         set_handle_height(splitter, BLOCK)  # 24 px where the chain stands on it (``DuoView.refresh``, after this)
     # EXPLORING: rail on the dock edge, groups one gap beside it, no stacked margins.
     _set_layout(getattr(dw, 'verticalLayout_main_content', None), (0, 0, 0, 0), GAP)

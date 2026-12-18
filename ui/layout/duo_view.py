@@ -301,10 +301,12 @@ class DuoView(QObject):
     def _hold_chain(self, shown: bool) -> None:
         """The chain, and the height of the handle it stands on."""
         from ..widgets.chain_button import ROOM
-        from .mockup_layout import BLOCK, set_handle_height
+        from .mockup_layout import BLOCK, set_handle_height, set_handle_lined
         splitter = self._sections._splitter
         height = ROOM if shown else BLOCK
         handle = splitter.handle(1) if splitter.count() > 1 else None
+        # The chain stands on a line, with one half open too (the handle is off then, and drew nothing)
+        set_handle_lined(splitter, shown)
         if handle is not None and (shown or self.chain.wanted) and handle.sizeHint().height() != height:
             set_handle_height(splitter, height)
         if shown:

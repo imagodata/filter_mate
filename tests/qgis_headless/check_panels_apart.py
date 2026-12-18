@@ -318,7 +318,9 @@ def main():
     # --- a half folds -----------------------------------------------------------------------------------------------
     click(the_shops)
     check("a click on the open tab folds its half", shown() == (None, species) and view.lower_row.isVisible(), shown())
-    check("no grip with one half open", grip() == [0, 0, 0], grip())
+    # The handle is off, and the chain still stands on it: its line stays at each side (the bar is under the chain)
+    check("one half open, the chain keeps its line", not handle.isEnabled() and chain.isVisible()
+          and handle.width() - 28 <= grip()[0] <= handle.width(), (handle.isEnabled(), chain.isVisible(), grip()))
     whole("folded above")
     shot("04_folded_above.png")
     check("the bar still serves both", bar["filter"].isEnabled() and len(view.band.criteria()) == 2,
@@ -476,9 +478,33 @@ def main():
     check("closed, the panel above brings the one it goes with", shown() == (the_shops, shop_types)
           and chain.isChecked() and not view.lower_row.isVisible(), (shown(), chain.isChecked()))
     check("the duos of the project work together again", driver._mates.get(the_shops) == shop_types, driver._mates)
+
     click("exploring")
     check("and EXPLORING opens with FILTERING", shown() == ("exploring", "filtering"), shown())
     shot("13_closed_again.png")
+
+    # --- a panel that opens without another one: the chain keeps its line ------------------------------------------
+    # 2026-12-18: the handle is off with one half open and drew nothing, the chain floated alone over the panel
+    alone_id = modules.create("Alone", place="bottom", widget=dict(kind="values", layer=shops.id(), field="type",
+                                                                   title="Types"))
+    alone = model.section_key(alone_id)
+    settle(800)
+    check("a panel without another one opens alone, the handle off", shown() == (None, alone)
+          and not handle.isEnabled(), (shown(), handle.isEnabled()))
+    middle = handle.mapTo(chain.parentWidget(), handle.rect().center())
+    check("the chain stands on its line there too", chain.isVisible() and handle.height() == 26
+          and abs(chain.geometry().center().y() - middle.y()) <= 1
+          and handle.width() - 28 <= grip()[0] <= handle.width() and 1 <= grip()[2] <= 4,
+          (chain.isVisible(), handle.height(), grip(), handle.width()))
+    shot("14_alone.png")
+    modules.delete(alone_id)
+    until(lambda: idle() and len(store.read_modules(project)) == 4, 30)
+    settle(600)
+    if shown() != ("exploring", "filtering"):
+        click("exploring")
+    check("that panel gone, EXPLORING and FILTERING open together, the handle on",
+          shown() == ("exploring", "filtering") and handle.isEnabled() and chain.isVisible(),
+          (shown(), handle.isEnabled()))
     menu = view.row.more_menu()
     next(action for action in menu.actions() if action.objectName() == "action_duo_chain").trigger()
     menu.deleteLater()
