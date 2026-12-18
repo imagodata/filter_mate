@@ -10,7 +10,10 @@ All notable changes to FilterMate will be documented in this file.
   a GeoPackage one (it was drawn in EPSG:3857 too).
 - With « Show Feature Count », the counts of each class in the Layers panel are counted again once FilterMate sets or
   takes off a filter, as after the query builder of QGIS: they kept the count before the filter.
-
+- In the band of EXPLORING + FILTERING the features chosen one by one are labels with a cross, as the criteria of
+  the band of the panels: the cross takes that feature back, the others stay checked. Those without room are
+  counted (« +3 »), named in the tooltip; their number is no longer repeated after them. In a dock too narrow for
+  one label, the names are said in words, and what the choice keeps stays readable.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the
