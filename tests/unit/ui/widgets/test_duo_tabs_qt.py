@@ -496,6 +496,59 @@ def crosses(band):
     return [chip for chip in band._chips if chip.isVisible()]
 
 
+def test_under_a_panel_the_band_says_what_filtering_keeps(band):
+    """« utiliser version simplifiée » (18/12/2026): « → 484 matching » after the figures, as the band of EXPLORING,
+    what each layer would show in its tooltip."""
+    band.say([("m1", "w1", "cafe", "")], "29 of 48 shops chosen")
+    assert band.matching.isHidden() and band.arrow.isHidden()
+    band.set_matching("484 matching", "trees: 48 → 12")
+    settled()
+    assert band.matching.isVisible() and band.arrow.isVisible() and band.matching.text() == "484 matching"
+    assert band.arrow.toolTip() == band.matching.toolTip() == "trees: 48 → 12"
+    assert band.matching.geometry().left() > band.arrow.geometry().left() >= band.figures.geometry().left()
+    band.set_matching("")
+    assert band.matching.isHidden() and band.arrow.isHidden() and band.matching.toolTip() == ""
+
+
+def test_a_sentence_without_room_ends_with_three_dots_and_stays_whole(band):
+    long = "29 of 48 shops chosen · 12 of 48 trees chosen · 3 of 9 roads chosen"
+    band.say([("m1", "w1", "cafe", "")], long)
+    band.set_matching("29 matching")
+    band.resize(240, band.height())
+    settled()
+    assert band.figures.text() == long and band.figures.toolTip() == long
+    assert band.figures.width() < band.figures.fontMetrics().horizontalAdvance(long)
+    assert not band.grab().isNull()  # drawn cut, without an error of the style
+
+
+def test_the_band_of_the_panels_says_the_numbers_of_filtering_for_a_choice_of_its_layer(band):
+    """``DuoView._say_criteria``: « → N matching » once the panel chose, for the source layer it counts only."""
+    import types
+    duo_view = importlib.import_module(PKG + ".ui.layout.duo_view")
+    words = importlib.import_module(PKG + ".core.modules.band_words")
+    asked = []
+
+    def matching(layer_ids):
+        asked.append(list(layer_ids))
+        return ("12 matching", "trees: 48 → 12") if "shops" in layer_ids else ("", "")
+    counted = [words.Counted("shops", "shops", "29", "48")]
+    criteria = types.SimpleNamespace(figures=lambda keys: words.told(words.CHOSEN, counted), is_busy=lambda: False,
+                                     title=lambda key: key)
+    view = types.SimpleNamespace(band=band, criteria=criteria, _said_by_band=lambda listed: ["m1"], _sections=types.
+                                 SimpleNamespace(_dock=types.SimpleNamespace(_fm_native=types.SimpleNamespace(
+                                     matching=matching))))
+    chosen = {"m1": [types.SimpleNamespace(row_id="w1", text="cafe")]}
+    duo_view.DuoView._say_criteria(view, [], chosen)
+    settled()
+    assert band.matching.isVisible() and band.matching.text() == "12 matching" and asked == [["shops"]]
+    counted[:] = [words.Counted("roads", "roads", "3", "9")]  # another layer counted: not the numbers of this one
+    duo_view.DuoView._say_criteria(view, [], chosen)
+    assert band.matching.isHidden()
+    counted[:] = [words.Counted("shops", "shops", "29", "48")]
+    duo_view.DuoView._say_criteria(view, [], {})  # nothing chosen in the panels: nothing asked
+    assert band.matching.isHidden() and len(asked) == 2
+
+
 def test_nothing_chosen_is_said_in_words(band):
     assert band.say([], "")
     assert band.figures.isVisible() and band.figures.text() and not band._clear.isVisible() and crosses(band) == []

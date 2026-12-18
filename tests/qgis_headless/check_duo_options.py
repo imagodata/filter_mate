@@ -314,10 +314,19 @@ def main():
     # --- the panels window, from the row ----------------------------------------------------------------------------
     opener = view.row.findChild(QPushButton, "pushButton_duo_window")
     create = view.row.findChild(QPushButton, "pushButton_duo_create")
-    check("the row ends with the button of the panels window", opener is not None and opener.isVisible()
-          and not opener.isChecked() and opener.geometry().x() > create.geometry().right()
-          and opener.geometry().right() < view.row.width() and not opener.icon().isNull(),
-          opener and (opener.isVisible(), opener.geometry(), view.row.width()))
+    away = opener is not None and getattr(view.row, "_window_away", False)
+    if away:  # a row too narrow to name every panel beside it (QGIS 4, 290 px): the button gives its place
+        listed = view.row.more_menu()
+        named = [action for action in listed.actions() if action.objectName() == "action_duo_window"]
+        check("the row ends with the button of the panels window, or the list has it when the row is narrow",
+              not opener.isVisible() and len(named) == 1 and not named[0].isChecked()
+              and not named[0].icon().isNull(), [action.objectName() for action in listed.actions()])
+        listed.deleteLater()
+    else:
+        check("the row ends with the button of the panels window", opener is not None and opener.isVisible()
+              and not opener.isChecked() and opener.geometry().x() > create.geometry().right()
+              and opener.geometry().right() < view.row.width() and not opener.icon().isNull(),
+              opener and (opener.isVisible(), opener.geometry(), view.row.width()))
     print("the button of the window:", opener.toolTip(), flush=True)
     check("its words are in the language of QGIS",
           opener.toolTip().startswith("Open the panels in their window") != translated, opener.toolTip())

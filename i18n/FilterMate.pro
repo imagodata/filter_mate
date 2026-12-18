@@ -161,6 +161,7 @@ SOURCES = \
     ../ui/widgets/record_control.py \
     ../ui/widgets/results_control.py \
     ../ui/widgets/segments_control.py \
+    ../ui/widgets/similar_objects_control.py \
     ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \
     ../ui/widgets/export_band.py \
