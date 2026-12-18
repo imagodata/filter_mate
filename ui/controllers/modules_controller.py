@@ -10,6 +10,7 @@ from ...adapters.modules import store
 from ...core.modules import choosers, duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
+from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
@@ -891,6 +892,8 @@ class ModulesController(QObject):
             if old["kind"] == row["kind"] == CLICKED_OBJECT:  # what outlines is chosen on the card; its object stays
                 row.update({name: old[name] for name in OBJECT_SHOWN  # with its photo
                             if name in old and (name == "engine" or old["layer_id"] == row["layer_id"])})
+            if old["kind"] == row["kind"] == SIMILAR_OBJECTS and old["layer_id"] == row["layer_id"]:
+                row.update({name: old[name] for name in ALIKE_SHOWN + ALIKE_CHOICES if name in old})  # its search stays
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)
