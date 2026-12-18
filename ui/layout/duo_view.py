@@ -22,8 +22,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings
-from qgis.PyQt.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings, Qt
+from qgis.PyQt.QtWidgets import QApplication, QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules import tabs as rules
 from ...core.modules.duos import AGENT, EXPLORING, FILTERING
@@ -100,6 +100,26 @@ class DuoView(QObject):
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
         self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.pull)
+        self.row.set_history(self._show_history, lambda: self._project_history() is not None)
+        self._say_window()
+
+    def _say_window(self) -> None:
+        """The button of the panels window, at the end of the row: there while the project has panels of widgets,
+        pressed while they are in the window."""
+        panels = getattr(self._sections._dock, "_fm_panels", None)
+        holds = getattr(panels, "window_holds_all", None)
+        self.row.set_window(holds() if callable(holds) else None, getattr(panels, "toggle_window", None))
+
+    def _show_history(self) -> None:
+        """« Project history… » of the list: the steps of the panels and of the dock, where a right click on Undo
+        shows them, over the bar."""
+        controller = self._project_history()
+        if controller is not None:
+            controller.open()
+
+    def _project_history(self) -> Any:
+        history = getattr(self._sections._dock, "_history_controller", None)
+        return history() if callable(history) else None
 
     # --- what it shows ------------------------------------------------------------------
 
@@ -443,6 +463,7 @@ class DuoView(QObject):
         self._tell_halves()
 
     def _refreshed(self, top: Optional[str], bottom: Optional[str]) -> None:
+        self._say_window()
         if self.chain.wanted:  # what shows is known now: the tab opened, the panel of each half
             self.chain.say(*self._chain_says())
         label = getattr(self._sections, "_agent_trailer", None)
@@ -617,6 +638,34 @@ class DuoView(QObject):
             self._choose_apart(key)
         else:
             self.open_tab(key)
+
+    def step(self, forth: bool) -> bool:
+        """The next button of the row opens (``forth``), or the one before, round the row: Ctrl+PgDown and Ctrl+PgUp
+        of the dock (18/12/2026: changing tab took the mouse). AGENT and EXPORTING are of that walk, as they are of
+        the row; a tab the row has no room for too. With each half chosen separately, it is the walk of the half the
+        keyboard is in. False when there is no other one to open."""
+        row = self.row
+        if self.apart and self.lower_row.isVisible():
+            focus, below = QApplication.focusWidget(), self.lower_row.parentWidget()
+            if focus is not None and below is not None and (focus is below or below.isAncestorOf(focus)):
+                row = self.lower_row
+        keys = row.walk()
+        if not self.on or not row.isVisible() or len(keys) < 2:
+            return False
+        current = row.current()
+        if current in keys:
+            key = keys[(keys.index(current) + (1 if forth else -1)) % len(keys)]
+        else:
+            key = keys[0 if forth else -1]
+        if key == current:
+            return False
+        self.choose(key)
+        # The page that had the focus is hidden: Qt hands it to the next widget of the window, which may be the map
+        # or the other half. The keys stay those of the dock, and of the half walked: the next step too.
+        focus, home = QApplication.focusWidget(), row.parentWidget() if row is self.lower_row else self._sections._dock
+        if focus is None or not focus.isVisible() or home is None or not (focus is home or home.isAncestorOf(focus)):
+            row.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        return True
 
     def open_tab(self, key: str) -> bool:
         """Both halves of a tab, whatever was open; the first tab when this one has gone. Chosen separately, a panel

@@ -299,6 +299,10 @@ def test_the_options_of_a_widget_reach_the_row(dock, monkeypatch):  # noqa: F811
     assert asked == [dict(options, kind="results", layer="places", field="name")]
 
 
+def test_the_clicked_object_of_a_photo_takes_what_outlines_it():
+    assert modules_tools.widget_options("clicked_object", {"engine": "colour"}) == {"engine": "colour"}
+
+
 @pytest.mark.parametrize("kind, options, said", [
     ("pick", {"fields": ["a"]}, "pick takes these options: key, card; not fields"),
     ("chart", {"chosen": ["a"]}, "chart takes these options: card; not chosen"),
@@ -307,7 +311,9 @@ def test_the_options_of_a_widget_reach_the_row(dock, monkeypatch):  # noqa: F811
     ("results", {"related": {"layer": "v", "other": 1}}, "related takes"),
     ("results", {"fields": "a"}, "fields is a list"),
     ("record", {"related": {"layer": "v", "among": "x"}}, "among is a list"),
-    ("pick", {"key": 3}, "key is a text")])
+    ("pick", {"key": 3}, "key is a text"),
+    ("clicked_object", {"width": 2}, "clicked_object takes these options: engine, card; not width"),
+    ("clicked_object", {"engine": "color"}, "engine is one of sam, colour")])
 def test_an_option_a_widget_does_not_take_is_refused_with_those_it_takes(dock, kind, options, said):  # noqa: F811
     with pytest.raises(ToolFailure, match=said):
         run(dock, "create_widget", module="m1", kind=kind, layer="places", field="name", options=options)

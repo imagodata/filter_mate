@@ -59,6 +59,12 @@ def chooses(row):
     return bool(row.get("chosen")) and bool(row.get("key"))
 
 
+def takes_over(rows):
+    """Whether the panel of ``rows`` has a spatial filter that is on and chooses: its pass takes its targets over, so
+    it goes before the pass of the panel it works with, whose conditions are then added to it."""
+    return any(row.get("kind") == "spatial" and row.get("on", True) and chooses(row) for row in rows or ())
+
+
 def make_spatial(entry, *, mode=MULTIPLE, expression="", key="", key_numeric=True, targets=(), settings=None,
                  filter_source=True, **_args):
     row = dict(entry, mode=mode, expression=expression, key=key, key_numeric=key_numeric, chosen=[],

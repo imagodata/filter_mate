@@ -539,7 +539,8 @@ def main():
           and view.row.chip(last).text() != "", view.row.chip(last).text())
     menu = view.row.more_menu()
     listed = [action.objectName() for action in menu.actions() if action.objectName()]
-    check("every panel is in the list, with CONFIGURATION and the chain", len(listed) == len(view.listed()) + 2, listed)
+    check("every panel is in the list, with CONFIGURATION, the chain and the history of the project",
+          len(listed) == len(view.listed()) + 3 and listed[-1] == "action_duo_history", listed)
     menu.deleteLater()
     shot("14_many.png")
 

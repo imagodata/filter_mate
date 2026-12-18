@@ -443,6 +443,17 @@ def main():
     check("a land cover a range or its classes", offered(cover) == (["range", "values"], ["@1"]), offered(cover))
     check("a photo the object clicked, and no band", offered(photo) == (["clicked_object"], [])
           and form.kind.currentData() == "clicked_object" and form.is_valid(), (offered(photo), form.is_valid()))
+    from filter_mate.adapters.modules import raster_rows
+
+    def refused(layer, kind):
+        try:
+            raster_rows.options(layer, kind, "")
+        except WidgetError as exc:
+            return str(exc)
+        return ""
+    check("nor the agent makes one on a raster of one band, as the form does not",
+          refused(height, "clicked_object").startswith("A raster takes a range") and not refused(photo, "clicked_object"),
+          (refused(height, "clicked_object"), refused(photo, "clicked_object")))
     form.layer.setCurrentIndex(form.layer.findData(cover.id()))
     settle(200)
     form.field.setField("@1")
@@ -508,7 +519,6 @@ def main():
     canvas.setExtent(QgsRectangle(650000, 6860000, 650100, 6860100))
     canvas.refresh()
     until(lambda: not canvas.isDrawing(), 20)
-    from filter_mate.adapters.modules import raster_rows
     values, ground = heights(), raster_rows.pixel_area(height)  # of a pixel, on the ellipsoid: 0.25 m² on the plan
     values[values == -9999] = np.nan
 
@@ -991,6 +1001,11 @@ def main():
     check("the card shows its area and its picture", until(lambda: card.picture.image() is not None, 10)
           and plain(card.area) == "500 m²" and card.picture.image().width() == 192 and not card.note.isVisible(),
           (plain(card.area), card.picture.image()))
+    pictured_image = card.picture.image()
+    opaque = [pictured_image.pixelColor(x, y).alpha() > 0
+              for x in range(0, pictured_image.width(), 4) for y in range(0, pictured_image.height(), 4)]
+    check("its picture is of the photo, not of its outline alone", sum(opaque) > 0.9 * len(opaque),
+          (sum(opaque), len(opaque)))
     shot("11_clicked_object.png")
     click_at(650025.25, 6860004.75)  # the water, 20 rows along the south side
     check("another click, another object", abs(held()["object_area"] - 1000) < 30, held()["object_area"])
