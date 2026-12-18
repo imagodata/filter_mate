@@ -31,17 +31,32 @@ class Said(NamedTuple):
     Attributes:
         filtered: A layer of the panels holds a filter, that the link of the band removes: one it counts or not (a
             point cloud, a web service), whatever the state (a choice made after a filter waits over it).
+        waiting: A choice waits for Filter, whether it selects something countable or not (a raster, a point cloud,
+            a choice that selects nothing); never in a panel that applies by itself.
     """
 
     state: str = ""
     layers: Tuple[Counted, ...] = ()
     filtered: bool = False
+    waiting: bool = False
 
 
-def told(state: str, layers, filtered: bool = False) -> Said:
+def told(state: str, layers, filtered: bool = False, waiting: bool = False) -> Said:
     """``Said``, with no state when no layer tells."""
     layers = tuple(layers)
-    return Said(state if layers else "", layers, bool(filtered))
+    return Said(state if layers else "", layers, bool(filtered), bool(waiting))
+
+
+REST = "rest"
+
+
+def aspect(said: Said) -> str:
+    """How the band looks (chosen by the user on 18/12/2026, three aspects): ``CHOSEN`` in the selection colour of the
+    project while a choice waits for Filter, over a filter too, whatever it selects; ``KEPT`` in blue once a layer of
+    the panels is filtered; ``REST`` in grey otherwise."""
+    if said.state == CHOSEN or said.waiting:
+        return CHOSEN
+    return KEPT if said.filtered else REST
 
 
 # In the order of an English sentence; a translation puts the words in its own. The verb is said once, on the first

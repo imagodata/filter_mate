@@ -529,8 +529,9 @@ class DuoView(QObject):
         return [key for key in (tab.top, tab.bottom) if key and self._sections._is_custom(key)] if tab else []
 
     def said(self) -> List[str]:
-        """The panels whose choices the band says: their own line under their rows does not say it again."""
-        return self._said_by_band(self.listed()) if self.on and not self.band.isHidden() else []
+        """The panels whose choices the band says: their own line under their rows does not say it again. Those of a
+        band hidden at rest too: it comes back with their first choice."""
+        return self._said_by_band(self.listed()) if self.on and self.criteria is not None else []
 
     def served(self) -> List[str]:
         """The custom panels of the duo, one folded or both under AGENT included: the bar filters by their criteria,
@@ -545,12 +546,18 @@ class DuoView(QObject):
         chosen in a tab filters in all of them. True when it came, went or took another height."""
         keys = self._said_by_band(listed) if self.criteria is not None else []
         hidden = self.band.isHidden()
-        self.band.setVisible(bool(keys))
         if not keys:
+            self.band.setVisible(False)
             return not hidden
         said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
                 for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
-        return self.band.say(said, self.criteria.figures(keys), self.criteria.is_busy()) or hidden
+        figures = self.criteria.figures(keys)
+        # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
+        # the same: what it holds is never that of before
+        shown = bool(said) or bool(getattr(figures, "filtered", False))
+        self.band.setVisible(shown)
+        moved = self.band.say(said, figures, self.criteria.is_busy())
+        return hidden == shown or shown and moved  # it came, went, or took another height
 
     def update_criteria(self) -> None:
         """A choice, a filter or a selection changed: the numbers of the tabs and the band are said again."""

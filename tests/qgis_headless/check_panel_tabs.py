@@ -231,7 +231,7 @@ def main():
     click("exploring")
     check("the first tab opens EXPLORING and FILTERING", shown() == ("exploring", "filtering"), shown())
     check("each half has its line", lines() == (("exploring", True), ("filtering", True)), lines())
-    check("no band of criteria: EXPLORING has its strip", view.band.isHidden())
+    check("no band of criteria: EXPLORING has its strip", view.band.isHidden() and not view.said(), view.said())
     area = sections._pages["filtering"].parentWidget().parentWidget()
     check("FILTERING is whole, without a scroll bar", not area.verticalScrollBar().isVisible()
           and not area.horizontalScrollBar().isVisible(), (sections._splitter.sizes(), area.size()))
@@ -271,17 +271,20 @@ def main():
           modules.tab(above).actions.isVisible() and modules.tab(below).actions.isHidden()
           and modules.tab(below).values.width() > modules.tab(above).values.width() + 30,
           (modules.tab(above).values.geometry(), modules.tab(below).values.geometry()))
-    check("the band says that nothing is chosen", view.band.isVisible() and not view.band.criteria(),
-          (view.band.isVisible(), view.band.criteria()))
+    check("at rest, no band: nothing chosen, nothing filtered", view.band.isHidden(), view.band.isVisible())
     shot("03_duo.png")
     tick("cafe", "bar")
     check("a choice is a criterion", [text for _key, _row, text in view.band.criteria()] == ["cafe, bar"]
           or len(view.band.criteria()) == 1, view.band.criteria())
     whole = layer.featureCount()
+    check("the first choice brings the band", view.band.isVisible(), view.band.isVisible())
     check("the band counts what it selects, and of how many",
           view.band.figures.text() == f"36 of {whole} {layer.name()} chosen", (whole, view.band.figures.text()))
     check("its link clears the choices", view.band._clear.text() == "Clear" and not view.band.filtered,
           view.band._clear.text())
+    check("in the selection colour of the project, with the sign of the selection", view.band.state == "chosen"
+          and "border-left" in view.band.styleSheet() and view.band.sign.isVisible(),
+          (view.band.state, QgsProject.instance().selectionColor().name(), view.band.styleSheet()))
     check("the tab has the number", view.row.chip(a).count() == 1, view.row.chip(a).count())
     shot("04_chosen.png")
     press("filter")
@@ -303,6 +306,8 @@ def main():
     press("filter")
     check("filtered, the link of the band unfilters", until(lambda: view.band.filtered, 5)
           and view.band._clear.text() == "Unfilter", (view.band._clear.text(), view.band.figures.text()))
+    check("in the blue of Filter, with the funnel", view.band.state == "kept" and not view.band.styleSheet()
+          and view.band.sign.isVisible(), view.band.state)
     shot("05b_filtered_link.png")
     QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
     settle(1200)

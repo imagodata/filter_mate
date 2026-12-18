@@ -519,6 +519,24 @@ def test_a_choice_made_over_a_filter_keeps_the_link_that_removes_it(duo, told, p
     assert _said(told, KEYS) == "12 of 57 places chosen" and said.filtered and told.filtered(KEYS) == ["L"]
 
 
+def test_a_choice_that_selects_nothing_over_a_filter_waits_all_the_same(duo, told, places):
+    """The selection colour while a choice waits for Filter, whatever it selects: nothing here."""
+    places.filter('"type" = 1', 57)
+    _applied(duo, "L")
+    choose(duo, "m1", 3)
+    said = told.figures(KEYS)
+    assert said.waiting and said.filtered and said.state == "kept", "nothing selected: the filter is counted"
+
+
+def test_a_panel_that_applies_by_itself_waits_for_nothing(duo, told, places):
+    """Its pass is on the way: nothing is selected meanwhile, the band does not flash the selection colour."""
+    choose(duo, "m1", 3)
+    assert told.figures(KEYS).waiting
+    for name in ("m1", "m2"):
+        duo.ctrl.save(model.changed_module(duo.ctrl.modules(), name, auto=True))
+    assert not told.figures(KEYS).waiting
+
+
 def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
     layers = {"L": Layer("places", 36, key="L"), "V": Layer("visits", 90, key="V"), "D": Layer("districts", 4, key="D")}
     layers["L"].chosen, layers["V"].chosen, layers["D"].chosen = 12, 30, 1

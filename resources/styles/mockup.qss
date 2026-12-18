@@ -1156,11 +1156,20 @@
     background-color: {fm_active};
     border-color: {fm_active_border};
 }
-/* The criteria of the duo, over the splitter (ui/widgets/criteria_band.py). */
+/* The criteria of the duo, over the splitter (ui/widgets/criteria_band.py). Three aspects, chosen by the user on
+   18/12/2026: grey at rest, the selection colour of the project while a choice waits for Filter (set by the band, the
+   project chooses it), the blue of Filter once a layer is filtered. The same edge on the left in each: the text does
+   not move from one to the other. */
 #dockWidgetContents QFrame#frame_criteria_band {
+    background-color: {fm_section};
+    border: 1px solid {fm_section_border};
+    border-left: 4px solid {fm_section_border};
+    border-radius: 4px;
+}
+#dockWidgetContents QFrame#frame_criteria_band[fm_state="kept"] {
     background-color: {fm_strip_vector_bg};
     border: 1px solid {fm_strip_vector_border};
-    border-radius: 4px;
+    border-left: 4px solid {fm_accent};
 }
 /* What Export would write (ui/widgets/export_band.py). */
 #dockWidgetContents QFrame#frame_export_band {
