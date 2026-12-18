@@ -58,17 +58,20 @@ def tools(dock):  # noqa: F811 - the fixture
 
 
 def test_the_model_reads_each_dashboard_in_a_few_words(offers):
+    """What stands above and below each pair in plain words, for the model to tell the user (18/12/2026: « Choice » and
+    « type, figures » told it nothing of what the panels do)."""
     answer = modules_tools.offers_answer(offers)
     assert [offer["title"] for offer in answer["proposed"]] == ["Places", "Stops"]
+    plainly = {"above": "a list of Places to choose one",
+               "below": "the values of type to tick; how many features of Places are left"}
     assert answer["proposed"][0] == {"title": "Places", "reason": "Key district_id", "duos": [
-        {"title": "Places", "above": "Choice", "below": "type, figures"},
-        {"title": "Visits", "above": "Choice", "below": "type, figures"}]}
+        dict(title="Places", **plainly), dict(title="Visits", **plainly)]}
     # A link only guessed is confirmed in « + »: the card makes the duos without it, and the model is told
-    assert answer["proposed"][1]["duos"] == [{"title": "Stops", "above": "Choice", "below": "type, figures"}]
+    assert answer["proposed"][1]["duos"] == [dict(title="Stops", **plainly)]
     assert "+ button" in answer["proposed"][1]["guessed_link"]
     assert "which one" in answer["note"] and "Do not repeat" in answer["note"]
     assert all(word in answer["note"] for word in ("a duo", "above and one below", "single panel"))
-    assert len(str(answer)) < 1100
+    assert len(str(answer)) < 1200  # three pairs said in plain words
 
 
 def test_no_dashboard_to_offer_is_said_with_what_to_do_next():

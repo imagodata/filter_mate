@@ -173,3 +173,31 @@ def test_the_last_spatial_filter_is_the_one_whose_step_runs_last():
     assert last_spatial(tab, order=["m1.w3", "m1.w2", "m1.w1"]) == first  # the order the panel shows
     assert last_spatial(dict(tab, rows=[first, dict(second, chosen=[])])) == first  # no choice: no step
     assert last_spatial(dict(tab, rows=[_range()])) is None
+
+
+def _around(**change):
+    """The lower panel of the duo « around » (``ready_duos._around``): every amenity it shows, the layers within 150 m."""
+    row = make_spatial(dict(id="m2.w1", kind="spatial", layer_id="amenities", layer_name="Amenities", title="W",
+                            field=""), mode="custom_selection", expression='"fid" IS NOT NULL',
+                       targets=[dict(layer_id="tourism"), dict(layer_id="roads")], filter_source=False,
+                       settings=dict(buffer_value=150.0))
+    return dict(row, **change)
+
+
+def test_a_spatial_filter_from_what_the_other_panel_keeps_follows_its_pass():
+    """2026-12-18: the amenities chosen above, the layers around them below. Run first, it read every amenity."""
+    from core.modules.apply_plan import follows, pass_order
+    chart = kinds.get("chart").make(dict(id="m1.w1", kind="chart", layer_id="amenities", field="amenity"))
+    above, below = [chart], [_around()]
+    assert follows(below, above) and not follows(above, below)
+    assert pass_order(["m2", "m1"], {"m1": above, "m2": below}) == ["m1", "m2"]
+    assert not follows([_around(on=False)], above) and not follows(below, [dict(chart, layer_id="other")])
+    assert not follows([_around(expression="fid")], above)  # a field chooses nothing: no step of the pass
+    assert not follows(below, [dict(id="m1.w2", kind="stat", layer_id="amenities", aggregate="count")])  # counts
+    # It filters one of its targets too: the spatial filter takes them over and goes first, as before
+    shared = [chart, kinds.get("range").make(dict(id="m1.w3", kind="range", layer_id="roads", field="n"),
+                                             minimum=0, maximum=10)]
+    assert not follows(below, shared)
+    assert pass_order(["m1", "m2"], {"m1": shared, "m2": below}) == ["m2", "m1"]
+    # Neither reads what the other keeps: the spatial filter that chooses first, the others in their order
+    assert pass_order(["m1", "m3", "m2"], {"m1": [chart], "m2": [_spatial(chosen=[7])], "m3": []}) == ["m2", "m1", "m3"]

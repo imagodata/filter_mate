@@ -4,6 +4,15 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The duos of "+" and of the agent leave out the fields worth nothing: identifiers (fid, osm_id and the osm_type
+  beside it), fields empty for more than 80 % of the features (NULL, "" or blanks), fields of one value, keys and
+  values for software (the other tags of OpenStreetMap). A web address is a short "Open the link" on the card,
+  the address under the mouse. A layer of one feature, or without a field to choose by, has no duo. A layer no key
+  links gets "… and the layers around": above, the bars of its best category, its names and the card of the one
+  chosen; below, the other layers within a distance read from the data (150 m for 272 amenities over a square
+  kilometre), in metres for a layer in degrees too, and how many of their features are left. Filter runs the panel
+  above first, the distance from what it kept after. The agent tells what is above and below each pair, marks such
+  fields in describe_layer and is refused a chart or a list on them.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the

@@ -6,7 +6,7 @@ from ...core.modules.clicked_object import ENGINES
 from ...core.modules import duos, kinds, model, profile, split
 from ...core.modules.apply_plan import settings
 from ...core.modules.errors import WidgetError
-from ...core.modules.ready_duos import DUO, FORMS, SINGLE, there
+from ...core.modules.ready_duos import DUO, FORMS, SINGLE, explained, there
 from ..modules import rows, runner, store
 
 logger = logging.getLogger("FilterMate.agent")
@@ -97,12 +97,14 @@ def proposals_answer(found):
 
 
 def offers_answer(offers, words=str):
-    """What propose_panels tells the model of the duos offered (``ready_duos.Offer``): each dashboard in a few words,
-    as the card shows it; what « Create » makes of an offer whose links stay to be confirmed in « + »."""
+    """What propose_panels tells the model of the duos offered (``ready_duos.Offer``): each dashboard by the titles the
+    card shows, what stands above and below each pair in plain words (``ready_duos.explained``: « the values of Type to
+    click », not « Choice », 18/12/2026); what « Create » makes of an offer whose links stay to be confirmed in
+    « + »."""
     if not offers:
         return {"proposed": [], "reason": NO_OFFER}
     return {"proposed": [dict(title=offer.named(words), reason=offer.reason(words), duos=[
-        dict(zip(("title", "above", "below"), (duo.named(words), *duo.said(words)))) for duo in offer.made()],
+        dict(zip(("title", "above", "below"), (duo.named(words), *explained(duo)))) for duo in offer.made()],
         **({"guessed_link": GUESSED_NOTE} if offer.links else {})) for offer in offers], "note": OFFERS_NOTE}
 
 
@@ -360,9 +362,11 @@ class ModuleTools:
                 self._release(next(tab for tab in modules if tab["id"] == module_id))
                 modules = model.without_module(modules, module_id)
             elif name == "create_widget":
-                row = rows.create_row(modules, module_id, **{
+                # A field worth no widget (an identifier, empty, one value, web addresses) is refused, said why
+                row = rows.create_row(modules, module_id, worth=True, **{
                     **widget_options(arguments.get("kind"), arguments.get("options") or {}),
-                    **{key: value for key, value in arguments.items() if key not in ("module", "position", "options")}})
+                    **{key: value for key, value in arguments.items()
+                       if key not in ("module", "position", "options", "worth")}})
                 if new_panel:
                     modules = model.changed_module(modules, module_id, title=row.get("layer_name") or "panel")
                 modules = model.with_row(modules, module_id, row, arguments.get("position"))

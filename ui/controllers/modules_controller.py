@@ -8,7 +8,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 
 from ...adapters.modules import store
 from ...core.modules import choosers, duos, model, split
-from ...core.modules.apply_plan import last_spatial, settings
+from ...core.modules.apply_plan import follows, last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
@@ -1437,6 +1437,9 @@ class ModulesController(QObject):
             # A spatial filter takes its targets over: first, the conditions of the other panel are added to it, as
             # Filter of the bar orders them (``DuoActions._filter``); last, it would take them off without a word.
             waiting.sort(key=lambda name: not takes_over(held[name]["rows"]))
+            # One that reads what the other keeps goes after it (``apply_plan.pass_order``)
+            waiting.sort(key=lambda name: any(follows(held[name]["rows"], held[other]["rows"])
+                                              for other in waiting if other != name))
             # The passes of one click: one step for Undo (``DuoActions.asked``), that of a pass already waiting
             lot = next((self._auto[name] for name in waiting if self._auto.get(name) is not None), None)
             if lot is None and len(waiting) > 1:
