@@ -1256,6 +1256,249 @@ def test_what_one_click_changes_in_two_panels_that_filter_by_themselves_is_one_s
         waiting.clear()
 
 
+def test_a_click_leaves_the_panels_that_waited_for_another_gesture_in_their_own_step(picked):
+    waiting, actions = picked.ctrl._auto, picked.actions
+    try:
+        waiting["m2"] = None  # m2 waits for a bar of its chart, clicked before
+        before = actions._begin_gesture()
+        waiting["m1"] = None
+        actions._one_step("m1", before)
+        assert waiting == {"m1": None, "m2": None}
+        actions._touched.add("m2")  # the click changed m2 too: its pass holds both gestures, the click is one step
+        actions._one_step("m1", before)
+        assert waiting["m1"] is waiting["m2"] and waiting["m1"] == {}
+    finally:
+        waiting.clear()
+
+
+def test_a_click_on_an_object_is_one_step_with_its_mate_that_waited_already(picked, monkeypatch):
+    ctrl, waiting = picked.ctrl, picked.ctrl._auto
+    monkeypatch.setattr(ctrl._auto_timer, "start", lambda *args: None)  # their passes wait to be started
+    modules = model.with_row(ctrl.modules(), "m2", dict(
+        id="m2.w5", kind="values", layer_id="C", layer_name="LiDAR", field="Classification", title="Classes below",
+        values=[2, 3, 5, 6], chosen=[2, 3, 5, 6], coding="las", on=True))
+    ctrl.save([dict(module, auto=True) for module in modules])  # both filter by themselves
+    try:
+        waiting.clear()
+        waiting["m2"] = None  # m2 waited for another gesture
+        picked.actions.act("m1", "object", True)
+        picked.drawer.clicked.emit("point")
+        assert row_of(picked, "m2.w5")["chosen"] == [6] and "m1" in waiting
+        assert waiting["m1"] is waiting["m2"]  # the click changed both: one step
+    finally:
+        waiting.clear()
+
+
+def test_a_cloud_its_two_panels_filter_again_and_again_is_read_as_it_was_before_them(clouded, monkeypatch):
+    """A panel that filters again starts from the filter less its own conditions: what it keeps from before holds
+    those of its mate, and the bases of the two are no longer one over the other."""
+    pass_state = importlib.import_module(PKG + ".core.modules.pass_state")
+    recomposed = importlib.import_module(PKG + ".core.agent.widgets").recomposed
+    fingerprint = importlib.import_module(PKG + ".core.modules.cross").fingerprint
+    cloud, ctrl, actions = clouded.cloud, clouded.ctrl, clouded.actions
+    applied, held = {"m1": {}, "m2": {}}, {}
+    modules = [dict(module, applied=applied[module["id"]]) for module in ctrl.modules()]
+    monkeypatch.setattr(ctrl, "modules", lambda: modules)
+    cloud.subsetString = lambda: held["text"]
+
+    def filtered(panel, conditions):  # as PanelPass: from its starting point, its conditions in place of its own
+        entry = applied[panel].get("C")
+        text, own, _left = pass_state.starting_point(held["text"], entry, held["text"])
+        start = recomposed(text, own, ())
+        held["text"] = recomposed(text, own, tuple(conditions))
+        applied[panel]["C"] = dict(print=fingerprint(held["text"]), conditions=list(conditions), base=start)
+    for user in ("", "Intensity > 10"):
+        for order in (("m1", "m2"), ("m2", "m1")):
+            applied["m1"].clear(), applied["m2"].clear()
+            held["text"] = user
+            for click in range(4):  # the zone of the object in one panel, its class in the other, then Filter
+                assert actions._before_panels(cloud, held["text"]) == user, (user, order, click)
+                for panel in order:
+                    filtered(panel, [f"X >= {click}00"] if panel == "m1" else [f"Classification = {click + 2}"])
+    # Something written over the panels since (a preview of EXPLORING, the agent): it stays, theirs go
+    applied["m1"]["C"]["print"] = applied["m2"]["C"]["print"] = "another"
+    assert actions._before_panels(cloud, held["text"]) == user
+
+
+def test_the_copy_of_a_cloud_goes_once_no_panel_filters_it_or_it_takes_another_source(clouded, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    monkeypatch.setattr(objects, "base_copy", lambda layer, base="": types.SimpleNamespace())
+    monkeypatch.setattr(objects, "_readable_reason", lambda layer: "")
+    fingerprint = importlib.import_module(PKG + ".core.modules.cross").fingerprint
+    cloud, actions, ctrl = clouded.cloud, clouded.actions, clouded.ctrl
+    cloud.source, cloud.providerType, cloud.subsetString = (lambda: "a.copc.laz"), (lambda: "copc"), (lambda: "X >= 0")
+    applied = {"C": {"print": fingerprint("X >= 0"), "conditions": ["X >= 0"], "base": ""}}
+    modules = [dict(module, applied=applied) if module["id"] == "m2" else module for module in ctrl.modules()]
+    monkeypatch.setattr(ctrl, "modules", lambda: modules)
+    monkeypatch.setattr(ctrl._project, "mapLayer", lambda layer_id: cloud if layer_id == "C" else None, raising=False)
+    entry = applied["C"]
+    actions._cloud_reader(cloud)
+    actions.refresh()
+    assert actions._cloud_copy is not None  # the panels filter it still
+    applied.clear()  # Unfilter
+    actions._reading = True
+    actions.refresh()
+    assert actions._cloud_copy is not None  # not while it is read
+    actions._reading = False
+    actions.refresh()
+    assert actions._cloud_copy is None
+    applied["C"] = entry
+    actions._cloud_reader(cloud)
+    cloud.source = lambda: "b.copc.laz"  # Change the source: the file of before is no longer held open
+    actions.refresh()
+    assert actions._cloud_copy is None
+
+
+def test_a_click_made_while_a_cloud_is_read_is_read_once_that_one_is_over(picked, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    read = []
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        read.append(code)
+        if len(read) == 1:  # the loop of Qt turns while a remote cloud is read: another click comes
+            assert picked.actions.reading
+            picked.code = 5
+            picked.drawer.clicked.emit("point")
+            assert read == [6]  # not read within the first one
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert read == [6, 5] and row_of(picked, "m1.w11")["chosen"] == [5] and len(zone_rows(picked)) == 1
+    assert not picked.actions.reading and picked.actions._later is None
+
+
+def test_a_click_made_while_a_cloud_is_read_waits_for_its_tool(picked, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    read = []
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        read.append(code)
+        if len(read) == 1:
+            picked.drawer.clicked.emit("point")  # a click with the object…
+            picked.actions.act("m1", "drop", True)  # …then the pipette taken
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert read == [6] and zone_rows(picked) == [] and row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    assert picked.actions._later is None
+
+
+def test_what_else_is_done_while_a_cloud_is_read_has_its_say(picked, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    meanwhile = []
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        meanwhile.pop()()
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    meanwhile.append(lambda: picked.actions.clear_zone("m1"))  # the zone cleared: the object does not draw it again
+    picked.drawer.clicked.emit("point")
+    assert zone_rows(picked) == [] and row_of(picked, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    # SAM done with an object of before, in a raster: it is no click of the user, the one heard holds
+    meanwhile.append(lambda: picked.actions._keep_drawn("m1", Shape()))
+    picked.drawer.clicked.emit("point")
+    assert row_of(picked, "m1.w11")["chosen"] == [6]
+
+
+def test_a_click_is_heard_to_its_end_before_the_next_one(picked, monkeypatch):
+    seen = []
+    monkeypatch.setattr(picked.module.PanelActions, "_class_under",
+                        lambda actions, layer, point: seen.append(("pipette", actions.reading)) or 6)
+    picked.actions.act("m1", "drop", True)
+    picked.drawer.clicked.emit("point")
+    picked.actions.act("m1", "object", True)
+    monkeypatch.setattr(picked.module.PanelActions, "layers", lambda actions, module_id: [picked.layer])
+    monkeypatch.setattr(picked.module.PanelActions, "choose", lambda actions, module_id, layer: None)
+    monkeypatch.setattr(picked.module.PanelActions, "_touch",  # a WFS: the loop of Qt turns while it is read
+                        lambda actions, *args: seen.append(("features", actions.reading)))
+    picked.drawer.clicked.emit("point")
+    assert seen == [("pipette", True), ("pipette", True), ("features", True)] and not picked.actions.reading
+
+
+def test_a_click_made_while_a_cloud_is_read_hides_what_went_wrong_with_the_one_before(picked, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        picked.actions._asked += 1  # a click beside, a zone drawn: they said what they did
+        raise RuntimeError("wrapped C/C++ object of type QgsPointCloudLayer has been deleted")
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    assert status(picked) == "" and zone_rows(picked) == []
+
+
+def test_what_changed_while_a_cloud_is_read_is_heard(picked, monkeypatch):
+    objects = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.point_cloud_objects")
+    ctrl, meanwhile = picked.ctrl, []
+
+    def remote(layer, x, y, code, seed_radius=0.0):
+        meanwhile.pop()()
+        return picked.found
+    monkeypatch.setattr(objects, "clicked_object", remote)
+    picked.actions.act("m1", "object", True)
+    meanwhile.append(lambda: setattr(ctrl, "_feedback", object()))  # a pass of another panel started
+    try:
+        picked.drawer.clicked.emit("point")
+        assert status(picked) == "Wait for filtering to finish." and zone_rows(picked) == []
+    finally:
+        ctrl._feedback = None
+    meanwhile.append(lambda: ctrl.save([dict(module, rows=[row for row in module["rows"] if row["id"] != "m1.w11"])
+                                        for module in ctrl.modules()]))  # the list of its classes taken away
+    picked.drawer.clicked.emit("point")
+    assert status(picked) == "Choose the points of an object: these panels have no list of the classes of LiDAR"
+    assert zone_rows(picked) == []
+
+
+def test_an_object_whose_box_is_beside_the_cloud_leaves_the_zone_and_the_class_of_the_one_before(picked):
+    picked.actions.act("m1", "object", True)
+    picked.drawer.clicked.emit("point")
+    (row,) = zone_rows(picked)
+    picked.box, picked.code = ("", None), 5  # out of what the CRS of the cloud covers, taken back from the map
+    picked.drawer.clicked.emit("point")
+    assert status(picked) == "The zone is beside LiDAR." and zone_rows(picked) == [row]
+    assert row_of(picked, "m1.w11")["chosen"] == [6]
+
+
+def test_a_layer_of_the_duo_that_refuses_the_zone_leaves_the_class_chosen_in_the_cloud(picked, monkeypatch):
+    def refuse(actions, module_id, layer):
+        raise ValueError("The features of Parcels cannot be told apart")
+    picked.actions.act("m1", "object", True)
+    monkeypatch.setattr(picked.module.PanelActions, "layers", lambda actions, module_id: [picked.layer])
+    monkeypatch.setattr(picked.module.PanelActions, "_touch", lambda actions, *args: None)
+    monkeypatch.setattr(picked.module.PanelActions, "choose", refuse)
+    picked.drawer.clicked.emit("point")
+    assert len(zone_rows(picked)) == 1 and row_of(picked, "m1.w11")["chosen"] == [6]
+
+
+def test_a_cloud_without_a_list_of_its_classes_lets_the_click_through_to_the_next_one(picked, monkeypatch):
+    other = types.SimpleNamespace(id=lambda: "C2", name=lambda: "LiDAR 2019", isSpatial=lambda: True, crs=lambda: "crs")
+    cloud = picked.cloud
+    monkeypatch.setattr(picked.module, "is_point_cloud_layer", lambda layer: layer in (cloud, other))
+    picked.actions.act("m1", "object", True)
+    monkeypatch.setattr(picked.module.PanelActions, "shown", lambda actions, module_id: [other, cloud])
+    picked.drawer.clicked.emit("point")
+    assert len(picked.read) == 1 and row_of(picked, "m1.w11")["chosen"] == [6]
+    monkeypatch.setattr(picked.module.PanelActions, "shown", lambda actions, module_id: [other])
+    picked.drawer.clicked.emit("point")
+    assert status(picked) == "Choose the points of an object: these panels have no list of the classes of LiDAR 2019"
+
+
+def test_the_passes_of_the_panels_wait_while_the_object_of_a_cloud_is_read(picked):
+    ctrl = picked.ctrl
+    ctrl._auto["m1"] = None
+    picked.actions._reading = True
+    try:
+        ctrl._auto_apply()
+        assert "m1" in ctrl._auto
+    finally:
+        picked.actions._reading = False
+        ctrl._auto.clear()
+        ctrl._auto_timer.stop()
+
+
 # --- the choice of a raster, written to a layer -------------------------------------------------------------------
 
 def pixels_of(minimum=10.0, **fields):
