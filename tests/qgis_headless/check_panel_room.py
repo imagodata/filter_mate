@@ -218,12 +218,15 @@ def main():
     below = modules.create("Long", mate=above, widget=widget("values", "Types", field="type"))
     a, b = model.section_key(above), model.section_key(below)
     settle(1200)
-    check("two short panels: both whole", shown() == (a, b) and not scrolls(a) and not scrolls(b), told())
+    check("two short panels: both whole, the handle right under the cards of the upper one", shown() == (a, b)
+          and not scrolls(a) and not scrolls(b) and seen(a) - needs(a) < 120, told())
     one = splitter.sizes()
     modules.save_widget(below, widget("chart", "Bars", field="type", shape="bars"))
     settle(900)
     two = splitter.sizes()
-    check("a widget added to the one below moves the handle up", two[0] < one[0] and not scrolls(a), (one, two))
+    # since 17/12/2026 what two short panels leave goes below (core/modules/room.py): the upper one has no height to give
+    check("a widget added to the one below leaves the handle there", abs(two[0] - one[0]) <= 1 and not scrolls(a),
+          (one, two, told()))
     modules.save_widget(below, widget("values", "Ids", field="id"))
     modules.save_widget(below, widget("chart", "Stars", field="stars", mode="histogram"))
     modules.save_widget(below, widget("chart", "Old", field="old", shape="bars"))
