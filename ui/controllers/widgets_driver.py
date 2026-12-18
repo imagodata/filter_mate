@@ -183,13 +183,21 @@ class WidgetsDriver(QObject):
             self._select_choices(host_id, agent_widgets.widget_layer(row), row.get("layer_id"))
             self.worked.emit(host_id, row.get("layer_id") or "")
 
-    def select_waiting(self, host_id, layer):
+    def select_waiting(self, host_id, layer, quiet=False):
         """A list, a range or a zone of a host changed, and waits for its Filter: what it asks of ``layer`` selects
         there. With nothing asked, only a selection made by the panels is taken back, never that of the user. The
         points of a cloud, the pixels of a raster are not selected: their choices wait for Filter without a word on
-        the map."""
+        the map.
+
+        Args:
+            quiet: Nobody chose just now (the choices wait again after an operation): no panel follows the choice.
+        """
         if not self._closed and layer is not None and host_id in self._hosts and layer_filter.has_features(layer):
-            self._select_choices(host_id, layer, layer.id(), own=True)
+            was, self._quiet = self._quiet, self._quiet or quiet
+            try:
+                self._select_choices(host_id, layer, layer.id(), own=True)
+            finally:
+                self._quiet = was
 
     def _select_choices(self, host_id, layer, layer_id, own=False):
         """Cross what a host and its mate choose on a layer, and write only the QGIS selection of that layer: the bars
@@ -209,7 +217,8 @@ class WidgetsDriver(QObject):
                 self._selection_timer.start(150)
                 if reading.covers(layer_id):
                     self._select_left(host_id, reading, layer_id, own)
-                    if not too_many(layer):
+                    # A panel that is not counted there waits on this layer: its expressions are crossed below
+                    if not too_many(layer) and layer_id not in getattr(reading, "apart", ()):
                         return
         try:
             chosen, charts, asked, pointed = [], [], [], []
@@ -260,9 +269,10 @@ class WidgetsDriver(QObject):
         """
         from ...adapters.modules import chart_selection
         from ...adapters.modules.choice_selection import too_many
+        apart = getattr(reading, "apart", ())  # what is selected there belongs to a panel this reading does not count
         for layer_id in reading.layers:
             layer = self._layers.get(layer_id)
-            if layer is None or layer_id in skip or too_many(layer):
+            if layer is None or layer_id in skip or layer_id in apart or too_many(layer):
                 continue
             try:
                 ids = reading.chosen(layer_id)
@@ -299,8 +309,9 @@ class WidgetsDriver(QObject):
 
     def _select_others(self):
         """Select again what the panels still choose, for none of them in particular: each reading once (two panels
-        that work together have one), the first one that reads a layer says what is kept there, and no panel follows
-        the choice, which nobody made just now. A panel whose widgets read their layers by themselves is passed."""
+        that work together have one), the first one that speaks for a layer says what is kept there, and no panel
+        follows the choice, which nobody made just now. A panel whose widgets read their layers by themselves is
+        passed, and so is a layer a reading leaves to a panel it does not count."""
         if self._closed or self.facets is None:
             return
         self.facets.turn()
@@ -313,7 +324,7 @@ class WidgetsDriver(QObject):
                     continue
                 seen.append(reading)
                 self._select_left(host_id, reading, None, skip=done)
-                done.update(reading.layers)
+                done.update(layer_id for layer_id in reading.layers if layer_id not in getattr(reading, "apart", ()))
         finally:
             self._quiet = quiet
 

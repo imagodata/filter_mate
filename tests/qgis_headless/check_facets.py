@@ -442,12 +442,21 @@ def apart():
           seen.kept(p) is None and seen.kept(v) == done and steps == [] and not left
           and seen.features(UP, panels.tabs[UP].rows[0]) == (12, 12), (seen.kept(p), steps))
 
-    # A zone of another panel that waits for Filter: QGIS alone says what it leaves
-    zone = dict(id="z1", kind="spatial", layer_id=p, on=True, mode="multiple", key="id", chosen=[1, 2], targets=[v])
+    # A zone of another panel that waits for Filter: QGIS alone says what it leaves, so that panel is not counted, and
+    # what it selects is left to it. The others still count together, and their Filter keeps its links.
+    zone = dict(id="z1", kind="spatial", layer_id=p, on=True, mode="multiple", key="id", chosen=[1, 2],
+                targets=[dict(layer_id=v, layer_name="visits")])
+    panels = Loose({UP: [stat("w1", p), stat("w2", p), status("done")], LOW: [stat("w1", p), zone]})
+    facets = PanelFacets(panels)
+    seen = read(facets, UP)
+    steps, left = facets.links_of(UP)
+    check("a zone of another panel that waits for Filter is left to that panel, and takes no link from the others",
+          agent_widgets.widget_layer(zone) is not None and seen is not None and seen.apart == frozenset((p, v))
+          and seen.kept(p) == with_done and [step.layer_id for step in steps] == [p] and not left,
+          (seen and seen.apart, seen and seen.kept(p), steps, left))
+    check("the panel that waits with its zone reads its layers by itself", read(facets, LOW) is None)
     panels = Loose({UP: [stat("w1", p), stat("w2", v)], LOW: [stat("w1", p), zone]})
     facets = PanelFacets(panels)
-    check("a zone of another panel that waits for Filter leaves the reading to QGIS", read(facets, UP) is None
-          and agent_widgets.widget_layer(zone) is not None)
     panels.applied[LOW] = {v: {"conditions": ['"place" IN (1, 2)'], "print": "", "spatial": True}}
     seen = read(facets, UP)
     check("once the zone filters, the other panel counts what its filter leaves",

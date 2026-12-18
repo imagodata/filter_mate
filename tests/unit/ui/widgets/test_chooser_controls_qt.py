@@ -208,6 +208,20 @@ def test_a_step_of_the_keyboard_from_no_day_goes_to_today():
     assert control.first.date() != QtCore.QDate(2026, 1, 30) and control.first.date().year() >= 2026
 
 
+def test_a_step_from_no_day_stays_on_its_side_of_the_other_end():
+    """The last day chosen is past: the first day goes to it, not to today (the two ends changed places)."""
+    control = build("period", "seen")
+    control.set_unread("")
+    control.last.setDate(QtCore.QDate(2025, 1, 31))
+    control.first.stepBy(1)
+    assert (control.widget["low"], control.widget["high"]) == ("2025-01-31", "2025-01-31")
+    control = build("period", "seen")
+    control.set_unread("")
+    control.first.setDate(QtCore.QDate(2999, 1, 1))
+    control.last.stepBy(1)
+    assert (control.widget["low"], control.widget["high"]) == ("2999-01-01", "2999-01-01")
+
+
 def test_a_click_on_the_bars_takes_the_one_under_it():
     control = build("period", "seen")
     control.set_dates(dates(["2026-01-05", "2026-01-20"]))

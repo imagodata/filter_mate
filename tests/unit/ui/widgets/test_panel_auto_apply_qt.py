@@ -272,6 +272,25 @@ def test_a_feature_chosen_during_the_pass_is_the_only_one_asked(passes):
     assert chosen() == (["k5"], [])
 
 
+def test_the_results_sorted_during_the_pass_do_not_bring_their_old_choice_back(passes):
+    """A row held is a copy of all it said: the results sorted after the card went to another feature still said the
+    line they held, which came back and took the choice of the card away."""
+    ctrl, tab = automatic(passes)
+    choosers, results, card = with_cards(passes)
+    tab = ctrl.tab("m1")
+    choose(tab, 5)
+    _APP.processEvents()
+    (first,) = passes.made
+    tab.changed.emit(choosers.choose(card, "k2", "Port"))
+    shown = next(row for row in tab.widgets() if row["id"] == results["id"])
+    assert shown["chosen"] == ["k1"]  # nothing was saved meanwhile
+    tab.changed.emit(dict(shown, descending=not shown.get("descending")))
+    first.finish(applied=APPLIED)
+    rows = {row["id"]: row for row in passes.state.data[0]["rows"]}
+    assert (rows[results["id"]]["chosen"], rows[card["id"]]["chosen"]) == ([], ["k2"])
+    assert rows[results["id"]].get("descending") == (not shown.get("descending"))  # the sort is kept
+
+
 def test_a_newer_choice_is_never_overwritten_by_one_made_during_the_pass(passes):
     ctrl, tab = automatic(passes)
     choose(tab, 5)
