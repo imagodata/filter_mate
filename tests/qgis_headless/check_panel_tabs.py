@@ -277,12 +277,17 @@ def main():
     tick("cafe", "bar")
     check("a choice is a criterion", [text for _key, _row, text in view.band.criteria()] == ["cafe, bar"]
           or len(view.band.criteria()) == 1, view.band.criteria())
-    check("the band counts what it selects", "36" in view.band.figures.text(), view.band.figures.text())
+    whole = layer.featureCount()
+    check("the band counts what it selects, and of how many",
+          view.band.figures.text() == f"36 of {whole} {layer.name()} chosen", (whole, view.band.figures.text()))
+    check("its link clears the choices", view.band._clear.text() == "Clear" and not view.band.filtered,
+          view.band._clear.text())
     check("the tab has the number", view.row.chip(a).count() == 1, view.row.chip(a).count())
     shot("04_chosen.png")
     press("filter")
-    check("filtered, the band says what is shown", layer.featureCount() == 36 and "36" in view.band.figures.text()
-          and view.band.figures.text().startswith("Shown"), (layer.featureCount(), view.band.figures.text()))
+    check("filtered, the band says what is kept, and of how many",
+          layer.featureCount() == 36 and view.band.figures.text() == f"36 of {whole} {layer.name()} kept",
+          (layer.featureCount(), whole, view.band.figures.text()))
     ranged = modules.tab(above).control(next(row["id"] for row in store.read_modules(project)[1]["rows"]
                                              if row["kind"] == "range"))
     ranged.low.setValue(13)
@@ -296,13 +301,30 @@ def main():
     settle(800)
     check("a cross takes its criterion back", len(view.band.criteria()) == 1, view.band.criteria())
     press("filter")
+    check("filtered, the link of the band unfilters", until(lambda: view.band.filtered, 5)
+          and view.band._clear.text() == "Unfilter", (view.band._clear.text(), view.band.figures.text()))
+    shot("05b_filtered_link.png")
     QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
     settle(1200)
-    check("« Clear » takes back the choices and the filter", not view.band.criteria() and layer.subsetString() == "",
-          (view.band.criteria(), layer.subsetString()))
+    until(lambda: idle() and not modules._duos.running, 30)
+    check("« Unfilter » of the band takes the filter and leaves the choices",
+          len(view.band.criteria()) == 1 and layer.subsetString() == "" and until(lambda: not view.band.filtered, 5)
+          and view.band._clear.text() == "Clear", (view.band.criteria(), layer.subsetString(), view.band._clear.text()))
     press("undo")
     check("in one step of Undo", len(view.band.criteria()) == 1 and layer.subsetString() != "",
           (view.band.criteria(), layer.subsetString()))
+    press("redo")
+    check("done again, the link clears", layer.subsetString() == "" and until(lambda: not view.band.filtered, 5)
+          and view.band._clear.text() == "Clear", (layer.subsetString(), view.band._clear.text()))
+    QTest.mouseClick(view.band._clear, Qt.MouseButton.LeftButton)
+    settle(1200)
+    until(lambda: idle() and not modules._duos.running, 30)
+    check("« Clear » then takes back the choices", not view.band.criteria() and layer.subsetString() == "",
+          (view.band.criteria(), layer.subsetString()))
+    press("undo")
+    check("in one step of Undo too", len(view.band.criteria()) == 1 and layer.subsetString() == "",
+          (view.band.criteria(), layer.subsetString()))
+    press("filter")
     press("unfilter")
     check("Unfilter leaves the choices, selected on the map again", layer.subsetString() == "" and len(chosen()) == 36
           and "36" in view.band.figures.text(), (layer.subsetString(), chosen(), view.band.figures.text()))
