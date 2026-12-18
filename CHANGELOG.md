@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- Without an AI model set up, the welcome of AGENT says that the panels are built by hand and has "Build a duo by
+  hand" under the setup: it opens the page of "+", the duos read in the project. Nothing is sent, no model is
+  needed.
 - When a layer of the panels was filtered by a panel of another tab, the band names it: "57 of 300 places kept
   by « Walk »". Its link Unfilter removes that filter too.
 - The band over the panels takes the look of what it says: the selection colour of the project (yellow unless the
