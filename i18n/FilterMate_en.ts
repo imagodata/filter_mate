@@ -9311,6 +9311,41 @@ Turn the MCP server on?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>None is this alike: lower the likeness.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>The features within {0} m of the objects kept</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Keep within {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Keep nearby: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Keep nearby</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>A widget of a layer of features in this duo: those near the objects kept are chosen there</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11263,6 +11298,11 @@ Turn the MCP server on?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="1102"/>
         <source>Looking for similar objects in the map…</source>
         <translation>Looking for similar objects in the map…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Nothing of {layers} is within {0} m of the objects kept.</translation>
     </message>
 </context>
 <context>

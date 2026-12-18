@@ -9316,6 +9316,41 @@ Attivare il server MCP?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Nessuno è così simile: abbassa la somiglianza.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Gli elementi entro {0} m dagli oggetti conservati</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Conserva entro {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Conserva gli elementi vicini: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Conserva gli elementi vicini</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Gli elementi di {0} vicini agli oggetti conservati e a quello cliccato sono scelti: Filtra li conserva</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Un widget di un livello di elementi in questo duo: quelli vicini agli oggetti conservati vi sono scelti</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11268,6 +11303,11 @@ Attivare il server MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="1102"/>
         <source>Looking for similar objects in the map…</source>
         <translation>Ricerca degli oggetti simili nella mappa…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Nessun elemento di {layers} entro {0} m dagli oggetti conservati.</translation>
     </message>
 </context>
 <context>

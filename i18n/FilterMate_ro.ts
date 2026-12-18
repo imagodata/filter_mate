@@ -9316,6 +9316,41 @@ Activați serverul MCP?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Niciunul nu este atât de similar: scădeți asemănarea.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Entitățile aflate la mai puțin de {0} m de obiectele păstrate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Păstrează ce e la mai puțin de {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Păstrează entitățile apropiate: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Păstrează entitățile apropiate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Entitățile din {0} apropiate de obiectele păstrate și de cel pe care ai făcut clic sunt alese: Filtrează le păstrează</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Un widget al unui strat de entități din acest duo: cele apropiate de obiectele păstrate sunt alese acolo</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11268,6 +11303,11 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="1102"/>
         <source>Looking for similar objects in the map…</source>
         <translation>Se caută obiectele similare pe hartă…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Nimic din {layers} nu e la mai puțin de {0} m de obiectele păstrate.</translation>
     </message>
 </context>
 <context>
