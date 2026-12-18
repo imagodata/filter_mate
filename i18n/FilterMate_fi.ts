@@ -10999,6 +10999,26 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>Uusi taso ”{name}”: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Rajaa kohde SAM 2.1 -mallilla: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Rajaa kohde värin perusteella: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Napsauta kohdetta: sen ääriviiva muuttuu alueeksi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Napsautuksen kohdalla ei ole kohdetta tasoissa {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

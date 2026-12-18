@@ -14,11 +14,11 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
 
-ZOOM, FOLLOW, PICK, DROP, ZONE, CUT, LAYER = "zoom", "follow", "pick", "drop", "zone", "cut", "layer"
+ZOOM, FOLLOW, PICK, DROP, OBJECT, ZONE, CUT, LAYER = "zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer"
 # In the order they stand in
-ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop", ZONE: "draw_zone", CUT: "cut_place",
-         LAYER: "layer_add"}
-HELD = (FOLLOW, PICK, DROP, ZONE, CUT)  # those that stay pressed
+ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop", OBJECT: "outline_object", ZONE: "draw_zone",
+         CUT: "cut_place", LAYER: "layer_add"}
+HELD = (FOLLOW, PICK, DROP, OBJECT, ZONE, CUT)  # those that stay pressed
 FEATURES = (ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18
 

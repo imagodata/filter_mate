@@ -10999,6 +10999,26 @@ Turn the MCP server on?</source>
         <source>New layer “{name}”: {area}.</source>
         <translation>طبقة جديدة «{name}»: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>رسم محيط كائن باستخدام SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>رسم محيط كائن حسب لونه: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>انقر على كائن: يصبح محيطه المنطقة.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>لا يوجد كائن تحت النقرة في {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

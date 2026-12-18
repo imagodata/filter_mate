@@ -733,8 +733,8 @@ def main():
     # --- the pipette of the margin ----------------------------------------------------------------------------------
     margin.refresh()
     tools = modules.tab(above).actions
-    check("the margin of a raster: zoom, follow, the pipette, the zone and the layer", tools.tools() == (
-        "zoom", "follow", "drop", "zone", "layer"), tools.tools())
+    check("the margin of a raster: zoom, follow, the pipette, the object, the zone and the layer", tools.tools() == (
+        "zoom", "follow", "drop", "object", "zone", "layer"), tools.tools())
     drop = tools.buttons["drop"]
     check("the pipette says the raster it reads", drop.isEnabled() and drop.toolTip() == "Pipette: Hauteurs",
           drop.toolTip())
@@ -771,6 +771,102 @@ def main():
     settle(800)
     span = control(below, "range", height)[1]
     require("the range is whole again", (span["low"], span["high"]) == (span["minimum"], span["maximum"]), span)
+
+    # --- an object clicked ------------------------------------------------------------------------------------------
+    from filter_mate.adapters.modules import raster_object
+    margin.refresh()
+    outline = tools.buttons["object"]
+    check("the margin outlines an object by its colour, without SAM", outline.isEnabled()
+          and outline.toolTip() == "Outline an object by its colour: Hauteurs", outline.toolTip())
+    QTest.mouseClick(outline, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("its tool is on the map", margin._zones().is_on(True) and outline.isChecked() and not drop.isChecked(),
+          canvas.mapTool())
+
+    def click_at(x, y, wait=800):
+        QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at(x, y))
+        settle(wait)
+
+    def roof_pixels():
+        return inside(zones()[0]["wkt"]) if len(zones()) == 1 else np.zeros((SIDE, SIDE), bool)
+    click_at(650022.75, 6860079.75)  # the roof at 6 m, of 40 by 50 pixels
+    roof = roof_pixels()
+    check("the roof clicked is the zone, its pixels and no other", np.count_nonzero(roof) == 2000
+          and (heights()[roof] == 6).all() and abs(zones()[0]["area"] - 500) < 15,
+          (np.count_nonzero(roof), zones()[0]["area"] if zones() else None))
+    check("its outline is on the map, and the panel waits for Filter", len(margin._zones()._bands) == 1
+          and bar["filter"].isEnabled(), (margin._zones()._bands, bar["filter"].isEnabled()))
+    shot("10c_object.png")
+    click_at(650055.25, 6860044.75)  # the roof at 11.5 m, of 20 by 20 pixels
+    roof = roof_pixels()
+    check("another object takes its place", np.count_nonzero(roof) == 400 and (heights()[roof] == 11.5).all(),
+          np.count_nonzero(roof))
+    tree = (650040.25, 6860022.25)  # the row of trees from 1 to 5 m, at 4.2 m there
+    click_at(*tree)
+    alike = np.count_nonzero(roof_pixels())
+    ranged = control(below, "range", height)[0]
+    ranged.low.setValue(3)
+    ranged.flush()
+    settle(700)
+    click_at(*tree)
+    kept = roof_pixels()
+    check("the pixels like the one clicked, or the patch the range keeps when it keeps it", alike == 540
+          and np.count_nonzero(kept) == 500 and (heights()[kept] >= 3).all(), (alike, np.count_nonzero(kept)))
+    click_at(650002.75, 6860097.25)  # the corner without a value
+    check("where the raster has no value, the panel says so and keeps the zone", np.count_nonzero(roof_pixels()) == 500
+          and status.text() == "No object under the click in Hauteurs.", (status.text(), zones()))
+
+    class Sam:
+        """SAM as the task reads it: the window drawn and encoded, a square of 10 by 10 cells around the click."""
+        input_size = 64
+
+        def __init__(self):
+            self.seen = None
+
+        def embed(self, rgb):
+            self.seen = rgb
+            return {}
+
+        def predict_click(self, embedding, points, labels, part):
+            mask = np.zeros((self.input_size, self.input_size), bool)
+            column, row = int(points[0][0]), int(points[0][1])
+            mask[row - 5:row + 5, column - 5:column + 5] = True
+            return [mask], [1.0], 0
+    canvas.setExtent(height.extent())  # what SAM sees goes by the map in view: the square stays in the raster
+    canvas.refresh()
+    settle(600)
+    until(lambda: not canvas.isDrawing(), 20)
+    sam, model_of, ready_of = Sam(), raster_object.model, raster_object.ready
+    raster_object.model, raster_object.ready = (lambda: sam), (lambda: True)
+    try:
+        margin.refresh()
+        check("with SAM, it says so", outline.toolTip() == "Outline an object with SAM 2.1: Hauteurs", outline.toolTip())
+        visible = canvas.mapSettings().visibleExtent()
+        side = min(visible.width(), visible.height())
+        click_at(650022.75, 6860079.75, 100)
+        require("its object comes", until(lambda: idle() and np.count_nonzero(roof_pixels()) not in (0, 500), 30),
+                zones())
+        settle(400)
+        shape, cell = QgsGeometry.fromWkt(zones()[0]["wkt"]), max(PIXEL, side / 64)
+        check("the square SAM gives, around the click", shape.contains(QgsGeometry.fromPointXY(
+            QgsPointXY(650022.75, 6860079.75))) and abs(zones()[0]["area"] - (10 * cell) ** 2) < 0.1 * (10 * cell) ** 2,
+            (zones()[0]["area"], (10 * cell) ** 2, cell))
+        check("the window as the map draws the raster", sam.seen is not None and sam.seen.shape == (64, 64, 3)
+              and sam.seen.max() > sam.seen.min(), None if sam.seen is None else (sam.seen.shape, sam.seen.max()))
+    finally:
+        raster_object.model, raster_object.ready = model_of, ready_of
+    QTest.mouseClick(outline, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("put away, the map has another tool", not margin._zones().is_on(True) and not outline.isChecked(),
+          canvas.mapTool())
+    margin.clear_zone(above)
+    ranged = control(below, "range", height)[0]
+    ranged.low.setValue(ranged.low.minimum())
+    ranged.flush()
+    settle(800)
+    span = control(below, "range", height)[1]
+    require("no zone, and the range whole again", not zones() and (span["low"], span["high"]) == (
+        span["minimum"], span["maximum"]), (zones(), span))
 
     # with the classes of another raster and the features of a layer
     modules.save_widget(below, dict(kind="values", layer=cover.id(), title="Occupation"))

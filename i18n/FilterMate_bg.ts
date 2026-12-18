@@ -10999,6 +10999,26 @@ Turn the MCP server on?</source>
         <source>New layer “{name}”: {area}.</source>
         <translation>Нов слой „{name}“: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Очертаване на обект със SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Очертаване на обект по цвета му: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Щракнете върху обект: контурът му става зона.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Няма обект под щракването в {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

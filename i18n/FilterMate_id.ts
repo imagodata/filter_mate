@@ -10999,6 +10999,26 @@ Aktifkan server MCP?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>Layer baru “{name}”: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Lacak kontur objek dengan SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Lacak kontur objek berdasarkan warnanya: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Klik sebuah objek: konturnya menjadi zona.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Tidak ada objek di bawah klik pada {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -10999,6 +10999,26 @@ Ativar o servidor MCP?</translation>
         <source>New layer “{name}”: {area}.</source>
         <translation>Nova camada “{name}”: {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Delinear um objeto com o SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Delinear um objeto pela sua cor: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Clique num objeto: o seu contorno passa a ser a zona.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Nenhum objeto sob o clique em {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

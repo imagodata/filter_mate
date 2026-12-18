@@ -10999,6 +10999,26 @@ Turn the MCP server on?</source>
         <source>New layer “{name}”: {area}.</source>
         <translation>Новий шар «{name}»: площа {area}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="316"/>
+        <source>Outline an object with SAM 2.1: {layer}</source>
+        <translation>Обвести об'єкт за допомогою SAM 2.1: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="317"/>
+        <source>Outline an object by its colour: {layer}</source>
+        <translation>Обвести об'єкт за кольором: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="584"/>
+        <source>Click an object: its outline becomes the zone.</source>
+        <translation>Клацніть на об'єкті: його контур стає зоною.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="703"/>
+        <source>No object under the click in {layers}.</source>
+        <translation>Під клацанням немає об'єкта в {layers}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
