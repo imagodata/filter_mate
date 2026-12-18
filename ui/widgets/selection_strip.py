@@ -320,6 +320,7 @@ if QT_AVAILABLE:
                 pass
             self._joined, self._is_folded, self._full_caption = False, False, ""
             self._role, self._look = "", None
+            self._only = ""  # the layer « Unfilter » frees alone (the band at the foot of EXPLORING, FILTERING away)
             self._chip_names: Tuple[str, ...] = ()
             self._chip_keys: tuple = ()
             self._quiet_until = 0.0  # a second click of a double click is not a second cross
@@ -581,16 +582,18 @@ if QT_AVAILABLE:
         def link(self):
             return self._link
 
-        def set_link(self, role: str) -> None:
-            """``'clear'``: « Clear » takes the choice back; ``'unfilter'``: « Unfilter » removes the filter; '': none."""
-            if role == self._role:
+        def set_link(self, role: str, only: str = "") -> None:
+            """``'clear'``: « Clear » takes the choice back; ``'unfilter'``: « Unfilter » removes the filter (of the
+            source layer and of the layers to filter, or of the layer named ``only``: the band alone); '': none."""
+            if (role, only) == (self._role, self._only):
                 return
-            self._role = role
+            self._role, self._only = role, only
             if role:
                 if role == 'unfilter':
                     text = QCoreApplication.translate('DockChrome', "Unfilter")
-                    tip = QCoreApplication.translate(
-                        'DockChrome', "Remove the filter of the source layer and of the layers to filter")
+                    tip = (QCoreApplication.translate('ActionTips', "Remove the filter of {}").format(only) if only
+                           else QCoreApplication.translate(
+                               'DockChrome', "Remove the filter of the source layer and of the layers to filter"))
                 else:
                     text = QCoreApplication.translate('DockChrome', "Clear")
                     tip = QCoreApplication.translate('DockChrome', "Take back the features chosen in EXPLORING")

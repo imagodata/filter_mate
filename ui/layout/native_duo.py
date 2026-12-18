@@ -801,7 +801,7 @@ class NativeDuo(QObject):
         """
         from ...core.modules.band_words import CHOSEN, KEPT, REST
         self._settle()
-        if self.kept(choice):
+        if self.kept(choice, alone):
             return KEPT
         counts = self.counts
         if chosen or (not alone and counts is not None and counts.pending()):
@@ -881,11 +881,28 @@ class NativeDuo(QObject):
         if (seen or now != before) and any(now.values()):
             self._made[choice[0]] = (choice, now)
 
-    def kept(self, choice: Any) -> bool:
+    def kept(self, choice: Any, alone: bool = False) -> bool:
         """The layers still hold the filters Filter left for ``choice``: not after Unfilter, Undo, nor a filter set by
-        something else (a panel, the agent); again after Redo."""
+        something else (a panel, the agent); again after Redo. ``alone`` (the band at the foot of EXPLORING, FILTERING
+        not beside it): the source layer alone, whatever became of the layers to filter, the relation or the
+        targets."""
         made = self._made.get(choice[0]) if choice is not None else None
-        return made is not None and made[0] == choice and self._filters(made[1]) == made[1]
+        if made is None:
+            return False
+        if alone:
+            source = choice[0]
+            held = made[1].get(source)
+            return made[0][:4] == choice[:4] and bool(held) and self._filters((source,)) == {source: held}
+        return made[0] == choice and self._filters(made[1]) == made[1]
+
+    def beside(self) -> bool:
+        """FILTERING is beside EXPLORING in the dock, its rows lent or not (edited, shown in a panel of widgets): its
+        layers to filter are what the band says. Not over a panel, AGENT or EXPORTING, nor FILTERING out of the
+        dock: the band is alone then."""
+        try:
+            return bool(self.cards) and bool(self._sections.together())
+        except RuntimeError:  # the dock went away
+            return False
 
     def filtered_layers(self, alone: bool = False) -> List[str]:
         """The source layer and the layers to filter (vector, point cloud) that hold a filter: those « Unfilter »

@@ -346,7 +346,7 @@ def test_a_word_says_what_it_does_to_the_filter_there_is():
     (False, False, False, False, "rest")])
 def test_the_band_of_the_duo_looks_as_the_band_of_the_panels(kept, pending, chosen, filtered, state):
     duo = types.SimpleNamespace(counts=types.SimpleNamespace(pending=lambda: pending), _settle=lambda: None,
-                                kept=lambda choice: kept and choice == "now")
+                                kept=lambda choice, alone=False: kept and choice == "now")
     assert native_duo.NativeDuo.state(duo, "now", chosen, filtered) == state
 
 
@@ -413,7 +413,7 @@ def test_unfilter_frees_the_layers_the_band_says_filtered_in_one_step():
 def test_alone_the_band_is_about_the_source_layer_only():
     """Its layers to filter wait for nothing then: they neither make the choice wait nor are unfiltered by it."""
     duo = types.SimpleNamespace(counts=types.SimpleNamespace(pending=lambda: True, total=lambda kept=None: "43 matching"),
-                                _settle=lambda: None, kept=lambda choice: False)
+                                _settle=lambda: None, kept=lambda choice, alone=False: False)
     assert native_duo.NativeDuo.state(duo, "now", False, False) == "chosen", "with FILTERING: the whole layer waits"
     assert native_duo.NativeDuo.state(duo, "now", False, False, alone=True) == "rest"
     assert native_duo.NativeDuo.state(duo, "now", True, False, alone=True) == "chosen"
@@ -427,6 +427,25 @@ def test_alone_the_band_is_about_the_source_layer_only():
     band = native_duo.NativeDuo.band
     assert band(duo, "multiple_selection", ["Centre", "Port"], 2, "", "Q") == ("Centre, Port", "2 features · 43 matching")
     assert band(duo, "multiple_selection", ["Centre", "Port"], 2, "", "Q", alone=True) == ("Centre, Port", "2 features")
+
+
+def test_alone_kept_is_the_filter_of_the_source_layer_only():
+    """Review of 18/12/2026: blue without a filter on the source layer (Filter set the targets only), yellow while the
+    source layer holds the filter of the choice (a target unfiltered elsewhere, another relation)."""
+    filters = {"Q": '"id" IN (1,2)', "P": '"q" IN (1,2)'}
+    made = ("Q", "multiple_selection", ("Centre", "Port"), "", "way", "Intersect", ("P",))
+    duo = types.SimpleNamespace(_made={"Q": (made, dict(filters))},
+                                _filters=lambda ids: {layer_id: filters.get(layer_id) for layer_id in ids})
+    kept = native_duo.NativeDuo.kept
+    assert kept(duo, made) and kept(duo, made, alone=True)
+    filters["P"] = ""  # the target freed by the menu of Unfilter
+    assert not kept(duo, made) and kept(duo, made, alone=True), "alone: the source layer still holds it"
+    other = made[:5] + ("Touch", ())  # another relation, no target, in FILTERING out of the dock
+    assert not kept(duo, other) and kept(duo, other, alone=True)
+    duo._made = {"Q": (made, {"Q": "", "P": '"q" IN (1,2)'})}  # Filter left the source layer whole
+    filters.update(Q="", P='"q" IN (1,2)')
+    assert kept(duo, made) and not kept(duo, made, alone=True), "alone: no blue without a filter on the source"
+    assert not kept(duo, None, alone=True)
 
 
 def test_the_cross_of_a_label_takes_that_feature_back_alone():

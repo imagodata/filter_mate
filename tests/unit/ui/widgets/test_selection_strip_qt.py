@@ -78,6 +78,12 @@ def test_its_link_says_what_it_does_and_tells_which(strip):
     assert strip.link().text() == "Unfilter" and "filter" in strip.link().accessibleName()
     strip.link().click()
     assert asked == ["clear", "unfilter"]
+    assert "layers to filter" in strip.link().toolTip()
+    strip.set_link("unfilter", "shops")  # alone: it frees the source layer only, and says which
+    assert strip.link().text() == "Unfilter" and strip.link().toolTip() == "Remove the filter of shops"
+    assert strip.link().accessibleName() == strip.link().toolTip()
+    strip.set_link("unfilter")
+    assert "layers to filter" in strip.link().toolTip()
     strip.set_link("")
     assert strip.link().isHidden()
 

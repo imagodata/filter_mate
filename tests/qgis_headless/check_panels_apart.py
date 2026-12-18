@@ -392,6 +392,17 @@ def main():
           and [chip.property("fm_text") for chip in strip._chips][:1] == ["atm"],
           (strip.is_joined(), strip.state(), strip.link_role(), [chip.property("fm_text") for chip in strip._chips]))
     shot("06_exploring_panel.png")
+    current = dock.current_layer
+    before = current.subsetString()
+    current.setSubsetString('"stars" > 4')  # filtered elsewhere (a panel, the agent): no count tells the band alone
+    settle(600)
+    check("alone, a filter set elsewhere on the source layer: « Unfilter » for it alone, said by its name",
+          strip.link_role() == "unfilter" and strip.link().toolTip().endswith(current.name()),
+          (strip.state(), strip.link_role(), strip.link().toolTip()))
+    current.setSubsetString(before)
+    settle(600)
+    check("taken back elsewhere: « Clear » again", strip.state() == "chosen" and strip.link_role() == "clear",
+          (strip.state(), strip.link_role()))
     click(the_shops)
     click("filtering")
     check("a panel of widgets above FILTERING", shown() == (the_shops, "filtering") and lines() == (None, "filtering"),
