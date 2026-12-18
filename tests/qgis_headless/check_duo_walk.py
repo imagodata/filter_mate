@@ -423,7 +423,8 @@ def main():
     check("and Undo takes it back", places.featureCount() == len(chosen), (left(), tip("undo")))
 
     # --- what Redo lost: a step undone before another one was made, wherever it was made (2026-12-18) --------------
-    check("the click on Unfilter waits to be done again", lit()[1] and "Défiltrer" in tip("redo")[0], tip("redo"))
+    check("the click on Unfilter waits to be done again",
+          lit()[1] and any(word in tip("redo")[0] for word in ("Défiltrer", "Unfilter")), tip("redo"))
     click_tab(C)
     other = next(item["value"] for item in control("Statut des visites").chart.bars if item["value"] != "Faite")
     bar_click("Statut des visites", other)
@@ -434,7 +435,7 @@ def main():
     check("with EXPLORING and FILTERING open too", lit() == (True, False), (lit(), tip("redo")))
     press("undo"); state("that filter undone")
     check("undone in its turn, it is the one Redo puts back", lit()[1] and "Visites" in tip("redo")[0]
-          and "Défiltrer" not in tip("redo")[0], (lit(), tip("redo")))
+          and not any(word in tip("redo")[0] for word in ("Défiltrer", "Unfilter")), (lit(), tip("redo")))
     press("redo")
     check("and it is", left() == made, (left(), made))
     click_tab(B)
