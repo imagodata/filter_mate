@@ -480,6 +480,15 @@ def main():
           and len(pixels(height)) == len(whole), (layer_filter.read(height), layer_filter.read(cover)))
 
     # --- a zone -----------------------------------------------------------------------------------------------------
+    # One choice for the project: the range and the classes this panel still chooses would count in the duo below.
+    modules.run(panel, "reset")
+    settle(200)
+    until(lambda: idle() and not modules._duos.running, 30)
+    settle(600)
+    span, classes = control(panel, "range", height)[1], control(panel, "values", cover)[1]
+    check("« Reset all » takes back what the panel chose", (span["low"], span["high"]) == (
+        span["minimum"], span["maximum"]) and classes["chosen"] == classes["values"],
+        (span["low"], span["high"], span["minimum"], span["maximum"], classes["chosen"]))
     unfilter(vector)
     canvas, margin = qgis.utils.iface.mapCanvas(), modules._margin
     below = modules.create("Canopée", widget=dict(kind="range", layer=height.id(), title="Plage de valeurs"))
