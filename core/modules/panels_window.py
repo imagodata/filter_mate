@@ -45,7 +45,7 @@ MAP_SHARE = 0.5  # of the room beside the blocks, the map while the user has not
 # below, what filters; side by side in the order of the tabs of the dock. A block is as wide as what it shows asks:
 # a chart, a card or a list of results wider than a list to choose in, or as the user set it.
 TOP, BOTTOM = "top", "bottom"
-BLOCK_LEAST = 300  # the narrowest a block is made by the automatic widths
+BLOCK_LEAST = 300  # the narrowest width a block asks (short of room, it gives way down to what it needs)
 BLOCK_LIMITS = (240, 2400)  # a width the user sets
 BLOCK_STEP = 40  # a block made wider or narrower by the keys
 WANTS = {RAIL: 320, FIGURES: 240, TILES: 440}  # the width a widget asks, by its zone
