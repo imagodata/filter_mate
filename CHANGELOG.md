@@ -4,6 +4,11 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- The band at the foot of EXPLORING, FILTERING not beside it (over a panel of widgets, AGENT or EXPORTING, or with
+  FILTERING out of the dock), takes the looks of the band of the panels too: hidden at rest, the selection colour of
+  the project with the features chosen as labels and « Clear » while a choice is made, the blue of Filter with
+  « Unfilter » once the source layer holds a filter. It says nothing of the layers to filter of FILTERING then, and
+  « Unfilter » frees the source layer only.
 - In the band of EXPLORING + FILTERING the features chosen one by one are labels with a cross, as the criteria of
   the band of the panels: the cross takes that feature back, the others stay checked. Those without room are
   counted (« +3 »), named in the tooltip; their number is no longer repeated after them. In a dock too narrow for
