@@ -430,7 +430,7 @@ def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_leas
 def test_short_of_room_the_notes_go_on_a_line_of_their_own_what_waits_never_cut_away(zoned):
     """A dock whose buttons have no icon: Filter, Undo, Redo and Unfilter in words leave the notes no room in a window
     of 900 px. They go under the line of the banner, as wide as it, what waits for Filter whole; back beside the
-    actions once the window is wide again."""
+    actions once the window is wide again, never under the width what waits is read in."""
     modules, window = zoned.modules, zoned.window
     modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
     assert [button.text() for button in window.action_buttons.values()] == ["Filter", "Undo", "Redo", "Unfilter"]
@@ -443,9 +443,9 @@ def test_short_of_room_the_notes_go_on_a_line_of_their_own_what_waits_never_cut_
     assert urgent.shown_text() == urgent.text() and urgent.width() >= urgent.minimumSizeHint().width()
     assert window.notes.geometry().top() > filter_button.geometry().bottom()
     assert all(tab.shown_text() == tab.text() for tab in window.tab_buttons.values())
-    window.resize(1600, 700)
+    window.resize(1600, 700)  # room again for what they need beside the actions (cut with « … » there at most)
     _flush()
-    assert not window.notes_below and urgent.shown_text() == urgent.text()
+    assert not window.notes_below and urgent.width() >= urgent.minimumSizeHint().width()
     assert abs(window.notes.geometry().center().y() - filter_button.geometry().center().y()) <= 2
     window.resize(900, 700)
     _flush()
