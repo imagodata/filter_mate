@@ -16207,6 +16207,11 @@ Certifique-se de que a tabela PostgreSQL tem um PRIMARY KEY definido.</translati
         <translation>Nenhum outro painel</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Não ligado: «{panel}» perderia a sua zona, que «{mate}» lê.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (agora com «{mate}»)</translation>

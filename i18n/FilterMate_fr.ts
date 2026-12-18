@@ -16003,6 +16003,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <translation>Aucun autre panneau</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Non lié : « {panel} » perdrait sa zone, que lit « {mate} ».</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (aujourd’hui avec « {mate} »)</translation>

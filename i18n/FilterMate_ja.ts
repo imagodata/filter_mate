@@ -16207,6 +16207,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <translation>他のパネルなし</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>リンクしませんでした。「{panel}」は「{mate}」が読み取るゾーンを失うことになります。</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title}（現在は「{mate}」と一緒）</translation>

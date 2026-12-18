@@ -16207,6 +16207,11 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <translation>Tanpa panel lain</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Tidak ditautkan: “{panel}” akan kehilangan zonanya, yang dibaca oleh “{mate}”.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (kini bersama “{mate}”)</translation>

@@ -16207,6 +16207,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>ไม่มีแผงอื่น</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>ไม่ได้เชื่อม: “{panel}” จะเสียโซนของตน ซึ่ง “{mate}” อ่านอยู่</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (ขณะนี้คู่กับ “{mate}”)</translation>

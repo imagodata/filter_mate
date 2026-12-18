@@ -356,3 +356,72 @@ def test_the_chain_is_drawn_closed_over_a_duo_only(dock, linking):
     assert "“C” opens alone" in dock.view.chain.toolTip()
     dock.open("exploring")
     assert dock.shown() == ("exploring", "filtering") and dock.view.chain.isChecked()
+
+
+def test_closed_under_a_half_the_user_folded_the_panel_below_stays(dock, linking):
+    """Found by the review of 18/12/2026: the panel the folded half would come back to brought its own."""
+    dock.sections.set_duos({A: B})
+    dock.open(A, D, A)  # the one above folded
+    assert dock.shown() == (None, D)
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [] and not dock.view.apart and dock.shown() == (None, D)
+    assert not dock.view.chain.isChecked() and "“D” opens alone" in dock.view.chain.toolTip()
+
+
+def test_nothing_is_linked_while_the_layout_is_edited(dock, linking):
+    """Given up, a session puts its panels back as they were: a duo made meanwhile would be half undone."""
+    dock.sections.set_duos({A: B})
+    dock.open(A, D)
+    assert dock.view.to_link() == (A, D)
+    dock.sections._dock._fm_layout_editor = types.SimpleNamespace(
+        editing=True, host_of=lambda _row: None, name_rows=lambda: None, sections_changed=lambda: None,
+        sync=lambda: None)
+    dock.sections.refresh_rails()
+    assert dock.view.to_link() is None and "“A”" not in dock.view.chain.toolTip()
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [] and dock.shown() == (A, B)  # as before: the panel above brings the one it goes with
+
+
+def test_the_panels_that_work_together_are_told_again_once_linked_above_filtering(dock, linking):
+    dock.open(A)
+    assert dock.shown() == (A, "filtering")
+    told = dock.modules.changes
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [(A, "filtering")] and dock.modules.changes > told  # the same two halves, other duos
+
+
+def test_a_duo_in_view_with_the_chain_open_is_not_said_to_be_made(dock, linking):
+    dock.sections.set_duos({A: B})
+    dock.open(A, B)
+    assert dock.view.apart and dock.shown() == (A, B)
+    assert not dock.view.chain.isChecked() and "chosen separately" in dock.view.chain.toolTip()
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [(A, B)] and dock.shown() == (A, B) and dock.view.chain.isChecked()
+
+
+def test_a_panel_whose_other_one_is_out_of_the_dock_is_not_said_alone(dock, linking):
+    dock.sections.raise_detached = lambda _key: None
+    dock.sections.set_duos({A: D})
+    dock.view.set_apart(False)
+    dock.sections.detached.add(D)
+    dock.sections.refresh_rails()
+    dock.open(A)
+    dock.settle()
+    assert "opens alone" not in dock.view.chain.toolTip() and dock.view.chain.isChecked()
+    dock.sections.detached.discard(D)
+
+
+def test_under_agent_the_chain_says_the_panel_below(dock, linking):
+    dock.sections.set_duos({A: B})
+    dock.view.set_apart(False)
+    dock.open(A)
+    assert dock.view.chain.isChecked()
+    dock.open("agent")
+    dock.sections.open_section(D)
+    dock.settle()
+    assert dock.shown() == ("agent", D)
+    assert not dock.view.chain.isChecked() and "“D” opens alone" in dock.view.chain.toolTip()

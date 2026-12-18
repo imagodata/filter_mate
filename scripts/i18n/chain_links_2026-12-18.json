@@ -4,7 +4,7 @@
   "after": "The upper and the lower panels are chosen separately. Click to open them together.",
   "source": "Click to link “{above}” and “{below}”: they will open together.",
   "file": "ui/layout/duo_view.py",
-  "line": 378,
+  "line": 384,
   "translations": {
    "en": "Click to link “{above}” and “{below}”: they will open together.",
    "fr": "Cliquez pour lier « {above} » et « {below} » : ils s’ouvriront ensemble.",
@@ -47,7 +47,7 @@
   "after": "Click to link “{above}” and “{below}”: they will open together.",
   "source": "“{title}” opens alone. Click to choose the panel of the other half.",
   "file": "ui/layout/duo_view.py",
-  "line": 384,
+  "line": 397,
   "translations": {
    "en": "“{title}” opens alone. Click to choose the panel of the other half.",
    "fr": "« {title} » s’ouvre seul. Cliquez pour choisir le panneau de l’autre moitié.",
@@ -83,6 +83,49 @@
    "uz": "“{title}” yakka o‘zi ochiladi. Boshqa yarmining panelini tanlash uchun bosing.",
    "vi": "“{title}” mở riêng. Nhấp để chọn bảng cho nửa còn lại.",
    "zh": "“{title}”单独打开。点击可选择另一半的面板。"
+  }
+ },
+ {
+  "context": "Modules",
+  "after": "No other panel",
+  "source": "Not linked: “{panel}” would lose its zone, which “{mate}” reads.",
+  "file": "ui/controllers/modules_controller.py",
+  "line": 1276,
+  "translations": {
+   "en": "Not linked: “{panel}” would lose its zone, which “{mate}” reads.",
+   "fr": "Non lié : « {panel} » perdrait sa zone, que lit « {mate} ».",
+   "de": "Nicht verknüpft: „{panel}“ würde seine Zone verlieren, die „{mate}“ liest.",
+   "es": "No vinculado: «{panel}» perdería su zona, que lee «{mate}».",
+   "it": "Non collegato: «{panel}» perderebbe la sua zona, letta da «{mate}».",
+   "pt": "Não ligado: «{panel}» perderia a sua zona, que «{mate}» lê.",
+   "ca": "No enllaçat: «{panel}» perdria la seva zona, que llegeix «{mate}».",
+   "nl": "Niet gekoppeld: ‘{panel}’ zou zijn zone verliezen, die ‘{mate}’ leest.",
+   "da": "Ikke sammenkædet: “{panel}” ville miste sin zone, som “{mate}” læser.",
+   "nb": "Ikke koblet: «{panel}» ville miste sonen sin, som «{mate}» leser.",
+   "sv": "Inte länkad: ”{panel}” skulle förlora sin zon, som ”{mate}” läser.",
+   "fi": "Ei linkitetty: ”{panel}” menettäisi alueensa, jota ”{mate}” lukee.",
+   "pl": "Nie połączono: panel „{panel}” straciłby swoją strefę, którą odczytuje „{mate}”.",
+   "cs": "Nepropojeno: panel „{panel}“ by přišel o svou zónu, kterou čte „{mate}“.",
+   "hu": "Nincs összekapcsolva: a(z) „{panel}” elveszítené a területét, amelyet a(z) „{mate}” olvas.",
+   "ro": "Nelegat: „{panel}” și-ar pierde zona, pe care o citește „{mate}”.",
+   "sl": "Ni povezano: plošča »{panel}« bi izgubila svoje območje, ki ga bere »{mate}«.",
+   "bg": "Не е свързано: „{panel}“ би загубил зоната си, която „{mate}“ чете.",
+   "el": "Δεν συνδέθηκε: το «{panel}» θα έχανε τη ζώνη του, την οποία διαβάζει το «{mate}».",
+   "ru": "Не связано: «{panel}» потеряет свою зону, которую читает «{mate}».",
+   "uk": "Не зв’язано: «{panel}» втратить свою зону, яку читає «{mate}».",
+   "tr": "Bağlanmadı: “{panel}”, “{mate}” tarafından okunan bölgesini kaybederdi.",
+   "ar": "لم يتم الربط: ستفقد «{panel}» منطقتها التي تقرؤها «{mate}».",
+   "am": "አልተገናኘም፦ «{panel}» «{mate}» የሚያነበውን ዞኑን ያጣል።",
+   "hi": "नहीं जोड़ा गया: “{panel}” अपना क्षेत्र खो देगा, जिसे “{mate}” पढ़ता है।",
+   "id": "Tidak ditautkan: “{panel}” akan kehilangan zonanya, yang dibaca oleh “{mate}”.",
+   "ja": "リンクしませんでした。「{panel}」は「{mate}」が読み取るゾーンを失うことになります。",
+   "ko": "연결되지 않음: “{panel}”이(가) “{mate}”이(가) 읽는 영역을 잃게 됩니다.",
+   "ms": "Tidak dipautkan: “{panel}” akan kehilangan zonnya, yang dibaca oleh “{mate}”.",
+   "th": "ไม่ได้เชื่อม: “{panel}” จะเสียโซนของตน ซึ่ง “{mate}” อ่านอยู่",
+   "tl": "Hindi na-link: mawawala sa “{panel}” ang zone nito, na binabasa ng “{mate}”.",
+   "uz": "Bog‘lanmadi: “{panel}” “{mate}” o‘qiydigan zonasini yo‘qotadi.",
+   "vi": "Chưa liên kết: “{panel}” sẽ mất vùng của nó, vùng mà “{mate}” đang đọc.",
+   "zh": "未链接：“{panel}”将失去其区域，而“{mate}”正在读取该区域。"
   }
  }
 ]

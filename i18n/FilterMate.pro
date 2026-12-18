@@ -143,6 +143,7 @@ SOURCES = \
     ../adapters/modules/cloud_rows.py \
     ../adapters/modules/cloud_cuts.py \
     ../adapters/modules/raster_rows.py \
+    ../adapters/modules/raster_object.py \
     ../ui/dialogs/cloud_library.py \
     ../ui/widgets/agent_activity.py \
     ../ui/widgets/agent_area_menu.py \

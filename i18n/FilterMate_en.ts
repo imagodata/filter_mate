@@ -16202,6 +16202,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</translation>
         <translation>No other panel</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (now with “{mate}”)</translation>

@@ -16207,6 +16207,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <translation>कोई दूसरा पैनल नहीं</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>नहीं जोड़ा गया: “{panel}” अपना क्षेत्र खो देगा, जिसे “{mate}” पढ़ता है।</translation>
+    </message>
+    <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
         <source>{title} (now with “{mate}”)</source>
         <translation>{title} (अभी “{mate}” के साथ)</translation>

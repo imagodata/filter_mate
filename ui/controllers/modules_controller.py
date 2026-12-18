@@ -1256,8 +1256,11 @@ class ModulesController(QObject):
     def link(self, above, below):
         """The chain of the splitter closes on the two panels that show (``DuoView.pull``): the project says they open
         together from now on. ``above``: the section of a panel of the upper stack; ``below``: the one of a panel of
-        the lower stack, or FILTERING. Each leaves the duo it was in. True when they are a duo; a refusal is said in
-        the panel above, where it says its errors, and the chain stays open."""
+        the lower stack, or FILTERING. Each leaves the duo it was in. True when they are a duo.
+
+        Refused, with the reason said in the panel above and the chain left as it is: while a panel works or asks,
+        and when a panel would lose the zone it keeps for a raster, that only the panel it leaves reads (``settled``
+        takes such a zone out, and no Undo brings it back). Nothing is said while the project loads or closes."""
         prefix = len("module_")
         module_id, mate_id = above[prefix:], below if below == duos.FILTERING else below[prefix:]
         modules = self.modules()
@@ -1265,12 +1268,30 @@ class ModulesController(QObject):
                 else model.mate(modules, module_id) == mate_id):
             return True
         try:
-            return self.save(model.with_duo(modules, module_id, mate_id)) is not None
+            if self.working():
+                raise model.ModuleError("Wait for the filtering operation of this panel to finish.")
+            wanted = model.with_duo(modules, module_id, mate_id)
+            left = self._zone_left(modules, wanted)
+            if left is not None:
+                raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
+                    panel=left[0], mate=left[1]))
+            return self.save(wanted) is not None
         except (model.ModuleError, WidgetError) as exc:
             tab = self.tab(module_id)
             if tab is not None:
                 tab.set_status(str(exc), error=True)
             return False
+
+    @staticmethod
+    def _zone_left(modules, wanted):
+        """(the panel that would lose a zone, the one it opens with now) once the panels are ``wanted``; None when
+        every zone keeps a widget that reads its raster."""
+        rows = {module["id"]: len(module["rows"]) for module in model.settled(modules)}
+        titles = {module["id"]: module["title"] for module in modules}
+        for module in model.settled(wanted):
+            if len(module["rows"]) < rows.get(module["id"], 0):
+                return module["title"], titles.get(model.mate(modules, module["id"]), "")
+        return None
 
     def fill_mates(self, menu, module_id):
         """The panels of the other stack ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has

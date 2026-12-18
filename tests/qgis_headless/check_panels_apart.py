@@ -512,6 +512,15 @@ def main():
     check("and EXPLORING opens with FILTERING", shown() == ("exploring", "filtering") and chain.isChecked(), shown())
     click(the_shops)
     check("the panel comes back above FILTERING", shown() == (the_shops, "filtering"), shown())
+    # The half above folded by the user: what shows below stays (the panel the half would come back to brought its
+    # own, and sent away the only one in view)
+    pull()
+    click(species)
+    click(the_shops)
+    check("open, the half above folded over another panel", view.apart and shown() == (None, species), shown())
+    pull()
+    check("closed under a folded half, the panel below stays, alone", not view.apart and shown() == (None, species)
+          and not chain.isChecked() and duos_said() == ({}, [ids["Shops"]]), (shown(), duos_said()))
     # One row of tabs, and two panels in view that make no duo: one opened beside the other, as the agent does
     click(the_trees)
     check("a panel alone above, the chain open", shown() == (the_trees, None) and not chain.isChecked(), shown())
