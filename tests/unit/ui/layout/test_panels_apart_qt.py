@@ -242,3 +242,117 @@ def test_closing_the_chain_brings_the_pair_of_the_panel_above(dock):
     dock.view.set_apart(True)
     dock.open(C)
     assert dock.shown() == (C, B)
+
+
+# --- the chain links what is seen (asked on 18/12/2026) ---------------------------------------------------------------
+
+@pytest.fixture
+def linking(dock):
+    """The project as the view asks it to make a duo: what it was asked, and the duos it then says."""
+    asked, refused = [], []
+
+    def link(above, below):
+        asked.append((above, below))
+        if refused:
+            return False
+        pairs = {key: mate for key, mate in dock.sections._mates.items() if key in (A, C) and above not in (key, mate)
+                 and below not in (key, mate)}
+        explorers = set(dock.sections._explorers) - {above}
+        if below == "filtering":
+            explorers.add(above)
+        else:
+            pairs[above] = below
+        dock.sections.set_duos(pairs, explorers)
+        dock.sections.refresh_rails()
+        return True
+    dock.view.on_link = link
+    return types.SimpleNamespace(asked=asked, refused=refused)
+
+
+def test_the_chain_closed_on_two_panels_makes_them_a_duo(dock, linking):
+    dock.sections.set_duos({A: B})
+    dock.open(A, D)
+    assert dock.view.to_link() == (A, D) and not dock.view.chain.isChecked() and "“A”" in dock.view.chain.toolTip()
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [(A, D)]
+    assert dock.shown() == (A, D) and not dock.view.apart  # the one below stays: it left until 18/12/2026
+    assert dock.view.chain.isChecked() and dock.sections._mates == {A: D, D: A}
+    dock.open(C)
+    assert dock.shown() == (C, None)  # B opens alone now, C always did
+    dock.open(A)
+    assert dock.shown() == (A, D)
+
+
+def test_the_chain_closed_on_a_panel_above_filtering_puts_it_in_the_place_of_exploring(dock, linking):
+    dock.open(A)
+    assert dock.shown() == (A, "filtering") and "“FILTERING”" in dock.view.chain.toolTip()
+    dock.view.pull(False)  # by the entry of the list
+    dock.settle()
+    assert linking.asked == [(A, "filtering")] and dock.shown() == (A, "filtering") and not dock.view.apart
+    dock.open("exploring")
+    assert dock.shown() == ("exploring", "filtering")
+    dock.open(A)
+    assert dock.shown() == (A, "filtering")
+
+
+def test_a_duo_the_project_cannot_write_leaves_the_chain_open(dock, linking):
+    dock.open(A, D)
+    linking.refused.append(True)
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [(A, D)] and dock.view.apart and dock.shown() == (A, D)
+    assert not dock.view.chain.isChecked()
+
+
+def test_nothing_is_linked_with_one_half_alone_nor_under_exploring(dock, linking):
+    dock.sections.set_duos({A: B})
+    dock.open(A, D, D)  # the one below folded
+    assert dock.shown() == (A, None) and dock.view.to_link() is None
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [] and dock.shown() == (A, B)  # as ever: the panel above brings the one it goes with
+    dock.view.chain.click()
+    dock.open("exploring", D)
+    assert dock.view.to_link() is None  # EXPLORING goes with FILTERING
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [] and dock.shown() == ("exploring", "filtering")
+
+
+def test_the_chain_closed_by_code_links_nothing(dock, linking):
+    """``set_apart`` is what the page of « + » calls to show the duo it made: what was in view is no duo of its."""
+    dock.sections.set_duos({A: B})
+    dock.open(A, D)
+    dock.view.set_apart(False)
+    dock.settle()
+    assert linking.asked == [] and dock.shown() == (A, B)
+
+
+def test_one_row_of_tabs_and_two_panels_that_make_no_duo_the_chain_links_them(dock, linking):
+    dock.view.set_apart(False)
+    dock.open(A)
+    assert dock.shown() == (A, None) and not dock.view.chain.isChecked()
+    assert "“A” opens alone" in dock.view.chain.toolTip()
+    dock.sections.open_section(D)  # as the agent, or the list of the panels, opens one beside another
+    dock.settle()
+    assert dock.shown() == (A, D) and not dock.view.chain.isChecked() and "“D”" in dock.view.chain.toolTip()
+    dock.view.chain.click()
+    dock.settle()
+    assert linking.asked == [(A, D)] and dock.shown() == (A, D) and not dock.view.apart
+    assert dock.view.chain.isChecked()
+    dock.view.chain.click()  # a duo in view: the chain opens, as ever
+    dock.settle()
+    assert linking.asked == [(A, D)] and dock.view.apart and dock.shown() == (A, D)
+
+
+def test_the_chain_is_drawn_closed_over_a_duo_only(dock, linking):
+    dock.sections.set_duos({A: B})
+    dock.view.set_apart(False)
+    dock.open(A)
+    assert dock.shown() == (A, B) and dock.view.chain.isChecked() and "open together" in dock.view.chain.toolTip()
+    dock.open(C)
+    assert dock.shown() == (C, None) and not dock.view.chain.isChecked()
+    assert "“C” opens alone" in dock.view.chain.toolTip()
+    dock.open("exploring")
+    assert dock.shown() == ("exploring", "filtering") and dock.view.chain.isChecked()

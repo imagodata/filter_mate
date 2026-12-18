@@ -10500,6 +10500,16 @@ Slå MCP-serveren til?</translation>
         <translation>Det øverste og det nederste panel vælges hver for sig. Klik for at åbne dem sammen.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klik for at sammenkæde “{above}” og “{below}”: de åbnes derefter sammen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” åbnes alene. Klik for at vælge panelet i den anden halvdel.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Åbn det øverste og det nederste panel sammen</translation>

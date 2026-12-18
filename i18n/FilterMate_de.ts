@@ -10500,6 +10500,16 @@ MCP-Server einschalten?</translation>
         <translation>Das obere und das untere Bedienfeld werden getrennt gewählt. Klicken, um sie zusammen zu öffnen.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klicken, um „{above}“ und „{below}“ zu verknüpfen: Sie öffnen sich dann zusammen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>„{title}“ öffnet sich allein. Klicken, um das Bedienfeld der anderen Hälfte zu wählen.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Oberes und unteres Bedienfeld zusammen öffnen</translation>

@@ -10500,6 +10500,16 @@ MCP सर्वर चालू करें?</translation>
         <translation>ऊपर और नीचे के पैनल अलग-अलग चुने जाते हैं। साथ में खोलने के लिए क्लिक करें।</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>“{above}” और “{below}” को जोड़ने के लिए क्लिक करें: वे साथ में खुलेंगे।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” अकेला खुलता है। दूसरे आधे हिस्से का पैनल चुनने के लिए क्लिक करें।</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>ऊपर और नीचे के पैनल साथ में खोलें</translation>

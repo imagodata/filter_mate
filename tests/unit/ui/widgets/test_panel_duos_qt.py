@@ -174,3 +174,37 @@ def test_a_chip_dropped_at_the_end_lands_after_the_last_one_in_view(rail):
     assert made.drop(keys[0], 5000, source=made)
     order = made.sections()
     assert order.index(keys[0]) == order.index(last) + 1 < len(order) - 1
+
+
+# --- the chain of the splitter links the two panels that show (asked on 18/12/2026) ----------------------------------
+
+def test_the_chain_makes_a_duo_of_the_two_panels_that_show(three):
+    ctrl, state, dock = three
+    assert ctrl.link("module_m3", "module_m1") is True
+    assert model.duos(state.data) == {"m3": "m1"}
+    assert dock._fm_sections.set_duos.call_args.args == ({"module_m3": "module_m1"}, [])
+    dock._fm_sections.pair.assert_not_called()  # they show already: nothing opens, nothing folds
+    assert ctrl.link("module_m3", "module_m2") is True  # each leaves the duo it was in
+    assert model.duos(state.data) == {"m3": "m2"}
+
+
+def test_the_chain_puts_a_panel_in_the_place_of_exploring(three):
+    ctrl, state, dock = three
+    ctrl.set_mate("m3", "m1")
+    assert ctrl.link("module_m3", "filtering") is True
+    assert model.explorers(state.data) == ["m3"] and model.duos(state.data) == {}
+
+
+def test_a_duo_already_made_is_not_written_again(three, monkeypatch):
+    ctrl, state, dock = three
+    ctrl.set_mate("m3", "m1")
+    monkeypatch.setattr(ctrl, "save", Mock(side_effect=AssertionError("written again")))
+    assert ctrl.link("module_m3", "module_m1") is True
+    ctrl.save.assert_not_called()
+
+
+def test_a_duo_the_project_cannot_write_is_said_in_the_panel_above(three, monkeypatch):
+    ctrl, state, dock = three
+    monkeypatch.setattr(ctrl, "save", Mock(side_effect=model.ModuleError("Wait for the panel.")))
+    assert ctrl.link("module_m3", "module_m1") is False
+    assert ctrl.tab("m3").status() == ("Wait for the panel.", True) and model.duos(state.data) == {}

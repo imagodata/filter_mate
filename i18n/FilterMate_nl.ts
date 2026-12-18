@@ -10500,6 +10500,16 @@ De MCP-server inschakelen?</translation>
         <translation>De bovenste en de onderste panelen worden apart gekozen. Klik om ze samen te openen.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klik om ‘{above}’ en ‘{below}’ te koppelen: ze openen voortaan samen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>‘{title}’ opent alleen. Klik om het paneel van de andere helft te kiezen.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Bovenste en onderste panelen samen openen</translation>

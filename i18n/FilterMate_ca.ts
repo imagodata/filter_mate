@@ -10500,6 +10500,16 @@ Vols activar el servidor MCP?</translation>
         <translation>Els plafons de dalt i de baix es trien per separat. Feu clic per obrir-los junts.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Feu clic per enllaçar «{above}» i «{below}»: s’obriran junts.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>«{title}» s’obre sol. Feu clic per triar el plafó de l’altra meitat.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Obre junts els plafons de dalt i de baix</translation>

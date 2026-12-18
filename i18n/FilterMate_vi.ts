@@ -10500,6 +10500,16 @@ Bật máy chủ MCP?</translation>
         <translation>Các bảng trên và dưới được chọn riêng. Nhấp để mở cùng nhau.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Nhấp để liên kết “{above}” và “{below}”: chúng sẽ mở cùng nhau.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” mở riêng. Nhấp để chọn bảng cho nửa còn lại.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Mở cùng lúc bảng trên và dưới</translation>

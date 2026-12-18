@@ -10500,6 +10500,16 @@ Turn the MCP server on?</source>
         <translation>上、下面板分别选择。点击可一起打开。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>点击可链接“{above}”和“{below}”：它们将一起打开。</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}”单独打开。点击可选择另一半的面板。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>一起打开上、下面板</translation>

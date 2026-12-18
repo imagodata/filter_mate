@@ -10500,6 +10500,16 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <translation>Ylä- ja alapaneeli valitaan erikseen. Napsauta avataksesi ne yhdessä.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Napsauta linkittääksesi paneelit ”{above}” ja ”{below}”: ne avautuvat jatkossa yhdessä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>”{title}” avautuu yksin. Napsauta valitaksesi toisen puoliskon paneelin.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Avaa ylä- ja alapaneeli yhdessä</translation>

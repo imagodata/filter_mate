@@ -10500,6 +10500,16 @@ Zapnout server MCP?</translation>
         <translation>Horní a dolní panely se vybírají zvlášť. Kliknutím je otevřete společně.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Kliknutím propojíte panely „{above}“ a „{below}“: budou se otevírat společně.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>Panel „{title}“ se otevírá samostatně. Kliknutím vyberete panel druhé poloviny.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Otevřít horní a dolní panely společně</translation>

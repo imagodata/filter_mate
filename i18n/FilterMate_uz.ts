@@ -10500,6 +10500,16 @@ MCP serveri yoqilsinmi?</translation>
         <translation>Yuqori va pastki panellar alohida tanlanadi. Birgalikda ochish uchun bosing.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>“{above}” va “{below}” panellarini bog‘lash uchun bosing: ular birgalikda ochiladi.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” yakka o‘zi ochiladi. Boshqa yarmining panelini tanlash uchun bosing.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Yuqori va pastki panellarni birgalikda ochish</translation>

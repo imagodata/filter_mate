@@ -10500,6 +10500,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>A felső és az alsó panel külön választható. Kattintson, hogy együtt nyíljanak meg.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Kattintson a(z) „{above}” és a(z) „{below}” összekapcsolásához: ezután együtt nyílnak meg.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>A(z) „{title}” egyedül nyílik meg. Kattintson a másik fél paneljének kiválasztásához.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>A felső és az alsó panel megnyitása együtt</translation>

@@ -10,7 +10,8 @@ click opens both halves, whatever the number of panels.
   the whole dock; its cross, its button or a tab puts the panels back.
 * EXPORTING and CONFIGURATION take the whole dock: nothing above them helps to export.
 * The chain of the splitter opens: each half then has its own row of tabs, and the panels above and below are chosen
-  separately. The two that show do not work on the same choice, unless they make a duo; the bar serves both.
+  separately. The two that show do not work on the same choice, unless they make a duo; the bar serves both. Closed
+  again on two panels that show, they stay, and open together from then on (``pull``): the chain links what is seen.
 * Each half of FilterMate's own duo has a line with its name, its menu and an arrow that folds it; folded, the line
   stays. The widgets of a custom panel name themselves in their cards: such a panel has no line while it is open.
 
@@ -54,6 +55,7 @@ class DuoView(QObject):
         self._agent_whole = False
         self._told: tuple = ()  # what ``_tell_halves`` said last; nothing while the halves open together
         self.criteria: Any = None  # ui/controllers/panel_criteria.py: what the custom panels choose (``set_panels``)
+        self.on_link: Any = None  # called with (the panel above, the one below or FILTERING) to make them a duo
         self.row, self.lower_row = (
             make_tabs(parent, accepts=lambda key, place=stack: self._takes(key, place), dark=sections._dark,
                       icons=getattr(sections._dock, "_icon_manager", None))
@@ -70,7 +72,7 @@ class DuoView(QObject):
             row.menu_requested.connect(self._on_tab_menu)
         from ..widgets.chain_button import ChainButton
         self.chain = ChainButton(sections._splitter, sections._dark)
-        self.chain.clicked.connect(lambda _checked=False: self.set_apart(not self.unchained))
+        self.chain.clicked.connect(lambda _checked=False: self._on_chain())
         self.upper_line, self.lower_line = HalfHeader(sections.top), HalfHeader(below)
         for line, fold in ((self.upper_line, self.fold_above), (self.lower_line, self.fold_below)):
             line.hide()
@@ -92,11 +94,12 @@ class DuoView(QObject):
         from ..widgets.export_band import ExportBand
         self.export_band = ExportBand(sections._dock, sections.top)
 
-    def set_panels(self, criteria: Any, create_button: Any) -> None:
-        """What the custom panels choose, and the button that creates one, hidden with the rail it is in."""
-        self.criteria = criteria
+    def set_panels(self, criteria: Any, create_button: Any, link: Any = None) -> None:
+        """What the custom panels choose, the button that creates one, hidden with the rail it is in, and what makes
+        a duo of two panels (``on_link``)."""
+        self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
-        self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.set_apart)
+        self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.pull)
 
     # --- what it shows ------------------------------------------------------------------
 
@@ -140,9 +143,59 @@ class DuoView(QObject):
         return any(self._sections._is_custom(key) and key not in self._sections.detached
                    for key in self._sections._pages)
 
+    def to_link(self) -> Optional[Tuple[str, str]]:
+        """The panels that show above and below, when the chain can make them a duo: a panel of widgets above another
+        one, or above FILTERING (it stands in the place of EXPLORING). None with one half alone, under AGENT, and for
+        EXPLORING, which goes with FILTERING whatever shows under it."""
+        if not self.on:
+            return None
+        top, bottom = self._open_keys()
+        custom = self._sections._is_custom
+        if top and bottom and custom(top) and (custom(bottom) or bottom == FILTERING):
+            return top, bottom
+        return None
+
+    def _is_duo(self, pair: Tuple[str, str]) -> bool:
+        """The project says these two open together."""
+        top, bottom = pair
+        return top in self._sections._explorers if bottom == FILTERING else self._sections._mates.get(top) == bottom
+
+    def _link(self, pair: Tuple[str, str]) -> bool:
+        """The project is asked to make a duo of ``pair``. False when it cannot now (a panel at work, a project it
+        cannot write): the reason is said in the panel above."""
+        if self.on_link is None:
+            return self._is_duo(pair)
+        try:
+            return bool(self.on_link(*pair))
+        except RuntimeError:  # the dock went away
+            return False
+
+    def _on_chain(self) -> None:
+        """A click on the chain. One row of tabs, and two panels in view that make no duo (one opened beside the
+        other by the agent, or by the list): they are linked, the chain has nothing to open."""
+        pair = self.to_link()
+        if not self.unchained and pair is not None and not self._is_duo(pair):
+            if self._link(pair):
+                self._last = pair[0]
+                self._sections.refresh_rails()
+        else:
+            self.pull(not self.unchained)
+        if self.chain.wanted:  # the button checks itself when clicked: it says what the dock shows, a refusal included
+            self.chain.say(*self._chain_says())
+
+    def pull(self, apart: bool) -> None:
+        """The chain opens or closes, by a click on it or by its entry in the list. Closed on two panels that show,
+        they are a duo from now on (``on_link``), and stay: until 18/12/2026 the panel above brought the one the
+        project gave it, or none, and the click on a link sent away what it was meant to hold. A duo the project
+        cannot write now leaves the chain open."""
+        pair = None if apart or not self.apart else self.to_link()
+        if pair is not None and not self._link(pair):
+            return
+        self.set_apart(apart)
+
     def set_apart(self, apart: bool) -> None:
         """Open or close the chain. Open, what shows stays; closed, the panel above brings the one it goes with, or
-        the one below when nothing shows above."""
+        the one below when nothing shows above (``pull`` makes a duo of the two that show first)."""
         if apart == self.unchained:
             return
         sections, (top, bottom) = self._sections, self._open_keys()
@@ -310,8 +363,27 @@ class DuoView(QObject):
         if handle is not None and (shown or self.chain.wanted) and handle.sizeHint().height() != height:
             set_handle_height(splitter, height)
         if shown:
-            self.chain.say(not self.unchained)
+            self.chain.say(*self._chain_says())
         self.chain.set_wanted(shown)
+
+    def _chain_says(self) -> Tuple[bool, str]:
+        """Whether the chain is drawn closed, and what a click on it does when it is not what it always says: it is
+        closed over a duo, never between two panels that make none, nor beside a panel that opens alone."""
+        def title(key: str) -> str:
+            section = REGISTRY.get(key)
+            return section.title if section is not None else key
+
+        pair = self.to_link()
+        if pair is not None and (self.apart or not self._is_duo(pair)):
+            return False, _tr("Click to link “{above}” and “{below}”: they will open together.").format(
+                above=title(pair[0]), below=title(pair[1]))
+        if self.unchained:
+            return False, ""
+        tab = next((entry for entry in self.listed() if entry.key == self._last), None)
+        if tab is not None and self._sections._is_custom(tab.key) and not (tab.top and tab.bottom):
+            return False, _tr("“{title}” opens alone. Click to choose the panel of the other half.").format(
+                title=title(tab.key))
+        return True, ""
 
     def _open_keys(self) -> tuple:
         sections = self._sections
@@ -358,6 +430,8 @@ class DuoView(QObject):
         self._tell_halves()
 
     def _refreshed(self, top: Optional[str], bottom: Optional[str]) -> None:
+        if self.chain.wanted:  # what shows is known now: the tab opened, the panel of each half
+            self.chain.say(*self._chain_says())
         label = getattr(self._sections, "_agent_trailer", None)
         if label is not None:  # where the requests of AGENT go: on its line, not on the one of EXPLORING
             label.setVisible(self.above == AGENT)

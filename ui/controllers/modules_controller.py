@@ -124,7 +124,7 @@ class ModulesController(QObject):
         self._view = getattr(dock._fm_sections, "view", None)
         if self._view is not None:
             from .panel_criteria import PanelCriteria
-            self._view.set_panels(PanelCriteria(self), self.create_button)
+            self._view.set_panels(PanelCriteria(self), self.create_button, self.link)
         self.reload()
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(500)
@@ -1252,6 +1252,25 @@ class ModulesController(QObject):
             if self._view is not None and self._view.apart:  # each half is opened by itself
                 sections.open_section(mate_id if mate_id == duos.FILTERING else model.section_key(mate_id))
             sections.pair(model.section_key(module_id))
+
+    def link(self, above, below):
+        """The chain of the splitter closes on the two panels that show (``DuoView.pull``): the project says they open
+        together from now on. ``above``: the section of a panel of the upper stack; ``below``: the one of a panel of
+        the lower stack, or FILTERING. Each leaves the duo it was in. True when they are a duo; a refusal is said in
+        the panel above, where it says its errors, and the chain stays open."""
+        prefix = len("module_")
+        module_id, mate_id = above[prefix:], below if below == duos.FILTERING else below[prefix:]
+        modules = self.modules()
+        if (module_id in model.explorers(modules) if mate_id == duos.FILTERING
+                else model.mate(modules, module_id) == mate_id):
+            return True
+        try:
+            return self.save(model.with_duo(modules, module_id, mate_id)) is not None
+        except (model.ModuleError, WidgetError) as exc:
+            tab = self.tab(module_id)
+            if tab is not None:
+                tab.set_status(str(exc), error=True)
+            return False
 
     def fill_mates(self, menu, module_id):
         """The panels of the other stack ``module_id`` can open with, in ``menu`` (« Opens with »), the one it has

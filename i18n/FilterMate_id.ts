@@ -10500,6 +10500,16 @@ Aktifkan server MCP?</translation>
         <translation>Panel atas dan bawah dipilih secara terpisah. Klik untuk membukanya bersamaan.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klik untuk menautkan “{above}” dan “{below}”: keduanya akan terbuka bersamaan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” terbuka sendiri. Klik untuk memilih panel di paruh lainnya.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Buka panel atas dan bawah bersamaan</translation>
