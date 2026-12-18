@@ -58,7 +58,7 @@ from qgis.core import (
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import (QCoreApplication, QDate, QDateTime, QEvent, QPoint, QPointF, QRect, QSettings, Qt,
                               QTime, QTimer)
-from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QImage, QMouseEvent, QWheelEvent
+from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QIcon, QImage, QMouseEvent, QWheelEvent
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QMenu, QWidget
 import qgis.utils
@@ -644,8 +644,30 @@ def zones_checks(scope):
                                                     or note.shown_text().endswith("…") for note in notes.values()),
           [(note.width(), note.shown_text(), note.text()) for note in notes.values()])
     shot("13_zones_900_waiting.png")
+    # A dock whose buttons have no icon: words on the buttons of the banner leave the notes no room at 900 px. They go
+    # on a line of their own under the actions, what waits for Filter whole.
+    kept = {name: (button.icon(), button.text()) for name, button in holder.action_buttons.items()}
+    for name, button in holder.action_buttons.items():
+        button.setIcon(QIcon())
+        button.setText(QCoreApplication.translate("SectionPanels", name.capitalize()))
+    settle(400)
+    zones.refresh_banner()
+    settle(300)
+    waits = next((note for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")
+                  if note.property("fm_note") == "pending"), None)
+    check("words on its buttons, the notes go under them, what waits whole", holder.notes_below and waits is not None
+          and waits.shown_text() == waits.text() and waits.width() >= waits.minimumSizeHint().width()
+          and holder.notes.geometry().top() > filter_button.geometry().bottom(),
+          (holder.notes_below, waits and (waits.width(), waits.shown_text()), holder.notes.geometry().getRect()))
+    shot("13b_zones_900_words.png")
+    for name, (icon, text) in kept.items():
+        holder.action_buttons[name].setIcon(icon)
+        holder.action_buttons[name].setText(text)
     holder.resize(size)
     settle(800)
+    zones.refresh_banner()
+    settle(300)
+    check("wide again, beside them", not holder.notes_below, holder.width())
     filter_button.click()
     check("its Filter applies that panel", until(lambda: done() and bool((stored(mixed) or {}).get("applied")), 30),
           stored(mixed))
