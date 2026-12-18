@@ -863,7 +863,8 @@ def map_checks(scope):
     until(done, 30)
     settle(1000)  # what the plugin writes of the layer removed, before the project is said saved
     project.setDirty(False)
-    zones.right.moveSplitter(zones.right.width() - zones.right.handleWidth() - 360, 1)  # the tiles 360 px wide
+    room = zones.right.contentsRect()
+    zones.right.moveSplitter(room.x() + room.width() - zones.right.handleWidth() - 360, 1)  # the tiles 360 px wide
     settle(600)
     width = window_map.width()
     check("its handle sets its width, kept with the window", holder.map_state() == {"shown": True, "width": width}

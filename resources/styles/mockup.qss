@@ -1547,6 +1547,13 @@
     border: 1px solid {fm_group_border};
     border-radius: 6px;
 }
+/* The splitters the map of the window adds (beside the tiles, beside the columns) hold their parts flush, as they
+   were before the map: not the padding every QFrame of the dock has. */
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map,
+#dockWidgetContents QSplitter#splitter_panels_window_columns {
+    padding: 0px;
+    margin: 0px;
+}
 /* The canvas of the map of the window, flush in its frame: not the padding every QFrame of the dock has. */
 #dockWidgetContents QFrame#mapCanvas_panels_window {
     background-color: transparent;
