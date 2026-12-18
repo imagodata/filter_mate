@@ -9251,6 +9251,106 @@ Włączyć serwer MCP?</translation>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
         <translation>Kliknij obiekt na mapie przyciskiem „Obrysuj obiekt” na marginesie.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Podobne obiekty</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Podobieństwo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Minimalne podobieństwo</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>Kolor nie mierzy podobieństwa: pokazano wszystko, co znaleziono</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Zachowany</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Odrzucony</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>podobny w {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Zachowane: {0}, odrzucone: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>Niepokazane: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Kliknij obiekt przyciskiem „Obrysuj obiekt” na marginesie: podobne do niego obiekty są szukane na mapie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Brak podobnych obiektów na mapie.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Żaden nie jest aż tak podobny: obniż podobieństwo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Obiekty w promieniu {0} m od zachowanych obiektów</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Zachowaj w promieniu {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Zachowaj pobliskie obiekty: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Zachowaj pobliskie obiekty</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Obiekty z {0} w pobliżu zachowanych obiektów i klikniętego są wybrane: Filtruj je zachowa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Widżet warstwy obiektów w tym duecie: wybierane są tam obiekty w pobliżu zachowanych obiektów</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11188,6 +11288,96 @@ Włączyć serwer MCP?</translation>
         <location filename="../ui/widgets/duo_tabs.py" line="188"/>
         <source>Open the panels in their window: the dashboard and the relations</source>
         <translation>Otwórz panele w ich oknie: pulpit i relacje</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Szukaj podobnych obiektów na mapie: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Szukaj podobnych obiektów: najpierw obrysuj obiekt przyciskiem powyżej</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Szukanie podobnych obiektów na mapie…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Flash what is chosen</source>
+        <translation>Podświetl miganiem wybrane</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Nothing is chosen to flash</source>
+        <translation>Nic nie wybrano do podświetlenia miganiem</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Flash</source>
+        <translation>Podświetl miganiem</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Zoom</source>
+        <translation>Przybliż</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Choose on the map</source>
+        <translation>Wybierz na mapie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Outline an object</source>
+        <translation>Obrysuj obiekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Draw a zone</source>
+        <translation>Narysuj strefę</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Move the section</source>
+        <translation>Przesuń przekrój</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Write to a layer</source>
+        <translation>Zapisz w warstwie</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="77"/>
+        <source>Buttons of every panel of vector layers</source>
+        <translation>Przyciski wszystkich paneli warstw wektorowych</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="78"/>
+        <source>Buttons of every panel of rasters</source>
+        <translation>Przyciski wszystkich paneli rastrów</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="79"/>
+        <source>Buttons of every panel of point clouds</source>
+        <translation>Przyciski wszystkich paneli chmur punktów</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="611"/>
+        <source>Buttons of this panel</source>
+        <translation>Przyciski tego panelu</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="617"/>
+        <source>As for every panel of its layers</source>
+        <translation>Jak we wszystkich panelach jego warstw</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Nic z {layers} nie leży w promieniu {0} m od zachowanych obiektów.</translation>
     </message>
 </context>
 <context>
@@ -16616,6 +16806,11 @@ Upewnij się, że tabela PostgreSQL ma zdefiniowany PRIMARY KEY.</translation>
         <source>Cross</source>
         <translation>Krzyżują</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Podobne obiekty</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -21628,6 +21823,41 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <translation>{child}.{child_field} zawiera {parent}.{parent_field}</translation>
     </message>
     <message>
+        <location filename="../ui/layout/relations_view.py" line="164"/>
+        <source>guessed link</source>
+        <translation>domniemane powiązanie</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="393"/>
+        <source>{field} ?</source>
+        <translation>{field}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="394"/>
+        <source>Guessed link: every value of {child_field} in {child} is a value of {parent_field} in {parent}. Click to add it to the relations of the project.</source>
+        <translation>Domniemane powiązanie: każda wartość {child_field} w {child} jest wartością {parent_field} w {parent}. Kliknij, aby dodać je do relacji projektu.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="401"/>
+        <source>Added to the relations of the project. Click to take it back.</source>
+        <translation>Dodano do relacji projektu. Kliknij, aby cofnąć.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="686"/>
+        <source>This link was not added</source>
+        <translation>To powiązanie nie zostało dodane</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="710"/>
+        <source>This link was not taken back</source>
+        <translation>To powiązanie nie zostało cofnięte</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="693"/>
+        <source>The values of its two layers no longer tell it.</source>
+        <translation>Wartości obu warstw już nie wskazują tego powiązania.</translation>
+    </message>
+    <message>
         <location filename="../ui/layout/panels_window.py" line="1"/>
         <source>Map</source>
         <translation>Mapa</translation>
@@ -21656,6 +21886,16 @@ Pochodzi z {1}, jest sprawdzany przez SHA-256 i trafia do twojego profilu QGIS. 
         <location filename="../ui/layout/panels_zones.py" line="1"/>
         <source>Map hidden: the window is too narrow</source>
         <translation>Mapa ukryta: okno jest zbyt wąskie</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Przeciągnij, aby ustawić szerokość mapy. Dwuklik: ponownie jej automatyczna szerokość</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Brak mapy: QGIS nie mógł jej utworzyć</translation>
     </message>
 </context>
 <context>

@@ -313,14 +313,15 @@ def test_a_second_link_to_a_layer_goes_around_the_layers_and_a_layer_linked_to_i
     assert not overlap(around.label, plan.bonds[0].label) and not overlap(around.label, plan.bonds[1].label)
 
 
-def graph(links, layers=None):
-    """A panel that counts each layer of ``links``."""
-    layers = layers or list(dict.fromkeys(name for link in links for name in (link.parent, link.child)))
+def graph(links, layers=None, guessed=()):
+    """A panel that counts each layer of ``links`` and of the links ``guessed``."""
+    layers = layers or list(dict.fromkeys(name for link in (*links, *guessed) for name in (link.parent, link.child)))
     rows = [row(index, "stat", layer) for index, layer in enumerate(layers)]
     return build([dict(id="m1", title="All", place=TOP, rows=rows),
                   dict(id="m2", title="Low", place=BOTTOM, rows=[row(1, "values", layers[-1], "name", "m2")])],
                  {"m1": "m2"}, {layer: layer for layer in layers},
-                 lambda asked: [link for link in links if link.parent in asked and link.child in asked])
+                 lambda asked: [link for link in links if link.parent in asked and link.child in asked],
+                 guessed_of=lambda asked: [link for link in guessed if link.parent in asked and link.child in asked])
 
 
 def star(children):
@@ -356,7 +357,11 @@ ORDERS = {"a layer under a loop, read first": ["C", "A", "B"], "links both ways"
 @pytest.mark.parametrize("width", [0, relations_map.LEAST_WIDTH, 972, 1400, 1900])
 @pytest.mark.parametrize("shape", sorted(SHAPES))
 def test_whatever_the_links_no_link_crosses_a_layer_and_each_one_reaches_its_two(shape, width, label_wide):
-    found = graph(SHAPES[shape], ORDERS.get(shape))
+    drawn_cleanly(graph(SHAPES[shape], ORDERS.get(shape)), shape, width, label_wide)
+
+
+def drawn_cleanly(found, shape, width, label_wide):
+    """No link of ``found`` crosses a layer, each one reaches its two, no key stands on another one or on a layer."""
     plan = place(found, width, lambda link: label_wide)
     wide, tall = plan.size
     assert wide == max(width, least_width(found)) and least_width(found) >= relations_map.LEAST_WIDTH
@@ -372,7 +377,7 @@ def test_whatever_the_links_no_link_crosses_a_layer_and_each_one_reaches_its_two
         parent, child = cards[bond.link.parent], cards[bond.link.child]
         if len(bond.path) == 2:  # straight down
             (x, top), (same, bottom) = bond.path
-            assert x == same and (top, bottom) == (parent[1] + parent[3], child[1]), bond.link
+            assert x == same and (top, bottom) == (parent[1] + parent[3], child[1]) and top < bottom, bond.link
             for end in (parent, child):
                 assert end[0] < x < end[0] + end[2], (bond.link, end)
             for layer, card in cards.items():
@@ -395,13 +400,18 @@ def test_whatever_the_links_no_link_crosses_a_layer_and_each_one_reaches_its_two
     assert all(label[2:] == (label_wide, relations_map.PILL) for label in labels)
     assert not [(one, other) for index, one in enumerate(labels) for other in labels[index + 1:] if overlap(one, other)]
     assert not [(one, card) for one in labels for card in cards.values() if overlap(one, card)]
-    for bond in plan.bonds:  # the key of a link is said on its own line, or ends on it
+    for bond in plan.bonds:  # the key of a link is said on its own line, or ends on it; a guessed one takes what is left
         x, _y, wide, _tall = bond.label
         line = bond.path[0][0] if len(bond.path) == 2 else bond.path[1][0]
-        assert x <= line <= x + wide + 10 or shape in ("three links between two layers", "five links between two layers")
+        assert x <= line <= x + wide + 10 or bond.guessed or shape in ("three links between two layers",
+                                                                       "five links between two layers"), bond.link
     # No layer above one of those it depends on, but in a loop of links
     assert all(cards[link.parent][1] < cards[link.child][1] for link in found.links
                if link.child not in ancestors(found.links, link.parent)), found.cards
+    # Each link once, those guessed after the others
+    assert [bond.link for bond in plan.bonds] == [link for link in (*dict.fromkeys(found.links), *found.guessed)
+                                                  if link.parent != link.child]
+    assert [bond.guessed for bond in plan.bonds] == [bond.link in found.guessed for bond in plan.bonds]
 
 
 def test_a_layer_under_two_others_stands_under_both_and_hangs_by_the_nearest():
@@ -502,3 +512,168 @@ def test_a_project_without_a_panel_or_without_a_layer_draws_nothing():
     assert place(empty, 900).size == (900, relations_map.EDGE)
     alone = build([dict(id="m1", title="A", place=TOP, rows=[])], {}, {}, links_of)
     assert alone.cards == () and place(alone, 900).bands["m1"][3] == relations_map.HEAD + relations_map.FOOT
+
+
+# --- links only guessed (the mockup: dotted, « field ? », a click confirms them) ------------------------------------
+
+GUESS = Link("D", "name", "S", "district")  # the stops bear the name of their district: nothing declares it
+
+
+def with_stops(guessed, links=LINKS, first=None):
+    """Districts over places over visits, and stops a duo counts; ``guessed`` between the layers it reads (None: no
+    guess asked)."""
+    names = dict(NAMES, S="Stops")
+    rows = [row(1, "values", "D", "name"), row(2, "stat", "P"), row(3, "values", "S", "line")]
+    if first is not None:
+        rows.insert(0, row(9, "stat", first))
+    panels_of = [dict(id="m1", title="Districts", place=TOP, rows=rows),
+                 dict(id="m2", title="Visits", place=BOTTOM, rows=[row(1, "values", "V", "status", "m2")])]
+    asked = []
+
+    def guessed_of(layers):
+        asked.append(sorted(layers))
+        return [link for link in guessed if link.parent in layers and link.child in layers]
+    return build(panels_of, {"m1": "m2"}, names, lambda layers: [
+        link for link in links if link.parent in layers and link.child in layers],
+        guessed_of=guessed_of if guessed is not None else None), asked
+
+
+def test_a_guessed_link_is_drawn_apart_and_changes_nothing_the_panels_follow():
+    found, asked = with_stops([GUESS])
+    plain = with_stops(None)[0]
+    assert found.guessed == (GUESS,) and asked == [["D", "P", "S", "V"]]  # asked once, for the layers drawn
+    assert found._replace(guessed=()) == plain  # the same cards, links, subjects
+    assert GUESS not in found.links and not any(field.key for card in found.cards if card.layer == "S"
+                                                for field in card.fields)
+    for node in (node for band in found.bands() for node in band.nodes):
+        assert followed(found, node) == followed(plain, node) and carried(found, node) == carried(plain, node)
+        assert touched(found, node) == touched(plain, node)
+    district = found.node("m1", "m1.w1")
+    assert "S" not in followed(found, district)  # a district chosen does not reach the stops by a guess
+    plan = place(found, 1200)
+    assert [(bond.link, bond.guessed) for bond in plan.bonds] == [(LINKS[0], False), (LINKS[1], False), (GUESS, True)]
+    assert relations_map.Bond(GUESS, (), (0, 0, 0, 0)).guessed is False  # a link of the project by default
+    # Once the project declares it, it is a link as the others: followed, its key among the fields
+    confirmed = with_stops([GUESS], LINKS + [GUESS])[0]
+    assert confirmed.guessed == () and GUESS in confirmed.links and "S" in followed(confirmed, district)
+
+
+def test_a_guessed_link_between_two_linked_layers_or_a_second_one_between_two_layers_is_left_out():
+    other = Link("D", "code", "S", "district_code")
+    guessed = [Link("D", "code", "P", "district_code"), Link("P", "district", "D", "id"),  # already linked
+               GUESS, other,  # a second one between the districts and the stops
+               Link("D", "name", "T", "district"),  # the trees: not drawn
+               Link("S", "id", "S", "next")]  # a layer to itself
+    found = with_stops(guessed)[0]
+    assert found.guessed == (GUESS,)
+    assert with_stops([other, GUESS])[0].guessed == (other,)  # the first one given
+    assert with_stops([])[0].guessed == () and build([], {}, NAMES, links_of, guessed_of=lambda layers: [GUESS]).guessed == ()
+
+
+def test_a_layer_only_a_guessed_link_holds_stands_under_the_layer_it_would_be_linked_to():
+    found = with_stops([GUESS], first="S")[0]  # the stops read first: alone, they would stand at the top
+    assert [card.layer for card in found.cards] == ["S", "D", "P", "V"]  # what the panels follow keeps its order
+    plan = place(found, 1200)
+    assert plan.cards["D"][1] < plan.cards["P"][1] < plan.cards["V"][1]
+    assert plan.cards["D"][1] < plan.cards["S"][1]
+    bond = next(bond for bond in plan.bonds if bond.guessed)
+    (x, top), (same, bottom) = bond.path  # straight down from the districts, beside the layers between
+    assert x == same and top == plan.cards["D"][1] + plan.cards["D"][3] and bottom == plan.cards["S"][1]
+    for layer, card in plan.cards.items():
+        if top < card[1] < bottom:
+            assert x > card[0] + card[2], layer
+    drawn_cleanly(found, "stops", 1200, 120)
+
+
+def test_a_guessed_link_that_would_close_a_loop_or_hang_a_layer_twice_goes_around_the_layers():
+    chain = [Link("A", "id", "B", "a"), Link("B", "id", "C", "b")]
+    back = Link("C", "id", "A", "c")  # the first layer under the last: a loop
+    found = graph(chain, guessed=[back])
+    plan = place(found, 1200)
+    assert [card.layer for card in found.cards] == ["A", "B", "C"]
+    assert plan.cards["A"][1] < plan.cards["B"][1] < plan.cards["C"][1]
+    bond = plan.bonds[-1]
+    assert bond.guessed and len(bond.path) == 4 and bond.path[0][1] > bond.path[3][1]  # around, back up
+    over = Link("A", "code", "C", "a_code")  # the last layer hangs by the link of the project already
+    bond = place(graph(chain, guessed=[over]), 1200).bonds[-1]
+    assert bond.guessed and len(bond.path) == 4
+    twice = [Link("A", "id", "X", "a"), Link("B", "id", "X", "b")]  # one layer, two guesses: it hangs by the first
+    plan = place(graph(chain, guessed=twice), 1200)
+    assert [len(bond.path) for bond in plan.bonds if bond.guessed] == [2, 4]
+    for guessed in ([back], [over], twice):
+        for width in (0, 1400):
+            drawn_cleanly(graph(chain, guessed=guessed), "guessed", width, 120)
+
+
+GUESSED_SHAPES = {
+    "a layer under a loop by a guess": (SHAPES["a loop"], [Link("C", "id", "X", "c")]),
+    "a star and its guesses": (star(4), [Link("C00", "id", "G0", "c"), Link("C01", "id", "G1", "c"),
+                                         Link("G0", "id", "G2", "g")]),
+    "a guess beside a key": (SHAPES["two parents, the far one first"], [Link("D", "code", "X", "d")]),
+    "guesses only": ([], [Link("A", "id", "B", "a"), Link("B", "id", "C", "b"), Link("C", "id", "A", "c")]),
+}
+
+
+@pytest.mark.parametrize("width", [0, 1400])
+@pytest.mark.parametrize("shape", sorted(GUESSED_SHAPES))
+def test_whatever_the_guesses_no_link_crosses_a_layer_and_each_one_reaches_its_two(shape, width):
+    links, guessed = GUESSED_SHAPES[shape]
+    found = graph(links, guessed=guessed)
+    assert set(found.guessed) == set(guessed)
+    drawn_cleanly(found, shape, width, 120)
+
+
+def _key(parent, field, child):
+    return Link(parent, field, child, "k" + parent)
+
+
+# Keys of the project a guessed key pushed off their lines, and maps the review of 18/12/2026 drew at random
+CROWDED = [
+    (["A", "B", "C", "D"], [_key("D", "id0", "B"), _key("C", "id1", "D"), _key("C", "id0", "D"), _key("B", "id0", "D"),
+                            _key("A", "id1", "C")], [_key("B", "id0", "A")]),
+    (["A", "B", "C"], [_key("C", "id1", "B"), _key("C", "id1", "A"), _key("B", "id1", "C"), _key("A", "id1", "C")],
+     [_key("B", "id1", "A")]),
+    (["A", "B", "C", "D"], [_key("A", "id0", "D"), _key("D", "id1", "A"), _key("B", "id1", "A"), _key("B", "id0", "A")],
+     [_key("A", "id1", "C"), _key("D", "id0", "B")]),
+    (["A", "B", "C"], [_key("B", "id1", "A"), _key("C", "id0", "A"), _key("A", "id1", "C"), _key("A", "id1", "B")],
+     [_key("B", "id0", "C"), _key("A", "id0", "B")]),
+]
+
+
+@pytest.mark.parametrize("width", [0, 1400])
+@pytest.mark.parametrize("case", range(len(CROWDED)))
+def test_a_guessed_key_takes_the_room_the_keys_of_the_project_leave(case, width):
+    layers, links, guessed = CROWDED[case]
+    for found in (graph(links, layers), graph(links, layers, guessed)):
+        drawn_cleanly(found, "crowded", width, 120)  # each key of the project on its line, with a guess or without
+
+
+def test_guesses_drawn_at_random_never_change_what_the_panels_follow():
+    picker = random.Random(11)
+    for _run in range(400):
+        layers = list("ABCDEFG"[:picker.randint(2, 7)])
+        links, guessed = [], []
+        for _link in range(picker.randint(0, 7)):
+            parent, child = picker.sample(layers, 2)
+            (guessed if picker.random() < 0.4 else links).append(_key(parent, f"id{picker.randint(0, 1)}", child))
+        found, plain = graph(links, layers, guessed), graph(links, layers)
+        assert found._replace(guessed=()) == plain
+        assert not {frozenset((link.parent, link.child)) for link in found.guessed} & {
+            frozenset((link.parent, link.child)) for link in found.links}
+        plan = place(found, 1200)
+        shown = sorted(plan.cards, key=lambda layer: plan.cards[layer][1])  # the layers as the map shows them
+        for node in (node for band in found.bands() for node in band.nodes):
+            assert sorted(followed(found, node)) == sorted(followed(plain, node))
+            assert carried(found, node) == carried(plain, node)
+            assert followed(found, node) == [layer for layer in shown if layer in followed(found, node)]  # its order
+        assert sorted(bond.link for bond in plan.bonds if bond.guessed) == sorted(found.guessed)
+        for bond in plan.bonds:
+            if bond.guessed and len(bond.path) == 2:  # one a layer hangs by goes down to it
+                assert plan.cards[bond.link.parent][1] < plan.cards[bond.link.child][1], (links, guessed)
+        try:
+            for width in (0, 1400):
+                drawn_cleanly(plain, "random", width, 120)
+        except AssertionError:
+            continue  # a map the links of the project crowd by themselves (three between two layers)
+        for width in (0, 1400):
+            drawn_cleanly(found, "random", width, 120)

@@ -383,6 +383,7 @@ class CoverageDockExtras(QObject):
         host_layout.setSpacing(0)
         strip = SelectionStrip(host)
         strip.linked.connect(self._on_strip_link)
+        strip.dropped.connect(self._on_strip_chip)
         host_layout.addWidget(strip)
         host.setVisible(False)
         layout.addWidget(host, 0)
@@ -863,6 +864,7 @@ class CoverageDockExtras(QObject):
         self._guarded(self._release_zone_tool)
         if self._strip_timer is not None:
             self._guarded(self._strip_timer.stop)
+        self._guarded(lambda: self._watch_source(None))
         if self._native() is not None:
             self._guarded(self._native().release)  # the fields the band holds are not its own
         widgets = [self._card, self._strip_host, *self._tools.values()]
@@ -945,31 +947,85 @@ class CoverageDockExtras(QObject):
                     tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
                 choice = self._vector_choice()
-                caption, value = native.band(*choice, kept=self._say_look(choice) == 'kept')
+                look = self._say_look(choice)
+                alone = not native.beside()
+                if look == 'rest' and alone:  # alone at the foot of EXPLORING: hidden at rest, as the band of the
+                    self._show_host(False, native)  # panels (chosen by the user on 18/12/2026)
+                    return
+                caption, value = native.band(*choice, kept=look == 'kept', labelled=bool(getattr(strip, '_chips', None)),
+                                             alone=alone)
         if choice is None:
             self._say_look(None)
         strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
                           caption, value, tooltip)
-        host.setVisible(True)
+        self._show_host(True, native)
+
+    def _show_host(self, shown: bool, native: Any) -> None:
+        """The band comes or goes: the handle between the halves is placed again for the height EXPLORING takes
+        (unless the user placed it), as when the band of the panels comes."""
+        host = self._strip_host
+        hidden = getattr(host, 'isHidden', None)
+        moved = callable(hidden) and hidden() == shown
+        host.setVisible(shown)
+        if moved and native is not None and native.cards is True and not native.beside():
+            try:
+                native._band_resized()
+            except RuntimeError:  # the dock went away
+                pass
 
     def _say_look(self, choice: Optional[tuple]) -> str:
-        """The look of the band and its link, for a vector layer with FILTERING (``choice``, of ``_vector_choice``),
-        those of the band of the panels; the look of before otherwise (a raster, a cloud, the band alone). Returns
-        the look given."""
+        """The look of the band and its link, for a vector layer (``choice``, of ``_vector_choice``), those of the band
+        of the panels, with FILTERING or alone at the foot of EXPLORING (« Mêmes règles », chosen by the user on
+        18/12/2026); the look of before otherwise (a raster, a cloud). Returns the look given."""
         strip, native = self._strip, self._native()
         if strip is None or not hasattr(strip, 'set_state'):
             return ''
-        if choice is None or native is None or not strip.is_joined():
+        if choice is None or native is None:
             strip.set_state('')
             strip.set_link('')
+            strip.set_chips(())
             return ''
+        alone = not native.beside()  # FILTERING is not beside it: its layers to filter are none of its business
+        self._watch_source(getattr(self.dockwidget, 'current_layer', None))
         group, names, _count, expression = choice[:4]
-        chosen, filtered = bool(names or expression), bool(native.filtered_layers())
-        state = native.state(native.choice_key(group, names, expression), chosen, filtered)
+        chosen, filtered = bool(names or expression), bool(native.filtered_layers(alone))
+        state = native.state(native.choice_key(group, names, expression), chosen, filtered, alone)
         strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
-        strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '')
+        strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '',
+                       self._strip_layer_name() if alone and filtered else "")
+        keys = getattr(self, '_chosen_keys', ())
+        named = group in TAKEN_BACK and len(keys) == len(names) and all(str(name).strip() for name in names)
+        strip.set_chips(names if named else (), keys if named else ())  # each feature with its cross; a NULL name: said
+        self._chips_group = group
         return state
+
+    def _watch_source(self, layer: Any) -> None:
+        """The filter of the source layer set or taken back elsewhere (a panel, Undo, the agent) is said by the band:
+        alone, no count of the layers to filter tells it."""
+        old = getattr(self, '_watched_source', None)
+        if old is layer:
+            return
+        if old is not None:
+            try:
+                old.subsetStringChanged.disconnect(self.schedule_strip)
+            except (TypeError, RuntimeError):  # gone with its layer
+                pass
+        self._watched_source = None
+        if layer is not None and hasattr(layer, 'subsetStringChanged'):
+            try:
+                layer.subsetStringChanged.connect(self.schedule_strip)
+                self._watched_source = layer
+            except (TypeError, RuntimeError):
+                pass
+
+    def _on_strip_chip(self, index: int) -> None:
+        """The cross of the label of a feature: that one is taken back (``NativeDuo.drop_feature``), the one the label
+        showed, whatever the list became since."""
+        native, strip = self._native(), self._strip
+        if native is not None and strip is not None:
+            native.drop_feature(getattr(self, '_chips_group', ''), strip.chip_key(index))
+            self.schedule_strip()
 
     def _on_strip_link(self, role: str) -> None:
         """« Clear » takes the choice of EXPLORING back, « Unfilter » removes the filter (``NativeDuo``)."""
@@ -977,7 +1033,7 @@ class CoverageDockExtras(QObject):
         if native is None:
             return
         if role == 'unfilter':
-            native.unfilter()
+            native.unfilter(alone=not native.beside())
         elif role == 'clear':
             native.take_back()
         self.schedule_strip()
@@ -1005,11 +1061,16 @@ class CoverageDockExtras(QObject):
             return ''
 
     def say_joined(self) -> None:
-        """The numbers of the layers to filter came: the band says them, nothing else is read again."""
+        """The numbers of the layers to filter came: the band says them, nothing else is read again. Never alone: it
+        says nothing of the layers to filter then (``_update_strip``)."""
+        native = self._native()
+        if native is None or not native.beside():
+            return
         if self._strip is not None and self._strip_kind == 'vector' \
                 and self._safe_id(getattr(self.dockwidget, 'current_layer', None)) is not None:
             choice = self._vector_choice()
-            caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept')
+            caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept',
+                                                 labelled=bool(getattr(self._strip, '_chips', None)))
             self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
 
     def _vector_choice(self) -> tuple:
@@ -1020,12 +1081,16 @@ class CoverageDockExtras(QObject):
         count, has_expression = self._vector_selection_count(layer.id(), group)
         exploring = (getattr(dw, 'widgets', None) or {}).get('EXPLORING', {})
         names, expression = [], ''
+        self._chosen_keys = ()  # the feature ids of ``names``, in their order: what the labels of the band take back
         if count and group == 'single_selection':
             from qgis.PyQt.QtWidgets import QComboBox
             box = exploring['SINGLE_SELECTION_FEATURES']['WIDGET'].findChild(QComboBox)
             names = [box.currentText() if box is not None else '1']
+            self._chosen_keys = (None,) if box is not None else ()
         elif count and group == 'multiple_selection':
-            names = [str(item[0]) for item in exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []]
+            items = exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []
+            names = [str(item[0]) for item in items]
+            self._chosen_keys = tuple(item[1] for item in items)
         elif has_expression:
             try:
                 from ...filtermate_core.domain.expression_kind import is_filter_expression

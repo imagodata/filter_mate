@@ -688,6 +688,28 @@ def similar_candidate_points(layer: Any, criterion: Any, reference: Any, visible
         reference: The object drawn by SAM (layer CRS).
         visible: The visible map (layer CRS): the search stays where the user looks.
     """
+    low, high = reference.area() * max(CANDIDATE_RATIO[0], CANDIDATE_MIN_SHARE), reference.area() * CANDIDATE_RATIO[1]
+    points = []
+    for part in similar_patches(layer, criterion, reference, visible, low, high, limit):
+        point = part.pointOnSurface().asPoint()
+        points.append((point.x(), point.y()))
+    return points
+
+
+def similar_patches(layer: Any, criterion: Any, reference: Any, visible: Any, low: float, high: float,
+                    limit: int = SIMILAR_CANDIDATES) -> List[Any]:
+    """The patches of ``criterion`` in the visible map of an area from ``low`` to ``high`` (layer units), apart from the
+    object ``reference``, nearest to it first (by a point inside each): at most ``limit``.
+
+    Main thread, read as :func:`similar_candidate_points` reads them: their polygons are only
+    measured, not simplified.
+
+    Args:
+        layer: The raster whose values are read (the base raster, not a filtered or sampled view).
+        criterion: Pixels like the one under the object.
+        reference: The object (layer CRS): a patch that touches it is a part of it.
+        visible: The visible map (layer CRS).
+    """
     import math
     from dataclasses import replace
     from qgis.core import QgsRectangle
@@ -716,15 +738,14 @@ def similar_candidate_points(layer: Any, criterion: Any, reference: Any, visible
                                  max_pixels=SIMILAR_LIVE_MAX_PIXELS, opening=criterion.object_opening,
                                  max_vertices=sys.maxsize).geometry  # only measured: no simplification
     inside = reference.pointOnSurface().asPoint()
-    points = []
-    low, high = reference.area() * max(CANDIDATE_RATIO[0], CANDIDATE_MIN_SHARE), reference.area() * CANDIDATE_RATIO[1]
+    found = []
     for part in geometry_parts(patches):
         if not low <= part.area() <= high or part.intersects(reference):
             continue
         point = part.pointOnSurface().asPoint()
-        points.append(((point.x() - inside.x()) ** 2 + (point.y() - inside.y()) ** 2, (point.x(), point.y())))
-    points.sort()
-    return [point for _distance, point in points[:limit]]
+        found.append(((point.x() - inside.x()) ** 2 + (point.y() - inside.y()) ** 2, (point.x(), point.y()), part))
+    found.sort(key=lambda item: item[:2])  # by the point inside them: two patches never share it
+    return [part for _distance, _point, part in found[:limit]]
 
 
 def overlap(first: Any, second: Any) -> float:
@@ -1038,6 +1059,8 @@ class SimilarObjectsTask(QgsTask):
             encoded here and ``task.error`` a failure.
     """
 
+    appearance_min = SIMILAR_APPEARANCE_MIN  # the least cosine of :meth:`_looks_alike`; a search may ask for its own
+
     def __init__(self, source: str, provider_key: str, renderer: Any, crs: Any, model: Any,
                  raster: Tuple[float, float, float, float], cell: float, points: List[Tuple[float, float]],
                  reference_wkt: str, ratio: Tuple[float, float], shape: bool, callback: Any,
@@ -1069,8 +1092,6 @@ class SimilarObjectsTask(QgsTask):
         return self.stopped or self.isCanceled()
 
     def run(self) -> bool:
-        from qgis.core import QgsGeometry, QgsPointXY
-        from .geometry_tools import compactness
         pipe = None
         try:
             if self._given_up():
@@ -1079,48 +1100,7 @@ class SimilarObjectsTask(QgsTask):
             self.look = None
             if pipe is None:
                 raise RuntimeError('the layer could not be opened')
-            reference = QgsGeometry.fromWkt(self.reference_wkt)
-            reference_area, reference_shape = reference.area(), compactness(reference)
-            kept: List[Any] = [reference] + [geometry for geometry in (QgsGeometry.fromWkt(wkt) for wkt in self.existing)
-                                             if not geometry.isEmpty()]
-            bounds = QgsGeometry.fromRect(QgsRectangle(*self.raster))
-            windows = plan_similar_windows(self.points, self.raster, self.cell, int(self.model.input_size),
-                                           self.click_window)
-            done = 0
-            for window, members, on_click in windows:
-                if self._given_up():
-                    return False
-                if on_click:
-                    embedding = self.click_embedding
-                else:
-                    image = render_drawing(pipe, window, self._given_up)
-                    if self._given_up():
-                        return False
-                    embedding = self.model.embed(image_to_rgb(image))
-                    self.encoded += 1
-                for index in members:
-                    if self._given_up():
-                        return False
-                    done += 1
-                    self.setProgress(100.0 * done / max(1, len(self.points)))
-                    x, y = self.points[index]
-                    where = QgsGeometry.fromPointXY(QgsPointXY(x, y))
-                    if any(found.contains(where) for found in kept):
-                        continue  # a patch of an object already drawn
-                    self.examined += 1
-                    found, mask = point_object(self.model, embedding, window, x, y, self.crs_wkt)
-                    if found is not None and not found.isEmpty():
-                        found = found.intersection(bounds)  # past the raster the window is black: nothing was drawn
-                    if found is None or found.isEmpty() or any(overlap(found, other) >= SAME_OBJECT_IOU for other in kept):
-                        continue
-                    if is_similar(found, reference_area, reference_shape, self.ratio, self.shape):
-                        kept.append(found)  # drawn: its patches are not prompted again, whatever its appearance
-                        features = pooled_features(embedding, mask)
-                        if self._looks_alike(embedding, mask, features):
-                            wkt = found.asWkt()
-                            self.wkts.append(wkt)
-                            self.features[wkt] = features
-            return not self._given_up()
+            return self._search(pipe)
         except Exception as exc:  # the model is third party code: its failure is told, not raised in a task
             from . import sam_model
             self.error = str(exc) or type(exc).__name__
@@ -1130,8 +1110,55 @@ class SimilarObjectsTask(QgsTask):
         finally:
             pipe = None  # noqa: F841 - its provider goes in the thread that made it
 
+    def _search(self, pipe: Any) -> bool:
+        """Draw the candidates with the windows ``pipe`` draws (:func:`open_drawing`) and keep the objects alike."""
+        from qgis.core import QgsGeometry, QgsPointXY
+        from .geometry_tools import compactness
+        reference = QgsGeometry.fromWkt(self.reference_wkt)
+        reference_area, reference_shape = reference.area(), compactness(reference)
+        kept: List[Any] = [reference] + [geometry for geometry in (QgsGeometry.fromWkt(wkt) for wkt in self.existing)
+                                         if not geometry.isEmpty()]
+        bounds = QgsGeometry.fromRect(QgsRectangle(*self.raster))
+        windows = plan_similar_windows(self.points, self.raster, self.cell, int(self.model.input_size),
+                                       self.click_window)
+        done = 0
+        for window, members, on_click in windows:
+            if self._given_up():
+                return False
+            if on_click:
+                embedding = self.click_embedding
+            else:
+                image = render_drawing(pipe, window, self._given_up)
+                if self._given_up():
+                    return False
+                embedding = self.model.embed(image_to_rgb(image))
+                self.encoded += 1
+            for index in members:
+                if self._given_up():
+                    return False
+                done += 1
+                self.setProgress(100.0 * done / max(1, len(self.points)))
+                x, y = self.points[index]
+                where = QgsGeometry.fromPointXY(QgsPointXY(x, y))
+                if any(found.contains(where) for found in kept):
+                    continue  # a patch of an object already drawn
+                self.examined += 1
+                found, mask = point_object(self.model, embedding, window, x, y, self.crs_wkt)
+                if found is not None and not found.isEmpty():
+                    found = found.intersection(bounds)  # past the raster the window is black: nothing was drawn
+                if found is None or found.isEmpty() or any(overlap(found, other) >= SAME_OBJECT_IOU for other in kept):
+                    continue
+                if is_similar(found, reference_area, reference_shape, self.ratio, self.shape):
+                    kept.append(found)  # drawn: its patches are not prompted again, whatever its appearance
+                    features = pooled_features(embedding, mask)
+                    if self._looks_alike(embedding, mask, features):
+                        wkt = found.asWkt()
+                        self.wkts.append(wkt)
+                        self.features[wkt] = features
+        return not self._given_up()
+
     def _looks_alike(self, embedding: Any, mask: Any, features: Any = None) -> bool:
-        """Its SAM features point like the clicked object's (``SIMILAR_APPEARANCE_MIN``); True when either is unknown.
+        """Its SAM features point like the clicked object's (``appearance_min``); True when either is unknown.
 
         ``features``: those of the object when already pooled; read from ``embedding`` and ``mask`` otherwise.
         """
@@ -1140,7 +1167,7 @@ class SimilarObjectsTask(QgsTask):
             return True
         if features is None:
             features = pooled_features(embedding, mask)
-        return features is None or float(np.dot(features, self.reference_features)) >= SIMILAR_APPEARANCE_MIN
+        return features is None or float(np.dot(features, self.reference_features)) >= self.appearance_min
 
     def finished(self, result: bool) -> None:
         callback, self.callback = self.callback, None

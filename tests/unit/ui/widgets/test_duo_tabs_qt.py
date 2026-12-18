@@ -796,3 +796,86 @@ def test_a_bar_built_again_on_another_side_has_its_gaps_back(bar):
     bar.dock._fm_sections.view.on = True
     bar.main.sync()
     assert bar.layout.spacing() == bar.module.GAP
+
+
+def test_the_band_holds_the_relation_of_filtering_on_a_line_of_its_own(band):
+    """A panel above FILTERING in the place of EXPLORING (asked on 18/12/2026): the relation and the distance of
+    FILTERING in the band, as in the band of EXPLORING (ui/layout/native_filtering.py lends them by ``form``)."""
+    assert band.say([], "")
+    low = band.maximumHeight()
+    relation = QtWidgets.QComboBox()
+    band.form().addWidget(relation)
+    band.set_joined(True)
+    band.fit()
+    assert band.is_joined() and not band._form.isHidden() and band.maximumHeight() > low
+    assert band.say([], ""), "its new height is told at the next saying"
+    assert not band.say([], ""), "once"
+    band.set_joined(False)
+    assert not band.is_joined() and band._form.isHidden() and band.maximumHeight() == low
+
+
+def test_the_band_of_a_duo_sets_the_relation_and_the_distance_of_its_spatial_filter(band, monkeypatch):
+    """« intersect par défaut et buffer » (asked on 18/12/2026): the relation and the distance of the spatial filter of
+    the duo on a line of the band, written as in its editor once the arrows are let go."""
+    written = []
+    row = {"id": "m2.w1", "kind": "spatial",
+           "settings": {"geometric_predicates": ["Intersect", "Touch"], "buffer_value": 12.345}}
+    assert band.say([], "")
+    low = band.maximumHeight()
+    band.set_relation(("module_m2", row), lambda *told: written.append(told))
+    assert band.holds_relation() and not band._own.isHidden() and band.maximumHeight() > low
+    assert band._predicate.currentData() == "Intersect" and band._use.isChecked()
+    assert written == [] and not band._relation_timer.isActive(), "shown, not written"
+    band._distance.setValue(40.0)
+    assert band._relation_timer.isActive()
+    band.flush()  # Filter clicked before the arrows are let go
+    assert written == [("module_m2", "m2.w1", None, 40.0, True)], "the distance alone: its relations stay"
+    assert not band._relation_timer.isActive()
+    band.set_relation(("module_m2", row), lambda *told: written.append(told))  # filled again: nothing set yet
+    band._predicate.setCurrentIndex(band._predicate.findData("Touch"))
+    band._relation_timer.timeout.emit()  # the arrows let go
+    assert written[-1] == ("module_m2", "m2.w1", "Touch", None, True), "the relation alone: its distance not rounded"
+    band.set_relation(("module_m2", row), lambda *told: written.append(told))
+    band._use.setChecked(False)  # turned off at once, nothing else written
+    assert written[-1] == ("module_m2", "m2.w1", None, None, False)
+    band.set_relation(("module_m2", row), lambda *told: False)  # refused: a filter running
+    band._distance.setValue(80.0)
+    band.flush()
+    assert band._distance.value() == 12.35 and band._use.isChecked(), "refused: the band says the filter as it is"
+    band.set_relation(("module_m2", dict(row, on=False)), lambda *told: written.append(told), offer=False)
+    assert band.holds_relation() and not band._own.isHidden() and not band._use.isChecked(), "off: there at rest"
+    band.set_joined(True)  # a panel above FILTERING: those of FILTERING instead
+    assert band._own.isHidden() and band.holds_relation()
+    band.set_joined(False)
+    band.set_relation(None)
+    assert not band.holds_relation() and band._form.isHidden() and band.maximumHeight() == low
+
+
+def test_the_band_of_a_duo_proposes_a_spatial_filter_with_a_choice_never_at_rest(band):
+    """« pour encart dans panel type exploring ou duo doit faire apparaître la proposition de filtre intersect par
+    défaut et buffer » (asked on 18/12/2026), the band hidden at rest all the same: proposed with a choice, unchecked,
+    made once checked with the relation and the distance set meanwhile."""
+    written = []
+    proposed = {"id": "", "kind": "spatial", "on": False, "tip": "Places around what is kept in Districts",
+                "settings": {"geometric_predicates": ["Intersect"], "buffer_value": 50.0}}
+    band.say([], "")
+    low = band.maximumHeight()
+    band.set_relation(("module_m2", proposed), lambda *told: written.append(told), offer=False)
+    assert band._own.isHidden() and not band.holds_relation() and band.maximumHeight() == low, "at rest: nothing"
+    band.set_relation(("module_m2", proposed), lambda *told: written.append(told), offer=True)
+    assert not band._own.isHidden() and not band.holds_relation(), "with a choice: proposed, not holding"
+    assert not band._use.isChecked() and band._predicate.currentData() == "Intersect" and band._distance.value() == 50.0
+    assert band._use.toolTip() == "Places around what is kept in Districts" and band.maximumHeight() > low
+    band._distance.setValue(120.0)
+    assert not band._relation_timer.isActive() and written == [], "proposed: nothing written while unchecked"
+    band._use.setChecked(True)
+    assert written == [("module_m2", "", "Intersect", 120.0, True)], "checked: made with what was set"
+    band.set_relation(("module_m2", proposed), lambda *told: False, offer=True)
+    band._use.setChecked(True)
+    assert not band._use.isChecked(), "not made (a filter running): unchecked again, nothing made on the next arrow"
+    made = dict(proposed, id="m2.w4", on=True, settings={"geometric_predicates": ["Intersect"], "buffer_value": 120.0})
+    band.set_relation(("module_m2", made), lambda *told: written.append(told), offer=False)
+    assert band.holds_relation() and band._use.isChecked() and not band._own.isHidden(), "on: seen at rest too"
+    band.set_relation(None)
+    band.set_relation(("module_m2", proposed), lambda *told: written.append(told), offer=False)
+    assert band._own.isHidden() and not band.holds_relation(), "proposed: with a choice only"

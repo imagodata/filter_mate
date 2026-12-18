@@ -17,6 +17,7 @@ COLOR = "#c2185b"
 HALO = "#ffffff"
 OBJECT = "#ffe100"  # the yellow of the mockup, around an object clicked in an orthophoto
 OBJECT_HALO = "#1f1f1f"
+ALIKE = "#ff5fb0"  # the pink of the mockup, around the objects kept like it
 TICK = 0.012  # of the length of a section: the stops at its ends, as wide as its strip at least
 
 
@@ -135,15 +136,17 @@ class PanelZone(QObject):
                 self._lines.append(band)
         self._cuts = wanted
 
-    def show_objects(self, objects: Sequence[Tuple[str, Any]]) -> None:
-        """The outlines of the objects clicked in orthophotos, ``(polygon, its CRS)``, and no other."""
+    def show_objects(self, objects: Sequence[Tuple[Any, ...]]) -> None:
+        """The outlines of the objects clicked in orthophotos, ``(polygon, its CRS)``, and of those kept like them,
+        ``(polygon, its CRS, ALIKE)``; no other."""
+        objects = [(entry[0], entry[1], entry[2] if len(entry) > 2 else OBJECT) for entry in objects]
         wanted = (self._canvas.mapSettings().destinationCrs().authid(),
-                  tuple((wkt, crs.authid() or crs.toWkt()) for wkt, crs in objects)) if objects else ()
+                  tuple((wkt, crs.authid() or crs.toWkt(), shade) for wkt, crs, shade in objects)) if objects else ()
         if wanted == self._objects:
             return
         self._clear_objects()
-        for wkt, crs in objects:
-            for color, width in ((OBJECT_HALO, 4), (OBJECT, 2)):  # read on a roof as on a lawn
+        for wkt, crs, shade in objects:
+            for color, width in ((OBJECT_HALO, 4), (shade, 2)):  # read on a roof as on a lawn
                 band = QgsRubberBand(self._canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
                 band.setStrokeColor(QColor(color))
                 band.setFillColor(QColor(0, 0, 0, 0))
