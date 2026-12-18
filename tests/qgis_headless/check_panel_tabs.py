@@ -515,10 +515,78 @@ def main():
     check("every panel is in the list, with CONFIGURATION and the chain", len(listed) == len(view.listed()) + 2, listed)
     menu.deleteLater()
     shot("14_many.png")
+
+    # The names move along the row (18/12/2026): « ‹ » and « › », there while some names have no room and the two of
+    # them cost the open name nothing
+    back, forth = view.row._steps
+    tabs = [key for key in view.row.sections() if view.row._is_tab(key) and not view.row._is_native(key)]
+    whole = store.read_modules(project)[-1]["title"]
+
+    def names():
+        return [key for key in tabs if view.row.chip(key).isVisible()]
+
+    check("in the dock as it is, the open name is not cut for two arrows", back.isVisible() == forth.isVisible()
+          and (not back.isVisible() or view.row.chip(last).text() == whole) and last in names(),
+          (dock.width(), back.isVisible(), view.row.chip(last).text(), names()))
+    window = qgis.utils.iface.mainWindow()
+    window.resizeDocks([dock], [560], Qt.Orientation.Horizontal)
+    settle(600)
+    first = names()
+    check("fourteen panels in a wider dock: the open tab whole, « ‹ » and « › » go to the others", back.isVisible()
+          and forth.isVisible() and last in first and first == tabs[tabs.index(first[0]):tabs.index(first[-1]) + 1]
+          and view.row.chip(last).text() == whole and back.isEnabled() == (first[0] != tabs[0])
+          and forth.isEnabled() == (first[-1] != tabs[-1]) and (back.isEnabled() or forth.isEnabled()),
+          (dock.width(), back.isVisible(), back.isEnabled(), forth.isVisible(), forth.isEnabled(), first,
+           tabs.index(last), len(tabs)))
+    if not back.isEnabled():
+        view.row.scroll(1)  # the open tab is among the first ones: one name further, « ‹ » has where to go
+        settle(200)
+        first = names()
+    open_before = shown()
+    QTest.mouseClick(back, Qt.MouseButton.LeftButton)
+    settle(200)
+    moved = names()
+    check("« ‹ » shows the name before, without a hole", moved and tabs.index(moved[0]) == tabs.index(first[0]) - 1
+          and moved == tabs[tabs.index(moved[0]):tabs.index(moved[-1]) + 1], (first, moved))
+    inside = [chip for chip in view.row._chips.values() if chip.isVisible()] + [back, forth, view.row._more,
+                                                                              view.row._create]
+    boxes = sorted((chip.geometry() for chip in inside), key=lambda box: box.x())
+    check("the arrows stand between the tabs and EXPORTING, nothing over anything",
+          all(left.right() < right.x() for left, right in zip(boxes, boxes[1:]))
+          and view.row.rect().contains(boxes[-1]) and max(
+              view.row.chip(key).geometry().right() for key in names()) < back.geometry().x()
+          < forth.geometry().x() < view.row.chip("exporting").geometry().x(), [box.getRect() for box in boxes])
+    check("the duo of FilterMate keeps its button beside the names moved", any(
+        view.row.chip(key).isVisible() for key in view.row.sections() if view.row._is_native(key)), names())
+    check("the panels open did not change for it", shown() == open_before, (open_before, shown()))
+    shot("14b_names_moved.png")
+    while view.row.scroll(-1):
+        pass
+    settle(200)
+    check("at the first name, « ‹ » has nothing more", names()[0] == tabs[0] and not back.isEnabled()
+          and forth.isEnabled(), (names(), back.isEnabled(), forth.isEnabled()))
+    shot("14c_first_names.png")
+    while view.row.scroll(1):
+        pass
+    settle(200)
+    check("at the last one, « › » has nothing more", names()[-1] == tabs[-1] and not forth.isEnabled()
+          and back.isEnabled(), (names(), back.isEnabled(), forth.isEnabled()))
+    view.row.scroll(-1)
+    while view.row.chip(last).isVisible() and view.row.scroll(-1):
+        pass  # away from the open tab, whichever side it is on
+    while view.row.chip(last).isVisible() and view.row.scroll(1):
+        pass
+    settle(200)
+    check("the names can leave the open tab out of the row", not view.row.chip(last).isVisible(), names())
+    click(last)  # in the list: its tab has no room where the names are
+    check("the open tab chosen in the list is back in the row", last in names()
+          and view.row.chip(last).isChecked(), names())
+
     window = qgis.utils.iface.mainWindow()
     window.resizeDocks([dock], [300], Qt.Orientation.Horizontal)
     settle(600)
     inside = [chip for chip in view.row._chips.values() if chip.isVisible()] + [view.row._more, view.row._create]
+    inside += [button for button in view.row._steps if button.isVisible()]
     check("narrow, nothing of the row is cut", all(view.row.rect().contains(chip.geometry()) for chip in inside),
           (dock.width(), view.row.width(), [chip.geometry() for chip in inside]))
     check("the dock takes no more width", dock.width() <= max(width, 420), (width, dock.width()))

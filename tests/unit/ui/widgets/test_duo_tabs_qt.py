@@ -199,6 +199,230 @@ def test_the_tab_to_come_back_to_is_in_the_list_rather_than_cut_to_three_dots(ro
     assert "module_t0" in bar.overflow() and bar.chip("exporting").isChecked()
 
 
+def named(bar):
+    """The tabs of custom panels in the row, by their number."""
+    return [int(key[len("module_t"):]) for key in seen(bar) if key.startswith("module_t")]
+
+
+def arrows(bar):
+    back, forth = bar._steps
+    return back.isVisible(), back.isEnabled(), forth.isVisible(), forth.isEnabled()
+
+
+def inside(bar):
+    boxes = [bar.chip(key).geometry() for key in seen(bar)] + [button.geometry() for button in bar._steps
+                                                              if button.isVisible()]
+    boxes = sorted(boxes + [bar._more.geometry(), bar._create.geometry()], key=lambda box: box.x())
+    return all(left.right() < right.x() for left, right in zip(boxes, boxes[1:])) and boxes[-1].right() < bar.width()
+
+
+class Wheel:
+    def __init__(self, turn):
+        self.turn, self.taken = turn, False
+
+    def angleDelta(self):  # noqa: N802 - Qt name
+        return QtCore.QPoint(0, self.turn)
+
+    def accept(self):
+        self.taken = True
+
+
+def test_the_names_move_along_the_row_when_they_have_not_all_room(row):
+    """2026-12-18: seven panels, one name in a narrow dock: the others were only in the list."""
+    bar = row(420, [f"Panel {number}" for number in range(12)], current="module_t0")
+    assert arrows(bar) == (True, False, True, True) and named(bar)[0] == 0 and inside(bar)
+    first = named(bar)
+    assert bar.scroll(1) and named(bar)[0] == 1 and named(bar) != first  # the open tab leaves with the others
+    assert arrows(bar) == (True, True, True, True) and not bar.chip("module_t0").isVisible()
+    assert bar.chip("exploring").isVisible() and bar.chip("agent").isVisible() and inside(bar)
+    turns = 0
+    while bar.scroll(1):
+        turns += 1
+        assert named(bar) == list(range(named(bar)[0], named(bar)[-1] + 1)) and inside(bar)  # without a hole
+    assert turns and named(bar)[-1] == 11 and arrows(bar) == (True, True, True, False)
+    assert bar.overflow() == [f"module_t{number}" for number in range(named(bar)[0])]
+    while bar.scroll(-1):
+        pass
+    assert named(bar)[0] == 0 and arrows(bar) == (True, False, True, True)
+    assert bar.chip("module_t0").isChecked() and bar.chip("module_t0").text() == "Panel 0"
+
+
+def test_the_row_shows_the_tab_that_opens_with_those_before_it(row):
+    bar = row(420, [f"Panel {number}" for number in range(12)], current="module_t7")
+    shown = named(bar)
+    assert shown[-1] == 7 and shown == list(range(shown[0], 8)) and len(shown) > 1
+    assert arrows(bar) == (True, True, True, True)
+    while bar.scroll(-1):
+        pass
+    assert 7 not in named(bar)
+    bar.set_current("module_t7")  # the same one: the names stay where the user moved them
+    assert 7 not in named(bar)
+    bar.set_current("module_t9")
+    assert named(bar)[-1] == 9 and bar.chip("module_t9").text() == "Panel 9" and bar.chip("module_t9").isChecked()
+    bar.scroll(1)
+    bar.set_current("module_t2")  # before those shown
+    assert named(bar)[0] == 2
+
+
+def test_the_open_tab_chosen_in_the_list_is_back_in_the_row(row):
+    bar = row(420, [f"Panel {number}" for number in range(12)], current="module_t7")
+    while bar.scroll(-1):
+        pass
+    assert 7 not in named(bar)
+    menu = bar.more_menu()
+    next(action for action in menu.actions() if action.objectName() == "action_duo_module_t7").trigger()
+    assert named(bar)[-1] == 7 and bar.chip("module_t7").isChecked()
+
+
+def test_the_names_moved_stay_while_agent_is_open_and_the_row_is_drawn_again(row):
+    names = [f"Panel {number}" for number in range(12)]
+    bar = row(420, names, current="module_t0")
+    bar.scroll(1)
+    bar.scroll(1)
+    shown = named(bar)
+    labels = {f"module_t{number}": (name, name) for number, name in enumerate(names)}
+    labels["exploring"] = ("Explore + filter", "EXPLORING + FILTERING")
+    bar.set_tabs(bar.sections(), labels, "agent", {}, "module_t0")
+    assert named(bar) == shown and bar.chip("agent").isChecked()
+    bar.set_counts({"module_t3": 2})
+    assert named(bar)[0] == shown[0]
+
+
+def test_the_row_has_no_arrows_while_every_tab_has_room(row):
+    bar = row(900, ["One", "Two", "Three"], current="module_t2")
+    assert arrows(bar)[0] is False and arrows(bar)[2] is False and not bar.scroll(1) and not bar.scroll(-1)
+    around = narrowed(bar, 330)
+    assert around.isVisible() and arrows(bar)[0] and bar.overflow() and bar.chip("module_t2").isVisible()
+    bar.scroll(-1)
+    around.resize(900, bar.height())
+    bar.setGeometry(0, 0, 900, bar.height())
+    settled()
+    assert named(bar) == [0, 1, 2] and not arrows(bar)[0] and bar.overflow() == []
+
+
+def test_the_wheel_moves_the_names_one_notch_one_name(row):
+    bar = row(420, [f"Panel {number}" for number in range(12)], current="module_t0")
+    down = Wheel(-120)
+    bar.wheelEvent(down)
+    assert down.taken and named(bar)[0] == 1
+    for _event in range(3):  # a touchpad: a notch in several events
+        bar.wheelEvent(Wheel(-40))
+    assert named(bar)[0] == 2
+    bar.wheelEvent(Wheel(-60))
+    bar.wheelEvent(Wheel(120))  # turned back: what was left of the other way is forgotten
+    assert named(bar)[0] == 1
+    up = Wheel(240)
+    bar.wheelEvent(up)
+    assert up.taken and named(bar)[0] == 0  # at the end: taken, the panels under the row do not move
+
+
+def test_a_narrow_dock_keeps_the_open_name_whole_rather_than_two_arrows(row):
+    """The arrows cost nothing of what the row shows: without room for them, it is as before, the list has the
+    others, and the wheel is left to what is under the row."""
+    bar = row(420, ["Day visit", "Services and places", "Around the stop"], current="module_t0")
+    around = narrowed(bar, bar.minimumSizeHint().width())
+    assert named(bar) == [0] and arrows(bar)[0] is False and arrows(bar)[2] is False
+    assert not bar.scroll(1) and not bar.scroll(-1) and named(bar) == [0]
+    assert bar.overflow()[-2:] == ["module_t1", "module_t2"]
+    assert max(bar.chip(key).geometry().right() for key in seen(bar)) < bar._more.geometry().x() < around.width()
+
+
+LONG = ["Day visit", "Services and places around", "A", "Places to see in the old town of the city", "Roads", "Museums",
+        "Parks & gardens", "X", "Bus stops", "Shops", "Rivers and lakes of the region", "Z"]
+OPEN = (("module_t0", ""), ("module_t5", ""), ("module_t11", ""), ("module_t3", ""), ("exploring", ""),
+        ("agent", "module_t5"), ("agent", "exploring"), ("exporting", "module_t7"), ("configuration", "module_t9"),
+        (None, "module_t4"), (None, ""))
+
+
+def wrong(bar):
+    """What a row whose names move must never show, whatever its width and wherever they were moved to. Without the
+    arrows the row is the one of before, the list has the others: only that nothing moves is looked at."""
+    back, forth = bar._steps
+    if back.isVisible() != forth.isVisible():
+        return ["one arrow without the other"]
+    if not back.isVisible():
+        return ["moved without the arrows"] if bar.scroll(1) or bar.scroll(-1) else []
+    found = []
+    boxes = [(key, bar.chip(key).geometry()) for key in seen(bar)]
+    boxes += [(button.objectName(), button.geometry()) for button in (back, forth, bar._more, bar._create)
+              if button.isVisible()]
+    boxes.sort(key=lambda box: box[1].x())
+    found += [f"{left} over {right}" for (left, one), (right, other) in zip(boxes, boxes[1:]) if one.right() >= other.x()]
+    if boxes[-1][1].right() >= bar.width():
+        found.append(f"{boxes[-1][0]} out of the row")
+    shown = named(bar)
+    if not shown:
+        return found + ["arrows and no name"]
+    if shown != list(range(shown[0], shown[-1] + 1)):
+        found.append(f"a hole in {shown}")
+    if not bar.chip("exploring").isVisible():
+        found.append("the duo of FilterMate left for the arrows")
+    if back.isEnabled() != (shown[0] != 0) or forth.isEnabled() != (shown[-1] != len(LONG) - 1):
+        found.append(f"arrows {arrows(bar)} with {shown}")
+    return found
+
+
+@pytest.mark.parametrize("halved", [False, True])
+@pytest.mark.parametrize("below", [False, True])
+def test_whatever_the_width_the_names_moved_leave_the_row_whole(row, halved, below):
+    """2026-12-18, from a review: every width of the dock, each section open in turn, the names moved from one end to
+    the other. Nothing over anything, no hole, the duo of FilterMate there, and the open tab not cut for two arrows."""
+    if below and not halved:
+        return  # the row of the lower half is there when each half is chosen separately
+    situations = [one for one in OPEN if not below or one[0] not in ("agent", "exporting", "configuration")]
+    bar, bad, moved = row(700, LONG, below=below, halved=halved), [], 0
+    around = narrowed(bar, 700)
+    labels = {key: bar._names[key] for key in bar.sections() if key in bar._names}
+    for width in range(200, 701, 20):
+        around.resize(width, bar.height())
+        bar.setGeometry(0, 0, width, bar.height())
+        for current, resting in situations:
+            bar.set_tabs(bar.sections(), labels, None, {})
+            bar.set_tabs(bar.sections(), labels, current, {"module_t5": 2, "module_t11": 1}, resting, halved=halved)
+            settled()
+            found = wrong(bar)
+            custom = current if current and current.startswith("module_") else None
+            if custom and not bar.chip(custom).isVisible():
+                found.append("the open tab is not in the row")
+            if custom and bar._steps[0].isVisible() and bar.chip(custom).text() != labels[custom][0]:
+                found.append(f"the open tab cut for the arrows: {bar.chip(custom).text()}")
+            for step in (1, -1):
+                turns = 0
+                while bar.scroll(step):
+                    turns, moved = turns + 1, moved + 1
+                    settled()
+                    found += ["moved: " + one for one in wrong(bar)]
+                    if turns > len(LONG):
+                        found.append("the names never reach the end")
+                        break
+            if custom and bar._steps[0].isVisible() and named(bar)[:1] != [0]:
+                found.append(f"not back at the first name: {named(bar)}")
+            if found:
+                bad.append((width, current, resting, sorted(set(found))[:4]))
+    assert not bad, bad
+    assert moved > 100  # the arrows were there in most widths
+
+
+def test_a_tab_dropped_after_the_last_name_shown_goes_after_that_one(row):
+    bar = row(520, [f"Panel {number}" for number in range(12)], current="module_t7")
+    shown, asked = named(bar), []
+    assert shown[0] > 0 and shown[-1] < 11 and len(shown) > 2  # names left out on both sides
+    bar.reordered.connect(asked.append)
+    bar.drop(f"module_t{shown[0]}", bar.chip(f"module_t{shown[-1]}").geometry().right() + 3, bar)
+    assert asked == [[f"module_t{shown[0]}", shown[-1]]]  # after the last one shown, the first one out of the count
+    bar.drop(f"module_t{shown[-1]}", bar.chip("exploring").geometry().right() + 2, bar)
+    assert asked[1:] == [[f"module_t{shown[-1]}", shown[0]]]  # before the first one shown, after those left out
+    bar.drop(f"module_t{shown[0]}", bar._steps[0].geometry().center().x(), bar)  # on « ‹ »
+    assert asked[2:] == [[f"module_t{shown[0]}", shown[-1]]]
+
+
+def test_the_row_of_the_lower_half_moves_its_names_too(row):
+    bar = row(300, [f"Panel {number}" for number in range(8)], current="module_t0", halved=True, below=True)
+    assert arrows(bar) == (True, False, True, True) and bar._more.isVisible()
+    assert bar.scroll(1) and named(bar)[0] == 1
+    assert bar._steps[1].geometry().right() < bar._more.geometry().x() <= bar.width() - bar._more.width()
+
+
 def test_the_list_says_whether_the_two_halves_open_together_and_changes_it(row):
     bar, asked, linked = row(360, ["One"]), [], [None]
 

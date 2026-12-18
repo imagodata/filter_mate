@@ -127,6 +127,7 @@ SOURCES = \
     ../ui/widgets/cloud_cut_control.py \
     ../ui/widgets/action_margin.py \
     ../ui/widgets/duo_tabs.py \
+    ../ui/widgets/shared_card.py \
     ../ui/widgets/chain_button.py \
     ../ui/widgets/half_header.py \
     ../ui/widgets/criteria_band.py \

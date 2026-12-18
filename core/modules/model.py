@@ -95,6 +95,14 @@ def shared_cards(rows: Sequence[Dict[str, Any]]) -> List[Tuple[str, List[str]]]:
     return found
 
 
+def card_title(name: Any) -> str:
+    """The title a card shows: ``name``, or "" for a code that only says which widgets go together (« a », « c »,
+    « 2 »: what an agent writes when it has nothing to call the card). The widgets stay together either way. A short
+    name that says something stays (« A7 », « Q1 », « 100 », one letter of another alphabet)."""
+    name = name.strip() if isinstance(name, str) else ""
+    return "" if re.fullmatch(r"[A-Za-z]|\d{0,2}", name) else name
+
+
 def _copy(value):
     # JSON's encoder/decoder can copy deeper JSON trees than Python's recursive deepcopy. Unknown row data must
     # survive as long as it is readable JSON, even when it contains more nested dictionaries than today's kinds.
