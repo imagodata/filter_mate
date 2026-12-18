@@ -9351,6 +9351,11 @@ MCP-Server einschalten?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Ein Widget eines Objekt-Layers in diesem Duo: Die Objekte nahe den behaltenen Objekten werden dort ausgewählt</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Link öffnen</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ Es stammt von {1}, wird anhand seiner SHA-256-Prüfsumme geprüft und kommt in I
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Kein Duo vorzuschlagen: Die Layer dieses Projekts haben kein Feld zum Auswählen oder Filtern, oder ihre Duos sind schon vorhanden.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Kein Schlüssel: die anderen Layer im Umkreis von {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} und die Layer ringsum</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Im Umkreis von {} m</translation>
     </message>
 </context>
 <context>

@@ -244,7 +244,8 @@ def build_handlers(accessor: FilterMateAccessor, export_root: Union[Path, Callab
         details = asdict(_found(accessor.describe_layer(args["layer"]), "Layer not found."))
         # Compact only what the model reads; accessor and REST clients retain the complete field rows.
         details["fields"] = [field_row(row.get("name", ""), row.get("type", ""), row.get("alias") or "",
-                                       row.get("filterable", True)) for row in details.get("fields") or ()]
+                                       row.get("filterable", True), row.get("avoid") or "")
+                             for row in details.get("fields") or ()]
         if sources := details.get("source_records"):
             details["source_records"] = sources_with_copy_assessments(sources)
         else:
