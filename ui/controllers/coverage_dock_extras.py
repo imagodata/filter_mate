@@ -383,6 +383,7 @@ class CoverageDockExtras(QObject):
         host_layout.setSpacing(0)
         strip = SelectionStrip(host)
         strip.linked.connect(self._on_strip_link)
+        strip.dropped.connect(self._on_strip_chip)
         host_layout.addWidget(strip)
         host.setVisible(False)
         layout.addWidget(host, 0)
@@ -945,7 +946,8 @@ class CoverageDockExtras(QObject):
                     tooltip = chosen + "\n" + tooltip  # whole: the band cuts a long one
             else:
                 choice = self._vector_choice()
-                caption, value = native.band(*choice, kept=self._say_look(choice) == 'kept')
+                caption, value = native.band(*choice, kept=self._say_look(choice) == 'kept',
+                                             labelled=bool(getattr(strip, '_chips', None)))
         if choice is None:
             self._say_look(None)
         strip.set_content(self._strip_kind if self._strip_kind in builders and not one_colour else 'vector',
@@ -962,6 +964,7 @@ class CoverageDockExtras(QObject):
         if choice is None or native is None or not strip.is_joined():
             strip.set_state('')
             strip.set_link('')
+            strip.set_chips(())
             return ''
         group, names, _count, expression = choice[:4]
         chosen, filtered = bool(names or expression), bool(native.filtered_layers())
@@ -969,7 +972,15 @@ class CoverageDockExtras(QObject):
         strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
         strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '')
+        strip.set_chips(names if group in TAKEN_BACK else ())  # each feature with its cross
         return state
+
+    def _on_strip_chip(self, index: int) -> None:
+        """The cross of the label of a feature: that one is taken back (``NativeDuo.drop_feature``)."""
+        native = self._native()
+        if native is not None:
+            native.drop_feature(index)
+            self.schedule_strip()
 
     def _on_strip_link(self, role: str) -> None:
         """« Clear » takes the choice of EXPLORING back, « Unfilter » removes the filter (``NativeDuo``)."""
@@ -1009,7 +1020,8 @@ class CoverageDockExtras(QObject):
         if self._strip is not None and self._strip_kind == 'vector' \
                 and self._safe_id(getattr(self.dockwidget, 'current_layer', None)) is not None:
             choice = self._vector_choice()
-            caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept')
+            caption, value = self._native().band(*choice, kept=self._say_look(choice) == 'kept',
+                                                 labelled=bool(getattr(self._strip, '_chips', None)))
             self._strip.set_content('vector', caption, value, self.tr("Source geometry: the features selected in EXPLORING"))
 
     def _vector_choice(self) -> tuple:

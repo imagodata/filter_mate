@@ -4,6 +4,9 @@ All notable changes to FilterMate will be documented in this file.
 
 ## [Unreleased]
 
+- In the band of EXPLORING + FILTERING the features chosen one by one are labels with a cross, as the criteria of
+  the band of the panels: the cross takes that feature back, the others stay checked. Those without room are
+  counted (« +3 »), named in the tooltip; their number is no longer repeated after them.
 - The band of EXPLORING + FILTERING takes the looks of the band of the panels: grey at rest, the selection colour of
   the project while a choice waits for Filter, the blue of Filter with its funnel once the layers are filtered by it,
   « 27 kept ». Its link says « Clear » (one feature or several taken back) or « Unfilter » (the source layer and the

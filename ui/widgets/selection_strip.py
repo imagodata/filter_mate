@@ -16,6 +16,7 @@ holds the relation and the distance (ui/layout/native_filtering.py), that its ar
 For a vector layer it has the three looks of the band of the panels (``set_state``, chosen by the user on 18/12/2026):
 grey at rest, the selection colour of the project while a choice waits for Filter, the blue of Filter with its funnel
 once the filter is set; and their link (``set_link``): « Clear » takes the choice back, « Unfilter » removes the filter.
+The features chosen one by one are labels with a cross (``set_chips``), as the criteria of the band of the panels.
 
 The texts are built by pure functions of this module (testable without Qt);
 :class:`~ui.controllers.coverage_dock_extras.CoverageDockExtras` owns the widget,
@@ -42,6 +43,8 @@ LINK_NAME = 'pushButton_selection_strip_link'
 SIGN_NAME = 'label_selection_strip_sign'
 STATE_PROPERTY = 'fm_state'  # '' | 'rest' | 'chosen' | 'kept', read by mockup.qss (core/modules/band_words.py)
 SIGN = 16  # px, as the sign of the band of the panels
+CHIP_NAME = 'pushButton_selection_strip_chip'
+CHIP_MOST = 150  # px: a feature named longer is elided
 EDGE = 3  # px the edge on the left adds to the border of 1 px: the text does not move from one look to another
 KIND_PROPERTY = 'fm_kind'  # 'vector' | 'raster' | 'point_cloud', read by mockup.qss
 
@@ -299,6 +302,7 @@ if QT_AVAILABLE:
         resized = pyqtSignal()  # another height: its form came, went or was folded
         folded = pyqtSignal(bool)  # by the user
         linked = pyqtSignal(str)  # its link clicked: 'clear' or 'unfilter'
+        dropped = pyqtSignal(int)  # the cross of the label of a feature: its place among the names given
 
         def __init__(self, parent=None):
             super().__init__(parent)
@@ -312,6 +316,8 @@ if QT_AVAILABLE:
                 pass
             self._joined, self._is_folded, self._full_caption = False, False, ""
             self._role, self._look = "", None
+            self._chip_names: Tuple[str, ...] = ()
+            self._chips: list = []
             column = QVBoxLayout(self)
             column.setContentsMargins(0, 0, 0, 0)
             column.setSpacing(0)
@@ -345,8 +351,18 @@ if QT_AVAILABLE:
             self._link.setCursor(Qt.CursorShape.PointingHandCursor)
             self._link.clicked.connect(lambda _checked=False: self.linked.emit(self._role))
             self._link.hide()
+            self._chips_box = QWidget(self._line)  # the labels of the features chosen, in place of their names
+            self._chips_box.setObjectName('widget_selection_strip_chips')
+            chips = QHBoxLayout(self._chips_box)
+            chips.setContentsMargins(0, 0, 0, 0)
+            chips.setSpacing(4)
+            self._more = QLabel(self._chips_box)
+            self._more.setObjectName('label_selection_strip_more')
+            chips.addWidget(self._more)
+            self._chips_box.hide()
             layout.addWidget(self._sign)
             layout.addWidget(self._caption)
+            layout.addWidget(self._chips_box)
             layout.addWidget(self._arrow)
             layout.addWidget(self._value, 1)
             layout.addWidget(self._link)
@@ -391,6 +407,7 @@ if QT_AVAILABLE:
             if not joined:  # alone at the foot of EXPLORING: its look of before
                 self.set_state("")
                 self.set_link("")
+                self.set_chips(())
             self._say()
             self.refresh_icons()
             self._take_height()
@@ -460,6 +477,65 @@ if QT_AVAILABLE:
         def link_role(self) -> str:
             return self._role
 
+        # --- the labels of the features chosen ---------------------------------------------------------------
+
+        def chips(self) -> list:
+            """The labels shown, in their order."""
+            return [chip for chip in self._chips if not chip.isHidden()]
+
+        def set_chips(self, names: Sequence[str]) -> None:
+            """A label with a cross for each feature of ``names``, in place of their names; none: the names said."""
+            names = tuple(str(name) for name in names)
+            if names == self._chip_names:
+                return
+            self._chip_names = names
+            box = self._chips_box.layout()
+            for chip in self._chips:
+                box.removeWidget(chip)
+                chip.hide()
+                chip.deleteLater()
+            self._chips = []
+            for index, name in enumerate(names):
+                chip = QPushButton(self._chips_box)
+                chip.setObjectName(CHIP_NAME)
+                chip.setProperty('fm_criterion', 'true')
+                chip.setProperty('fm_text', name)
+                chip.setCursor(Qt.CursorShape.PointingHandCursor)
+                tip = QCoreApplication.translate('DockChrome', "Take back: {criterion}").format(criterion=name)
+                chip.setToolTip(tip)
+                chip.setAccessibleName(tip)
+                chip.clicked.connect(lambda _checked=False, at=index: self.dropped.emit(at))
+                box.insertWidget(index, chip)
+                self._chips.append(chip)
+            self._caption.setVisible(not names)
+            self._chips_box.setVisible(bool(names))
+            self._say()
+
+        def _fit_chips(self, room: int) -> None:
+            """As many labels as ``room`` holds, in their order; the others counted, named in the tooltip."""
+            gap = self._chips_box.layout().spacing()
+            left = []
+            for index, chip in enumerate(self._chips):
+                chip.ensurePolished()
+                metrics = chip.fontMetrics()
+                text = str(chip.property('fm_text'))
+                frame = metrics.horizontalAdvance("  ×") + 20
+                width = min(CHIP_MOST, metrics.horizontalAdvance(text) + 2 + frame)
+                kept = 0 if index == len(self._chips) - 1 else metrics.horizontalAdvance("+99") + gap
+                if left or (width > room - kept and index):
+                    left.append(text)
+                    chip.hide()
+                    continue
+                width = max(40, min(width, room - kept))
+                shown = metrics.elidedText(text, Qt.TextElideMode.ElideRight, width - frame)
+                chip.setText(shown.replace("&", "&&") + "  ×")  # a lone & would make a shortcut and vanish
+                chip.setFixedWidth(width)
+                chip.show()
+                room -= width + gap
+            self._more.setText(f"+{len(left)}" if left else "")
+            self._more.setToolTip("\n".join(left))
+            self._more.setVisible(bool(left))
+
         def link(self):
             return self._link
 
@@ -523,6 +599,8 @@ if QT_AVAILABLE:
                              if not part.isHidden())
                 room = (self.width() - margins.left() - margins.right() - 24 - 3 * layout.spacing()
                         - self._arrow.sizeHint().width() - kept - beside)
+                if self._chips:
+                    self._fit_chips(max(60, room))
                 caption = self._caption.fontMetrics().elidedText(caption, Qt.TextElideMode.ElideRight, max(60, room))
             self._caption.setText(caption)
 

@@ -162,6 +162,8 @@ def steps(dock, layers, click, shot, view):
     # --- what is chosen, and the layers to filter ---------------------------------------------------------------
     dock.mFeaturePickerWidget_exploring_single_selection.setFeature(1)
     check("the band names the feature", until(lambda: strip.caption() == "Centre", 10), strip.caption())
+    check("as a label with its cross", [chip.property("fm_text") for chip in strip.chips()] == ["Centre"]
+          and strip.chips()[0].text().endswith("×"), [chip.text() for chip in strip.chips()])
     shot("01_start.png")
     combo = dock.checkableComboBoxLayer_filtering_layers_to_filter
     check("one field for the layers to filter", cards.field.isVisible() and not combo.isVisible()
@@ -333,7 +335,16 @@ def steps(dock, layers, click, shot, view):
     settle(900)
     check("it says the features", not field.popup.isVisible() and field.names() == ["Centre", "Port"], field.names())
     check("so does the band", strip.caption() == "Centre, Port", strip.caption())
+    check("each feature a label, their number said by them", [chip.property("fm_text") for chip in strip._chips]
+          == ["Centre", "Port"] and strip.chips() and "feature" not in strip.value(),
+          ([chip.text() for chip in strip.chips()], strip.value()))
     shot("06_several.png")
+    first = strip.chips()[0] if strip.chips() else None
+    if first is not None:
+        press(first)
+        settle(900)
+    check("the cross of a label takes that feature back, the other stays", field.names() == ["Port"]
+          and until(lambda: strip.caption() == "Port", 10), (field.names(), strip.caption()))
     press(choice.segments("multiple_selection").button("custom_selection"))
     settle(600)
     dock.mFieldExpressionWidget_exploring_custom_selection.setExpression('"id" in (1, 2)')

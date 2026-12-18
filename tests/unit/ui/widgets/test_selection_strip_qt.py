@@ -94,3 +94,32 @@ def test_the_choice_named_leaves_its_room_to_the_sign_and_the_link(strip):
     settled()
     assert strip._caption.fontMetrics().horizontalAdvance(strip._caption.text()) < alone
     assert strip.caption() == "Centre, Nord, Port, Gare, Plage, Marché, Église, Moulin", "whole in its tooltip"
+
+
+def test_the_features_chosen_are_labels_with_a_cross(strip):
+    """« Mêmes règles » (chosen by the user on 18/12/2026): the features chosen one by one as the criteria of the band
+    of the panels; those without room counted, named in the tooltip."""
+    dropped = []
+    strip.dropped.connect(dropped.append)
+    strip.resize(420, 40)
+    strip.set_content("vector", "Centre, Port", "27 matching")
+    strip.set_chips(["Centre", "Port"])
+    settled()
+    assert [chip.text() for chip in strip.chips()] == ["Centre  ×", "Port  ×"] and strip._caption.isHidden()
+    assert strip.chips()[1].toolTip() == "Take back: Port"
+    strip.chips()[1].click()
+    assert dropped == [1]
+    names = ["Centre", "Port", "Gare", "Sainte-Anne", "Plateau", "Université"]
+    strip.set_chips(names)
+    settled()
+    shown = [str(chip.property("fm_text")) for chip in strip.chips()]
+    assert shown and shown == names[:len(shown)] and len(shown) < len(names)
+    assert strip._more.text() == f"+{len(names) - len(shown)}" and "Université" in strip._more.toolTip()
+    strip.set_chips([])
+    assert not strip._chips and not strip._caption.isHidden() and strip._chips_box.isHidden()
+
+
+def test_alone_at_the_foot_of_exploring_no_label(strip):
+    strip.set_chips(["Centre"])
+    strip.set_joined(False)
+    assert not strip._chips and not strip._caption.isHidden()
