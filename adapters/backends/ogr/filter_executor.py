@@ -696,6 +696,26 @@ def determine_source_mode(
         return "DIRECT", None
 
 
+def _in_metres(authid: str) -> bool:
+    """Whether the CRS ``authid`` names is valid and measures in metres (core/geometry/crs_utils.is_metric_crs)."""
+    try:
+        from qgis.core import QgsCoordinateReferenceSystem
+        try:
+            from ....core.geometry.crs_utils import is_metric_crs
+        except ImportError:  # loaded outside the plugin package (unit tests)
+            from core.geometry.crs_utils import is_metric_crs
+        crs = QgsCoordinateReferenceSystem(str(authid))
+        return crs.isValid() and not crs.isGeographic() and is_metric_crs(crs)
+    except Exception:  # nosec B110 - unknown: EPSG:3857 as before
+        return False
+
+
+def _keeps_task_metric_crs(context: OGRSourceContext) -> bool:
+    """The task chose a CRS in metres to reproject the source to (``configure_metric_crs``): its buffer is drawn there."""
+    chosen = context.source_layer_crs_authid if context.has_to_reproject_source_layer else None
+    return bool(chosen) and _in_metres(chosen)
+
+
 def validate_ogr_result_layer(layer: Any) -> tuple:
     """
     Validate the final OGR source layer before storing.
@@ -925,7 +945,12 @@ def prepare_ogr_source_geom(
                 ctx.setFeature(first_feature)
                 eval_distance = buffer_distance.value(ctx, 0)
 
-        if is_geographic and eval_distance and float(eval_distance) > 1:
+        # 2026-12-18: the metric CRS the task chose (``configure_metric_crs``, the UTM zone of the source) is kept: the
+        # GeoPackage and SpatiaLite filters draw the distance in it, and the numbers said before Filter too. EPSG:3857
+        # drew 150 m as 121 m at 36° N, so a Shapefile was filtered with a smaller buffer than a GeoPackage.
+        if _keeps_task_metric_crs(context):
+            pass
+        elif is_geographic and eval_distance and float(eval_distance) > 1:
             logger.warning(
                 f"⚠️ Geographic CRS ({crs.authid()}) with buffer {eval_distance}. "
                 "Auto-reprojecting to EPSG:3857."
