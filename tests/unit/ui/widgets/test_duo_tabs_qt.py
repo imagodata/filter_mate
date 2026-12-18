@@ -423,19 +423,21 @@ def test_the_row_of_the_lower_half_moves_its_names_too(row):
     assert bar._steps[1].geometry().right() < bar._more.geometry().x() <= bar.width() - bar._more.width()
 
 
-def test_the_list_says_whether_the_two_halves_open_together_and_changes_it(row):
-    bar, asked, linked = row(360, ["One"]), [], [None]
+def test_the_list_says_whether_the_two_halves_are_chosen_separately_and_changes_it(row):
+    """Simon, 18/12/2026: « Choose the upper and the lower panels separately », checked with the two rows; it only
+    parts the halves or puts them together again, the chain of the splitter links."""
+    bar, asked, apart = row(360, ["One"]), [], [None]
 
     def entry():
         return next((action for action in bar.more_menu().actions() if action.objectName() == "action_duo_chain"), None)
     assert entry() is None  # no dock around it
-    bar.set_chain(lambda: linked[0], asked.append)
+    bar.set_chain(lambda: apart[0], asked.append)
     assert entry() is None  # nothing to part
-    linked[0] = True
-    assert entry().isChecked()
+    apart[0] = False
+    assert entry().text() == "Choose the upper and the lower panels separately" and not entry().isChecked()
     entry().trigger()
-    linked[0] = False
-    assert not entry().isChecked()
+    apart[0] = True
+    assert entry().isChecked()
     entry().trigger()
     assert asked == [True, False]  # parted, then together again
 

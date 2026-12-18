@@ -10,6 +10,13 @@ All notable changes to FilterMate will be documented in this file.
   tooltip), and FILTERING says under its words what each layer would show (« With the filter already set »). The
   agent knows it: it prepares the layers to filter, the relation and the distance for the layer the panel chooses in.
 - The band at the foot of EXPLORING, alone, names the vector layer « Unfilter » frees in its tooltip.
+- The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
+  it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
+  gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
+  The Undo of the bar stays for filters.
+- The entry of the list of the row is « Choose the upper and the lower panels separately », checked while each half
+  has its own row of tabs. It only parts the halves or puts them together again: it no longer links the two panels
+  in view, which the chain does.
 - In a duo of panels, the band has the relation and the distance of the spatial filter of the panel below on a line
   of its own, set there as in its editor (only what is set is written: a distance changed keeps its relations);
   its box « Relation » turns it on or off, and the line stays. Without one, once something is chosen, the band
@@ -189,6 +196,15 @@ All notable changes to FilterMate will be documented in this file.
   shape near its own, and scores none (the slider is greyed and says why). A new button of the margin looks again
   after the map moved. The card shows, it does not filter, and it takes no step of Undo. The agent makes it with its
   likeness.
+- "Keep nearby" in a "Similar objects" card, as in the mockup: with a widget of a layer of features in the same duo
+  (the buildings), ticked, it chooses the features of that layer within 25 m of the object clicked and of the
+  objects kept, and the chips 10, 25 and 50 m set the distance. They are the choice on the map of the duo: Filter
+  keeps them. The choice is made again when an object is clicked, kept or rejected, once a filter under way is
+  over, and taken back when unticked or when the card goes; nothing is chosen before an object is clicked, and the
+  panel says when nothing is that near. The layers are read without the filters of the panels: a distance widened
+  after Filter finds the features it hid. A layer that refuses leaves the others chosen. Distances are in metres:
+  in the CRS of the photo, or in the UTM zone of the objects when it is in degrees or does not keep them at their
+  size (Web Mercator). The agent sets it (« near »; its likeness is checked between 60 and 92 %).
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels

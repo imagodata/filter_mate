@@ -5,8 +5,8 @@ import pytest
 
 from core.modules import kinds, model, widget_types
 from core.modules.similar_objects import (
-    LIKENESS, MAX_FOUND, SIMILAR_OBJECTS, cleared, kept, make_similar_objects, print_of, searched, shown, toggled,
-    with_likeness,
+    LIKENESS, MAX_FOUND, SIMILAR_OBJECTS, cleared, kept, make_similar_objects, near_moved, print_of, searched, shown,
+    toggled, with_likeness, with_near,
 )
 
 pytestmark = pytest.mark.unit
@@ -37,7 +37,8 @@ def test_a_search_is_ranked_by_likeness_and_the_slider_hides_those_less_alike():
     assert [item["score"] for item in held["found"]] == [0.93, 0.71, 0.62] and held["searched_from"] == ROOF
     assert [item["score"] for _index, item in shown(held)] == [0.93, 0.71]  # 68 %
     assert [item["score"] for item in kept(with_likeness(held, 60))] == [0.93, 0.71, 0.62]
-    assert kinds.get(SIMILAR_OBJECTS).summary(held, False) == {"likeness": 68, "found": 3, "kept": 2, "scored": True}
+    assert kinds.get(SIMILAR_OBJECTS).summary(held, False) == {
+        "likeness": 68, "found": 3, "kept": 2, "scored": True, "near": 0}
 
 
 def test_the_colour_scores_nothing_all_it_found_is_shown_nearest_first():
@@ -83,3 +84,20 @@ def test_a_search_shows_only_and_what_the_user_changes_are_the_choices_of_the_ca
     held = searched(made, ROOF, FOUND)
     assert model.shows_only(made, held)
     assert not model.shows_only(held, toggled(held, 0)) and not model.shows_only(held, with_likeness(held, 80))
+
+
+def test_keep_nearby_holds_one_distance_of_the_mockup_and_says_when_what_it_chooses_moves():
+    made = make_similar_objects(BASE)
+    assert made["near"] == 0 and make_similar_objects(BASE, near=25)["near"] == 25
+    assert [with_near(made, value)["near"] for value in (10, 50, 30, "25", None, True)] == [10, 50, 0, 0, 0, 0]
+    held = searched(made, ROOF, FOUND)
+    assert not near_moved(made, held)  # no distance: the objects found choose nothing
+    near = with_near(held, 25)
+    assert near_moved(held, near) and near_moved(near, with_near(near, 0)) and near_moved(None, near)
+    assert near_moved(near, toggled(near, 0))  # an object rejected leaves what it chose
+    assert not near_moved(near, with_likeness(near, 70))  # the same objects shown
+    assert near_moved(near, with_likeness(near, 92))
+    other = searched(cleared(near), "POLYGON((0 0,4 0,4 4,0 4,0 0))", [])
+    assert near_moved(near, cleared(near)) and near_moved(cleared(near), other)  # another click, nothing like it
+    assert not near_moved(near, searched(near, ROOF, FOUND)) and not near_moved(held, cleared(held))
+    assert not model.shows_only(held, near) and kinds.get(SIMILAR_OBJECTS).summary(near, False)["near"] == 25
