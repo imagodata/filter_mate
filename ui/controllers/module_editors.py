@@ -11,7 +11,8 @@ logger = logging.getLogger("FilterMate.Modules")
 EDIT_DELAY_MS = 400
 _PARAMETERS = ("kind", "layer_id", "field", "title", "show_title", "aggregate", "mode", "expression", "key",
                "targets", "settings", "filter_source", "display", "data_expression", "label_expression", "shape",
-               "scope", "statistics")
+               "scope", "statistics", "card", "look", "among", "per", "fields", "subtitle", "related", "sort",
+               "descending", "lines")
 
 
 def _tr(text):

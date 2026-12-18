@@ -126,7 +126,7 @@ def told(row: Dict[str, Any], picked: Optional[dict] = None) -> bool:
 def counted(row: Dict[str, Any]) -> bool:
     """Whether the figures of a widget are counted on the values read for its duo: not those of the map extent or of
     the layer whatever is chosen, nor of a summary (QGIS computes it), nor the points of the classes of a cloud."""
-    return row.get("kind") != SUMMARY and row.get("scope", SELECTION) == SELECTION and not row.get("coding")
+    return row.get("kind") != SUMMARY and (row.get("scope") or SELECTION) == SELECTION and not row.get("coding")
 
 
 def chooses_only(row: Dict[str, Any]) -> bool:

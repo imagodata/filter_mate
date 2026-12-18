@@ -81,6 +81,16 @@
         <source>Choose the filters to remove: {}</source>
         <translation>Вибрати фільтри, які прибрати: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="42"/>
+        <source>Filter the panels {}</source>
+        <translation>Фільтрувати панелі {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Right-click to choose other layers</source>
+        <translation>Клацніть правою кнопкою, щоб вибрати інші шари</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8382,6 +8392,101 @@ Turn the MCP server on?</source>
         <translation>Усі</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>30 days</source>
+        <translation>30 днів</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>12 months</source>
+        <translation>12 місяців</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>This year</source>
+        <translation>Цей рік</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="145"/>
+        <source>{n} before {date}</source>
+        <translation>{n} до {date}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="208"/>
+        <source>First day</source>
+        <translation>Перший день</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="209"/>
+        <source>Last day</source>
+        <translation>Останній день</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="210"/>
+        <source>until</source>
+        <translation>до</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="227"/>
+        <source>No date in this field.</source>
+        <translation>У цьому полі немає дат.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>Yes</source>
+        <translation>Так</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>No</source>
+        <translation>Ні</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Previous</source>
+        <translation>Попереднє</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Next</source>
+        <translation>Наступне</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="114"/>
+        <source>All ({})</source>
+        <translation>Усі ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="140"/>
+        <source>Type a name</source>
+        <translation>Введіть назву</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="109"/>
+        <source>No feature is left.</source>
+        <translation>Не залишилося жодного об’єкта.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/results_control.py" line="207"/>
+        <source>and {} more</source>
+        <translation>та ще {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>of {}</source>
+        <translation>з {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>all: {}</source>
+        <translation>усі: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="711"/>
+        <source>This layer has too many features to list them.</source>
+        <translation>У цьому шарі забагато об’єктів, щоб їх перелічити.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Кількість</translation>
@@ -10054,6 +10159,61 @@ Turn the MCP server on?</source>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>Фільтрувати</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="50"/>
+        <source>Take back every choice of the panels</source>
+        <translation>Скасувати весь вибір на панелях</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Take back: {criterion} (chosen in « {panel} »)</source>
+        <translation>Прибрати: {criterion} (вибрано в «{panel}»)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="351"/>
+        <source>{layer}: {before} shown now, {after} after Filter</source>
+        <translation>{layer}: зараз показано {before}, після «Фільтрувати» буде {after}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="356"/>
+        <source>and {n} more</source>
+        <translation>та ще {n}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="645"/>
+        <source>No filter is set yet: keeps everything but this choice.</source>
+        <translation>Фільтр ще не задано: залишає все, крім цього вибору.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="646"/>
+        <source>No filter is set yet: keeps this choice.</source>
+        <translation>Фільтр ще не задано: залишає цей вибір.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="648"/>
+        <source>Keeps what passes one or the other. The lists of EXPLORING offer what the filter hides too.</source>
+        <translation>Залишає те, що проходить один або інший. Списки EXPLORING пропонують і те, що приховує фільтр.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="653"/>
+        <source>The source layer and the others are combined in two ways. Choose a word to combine them alike.</source>
+        <translation>Вихідний шар і решта поєднуються двома способами. Виберіть одне слово, щоб поєднати їх однаково.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="38"/>
+        <source>The upper and the lower panels open together. Click to choose each one separately.</source>
+        <translation>Верхня й нижня панелі відкриваються разом. Натисніть, щоб вибирати кожну окремо.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="39"/>
+        <source>The upper and the lower panels are chosen separately. Click to open them together.</source>
+        <translation>Верхня й нижня панелі вибираються окремо. Натисніть, щоб відкривати їх разом.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="353"/>
+        <source>Open the upper and the lower panels together</source>
+        <translation>Відкривати верхню й нижню панелі разом</translation>
     </message>
     <message>
         <location filename="../ui/layout/main_action.py" line="5"/>
@@ -15236,6 +15396,136 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="121"/>
         <source>Select a layer</source>
         <translation>Вибрати шар</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Choice in a list</source>
+        <translation>Вибір зі списку</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Period</source>
+        <translation>Період</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Feature card</source>
+        <translation>Картка об’єкта</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Results</source>
+        <translation>Результати</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Share of some values</source>
+        <translation>Частка певних значень</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Number for each feature of another layer</source>
+        <translation>Кількість для кожного об’єкта іншого шару</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="117"/>
+        <source>Values counted</source>
+        <translation>Враховувані значення</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="120"/>
+        <source>Fields shown</source>
+        <translation>Показані поля</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="125"/>
+        <source>Fields of the linked layer</source>
+        <translation>Поля пов’язаного шару</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="129"/>
+        <source>The greatest first</source>
+        <translation>Спочатку найбільші</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="138"/>
+        <source>Alone in its card</source>
+        <translation>Сам у своїй картці</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="139"/>
+        <source>Widgets that follow one another with the same card name stand in one card</source>
+        <translation>Віджети, що йдуть підряд з однаковою назвою картки, розміщуються в одній картці</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="184"/>
+        <source>For each feature of</source>
+        <translation>Для кожного об’єкта шару</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Shown as</source>
+        <translation>Показувати як</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Subtitle</source>
+        <translation>Підзаголовок</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="186"/>
+        <source>Linked layer</source>
+        <translation>Пов’язаний шар</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Sorted by</source>
+        <translation>Сортувати за</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Lines</source>
+        <translation>Рядки</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="188"/>
+        <source>Card</source>
+        <translation>Картка</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>A figure</source>
+        <translation>Одне число</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>Compared with the whole layer</source>
+        <translation>У порівнянні з усім шаром</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>A list</source>
+        <translation>Список</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>Side by side, for two or three values</source>
+        <translation>Поруч, для двох або трьох значень</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="343"/>
+        <source>None</source>
+        <translation>Жодного</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1643"/>
+        <source>Too many linked features to filter these layers with the others: {names}</source>
+        <translation>Забагато пов’язаних об’єктів, щоб фільтрувати ці шари разом з іншими: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1644"/>
+        <source>Not filtered with the others, being edited: {names}</source>
+        <translation>Не відфільтровано разом з іншими, бо редагуються: {names}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
@@ -22017,6 +22307,11 @@ Folder: {6}</source>
     <message>
         <source>Unfilter: {names}</source>
         <translation>Скинути фільтр: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
+        <source>{layer} (active layer)</source>
+        <translation>{layer} (активний шар)</translation>
     </message>
 </context>
 <context>

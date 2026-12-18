@@ -177,6 +177,20 @@ def test_a_period_is_chosen_by_a_preset_a_bar_or_a_day():
     assert control.widget["high"] == "2026-01-31" and control.widget["low"] is None
 
 
+def test_a_day_typed_leaves_the_other_end_open_when_the_field_is_not_read():
+    """The layer is not read (too many features): no first nor last day to show. The end nobody touched is no day,
+    not the one the box of Qt starts with (1 January 2000 would be written in the filter)."""
+    control = build("period", "seen")
+    control.set_unread("")
+    assert control.first.text() == control.last.text() == "—" and control.first.day() is None
+    control.last.setDate(QtCore.QDate(2026, 1, 31))
+    assert (control.widget["low"], control.widget["high"]) == (None, "2026-01-31")
+    control.first.setDate(QtCore.QDate(1650, 6, 1))  # before the first day Qt takes by itself (1752)
+    assert (control.widget["low"], control.widget["high"]) == ("1650-06-01", "2026-01-31")
+    control.first.setDate(control.first.NONE)  # no day again
+    assert (control.widget["low"], control.widget["high"]) == (None, "2026-01-31")
+
+
 def test_a_click_on_the_bars_takes_the_one_under_it():
     control = build("period", "seen")
     control.set_dates(dates(["2026-01-05", "2026-01-20"]))
@@ -230,6 +244,22 @@ def test_the_fields_of_the_last_feature_do_not_stay_under_the_next_one():
     assert control.title.isHidden() and not control.note.isHidden()
 
 
+def test_a_whole_number_that_names_a_feature_keeps_its_figures_together():
+    """A code or a year is no quantity: « 75001 », not « 75 001 »; a field counts with its thousands apart from five
+    figures on, « 2026 » and « 12 000 »."""
+    control = build("record", key="id", fields=["year", "seats"])
+    control.set_record(Record(1, 75001, None, [("year", 2026), ("seats", 12000)], 0, 1, None, None, [], None, None),
+                       {}, {})
+    texts = [label.text() for label in control.findChildren(QtWidgets.QLabel) if not label.isHidden() and label.text()]
+    assert "75001" in texts and "2026" in texts and "12\u202f000" in texts
+    pick = build("pick", key="id")
+    pick.set_options([(1, 75001), (2, 75002)])
+    assert pick.list.itemText(1) == "75001"
+    results = build("results", key="id", fields=["seats"])
+    results.set_results(Results([(1, [75001, 12000])], 1), {}, None)
+    assert results.table.lines == [["75001", "12\u202f000"]]
+
+
 # --- the features left -----------------------------------------------------------------------------
 
 
@@ -258,7 +288,7 @@ def test_a_heading_sorts_then_turns_the_order_and_more_lines_are_asked_for():
     control.table.heading_clicked.emit(0)
     control.more.click()
     assert [(one["sort"], one["descending"], one["lines"]) for one in shown] == [
-        ("stars", True, 5), ("stars", False, 5), ("title", False, 5), ("title", False, 15)]
+        ("stars", True, 5), ("stars", False, 5), (":title", False, 5), (":title", False, 15)]
     assert control.told == []  # how it is shown is no choice
 
 

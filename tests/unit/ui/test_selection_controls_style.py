@@ -79,7 +79,7 @@ def test_raster_band_rows_use_no_qgis_palette_colours():
 
 
 def test_combo_arrow_is_the_spin_box_chevron():
-    bodies = {sel: body for sel, body in _rules(_mockup())}
+    bodies = {one.strip(): body for sel, body in _rules(_mockup()) for one in sel.split(",")}
     assert "<spin_down_icon>" in bodies["#dockWidgetContents QComboBox::down-arrow"]
     assert "transparent" in bodies["#dockWidgetContents QComboBox::drop-down"]
 

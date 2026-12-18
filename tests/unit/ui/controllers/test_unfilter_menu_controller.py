@@ -140,6 +140,14 @@ def _action(menu, text):
 
 # --- the click -------------------------------------------------------------------------------------------------------
 
+def _cleared(ops, layer_ids):
+    """The layers put back through the API, in the history of the button (what Undo of the dock walks)."""
+    ops.clear_filters.assert_called_once()
+    call = ops.clear_filters.call_args
+    return call.args == (layer_ids,) and call.kwargs["history_key"] == "filtermate_unfilter" and call.kwargs[
+        "said"].startswith("Unfilter: ")
+
+
 def _opened(ctrl, monkeypatch):
     opened = []
     monkeypatch.setattr(ctrl, "_popup", lambda rows, button=None, panels=None: opened.append(rows))
@@ -150,8 +158,25 @@ def test_a_click_unfilters_the_active_layer_alone(ctrl, ops, monkeypatch):
     opened = _opened(ctrl, monkeypatch)
     ctrl.state.active = "id2"
     assert ctrl.handle_click() is True
-    ops.clear_filters.assert_called_once_with(["id2"])
+    assert _cleared(ops, ["id2"])
     assert opened == []
+
+
+def test_unfilter_of_the_layer_of_filtering_is_one_step_of_the_one_history_and_no_second_one_in_the_dock(
+        ctrl, ops, dock, monkeypatch):
+    """Review of 18/12/2026: the click emptied the layer without a word to the history. It is now a step of the
+    one history (``UNFILTER_KEY``), walked with the others; writing it in the history of the dock too would make
+    Undo take two steps for one click."""
+    _opened(ctrl, monkeypatch)
+    layer = MagicMock()
+    layer.id.return_value = "id2"
+    layer.subsetString.return_value = '"a" = 1'
+    dock.current_layer, dock.PROJECT_LAYERS = layer, {"id2": {}}
+    ctrl.state.active = "id2"
+    ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
+    assert ctrl.handle_click() is True
+    assert ops.clear_filters.call_args.kwargs["history_key"] == module.UNFILTER_KEY
+    dock.filter_mate_app._push_filter_to_history.assert_not_called()
 
 
 def test_the_choice_of_a_click_is_read_without_acting(ctrl, ops, monkeypatch):
@@ -193,14 +218,6 @@ class _Panels:
     def release(self, layer_ids, whole=False, names=None):
         self.asked.append((list(layer_ids), whole, names))
         return self.held & set(layer_ids)
-
-
-def _cleared(ops, layer_ids):
-    """The layers put back through the API, in the history of the button (what Undo of the dock walks)."""
-    ops.clear_filters.assert_called_once()
-    call = ops.clear_filters.call_args
-    return call.args == (layer_ids,) and call.kwargs["history_key"] == "filtermate_unfilter" and call.kwargs[
-        "said"].startswith("Unfilter: ")
 
 
 def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
@@ -338,6 +355,21 @@ def test_filtered_layers_enable_and_give_back_the_original_tooltip(ctrl, dock):
     ctrl.state.rows = [ROW1]
     ctrl.refresh_enabled()
     button.setEnabled.assert_called_with(True)
+    button.setToolTip.assert_called_with("Unfilter")
+
+
+def test_a_button_a_panel_turned_on_does_not_say_no_active_filter(ctrl, dock, monkeypatch):
+    """Nothing is filtered, but the panel shown has choices to give back: its button is on, and says what it does."""
+    button = dock.pushButton_action_unfilter
+    ctrl.state.rows = []
+    ctrl.refresh_enabled()  # FILTERING shown: greyed, « No active filter »
+    button.toolTip.return_value = "No active filter"
+    button.isEnabled.return_value = True  # the panel turns it on (``update_actions``)
+    dock._fm_modules = MagicMock()
+    import importlib
+    context = importlib.import_module(_PKG + ".ui.layout.action_context")
+    monkeypatch.setattr(context, "active_module_id", lambda _dock: "m1")
+    ctrl.refresh_enabled()
     button.setToolTip.assert_called_with("Unfilter")
 
 
@@ -540,7 +572,7 @@ def test_an_ampersand_in_a_layer_name_is_shown_not_taken_as_a_shortcut(ctrl, ops
     assert box.text() == "Roads && Rails" and box.iconText() == "Roads & Rails"
     assert _labels(menu)[0] == "Last agent request (Roads && Rails)"
     _action(menu, "Unfilter the selection").trigger()
-    ops.clear_filters.assert_called_once_with(["id7", "id1", "id2"])
+    assert _cleared(ops, ["id7", "id1", "id2"])
 
 
 def test_the_active_layer_comes_first_alone_ticked(ctrl, ops):
@@ -551,7 +583,7 @@ def test_the_active_layer_comes_first_alone_ticked(ctrl, ops):
         ("L2 (active layer)", True), ("L1", False), ("L3", False)]
     boxes[1].setChecked(True)
     _action(menu, "Unfilter the selection").trigger()
-    ops.clear_filters.assert_called_once_with(["id2", "id1"])
+    assert _cleared(ops, ["id2", "id1"])
 
 
 def test_menu_entries_in_order(ctrl):
@@ -579,20 +611,20 @@ def test_menu_tooltip_is_the_subset_cut_at_200_characters(ctrl):
 def test_all_filtered_layers_unfilters_every_row(ctrl, ops):
     menu = ctrl._build_menu(rows=[ROW1, ROW2], last=[])
     _action(menu, "All filtered layers").trigger()
-    ops.clear_filters.assert_called_once_with(["id1", "id2"])
+    assert _cleared(ops, ["id1", "id2"])
 
 
 def test_last_agent_request_unfilters_those_layers_only(ctrl, ops):
     menu = ctrl._build_menu(rows=[ROW1, ROW2, ROW3], last=["id3", "id1"])
     _action(menu, "Last agent request").trigger()
-    ops.clear_filters.assert_called_once_with(["id1", "id3"])
+    assert _cleared(ops, ["id1", "id3"])
 
 
 def test_the_selection_is_the_boxes_checked(ctrl, ops):
     menu = ctrl._build_menu(rows=[ROW1, ROW2, ROW3], last=[])
     _action(menu, "L2").setChecked(False)
     _action(menu, "Unfilter the selection").trigger()
-    ops.clear_filters.assert_called_once_with(["id1", "id3"])
+    assert _cleared(ops, ["id1", "id3"])
 
 
 def test_the_selection_is_greyed_when_nothing_is_checked(ctrl):
@@ -630,7 +662,7 @@ def test_a_click_on_a_command_closes_the_menu(ctrl, ops):
         QtTest.QTest.mouseClick(menu, QtCore.Qt.MouseButton.LeftButton, QtCore.Qt.KeyboardModifier.NoModifier,
                                 menu.actionGeometry(command).center())
         assert not menu.isVisible()
-        ops.clear_filters.assert_called_once_with(["id1", "id2"])
+        assert _cleared(ops, ["id1", "id2"])
     finally:
         menu.close()
 

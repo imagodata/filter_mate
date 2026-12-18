@@ -688,10 +688,14 @@ class NativeDuo(QObject):
     def sync(self) -> None:
         """The dock wrote the fields of a layer without their signals."""
         self.choice.sync()
+        whole = getattr(self._dock, "_fm_whole", None)
+        if whole is not None:
+            whole.schedule()
         self._sync_export()
         if self.filtering is not None:
             self.filtering.sync()
             self.filtering.list.set_figures(self.counts.figures())
+            self.filtering.say_outcomes(self.counts.outcomes())
             self.counts.follow_select()
             if self.filtering.joined:
                 self.counts.schedule()
@@ -710,6 +714,7 @@ class NativeDuo(QObject):
 
     def _say_figures(self) -> None:
         self.filtering.list.set_figures(self.counts.figures())
+        self.filtering.say_outcomes(self.counts.outcomes())
         extras = self.extras()
         if extras is not None and self.filtering.joined:
             extras.say_joined()

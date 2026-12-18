@@ -216,7 +216,7 @@ def run(driver, suffix):
 
     compare("nothing chosen", reading())
     check(f"{tag}: nothing is selected", all(reading().chosen(key) is None for key in (d, p, v)))
-    check(f"{tag}: nothing is linked", facets.links_of(UP) == ([], []) and facets.links_of(LOW) == ([], []))
+    check(f"{tag}: nothing is linked", facets.links_of(UP) == ([], {}) and facets.links_of(LOW) == ([], {}))
     check(f"{tag}: the list counts its districts", reading().value_counts(UP, district, district["values"]) == [1] * 5)
 
     def ids(layer, items):
@@ -264,7 +264,7 @@ def run(driver, suffix):
     facets._tables = Tables()
     filters = [layer.subsetString() for layer in (districts, places, visits)]
     compare("opened filtered", reading(), **choice)
-    check(f"{tag}: the layers are read as they are, on a copy", all(reading().exact(key) for key in (d, p, v))
+    check(f"{tag}: the layers are read as they are, on a copy", all(reading().covers(key) for key in (d, p, v))
           and filters == [layer.subsetString() for layer in (districts, places, visits)] and len(project.mapLayers()) == 3)
 
     low.rows[1]["low"] = 0
@@ -294,6 +294,198 @@ def run(driver, suffix):
         panels._driver.changes += 1
         check(f"{tag}: an edit is read", reading().figure(UP, count)[:2] == (59, 59), reading().figure(UP, count))
     check(f"{tag}: the keys a filter can hold", most_keys(places) == (20000 if driver in ("GPKG", "SQLite") else 2000))
+
+
+def edges():
+    """What cannot be read, linked or written with the others is left to itself."""
+    from qgis.core import QgsPolymorphicRelation
+    from filter_mate.adapters.modules import facets as engine, links
+    from filter_mate.adapters.modules.panel_pass import LINKED_EDITED
+    from filter_mate.ui.controllers.panel_facets import PanelFacets
+    project = QgsProject.instance()
+    project.clear()
+    links.forget()
+    places = memory("places", ("id:integer", "day:date", "type:string(20)"),
+                    [dict(id=k, day="2026-12-17", type=TYPES[k % 3]) for k in range(1, 7)])
+    visits = memory("visits", ("place:integer", "day:date", "about:string(20)", "status:string(20)"),
+                    [dict(place=k if k < 7 else None, day="2026-12-17", about="places", status=STATUS[k % 3])
+                     for k in range(1, 10)])
+    project.addMapLayers([places, visits])
+    related(places, "day", visits, "day")
+    check("a date is not followed as a key", links.declared() == [], links.declared())
+    several = QgsPolymorphicRelation()
+    several.setId("several")
+    several.setReferencingLayer(visits.id())
+    several.setReferencedLayerField("about")
+    several.setReferencedLayerExpression("@layer_name")
+    several.setReferencedLayerIds([places.id()])
+    several.addFieldPair("place", "id")
+    project.relationManager().addPolymorphicRelation(several)
+    check("nor the relations made for a polymorphic one", len(project.relationManager().relations()) == 2
+          and links.declared() == [], project.relationManager().relations())
+    project.relationManager().removePolymorphicRelation("several")
+    related(places, "id", visits, "place")
+
+    types = dict(id="w1", kind="chart", layer_id=places.id(), field="type", on=True, mode="categories")
+    status = dict(id="w2", kind="chart", layer_id=visits.id(), field="status", on=True, mode="categories")
+    panels = Panels([types], [status])
+    facets = PanelFacets(panels)
+    panels.tabs[LOW].shown = {"w2": dict(values=["todo"])}
+    found = facets.of(f"module_{LOW}")
+    wanted = {feature.id() for feature in visits.getFeatures() if feature["status"] == "todo"}
+    check("a visit of no place is chosen with the others", found.chosen(visits.id()) == wanted
+          and len(found.chosen(places.id())) == 2, (found.chosen(visits.id()), wanted))
+    steps, left = facets.links_of(LOW)
+    check("the places follow, the visits have their own condition", [step.layer_id for step in steps] == [places.id()]
+          and not left, steps)
+    places.startEditing()
+    steps, left = facets.links_of(LOW)
+    check("a linked layer being edited is left aside, and named", steps == [] and left == {"places": LINKED_EDITED}, left)
+    panels.applied[LOW] = {places.id(): {"conditions": ['"id" IN (3, 6)']}}
+    steps, left = facets.links_of(LOW)
+    check("not when the panel filters it already", len(steps) == 1 and not left, (steps, left))
+    places.rollBack()
+
+    lasting = {text: engine._stored(places, (True, text)) for text in (
+        'upper("type")', 'coalesce("type", \'?\') || "id"', "now()", "@project_title", 'count("id")', '"gone"', "$area")}
+    check("an expression is kept while it only depends on its feature", lasting == {
+        text: rank < 2 for rank, text in enumerate(lasting)}, lasting)
+
+    path = HOLD / "places.csv"
+    path.write_text("id,type\n" + "\n".join(f"{k},{TYPES[k % 3]}" for k in range(1, 7)), encoding="utf-8")
+    texts = QgsVectorLayer(path.as_uri() + "?delimiter=,&detectTypes=yes&geomType=none", "texts", "delimitedtext")
+    project.addMapLayer(texts)
+    types["layer_id"] = texts.id()
+    panels.applied = {UP: {texts.id(): {"conditions": ['"type" = \'cafe\'']}}, LOW: {}}
+    texts.setSubsetString('"type" = \'cafe\'')
+    asked = []
+    copy_of, engine._read = engine._read, lambda *args: asked.append(args[0].name()) or copy_of(*args)
+    facets.turn()
+    covered = [facets.of(f"module_{UP}").covers(texts.id())]
+    facets.turn()
+    covered.append(facets.of(f"module_{UP}").covers(texts.id()))
+    engine._read = copy_of
+    check("a file whose features may change ids is not counted with the others", texts.isValid()
+          and covered == [False, False] and "texts" not in asked, (covered, asked))
+
+
+def choosers():
+    """The widgets that choose one feature, or show it: the keys they refuse, what they write, what they show."""
+    from qgis.PyQt.QtCore import QDateTime, Qt
+    from filter_mate.adapters.agent import agent_widgets
+    from filter_mate.adapters.modules import chooser_rows, facets as engine, links
+    from filter_mate.core.modules import choosers as core, kinds
+    from filter_mate.core.modules.errors import WidgetError
+    from filter_mate.ui.controllers.panel_facets import PanelFacets
+    project = QgsProject.instance()
+    project.clear()
+    links.forget()
+    spots = [dict(id=key, name=f"P{key:02}", district=1 + key % 3, open=key % 3 == 0,
+                  seen=QDateTime.fromString(f"2026-12-{1 + key % 2:02}T10:00:00", Qt.DateFormat.ISODate))
+             for key in range(1, 13)]
+    fields = ("id:integer", "name:string(20)", "district:integer", "open:boolean", "seen:datetime")
+    places = memory("spots", fields, spots)
+    districts = memory("areas", ("id:integer", "name:string(20)"), [dict(id=key, name=f"D{key}") for key in (1, 2, 3)])
+    visits = memory("calls", ("place:integer", "day:date", "status:string(20)"), [
+        dict(place=1, day=None, status="todo"), dict(place=1, day="2026-01-05", status="done"),
+        dict(place=1, day="2026-03-01", status="todo"), dict(place=2, day="2026-02-01", status="done")])
+    project.addMapLayers([places, districts, visits])
+    related(districts, "id", places, "district")
+    related(places, "id", visits, "place")
+
+    def options(kind, field, **args):
+        return chooser_rows.options(kind, places, field, args, project.mapLayer, project)
+
+    def refused(kind, field, **args):
+        try:
+            options(kind, field, **args)
+        except WidgetError as exc:
+            return str(exc)
+        return ""
+    check("a list chooses by the values of a field that has few", options("pick", "open")["key"] == "open",
+          options("pick", "open"))
+    check("not by a date and time, written otherwise in each file", options("pick", "seen")["key"] == "id",
+          options("pick", "seen"))
+    check("a date and time asked as a key is refused", "time" in refused("pick", "name", key="seen"),
+          refused("pick", "name", key="seen"))
+    check("a key several features share cannot tell one of them", "Several" in refused("record", "name", key="district")
+          and "Several" in refused("pick", "name", key="district") and not refused("pick", "district", key="district"),
+          (refused("record", "name", key="district"), refused("pick", "district", key="district")))
+    check("the order of the results takes yes or no, and a whole number of lines",
+          "descending" in refused("results", "name", descending="false") and "lines" in refused(
+              "results", "name", lines="10") and "lines" in refused("results", "name", lines=True)
+          and options("results", "name", descending=False, lines=10, sort="title", fields=[])
+          == dict(sort=core.TITLE, descending=False, lines=10, key="id", fields=[]),
+          options("results", "name", descending=False, lines=10, sort="title", fields=[]))
+    gone = memory("elsewhere", ("place:integer",), [dict(place=1)])
+    project.addMapLayer(gone)
+    check("a linked layer the widget had stays when its relation is away, a new one needs it",
+          "links" in refused("record", "name", related=dict(layer=gone.id(), fields=[]))
+          and options("record", "name", related=dict(layer=gone.id(), fields=[], held=True))["related"]["layer_id"]
+          == gone.id(), refused("record", "name", related=dict(layer=gone.id(), fields=[])))
+
+    def entry(name, kind, layer, field):
+        return dict(id=name, kind=kind, layer_id=layer.id(), layer_name=layer.name(), field=field, title="", on=True)
+    wanted = sum(item["open"] for item in spots)
+    for driver, suffix in (("memory", ""), ("GPKG", ".gpkg"), ("ESRI Shapefile", ".shp"), ("GeoJSON", ".geojson"),
+                           ("SQLite", ".sqlite")):
+        layer = stored(memory(f"spots_{driver[:4].strip().lower()}", fields, spots), driver, suffix)
+        project.addMapLayer(layer)
+        pick = core.make_pick(entry("w1", "pick", layer, "open"), key="open")
+        panels = Panels([pick], [dict(entry("w2", "stat", layer, ""), aggregate="count")])
+        found = PanelFacets(panels).of(f"module_{UP}")
+        offered = found.options(UP, pick) if found is not None else []
+        yes = next((key for key, _name in offered if key in (True, 1, "1", "T", "true")), None)
+        chosen = core.choose(pick, yes, "Yes")
+        condition = kinds.get("pick").condition(chosen, agent_widgets.quote_field, agent_widgets.value_quoter(layer))
+        written = layer.setSubsetString(condition)
+        kept = sum(1 for _feature in layer.getFeatures()) if written else -1
+        layer.setSubsetString("")
+        panels.tabs[UP].rows = [chosen]
+        facets = PanelFacets(panels)
+        counted = facets.of(f"module_{UP}")
+        check(f"{driver}: yes chosen in a list filters the features that say yes", len(offered) == 2 and kept == wanted
+              and counted is not None and len(counted.kept(layer.id())) == wanted, (offered, condition, kept, wanted))
+
+    linked = dict(layer_id=visits.id(), layer_name="calls", fields=["day", "status"])
+    card = core.make_record(entry("w1", "record", places, "name"), key="id", fields=["district"], related=linked)
+    lines = core.make_results(entry("w2", "results", places, "name"), key="id", related=linked, sort=core.TITLE)
+    panels = Panels([card], [lines])
+
+    def reading():
+        return PanelFacets(panels).of(f"module_{UP}")
+    found = reading()
+    first = found.record(UP, card)
+    check("a card tells the last linked features first, those without a day after them", first.key == 1
+          and [line[0] for line in first.linked] == ["2026-03-01", "2026-01-05", None], first)
+    panels.tabs[LOW].rows = [core.choose(lines, 5, "P05")]
+    found = reading()
+    check("the card shows the feature chosen in the results beside it", found.record(UP, card).key == 5
+          and found.shown(LOW, panels.tabs[LOW].rows[0]) == 5, found.record(UP, card))
+    panels.tabs[LOW].rows = [lines]
+    away = core.choose(card, 999, "Closed since")
+    panels.tabs[UP].rows = [away]
+    found = reading()
+    left = found.record(UP, away)
+    check("a card whose feature is gone says its name, and leads to those left", left is not None
+          and (left.key, left.title, left.values, left.place, left.after) == (999, "Closed since", [], None, (1, "P01"))
+          and found.kept(places.id()) == frozenset(), left)
+
+    held = engine._stored(places, (True, "x($geometry)"))
+    places.startEditing()
+    moving = engine._stored(places, (True, "x($geometry)"))
+    places.rollBack()
+    check("what is read of a geometry is read again while its layer is edited", held and not moving, (held, moving))
+
+    area = core.make_pick(entry("w1", "pick", districts, "name"), key="id")
+    panels = Panels([area], [dict(entry("w2", "stat", places, ""), aggregate="count")])
+    most, engine.MOST_TOGETHER = engine.MOST_TOGETHER, len(spots)
+    try:
+        found = PanelFacets(panels).of(f"module_{UP}")
+    finally:
+        engine.MOST_TOGETHER = most
+    check("with too many features together, the layer the duo is about is the one counted", found is not None
+          and found.covers(places.id()) and not found.covers(districts.id()), found and found.layers)
 
 
 def speed():
@@ -333,10 +525,11 @@ if __name__ == "__main__":
             run(name, ending)
         except Exception:
             check(f"{name}: no error", False, traceback.format_exc()[-1500:])
-    try:
-        speed()
-    except Exception:
-        check("speed: no error", False, traceback.format_exc()[-1500:])
+    for one in (edges, choosers, speed):
+        try:
+            one()
+        except Exception:
+            check(f"{one.__name__}: no error", False, traceback.format_exc()[-1500:])
     print(f"{len(FAILED)} failed", flush=True)
     sys.stdout.flush()
     os._exit(1 if FAILED else 0)

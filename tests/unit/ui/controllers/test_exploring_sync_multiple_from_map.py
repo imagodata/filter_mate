@@ -34,7 +34,7 @@ def _method(path, name, **namespace):
 def _dock(group):
     layer = MagicMock(**{'getFeature.return_value': MagicMock(**{'isValid.return_value': True})})
     dock = SimpleNamespace(current_layer=layer, current_exploring_groupbox=group, _pending_feature_change_fid=1,
-                           _is_layer_valid=lambda: True, exploring_features_changed=MagicMock(), _exploring_ctrl=None)
+                           _is_layer_valid=lambda: True, _choice_layer=lambda: layer, exploring_features_changed=MagicMock(), _exploring_ctrl=None)
     dock._execute_debounced_feature_change = MethodType(
         _method('filter_mate_dockwidget.py', '_execute_debounced_feature_change'), dock)
     return dock

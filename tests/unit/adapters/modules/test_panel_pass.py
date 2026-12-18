@@ -1075,7 +1075,7 @@ def test_a_linked_layer_gone_or_with_too_many_keys_is_left_and_the_second_is_nam
     places, visits = Layer("L"), Layer("V")
     project = Project(places, visits)
     done = _run(env, _panel(env, _range(env, 20, 100)), project, links=[_field_step("gone", '"place" IN (1)')],
-                unlinked=["Visits"])
+                unlinked={"Visits": env.panel_pass.TOO_MANY_KEYS})
     report = done.reports[0]
     assert not report.error and visits.subset == "" and "gone" not in report.applied
     assert report.skipped["Visits"] == env.panel_pass.TOO_MANY_KEYS

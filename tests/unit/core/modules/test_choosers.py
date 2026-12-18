@@ -29,13 +29,31 @@ def condition(row):
                                             lambda value: f"'{value}'" if isinstance(value, str) else str(value))
 
 
-ROWS = [
-    make("pick", key="id", chosen=[12], name="Port"), make("pick", field="district", key="district"),
-    make("period", field="seen", low="2026-01-01", high="2026-12-31", preset="year"),
-    make("record", key="id", fields=["stars", "open"], subtitle='"type"', chosen=["k1"], name="Café",
-         related=dict(layer_id="V", layer_name="Visits", fields=["day", "status"], field="status", among=["todo"])),
-    make("results", key="id", fields=["stars"], related=dict(layer_id="V", layer_name="Visits"), lines=8),
-]
+TODAY = date(2026, 12, 17)
+
+
+@pytest.fixture(autouse=True)
+def _today(monkeypatch):
+    """The periods of one click are counted from today (``clean_period``)."""
+    monkeypatch.setattr(periods, "today", lambda: TODAY)
+
+
+def _rows():
+    real, periods.today = periods.today, lambda: TODAY
+    try:
+        return [
+            make("pick", key="id", chosen=[12], name="Port"), make("pick", field="district", key="district"),
+            make("period", field="seen", low="2026-01-01", high="2026-12-31", preset="year"),
+            make("record", key="id", fields=["stars", "open"], subtitle='"type"', chosen=["k1"], name="Café",
+                 related=dict(layer_id="V", layer_name="Visits", fields=["day", "status"], field="status",
+                              among=["todo"])),
+            make("results", key="id", fields=["stars"], related=dict(layer_id="V", layer_name="Visits"), lines=8),
+        ]
+    finally:
+        periods.today = real
+
+
+ROWS = _rows()
 
 
 @pytest.mark.parametrize("row", ROWS, ids=lambda row: row["kind"])
@@ -64,8 +82,16 @@ def test_one_feature_at_most_is_chosen_and_its_name_goes_with_it():
     assert "name" not in make("pick", key="id", name="Bar")
     assert choosers.choose(row, 5, "Port")["chosen"] == [5] and choosers.choose(row, 5, "Port")["name"] == "Port"
     assert choosers.choose(row) == {key: value for key, value in dict(row, chosen=[]).items() if key != "name"}
-    damaged = kinds.get("pick").clean(dict(row, chosen=[None, True, [1], float("nan")]), base("pick"))
+    damaged = kinds.get("pick").clean(dict(row, chosen=[None, [1], float("nan")]), base("pick"))
     assert damaged["chosen"] == [] and "name" not in damaged
+
+
+def test_yes_or_no_is_a_value_a_list_chooses():
+    row = make("pick", field="open", key="open", chosen=[True], name="Yes")
+    assert row["chosen"] == [True] and stored(row)["chosen"] == [True]
+    assert condition(row) == '"open" IN (True)'
+    asks = facet_rows.test_of(row)
+    assert asks(True) and not asks(False) and not asks(None)
 
 
 def test_the_filter_they_write():
@@ -79,10 +105,20 @@ def test_the_filter_they_write():
 
 
 def test_a_period_has_its_days_in_order_and_no_name_without_a_day():
-    row = make("period", field="seen", low="2026-05-02T10:00:00", high="2026-05-01", preset="30d")
-    assert (row["low"], row["high"], row["preset"]) == ("2026-05-01", "2026-05-02", "30d")
+    row = make("period", field="seen", low="2026-05-02T10:00:00", high="2026-05-01")
+    assert (row["low"], row["high"]) == ("2026-05-01", "2026-05-02") and "preset" not in row
     assert "preset" not in make("period", field="seen", preset="30d")
     assert make("period", field="seen", low="yesterday", high=12)["low"] is None
+
+
+def test_a_period_of_one_click_is_counted_again_from_today(monkeypatch):
+    """« 30 days » saved in May is the last thirty days when the project is opened in December."""
+    row = make("period", field="seen", low="2026-05-01", high="2026-05-30", preset="30d")
+    assert (row["low"], row["high"], row["preset"]) == ("2026-11-18", "2026-12-17", "30d")
+    monkeypatch.setattr(periods, "today", lambda: date(2027, 1, 2))
+    assert (stored(row)["low"], stored(row)["high"]) == ("2026-12-04", "2027-01-02")
+    year = stored(ROWS[2])
+    assert (year["low"], year["high"], year["preset"]) == ("2027-01-01", "2027-12-31", "year")
 
 
 def test_what_they_ask_of_the_values_read():
@@ -112,11 +148,28 @@ def test_a_widget_tells_nothing_of_its_own_layer():
 
 
 def test_the_results_are_sorted_by_what_is_linked_first():
-    assert (ROWS[4]["sort"], ROWS[4]["descending"], ROWS[4]["lines"]) == ("related", True, 8)
+    assert (ROWS[4]["sort"], ROWS[4]["descending"], ROWS[4]["lines"]) == (choosers.RELATED, True, 8)
     row = make("results", key="id", fields=["stars"])
-    assert (row["sort"], row["descending"], row["lines"]) == ("title", False, choosers.LINES)
-    assert make("results", key="id", sort="gone")["sort"] == "title"
+    assert (row["sort"], row["descending"], row["lines"]) == (choosers.TITLE, False, choosers.LINES)
+    assert make("results", key="id", sort="gone")["sort"] == choosers.TITLE
     assert make("results", key="id", lines=1000)["lines"] == choosers.MOST_LINES
+
+
+def test_a_field_named_as_a_sort_is_sorted_by():
+    """« title » and « related » are fields as any other: what sorts by the names is no name of a field."""
+    row = make("results", key="id", fields=["title", "related"], sort="title", descending=True)
+    assert row["sort"] == "title" != choosers.TITLE
+    assert make("results", key="id", fields=["stars"], sort="title")["sort"] == choosers.TITLE  # as first written
+    linked = make("results", key="id", sort="related", related=dict(layer_id="V", layer_name="Visits"))
+    assert linked["sort"] == choosers.RELATED
+    assert kinds.get("results").summary(linked, True)["sort"] == "related"
+
+
+def test_a_feature_chosen_in_the_results_or_in_the_card_is_the_only_one():
+    card, results = dict(ROWS[3], id="m1.w4"), dict(ROWS[4], id="m1.w5", chosen=["k2"], name="Bar")
+    assert choosers.other_views(card, [card, results]) == [results]
+    assert choosers.other_views(results, [card, results]) == [card]
+    assert choosers.other_views(card, [card, dict(ROWS[4], id="m1.w5"), ROWS[0]]) == []  # they hold no choice
 
 
 def test_reset_chooses_nothing():
@@ -152,11 +205,12 @@ def test_the_results_and_the_card_of_a_layer_show_one_choice():
 
 def test_the_periods_of_one_click():
     today = date(2026, 12, 17)
-    assert periods.bounds("30d", today) == ("2026-11-17", "2026-12-17")
-    assert periods.bounds("12m", today) == ("2025-12-17", "2026-12-17")
+    low, high = periods.bounds("30d", today)
+    assert (low, high) == ("2026-11-18", "2026-12-17") and (date.fromisoformat(high) - date.fromisoformat(low)).days == 29
+    assert periods.bounds("12m", today) == ("2025-12-18", "2026-12-17")
     assert periods.bounds("year", today) == ("2026-01-01", "2026-12-31")
     assert periods.bounds("", today) == (None, None)
-    assert periods.bounds("12m", date(2028, 2, 29))[0] == "2027-02-28"
+    assert periods.bounds("12m", date(2028, 2, 29))[0] == "2027-03-01"
 
 
 @pytest.mark.parametrize("value, day", [("2026-12-17", "2026-12-17"), ("2026-12-17T08:00:00Z", "2026-12-17"),

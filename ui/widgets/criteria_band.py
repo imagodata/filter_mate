@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The band over the splitter: the criteria of the duo, each with its cross, and what they keep.
+"""The band over the splitter: the criteria of the panels, each with its cross, and what they keep.
 
 One line of criteria and one of figures, always both: the first choice does not move what is under the pointer. The
 criteria without room are counted at the end, named in the tooltip.
@@ -47,7 +47,7 @@ class CriteriaBand(QFrame):
         self._clear.setObjectName("pushButton_criteria_clear")
         self._clear.setProperty("fm_criterion", "true")
         self._clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._clear.setToolTip(_tr("Take back every choice of these panels"))
+        self._clear.setToolTip(_tr("Take back every choice of the panels"))
         self._clear.clicked.connect(lambda _checked=False: self.cleared.emit())
         self._line.addWidget(self._more)
         self._line.addWidget(self._clear)
@@ -64,10 +64,10 @@ class CriteriaBand(QFrame):
         self._fit_timer.timeout.connect(self._fit)
 
     def criteria(self) -> List[Tuple[str, str, str]]:
-        return list(self._said[0]) if self._said is not None else []
+        return [item[:3] for item in self._said[0]] if self._said is not None else []
 
-    def say(self, criteria: Sequence[Tuple[str, str, str]], figures: str, busy: bool = False) -> bool:
-        """``criteria``: ``(panel, widget, text)``. ``figures``: what they keep, "" when no layer tells. True when
+    def say(self, criteria: Sequence[Tuple[str, ...]], figures: str, busy: bool = False) -> bool:
+        """``criteria``: ``(panel, widget, text, the name of the panel when its tab is not the one open)``. ``figures``: what they keep, "" when no layer tells. True when
         the band is shown for the first time, or takes another height."""
         said = (tuple(tuple(item) for item in criteria), figures, busy)
         if said == self._said:
@@ -94,19 +94,20 @@ class CriteriaBand(QFrame):
         self.setFixedHeight(height)
         return True
 
-    def _draw(self, criteria: Sequence[Tuple[str, str, str]]) -> None:
+    def _draw(self, criteria: Sequence[Tuple[str, ...]]) -> None:
         for chip in self._chips:
             self._line.removeWidget(chip)
             chip.hide()
             chip.deleteLater()
         self._chips = []
-        for index, (panel, widget, text) in enumerate(criteria):
+        for index, (panel, widget, text, *elsewhere) in enumerate(criteria):
             chip = QPushButton(self)
             chip.setObjectName("pushButton_criterion")
             chip.setProperty("fm_criterion", "true")
             chip.setProperty("fm_text", text)
             chip.setCursor(Qt.CursorShape.PointingHandCursor)
-            chip.setToolTip(_tr("Take back: {criterion}").format(criterion=text))
+            chip.setToolTip(_tr("Take back: {criterion}").format(criterion=text) if not any(elsewhere) else _tr(
+                "Take back: {criterion} (chosen in « {panel} »)").format(criterion=text, panel=elsewhere[0]))
             chip.setAccessibleName(chip.toolTip())
             chip.clicked.connect(lambda _checked=False, where=panel, which=widget: self.dropped.emit(where, which))
             self._line.insertWidget(index, chip)

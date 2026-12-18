@@ -259,6 +259,9 @@ def fake_layers(monkeypatch, editor_module):
         def isNumeric(self):  # noqa: N802 - QGIS name
             return self._numeric
 
+        def type(self):
+            return 6 if self._numeric else 10  # a number, a text
+
     class Layer:
         def __init__(self, name, fields):
             self._name, self._fields = name, fields

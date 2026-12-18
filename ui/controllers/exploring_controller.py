@@ -1657,7 +1657,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # First try to use saved FID from canvas selection (authoritative source)
                 if saved_fid is not None and saved_layer_id == self._dockwidget.current_layer.id():
                     try:
-                        feature = self._dockwidget.current_layer.getFeature(saved_fid)
+                        feature = self._choice_layer().getFeature(saved_fid)
                         if not feature or not feature.isValid():
                             feature = None
                             logger.debug(f"_compute_zoom_extent_for_mode: saved FID {saved_fid} not found, falling back to widget")
@@ -1673,7 +1673,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if feature and feature.isValid():
                     # Reload feature to ensure geometry is available
                     try:
-                        reloaded = self._dockwidget.current_layer.getFeature(feature.id())
+                        reloaded = self._choice_layer().getFeature(feature.id())
                         if reloaded.isValid() and reloaded.hasGeometry() and not reloaded.geometry().isEmpty():
                             extent = reloaded.geometry().boundingBox()
                             features_found = 1
@@ -1750,7 +1750,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                                 request = QgsFeatureRequest(qgs_expr)
                                 # PERFORMANCE FIX: Limit features processed for extent calculation
                                 MAX_EXTENT_FEATURES = 5000  # Enough for good extent, prevents freeze
-                                for feat in self._dockwidget.current_layer.getFeatures(request):
+                                for feat in self._choice_layer().getFeatures(request):
                                     if feat.hasGeometry() and not feat.geometry().isEmpty():
                                         if extent.isEmpty():
                                             extent = feat.geometry().boundingBox()
@@ -1831,7 +1831,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     request = QgsFeatureRequest(qgs_expr)
                     # PERFORMANCE FIX: Limit features fetched for zoom
                     request.setLimit(5000)  # Enough for zoom extent calculation
-                    features = list(self._dockwidget.current_layer.getFeatures(request))
+                    features = list(self._choice_layer().getFeatures(request))
                     logger.debug(f"zooming_to_features: Fetched {len(features)} features from expression")
             except Exception as e:
                 logger.warning(f"zooming_to_features: Failed to fetch features from expression: {e}")
@@ -1856,7 +1856,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
             else:
                 # Try to reload feature with geometry from layer
                 try:
-                    reloaded = self._dockwidget.current_layer.getFeature(feature.id())
+                    reloaded = self._choice_layer().getFeature(feature.id())
                     if reloaded.isValid() and reloaded.hasGeometry() and not reloaded.geometry().isEmpty():
                         features_with_geometry.append(reloaded)
                         logger.debug(f"Reloaded feature {feature.id()} with geometry for zoom")
@@ -1937,6 +1937,12 @@ class ExploringController(BaseController, LayerSelectionMixin):
             self._dockwidget.iface.mapCanvas().zoomToFeatureIds(self._dockwidget.current_layer, [feature.id() for feature in features_with_geometry])
 
         self._dockwidget.iface.mapCanvas().refresh()
+
+    def _choice_layer(self):
+        """The layer what is chosen is read from: the active one, or a copy of it without its filter while « Add »
+        offers what that filter hides (ui/controllers/whole_choices.py)."""
+        from .whole_choices import choice_layer
+        return choice_layer(self._dockwidget, self._dockwidget.current_layer)
 
     def get_current_features(self, use_cache: bool = True):
         """
@@ -2054,7 +2060,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
         # This is the authoritative source from canvas selection
         if is_selecting and saved_fid is not None and dw.current_layer and saved_layer_id == dw.current_layer.id():
             try:
-                input_feature = dw.current_layer.getFeature(saved_fid)
+                input_feature = self._choice_layer().getFeature(saved_fid)
                 if input_feature and input_feature.isValid():
                     logger.debug(f"_get_single_selection_features: Using saved FID {saved_fid} (is_selecting=True)")
                 else:
@@ -2086,7 +2092,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 and dw._last_single_selection_fid is not None
                     and dw.current_layer.id() == getattr(dw, '_last_single_selection_layer_id', None)):
                 try:
-                    recovered = dw.current_layer.getFeature(dw._last_single_selection_fid)
+                    recovered = self._choice_layer().getFeature(dw._last_single_selection_fid)
                     if recovered.isValid() and recovered.hasGeometry():
                         logger.info(f"SINGLE_SELECTION: Recovered feature id={dw._last_single_selection_fid}")  # nosec B608
                         input_feature = recovered
@@ -2119,7 +2125,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
         if input_feature and input_feature.isValid():
             try:
                 fid = input_feature.id()
-                reloaded = dw.current_layer.getFeature(fid)
+                reloaded = self._choice_layer().getFeature(fid)
                 if reloaded.isValid() and reloaded.hasGeometry():
                     logger.info(f"SINGLE_SELECTION: Reloaded feature id={fid} with geometry")  # nosec B608
                     # Save FID for future recovery
@@ -2295,7 +2301,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
             # Reload all features matching the custom expression
             try:
                 from ...adapters.native_filter.choice import features_matching
-                features = features_matching(self._dockwidget.current_layer, expression)
+                features = features_matching(self._choice_layer(), expression)
                 logger.debug(f"Custom expression matched {len(features)} features")
             except Exception as e:
                 logger.warning(f"Error evaluating custom expression '{expression}': {e}")
@@ -2315,7 +2321,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     # Reload feature from layer by ID for geometry
                     try:
-                        reloaded_feature = self._dockwidget.current_layer.getFeature(feature_id)
+                        reloaded_feature = self._choice_layer().getFeature(feature_id)
                         if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                             features = [reloaded_feature]
                             logger.debug(f"Reloaded feature {feature_id} with geometry")
@@ -2348,7 +2354,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                     # C++ object deleted - must reload from layer
                     logger.warning(f"Feature C++ object deleted, reloading from layer: {e}")
                     try:
-                        reloaded = self._dockwidget.current_layer.getFeature(input.id())
+                        reloaded = self._choice_layer().getFeature(input.id())
                         if reloaded.isValid():
                             input = reloaded
                             logger.info(f"Successfully reloaded deleted feature {input.id()}")
@@ -2391,7 +2397,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     # CRITICAL: Also reload feature to ensure geometry is available for zoom
                     try:
-                        reloaded_feature = self._dockwidget.current_layer.getFeature(input.id())
+                        reloaded_feature = self._choice_layer().getFeature(input.id())
                         if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                             features = [reloaded_feature]
                             logger.debug(f"Reloaded feature {input.id()} with geometry")
@@ -2419,7 +2425,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
 
                     # Reload feature from layer by ID for geometry
                     try:
-                        reloaded_feature = self._dockwidget.current_layer.getFeature(input.id())
+                        reloaded_feature = self._choice_layer().getFeature(input.id())
                         if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                             features = [reloaded_feature]
                         else:
@@ -2433,7 +2439,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 # CRITICAL: Reload feature from layer to ensure geometry is loaded
                 # QgsFeaturePickerWidget.featureChanged may emit features without geometry
                 try:
-                    reloaded_feature = self._dockwidget.current_layer.getFeature(input.id())
+                    reloaded_feature = self._choice_layer().getFeature(input.id())
                     if reloaded_feature.isValid() and reloaded_feature.hasGeometry():
                         features = [reloaded_feature]
                         logger.debug(f"Reloaded feature {input.id()} with geometry for tracking")
@@ -2537,7 +2543,7 @@ class ExploringController(BaseController, LayerSelectionMixin):
                 if expression:
                     try:
                         from ...adapters.native_filter.choice import features_matching
-                        features = features_matching(self._dockwidget.current_layer, expression)
+                        features = features_matching(self._choice_layer(), expression)
                         logger.debug(f"Reloaded {len(features)} features from expression")
                     except Exception as e:
                         logger.warning(f"Could not reload features from expression: {e}")

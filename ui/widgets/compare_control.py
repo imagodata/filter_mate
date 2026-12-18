@@ -58,10 +58,6 @@ class BesideLabel(FigureLabel):
 
     SCALE = 1.0
 
-    def _parts(self):
-        head, tail = super()._parts()
-        return head, tail
-
 
 class CompareControl(RowControl):
     """The figure, its name at the left and the line under both."""

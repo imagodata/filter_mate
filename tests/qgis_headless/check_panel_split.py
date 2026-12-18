@@ -166,6 +166,12 @@ def main():
         return next(row["id"] for row in stored(module_id)["rows"] if (row["title"] or row["kind"]) == title)
 
     def untick(listed, values):
+        if hasattr(listed, "choices"):  # two or three values side by side: a click keeps one of them
+            kept = [str(index) for index, value in enumerate(listed.widget["values"]) if value not in values]
+            assert len(kept) == 1, kept
+            QTest.mouseClick(listed.choices.button(kept[0]), Qt.MouseButton.LeftButton)
+            listed.flush()
+            return
         for index in range(listed.values.count()):
             item = listed.values.item(index)
             if item.data(Qt.ItemDataRole.UserRole) in values:
@@ -222,7 +228,7 @@ def main():
     untick(control(pid, "Types"), ("museum", "atm"))
     check("two values unticked filter the layer without Filter",
           until(lambda: "cafe" in layer.subsetString() and done(), 30), layer.subsetString())
-    check("the count follows", until(lambda: control(pid, "Count").value.text() == "36", 15),
+    check("the count follows", until(lambda: control(pid, "Count").value.text() == "36 of 48", 15),
           control(pid, "Count").value.text())
     filtered = layer.subsetString()
 
@@ -361,11 +367,6 @@ def main():
           and stored(pid).get("applied_settings") == fingerprint(stored(pid)),
           (dict(modules._deferred), dict(modules._auto)))
     untick(control(age, "Old"), (0,))
-    tick = control(age, "Old")
-    for index in range(tick.values.count()):
-        if tick.values.item(index).data(Qt.ItemDataRole.UserRole) == 1:
-            tick.values.item(index).setCheckState(Qt.CheckState.Checked)
-    tick.flush()
     check("another choice in the new panel replaces the one that moved, it does not add to it",
           until(lambda: done() and layer.subsetString().count('"old"') == 1 and "(1)" in layer.subsetString(), 30)
           and layer.featureCount() > 0, (layer.subsetString(), layer.featureCount()))

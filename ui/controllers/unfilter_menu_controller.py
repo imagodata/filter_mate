@@ -257,7 +257,8 @@ class UnfilterMenuController(QObject):
                     button.setEnabled(False)
             else:
                 button.setEnabled(bool(rows) and self._dock_enabled)
-            # Over a panel too: a filter made there left the tooltip of before, "No active filter"
+            # Over a panel too: a filter made there left the tooltip of before, "No active filter"; with something to
+            # give back, the panel does not say « no filter »
             nothing = _tr("No active filter")
             shown = button.toolTip()
             if not rows and not (panel and button.isEnabled()) and shown != nothing:
@@ -418,7 +419,8 @@ class UnfilterMenuController(QObject):
             if not layer_ids:
                 self._schedule_refresh()
                 return
-            names = [layer.name() for layer in map(QgsProject.instance().mapLayer, layer_ids) if layer is not None]
+            known = {row.layer_id: row.name for row in self._rows()}  # the names the menu shows
+            names = [known[layer_id] for layer_id in layer_ids if layer_id in known]
             report = operations.clear_filters(layer_ids, history_key=UNFILTER_KEY,
                                               said=_tr("Unfilter: {names}").format(names=", ".join(names)))
         except Exception:  # a message and the log, not the Python error dialog of QGIS

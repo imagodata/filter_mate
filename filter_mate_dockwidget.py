@@ -874,6 +874,8 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
         self._load_all_pushbutton_icons()
         self._setup_truncation_tooltips()
         guard_input_wheel(self)  # a wheel over a list or a number scrolls the panel, it does not change them
+        from .ui.controllers.whole_choices import WholeChoices
+        self._fm_whole = WholeChoices(self)  # « Add » offers what the filter of the layer hides
         from .ui.controllers.layout_editor import LayoutEditor
         self._fm_layout_editor = LayoutEditor(self)
         if getattr(self, '_fm_sections', None) is not None:
@@ -4195,7 +4197,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     f.setValid(True)
                 else:
                     try:
-                        f = self.current_layer.getFeature(saved_fid)
+                        f = self._choice_layer().getFeature(saved_fid)
                         if not f or not f.isValid():
                             f = None
                             logger.debug(f"_configure_single_selection_groupbox: saved FID {saved_fid} not found, falling back to widget")
@@ -4342,7 +4344,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     if feature_ids and len(feature_ids) > 0:
                         logger.info(f"IDENTIFY: Using cached feature_ids ({len(feature_ids)} features)")
                         self.iface.mapCanvas().flashFeatureIds(
-                            self.current_layer,
+                            self._choice_layer(),
                             feature_ids,
                             startColor=QColor(235, 49, 42, 255),
                             endColor=QColor(237, 97, 62, 25),
@@ -4386,7 +4388,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
 
                 logger.info(f"IDENTIFY: Flashing {len(feature_ids)} features")
                 self.iface.mapCanvas().flashFeatureIds(
-                    self.current_layer,
+                    self._choice_layer(),
                     feature_ids,
                     startColor=QColor(235, 49, 42, 255),
                     endColor=QColor(237, 97, 62, 25),
@@ -4403,6 +4405,11 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 )
         except Exception as e:
             logger.error(f"exploring_identify_clicked error: {e}", exc_info=True)
+
+    def _choice_layer(self):
+        """The layer what is chosen in EXPLORING is read from (ui/controllers/whole_choices.py)."""
+        from .ui.controllers.whole_choices import choice_layer
+        return choice_layer(self, self.current_layer)
 
     def get_current_features(self, use_cache: bool = True) -> tuple:
         """Get selected features based on active exploring groupbox.
@@ -4536,7 +4543,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 if is_selecting_active and saved_fid is not None and saved_layer_id == self.current_layer.id():
                     logger.info(f"   🎯 is_selecting active, using saved FID {saved_fid} as authoritative source")
                     try:
-                        reloaded = self.current_layer.getFeature(saved_fid)
+                        reloaded = self._choice_layer().getFeature(saved_fid)
                         if reloaded.isValid():
                             if reloaded.hasGeometry() and not reloaded.geometry().isEmpty():
                                 logger.info(f"  ✓ Using feature {saved_fid} from saved FID (with geometry)")
@@ -4563,7 +4570,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     # FIX 2026-01-15: ALWAYS reload from layer to get complete feature with geometry
                     # QgsFeaturePickerWidget may return features WITHOUT geometry loaded
                     try:
-                        reloaded = self.current_layer.getFeature(fid)
+                        reloaded = self._choice_layer().getFeature(fid)
                         if reloaded.isValid():
                             if reloaded.hasGeometry() and not reloaded.geometry().isEmpty():
                                 logger.info(f"  ✓ Using feature {fid} from picker (with geometry)")
@@ -4585,7 +4592,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     and self._last_single_selection_fid is not None
                         and self.current_layer.id() == getattr(self, '_last_single_selection_layer_id', None)):
                     try:
-                        recovered = self.current_layer.getFeature(self._last_single_selection_fid)
+                        recovered = self._choice_layer().getFeature(self._last_single_selection_fid)
                         if recovered.isValid():
                             logger.info(f"  → Recovered feature {self._last_single_selection_fid} from saved FID")
                             return [recovered], ""
@@ -4598,7 +4605,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     selected_fids = self.current_layer.selectedFeatureIds()
                     if len(selected_fids) == 1:
                         try:
-                            selected_feature = self.current_layer.getFeature(selected_fids[0])
+                            selected_feature = self._choice_layer().getFeature(selected_fids[0])
                             if selected_feature.isValid():
                                 logger.info(f"  → Using QGIS single selection {selected_fids[0]} (is_selecting active)")
                                 return [selected_feature], ""
@@ -4664,7 +4671,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                 if feature_ids_to_fetch:
                     try:
                         request = QgsFeatureRequest().setFilterFids(feature_ids_to_fetch)
-                        features = list(self.current_layer.getFeatures(request))
+                        features = list(self._choice_layer().getFeatures(request))
                         if features:
                             logger.debug(f"  → Got {len(features)} features from multiple selection")
                             return features, ""
@@ -4684,7 +4691,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                             in_list = ",".join(format_key_literal(v, bool(pk_is_numeric), QGIS_EXPRESSION)
                                                for v in feature_ids_to_fetch)
                             request = QgsFeatureRequest(QgsExpression(f'"{pk_name}" IN ({in_list})'))
-                            features = list(self.current_layer.getFeatures(request))
+                            features = list(self._choice_layer().getFeatures(request))
                             if features:
                                 logger.debug(f"  → Got {len(features)} features via expression")
                                 return features, ""
@@ -4896,7 +4903,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                     # Reload feature if no geometry
                     if not f.hasGeometry() or f.geometry().isEmpty():
                         try:
-                            reloaded = self.current_layer.getFeature(f.id())
+                            reloaded = self._choice_layer().getFeature(f.id())
                             if reloaded.isValid() and reloaded.hasGeometry():
                                 feature_ids.append(reloaded.id())
                                 continue
@@ -5202,7 +5209,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             from .adapters.native_filter.choice import features_matching
             # 2026-11-12: the global, project and layer variables, as the filter task reads them (a request
             # has no context of its own: "id" > @seuil selected nothing). Read here, on the main thread.
-            features = features_matching(self.current_layer, expression)
+            features = features_matching(self._choice_layer(), expression)
             logger.info(f"exploring_custom_selection: Loaded {len(features)} features matching expression '{expression[:50]}...'")
         except Exception as e:
             logger.error(f"exploring_custom_selection: Error loading features: {e}")
@@ -5417,7 +5424,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
                                  self._exploring_ctrl._remote_loading)
                 return
             try:
-                feature = self.current_layer.getFeature(fid)
+                feature = self._choice_layer().getFeature(fid)
                 if feature.isValid():
                     self.exploring_features_changed(feature)
                 else:
@@ -8263,7 +8270,7 @@ class FilterMateDockWidget(QtWidgets.QDockWidget, FORM_CLASS):
             if (saved_fid is not None and self.current_layer and saved_layer_id == self.current_layer.id()
                     and counts_cheaply(self.current_layer)):  # a tooltip never reads a service
                 try:
-                    f = self.current_layer.getFeature(saved_fid)
+                    f = self._choice_layer().getFeature(saved_fid)
                     if not f or not f.isValid():
                         f = None
                 except Exception:

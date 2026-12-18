@@ -8,10 +8,10 @@ the relation, of the buffer and of the options are those of the form, lent and g
 from __future__ import annotations
 
 import logging
-from typing import Any, List, Optional, Sequence
+from typing import Any, List, Mapping, Optional, Sequence, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, QSettings, QSize, Qt, QTimer
-from qgis.PyQt.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QCheckBox, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ..widgets.row_card import BAND, EDGE, RowCard
 from .mockup_layout import fit_group
@@ -38,6 +38,7 @@ DEFAULT_RELATION = "Intersect"  # what an empty relation means (core/modules/spa
 FOLDED_KEY = "FilterMate/band_folded"
 OPTION_FIELD = 110  # px: the fields of the options, one under the other (mockup)
 DISTANCE_FIELD = 112  # « 1500.00 m » and its arrows
+MOST_OUTCOMES = 4  # layers said one by one under the word chosen
 # The four words, and the operators (their place in the combo boxes: AND, AND NOT, OR) they set on both sides
 WAYS = (("replace", None), ("refine", 0), ("add", 2), ("exclude", 1))
 PASSIVE_KEYS = (Qt.Key.Key_Tab, Qt.Key.Key_Backtab, Qt.Key.Key_Escape, Qt.Key.Key_Shift, Qt.Key.Key_Control,
@@ -292,6 +293,88 @@ class MirrorBox(QCheckBox):
         return False
 
 
+class _Elided(QLabel):
+    """The name of a layer, cut where the room ends: the tooltip of the line says it whole."""
+
+    def __init__(self, parent: Any) -> None:
+        super().__init__(parent)
+        self._whole = ""
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def say(self, text: str) -> None:
+        self._whole = text
+        self._cut()
+
+    def _cut(self) -> None:
+        self.setText(self.fontMetrics().elidedText(self._whole, Qt.TextElideMode.ElideRight, max(1, self.width())))
+
+    def resizeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
+        super().resizeEvent(event)
+        self._cut()
+
+
+class Outcomes(QWidget):
+    """What the word chosen leaves in each layer once Filter is clicked: « Trees   36 → 12 »."""
+
+    def __init__(self, parent: Any) -> None:
+        super().__init__(parent)
+        self.setObjectName("widget_filtering_outcomes")
+        self._grid = QGridLayout(self)
+        self._grid.setContentsMargins(0, 0, 0, 0)
+        self._grid.setHorizontalSpacing(8)
+        self._grid.setVerticalSpacing(2)
+        self._grid.setColumnStretch(0, 1)
+        self._lines: List[tuple] = []
+        self.more = QLabel(self)
+        self.more.setObjectName("label_filtering_outcomes_more")
+        self.more.setProperty("fm_muted", "true")
+        self._grid.addWidget(self.more, MOST_OUTCOMES, 0, 1, 2)
+        self.hide()
+
+    def show_lines(self, lines: Sequence[Tuple[str, int, int]]) -> None:
+        shown = list(lines) if len(lines) <= MOST_OUTCOMES else list(lines[:MOST_OUTCOMES - 1])
+        while len(self._lines) < len(shown):
+            name, figure = _Elided(self), QLabel(self)
+            name.setObjectName("label_filtering_outcome_layer")
+            figure.setObjectName("label_filtering_outcome")
+            figure.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            self._grid.addWidget(name, len(self._lines), 0)
+            self._grid.addWidget(figure, len(self._lines), 1)
+            self._lines.append((name, figure))
+        for row, (name, figure) in enumerate(self._lines):
+            used = row < len(shown)
+            if used:
+                layer, before, after = shown[row]
+                name.say(layer)
+                figure.setText(_figure(before, after))
+                for part in (name, figure):
+                    part.setToolTip(_tr("{layer}: {before} shown now, {after} after Filter").format(
+                        layer=layer, before=number(before), after=number(after)))
+            name.setVisible(used)
+            figure.setVisible(used)
+        rest = lines[len(shown):]
+        self.more.setText(_tr("and {n} more").format(n=len(rest)) if rest else "")
+        self.more.setToolTip(_told(rest))
+        self.more.setVisible(bool(rest))
+        self.setVisible(bool(lines))
+        self.updateGeometry()
+
+    def said(self) -> List[Tuple[str, str]]:
+        return [(name._whole, figure.text()) for name, figure in self._lines if not name.isHidden()]
+
+
+def number(value: int) -> str:
+    return f"{int(value):,}".replace(",", "\u202f")
+
+
+def _figure(before: int, after: int) -> str:
+    return f"{number(before)} → {number(after)}"
+
+
+def _told(lines: Sequence[Tuple[str, int, int]]) -> str:
+    return "\n".join(f"{layer}: {_figure(before, after)}" for layer, before, after in lines)
+
+
 class FilteringCards(QObject):
     """The cards of FILTERING and the form of the band, over the fields of ``dock``."""
 
@@ -305,6 +388,7 @@ class FilteringCards(QObject):
         self._labels: List[Any] = []
         self._default_text: Optional[str] = None
         self._clears = True
+        self._outcomes: dict = {}  # {word: what it would leave in each layer}
         self._cover: Any = None  # the least cover lent to its line, and the words before its number
         self.on_change: Any = None  # called when a setting of the filter changed
         self._relation_timer = QTimer(self)
@@ -349,6 +433,8 @@ class FilteringCards(QObject):
         self.said.setProperty("fm_muted", "true")
         self.combine.body.addWidget(self.ways)
         self.combine.body.addWidget(self.said)
+        self.outcomes = Outcomes(self.combine)
+        self.combine.body.addWidget(self.outcomes)
         combine.holder.layout().addWidget(self.combine)
 
         self.options = FilterCard("More options", "groupBox_filtering_options", page)
@@ -552,13 +638,49 @@ class FilteringCards(QObject):
         self.sync()
 
     @staticmethod
-    def phrase(key: str) -> str:
+    def phrase(key: str, filtered: bool = True, offers: bool = False) -> str:
+        """What the word does. ``filtered``: a filter is set on one of the layers; ``offers``: « Add », and the lists of
+        EXPLORING hold what the filter hides (ui/controllers/whole_choices.py)."""
+        if not filtered and key:
+            return _tr("No filter is set yet: keeps everything but this choice.") if key == "exclude" \
+                else _tr("No filter is set yet: keeps this choice.")
+        if key == "add" and offers:
+            return _tr("Keeps what passes one or the other. The lists of EXPLORING offer what the filter hides too.")
         return {"replace": _tr("Takes the place of the filter already set."),
                 "refine": _tr("Keeps what passes both filters."),
                 "add": _tr("Keeps what passes one or the other."),
                 "exclude": _tr("Takes this choice away from what is shown.")}.get(
                     key, _tr("The source layer and the others are combined in two ways. Choose a word to "
                              "combine them alike."))
+
+    def filtered(self) -> bool:
+        """One of the layers the word is about has a filter; True too for one that does not tell (a raster)."""
+        from qgis.core import QgsProject, QgsVectorLayer
+        layers = [getattr(self._dock, "current_layer", None)]
+        if self._of(TARGETS_KEY).isChecked():
+            layers += [QgsProject.instance().mapLayer(layer_id) for layer_id in self._dock.get_layers_to_filter()]
+        return any(not isinstance(layer, QgsVectorLayer) or bool(layer.subsetString())
+                   for layer in layers if layer is not None)
+
+    def say_outcomes(self, outcomes: Mapping[str, Sequence[Tuple[str, int, int]]]) -> None:
+        """``{word: [(layer, the features it shows, those it would show)]}`` (ui/controllers/target_counts.py): those
+        of the word chosen are written, the others are in the tooltips of the words."""
+        if not self._made or not self.on:
+            return
+        self._outcomes = dict(outcomes)
+        self._say_way()
+
+    def _say_way(self) -> None:
+        from ..controllers.whole_choices import whole_choices
+        way, filtered = self.way(), self.filtered()
+        whole, layer = whole_choices(self._dock), getattr(self._dock, "current_layer", None)
+        offers = whole is not None and layer is not None and whole.hides(layer)
+        self.ways.set_current(way)
+        self.said.setText(self.phrase(way, filtered, offers))
+        self.outcomes.show_lines(self._outcomes.get(way, ()))
+        for key, _index in WAYS:
+            told = _told(self._outcomes.get(key, ()))
+            self.ways.button(key).setToolTip(self.phrase(key, filtered) + ("\n\n" + told if told else ""))
 
     def _changed(self, *_args: Any) -> None:
         if not self.on:
@@ -577,9 +699,7 @@ class FilteringCards(QObject):
         for widget in (self.field, self.ways):
             if widget.isEnabled() != ready and widget.parentWidget().isEnabled():
                 widget.setEnabled(ready)
-        way = self.way()
-        self.ways.set_current(way)
-        self.said.setText(self.phrase(way))
+        self._say_way()
         for box in (self.target_centroids, self.source_centroid):
             box.sync()
         for live in self.live + self.live_options:
