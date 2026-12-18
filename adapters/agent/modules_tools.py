@@ -103,8 +103,13 @@ def offers_answer(offers, words=str):
 
 
 def offer_layers(offer):
-    """The ids of the layers the widgets of an offer read."""
-    return {widget["layer"] for duo in offer.made() for widget in (*duo.above, *duo.below) if widget.get("layer")}
+    """The ids of the layers the widgets of an offer read: their own, the one whose features they count beside it
+    (``related``, ``per``), those a spatial filter reaches (``targets``)."""
+    found = set()
+    for widget in (widget for duo in offer.made() for widget in (*duo.above, *duo.below)):
+        found.update((widget.get("layer"), widget.get("per"), (widget.get("related") or {}).get("layer")))
+        found.update(widget.get("targets") or ())
+    return {name for name in found if name}
 
 
 def summary(modules, share_values=True):

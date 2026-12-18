@@ -171,6 +171,19 @@ def test_an_offer_on_a_layer_gone_is_refused(dock, offers, made):  # noqa: F811
     dock._fm_modules.save.assert_not_called()
 
 
+def test_a_layer_counted_beside_another_is_one_of_those_an_offer_reads(dock, made):  # noqa: F811
+    """The visits of a place, the places per district, the layers a spatial filter reaches: one of them gone, the
+    offer is no longer the one the card shows."""
+    widgets = (dict(kind="record", layer="places", title="Card", related=dict(layer="visits", fields=["day"])),
+               dict(kind="stat", layer="places", aggregate="per", per="districts", title="Per district"),
+               dict(kind="spatial", layer="places", targets=["trees"], title="Around"))
+    offer = ready_duos.Offer(ready_duos.KEYS, ("Places",), (ready_duos.WHY_KEY, "id"),
+                             (ready_duos.Duo(("Places",), widgets[:1], widgets[1:]),))
+    assert modules_tools.offer_layers(offer) == {"places", "visits", "districts", "trees"}
+    with pytest.raises(ToolFailure, match="changed since"):
+        tools(dock).create_offered([offer], ("places", "visits", "districts"))
+
+
 def test_the_ceiling_counts_two_panels_for_a_duo(dock, offers, made):  # noqa: F811
     dock.saved["modules"] = [dict(TAB, id=f"m{n}") for n in range(1, model.MAX_MODULES - 2)]
     with pytest.raises(ToolFailure, match="at most"):
