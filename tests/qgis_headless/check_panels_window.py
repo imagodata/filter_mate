@@ -911,7 +911,7 @@ def map_checks(scope):
         notes = [note.text() for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")]
         shapes[wide] = ("columns" if not zones.active else "beside" if zones.right.orientation()
                         == Qt.Orientation.Horizontal else "over", window_map.isVisible(),
-                        "Map hidden: the window is too narrow" in notes)
+                        QCoreApplication.translate("SectionPanels", "Map hidden: the window is too narrow") in notes)
         shot(f"2{2 + (900, 760, 600).index(wide)}_map_{wide}.png")
     check("900 px: beside the tiles; 760 px: over them; 600 px: columns, the map hidden and the banner says why",
           shapes == {900: ("beside", True, False), 760: ("over", True, False), 600: ("columns", False, True)}, shapes)
