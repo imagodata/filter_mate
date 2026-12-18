@@ -393,6 +393,9 @@ class FilterMateApp:
         # the project no longer calls the favorites (its next closing reached the widgets of this panel)
         if getattr(self, 'favorites_manager', None) is not None:  # an app whose construction failed has none
             self.favorites_manager.teardown()
+        if getattr(self, '_legend_counts', None) is not None:
+            self._legend_counts.teardown()
+            self._legend_counts = None
         self._stop_pending_layer_additions()
         self._safe_cancel_all_tasks()
         # A filter task just canceled ends later (its run() returns at the next check): its
@@ -562,6 +565,14 @@ class FilterMateApp:
         # A favorite made while no project is bound (Project > Close) binds the project on screen first
         self.favorites_manager.set_bind_callback(self.ensure_project_bound)
         logger.info(f"FilterMate: FavoritesService initialized ({self.favorites_manager.count} favorites)")
+
+        # The class counts of the Layers panel follow the filters set (adapters/qgis/legend_counts.py)
+        self._legend_counts = None
+        try:
+            from .adapters.qgis.legend_counts import LegendCounts
+            self._legend_counts = LegendCounts(lambda: self.iface.layerTreeView() if self.iface is not None else None)
+        except Exception as e:  # the legend keeps the counts QGIS made
+            logger.debug(f"FilterMate: legend counts not followed: {e}")
 
         # v4.0.7: FavoritesMigrationService for orphan favorites handling
         self._favorites_migration_service = FavoritesMigrationService()
