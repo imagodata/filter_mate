@@ -96,6 +96,8 @@ class WidgetsDriver(QObject):
         self._rasters = self._pointer = self._cuts = None
         self._cut_lines = {}  # (host id, row id) -> (the line of its section, the id of its cloud, half its width)
         self._pictures = {}  # what makes the picture of a clicked object (``raster_object.picture_key``) -> the picture
+        self._drawing = {}  # the same, for a picture being drawn -> its job (kept until it is done)
+        self._picture_round = 0  # pictures asked for another project are not kept
         self._others_timer = QTimer(self)
         self._others_timer.setSingleShot(True)
         self._others_timer.setInterval(0)
@@ -582,6 +584,7 @@ class WidgetsDriver(QObject):
             self._selection_timer.start(150)
 
     def _project_reset(self, *_args):
+        self._forget_pictures()
         editor = getattr(getattr(self, "_dock", None), "_fm_layout_editor", None)
         if editor is not None:
             editor.before_project_change()
@@ -657,6 +660,7 @@ class WidgetsDriver(QObject):
         if self._closed:
             return
         started, used, summaries, selections = time.monotonic(), set(), set(), set()
+        sam = None
         if self.facets is not None:
             self.facets.turn()
         for host_id, host in list(self._hosts.items()):
@@ -730,7 +734,10 @@ class WidgetsDriver(QObject):
                 elif row["kind"] == CLOUD_CUT:
                     self._show_cut(host_id, host, row)
                 elif row["kind"] == CLICKED_OBJECT:
-                    self._show_object(host, row)
+                    if sam is None:  # once a turn: whether the files of the model are there
+                        from ...adapters.modules import raster_object
+                        sam = raster_object.ready()
+                    self._show_object(host, row, sam)
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -970,27 +977,56 @@ class WidgetsDriver(QObject):
 
     PICTURE = 192  # pixels of the side of the picture of a clicked object: its card shows 96, on a screen of 2x too
 
-    def _show_object(self, host, row):
-        """The object clicked in an orthophoto, in the square of the picture around it; whether SAM can outline."""
+    def _show_object(self, host, row, sam):
+        """The object clicked in an orthophoto, in the square of the picture around it (drawn in the background, shown
+        at the next turn); whether SAM can outline (``sam``)."""
         from ...adapters.modules import raster_object
         show = getattr(host, "show_read", None)
         if not callable(show):
             return
-        show(row["id"], "set_engines", raster_object.ready())
+        show(row["id"], "set_engines", sam)
         layer, wkt, image = agent_widgets.widget_layer(row), row.get("object_wkt") or "", None
         if layer is not None and wkt:
             try:
                 key = raster_object.picture_key(layer, wkt, self.PICTURE)
-                image = self._pictures.get(key)
-                if image is None:
-                    image = raster_object.picture(layer, wkt, self.PICTURE)
-                    if image is not None:
-                        while len(self._pictures) >= 16:  # the last ones: a picture is 150 kB
-                            self._pictures.pop(next(iter(self._pictures)))
-                        self._pictures[key] = image
-            except RuntimeError:  # its layer leaves the project
-                image = None
+                held = self._pictures.get(key)
+                if held is None and key not in self._drawing:
+                    self._draw_picture(raster_object, key, layer, wkt)
+                image = held or None  # False: it could not be drawn
+            except Exception:  # noqa: BLE001 - its layer leaves the project, its provider fails: no picture
+                logger.debug("The picture of a clicked object was not asked", exc_info=True)
         show(row["id"], "set_picture", image)
+
+    def _draw_picture(self, raster_object, key, layer, wkt):
+        """The picture of ``key`` drawn in the background, kept (False when it cannot be), then shown."""
+        round_ = self._picture_round
+
+        def done(image):
+            QTimer.singleShot(0, lambda: self._drawing.pop(key, None))  # not within the signal of the job itself
+            if self._closed or round_ != self._picture_round:
+                return
+            while len(self._pictures) >= 16:  # the last ones: a picture is 150 kB
+                self._pictures.pop(next(iter(self._pictures)))
+            self._pictures[key] = image if image is not None else False
+            self._stat_timer.start(0)
+        job = raster_object.draw_picture(layer, wkt, self.PICTURE, done)
+        if job is not None:
+            self._drawing[key] = job
+
+    def figures_soon(self):
+        """The figures of the panels in view are read again at once (a clicked object: its picture is asked)."""
+        if not self._closed:
+            self._stat_timer.start(0)
+
+    def _forget_pictures(self):
+        """The pictures of the objects of another project go; those being drawn are not awaited."""
+        self._picture_round += 1
+        self._pictures.clear()
+        for job in list(self._drawing.values()):
+            try:
+                job.cancelWithoutBlocking()
+            except RuntimeError:  # done already
+                pass
 
     def cuts(self):
         """The sections of the clouds, made for the first widget that shows one (``cloud_cuts``)."""
@@ -1329,6 +1365,7 @@ class WidgetsDriver(QObject):
         if self._closed:
             return
         self._closed = True
+        self._forget_pictures()
         for host_id in list(self._hosts):
             self.remove_host(host_id)
         self._disconnect(self._project_slots)

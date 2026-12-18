@@ -286,15 +286,12 @@ MARGIN = 1.3  # the square around an object: this many times its longest side
 LEAST_SIDE = 8.0  # metres at least, or pixels of the raster: a small object is seen with what is around it
 
 
-def picture(layer: Any, wkt: str, side: int) -> Optional[Any]:
-    """The square of ``layer`` as it is drawn around the object ``wkt`` (its CRS), ``side`` pixels wide, its outline in
-    yellow over it; None without an object, or when it cannot be drawn. Read at once: a few pixels of a local raster."""
-    from qgis.core import QgsMapRendererCustomPainterJob, QgsMapSettings
-    from qgis.PyQt.QtCore import QPointF, QSize, Qt
-    from qgis.PyQt.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
-    shape = QgsGeometry.fromWkt(wkt) if wkt else QgsGeometry()
-    if shape.isEmpty() or side <= 0:
-        return None
+def _picture_settings(layer: Any, shape: Any, side: int) -> Any:
+    """What draws the square of ``layer`` around ``shape`` (its CRS), ``side`` pixels wide: as a preview, so that a
+    stretch of the layer « updated » to what the map shows is not computed again on this square, nor kept."""
+    from qgis.core import Qgis, QgsMapSettings
+    from qgis.PyQt.QtCore import QSize
+    from qgis.PyQt.QtGui import QColor
     box, extent = shape.boundingBox(), layer.extent()
     cell = max(extent.width() / max(1, layer.width()), extent.height() / max(1, layer.height()))
     half = max(box.width(), box.height(), LEAST_SIDE * cell if layer.crs().isGeographic() else LEAST_SIDE) * MARGIN / 2
@@ -305,13 +302,20 @@ def picture(layer: Any, wkt: str, side: int) -> Optional[Any]:
     settings.setOutputSize(QSize(side, side))
     settings.setExtent(QgsRectangle(centre.x() - half, centre.y() - half, centre.x() + half, centre.y() + half))
     settings.setBackgroundColor(QColor(0, 0, 0, 0))
-    image = QImage(side, side, QImage.Format.Format_ARGB32_Premultiplied)
-    image.fill(Qt.GlobalColor.transparent)
+    preview = getattr(getattr(Qgis, "MapSettingsFlag", None), "RenderPreviewJob", None) \
+        or getattr(QgsMapSettings, "RenderPreviewJob", None)  # QGIS 3.22 has both, later ones the first
+    if preview is not None:
+        settings.setFlag(preview, True)
+    return settings
+
+
+def _outline_on(image: Any, settings: Any, shape: Any, side: int) -> Any:
+    """``image``, the square drawn by ``settings``, with the outline of ``shape`` over it in yellow."""
+    from qgis.PyQt.QtCore import QPointF, Qt
+    from qgis.PyQt.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
+    image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     painter = QPainter(image)
     try:
-        job = QgsMapRendererCustomPainterJob(settings, painter)
-        job.start()
-        job.waitForFinished()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         pen = QPen(QColor(OUTLINE))
         pen.setWidthF(max(1.5, side / 64))
@@ -321,12 +325,36 @@ def picture(layer: Any, wkt: str, side: int) -> Optional[Any]:
         for part in shape.asGeometryCollection() if shape.isMultipart() else [shape]:
             for ring in part.asPolygon() if not part.isEmpty() else []:
                 painter.drawPolygon(QPolygonF([QPointF(*_xy(to_pixel.transform(point))) for point in ring]))
-    except Exception:  # noqa: BLE001 - a provider that cannot draw here: no picture, the card stays
-        logger.debug("The picture of an object was not drawn", exc_info=True)
-        return None
     finally:
         painter.end()
     return image
+
+
+def draw_picture(layer: Any, wkt: str, side: int, done: Callable[[Optional[Any]], None]) -> Optional[Any]:
+    """Draw in the background the square of ``layer`` as it is drawn around the object ``wkt`` (its CRS), ``side``
+    pixels wide, its outline in yellow over it: ``done(image)`` on the main thread, None when it cannot be drawn. The
+    job, to keep until then; None without an object (``done`` is not called).
+
+    A large object on a raster without overviews reads many pixels: not on the thread of the interface."""
+    from qgis.core import QgsMapRendererParallelJob
+    shape = QgsGeometry.fromWkt(wkt) if wkt else QgsGeometry()
+    if shape.isEmpty() or side <= 0:
+        return None
+    settings = _picture_settings(layer, shape, side)
+    job = QgsMapRendererParallelJob(settings)
+
+    def finished() -> None:
+        image = None
+        try:
+            drawn = job.renderedImage()
+            if not drawn.isNull():
+                image = _outline_on(drawn, settings, shape, side)
+        except Exception:  # noqa: BLE001 - a provider that cannot draw here: no picture, the card stays
+            logger.debug("The picture of an object was not drawn", exc_info=True)
+        done(image)
+    job.finished.connect(finished)
+    job.start()
+    return job
 
 
 def _xy(point: Any) -> Tuple[float, float]:
@@ -334,8 +362,25 @@ def _xy(point: Any) -> Tuple[float, float]:
 
 
 def picture_key(layer: Any, wkt: str, side: int) -> Tuple[Any, ...]:
-    """What makes another picture: another object, another style, another size."""
-    return layer.id(), wkt, _style_key(layer), side
+    """What makes another picture: another object, another source, another style (its renderer, its pipe of
+    brightness, hue and resampling, its opacity), another size."""
+    opacity = getattr(layer, "opacity", None)
+    return (layer.id(), layer.source(), wkt, _style_key(layer), _pipe_key(layer),
+            opacity() if callable(opacity) else 1.0, side)
+
+
+def _pipe_key(layer: Any) -> str:
+    """The filters of the pipe of ``layer`` that change its picture (brightness, hue, resampling), as text."""
+    from qgis.PyQt.QtXml import QDomDocument
+    document = QDomDocument()
+    parent = document.createElement("pipe")
+    document.appendChild(parent)
+    for name in ("brightnessFilter", "hueSaturationFilter", "resampleFilter"):
+        found = getattr(layer, name, None)
+        part = found() if callable(found) else None
+        if part is not None:
+            part.writeXml(document, parent)
+    return document.toString()
 
 
 def objects_layer(raster: Any, objects: Sequence[Tuple[str, Optional[float]]], name: str) -> Optional[Any]:

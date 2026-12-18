@@ -161,7 +161,8 @@ def options(layer: Any, kind: str, field: str) -> Dict[str, Any]:
     Raises:
         WidgetError: In the words of the user: another kind, a raster no widget filters, no value in it.
     """
-    if kind not in (RANGE, VALUES, ZONE_VALUES) + PICTURE_KINDS:
+    # A raster of one band is filtered by its values: the clicked object is of a photo, of several (as the form offers)
+    if kind not in (RANGE, VALUES, ZONE_VALUES) + PICTURE_KINDS or kind in PICTURE_KINDS and not refusal(layer):
         raise WidgetError(_tr("A raster takes a range, a list of classes or the values of a zone: it has no features "
                               "to count nor to draw."))
     refused = refusal(layer, kind)

@@ -484,3 +484,45 @@ def test_the_choice_of_a_raster_is_the_one_of_the_panels_of_its_duo(env):
     assert chosen is not None and not chosen.is_empty and len(chosen.zones) == 1
     assert driver.raster_choice("module_m2", raster) is None
     driver.teardown()
+
+
+def test_the_picture_of_a_clicked_object_is_drawn_once_in_the_background(env, monkeypatch):
+    package = types.ModuleType(PKG + ".adapters.modules")
+    package.__path__ = [str(ROOT / "adapters" / "modules")]
+    drawing = types.ModuleType(PKG + ".adapters.modules.raster_object")
+    asked, ready, jobs = [], [], []
+    drawing.ready = lambda: ready.append(1) or False
+    drawing.picture_key = lambda layer, wkt, side: (layer.id(), wkt, side)
+    drawing.draw_picture = lambda layer, wkt, side, done: asked.append((wkt, side, done)) or jobs.append(Mock()) or jobs[-1]
+    package.raster_object = drawing
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    monkeypatch.setitem(sys.modules, drawing.__name__, drawing)
+    driver, shown = env.driver, []
+    from core.modules import kinds
+    row = kinds.get("clicked_object").make(dict(id="m1.w1", kind="clicked_object", layer_id="L",
+                                                layer_name="Photo", title="", field=""))
+    host = Host("module", [dict(row, object_wkt="Polygon ((0 0, 1 0, 1 1, 0 0))"), dict(row, id="w2")])
+    host.show_read = lambda row_id, method, value: shown.append((row_id, method, value))
+    driver.add_host(host)
+    driver.refresh_stats()
+    assert ready == [1]  # once a turn, for all the cards
+    assert [(wkt, side) for wkt, side, _done in asked] == [("Polygon ((0 0, 1 0, 1 1, 0 0))", driver.PICTURE)]
+    assert (row["id"], "set_picture", None) in shown and ("w2", "set_picture", None) in shown
+    driver.refresh_stats()
+    assert len(asked) == 1  # being drawn: not asked again
+    image = object()
+    asked[0][2](image)
+    shown.clear()
+    driver.refresh_stats()
+    assert (row["id"], "set_picture", image) in shown and len(asked) == 1
+    host.rows[0]["object_wkt"] = "Polygon ((5 5, 6 5, 6 6, 5 5))"
+    driver.refresh_stats()
+    asked[1][2](None)  # it cannot be drawn: kept so, not asked at each turn
+    shown.clear()
+    driver.refresh_stats()
+    assert len(asked) == 2 and (row["id"], "set_picture", None) in shown
+    assert (row["id"], "set_picture", image) not in shown
+    late = asked[1][2]
+    driver._forget_pictures()  # another project
+    late(image)
+    assert driver._pictures == {} and all(job.cancelWithoutBlocking.called for job in jobs)

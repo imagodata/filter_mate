@@ -54,7 +54,8 @@ WIDGET_OPTIONS = {
     "pick": ("key",), "record": ("key", "fields", "subtitle", "related"),
     "results": ("key", "fields", "related", "sort", "descending", "lines"),
     "stat": ("among", "per", "look"), "values": ("look",),
-    "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at")}
+    "zone_values": ("above", "quantity"), "cloud_cut": ("width", "at"),
+    "clicked_object": ("engine",)}
 RELATED_KEYS = ("layer", "fields", "field", "among", "title")
 
 
