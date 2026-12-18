@@ -9251,6 +9251,111 @@ De MCP-server inschakelen?</translation>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
         <translation>Klik op een object op de kaart met “Een object omlijnen”, in de marge.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Vergelijkbare objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Overeenkomst</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Minimale overeenkomst</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>De kleur meet de overeenkomst niet: alles wat is gevonden wordt getoond</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Behouden</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Afgewezen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>{0} % vergelijkbaar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Behouden: {0}, afgewezen: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>Niet getoond: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Klik op een object met “Een object omlijnen”, in de marge: de vergelijkbare objecten worden op de kaart gezocht.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Geen vergelijkbaar object op de kaart.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Geen enkel object is zo vergelijkbaar: verlaag de overeenkomst.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>De objecten binnen {0} m van de behouden objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Behoud binnen {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Behoud nabije objecten: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Behoud nabije objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>De objecten van {0} nabij de behouden objecten en het aangeklikte object worden gekozen: Filteren behoudt ze</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Een widget van een objectlaag in dit duo: de objecten nabij de behouden objecten worden daar gekozen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Link openen</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11188,6 +11293,101 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/widgets/duo_tabs.py" line="188"/>
         <source>Open the panels in their window: the dashboard and the relations</source>
         <translation>De panelen openen in hun venster: het dashboard en de relaties</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Vergelijkbare objecten op de kaart zoeken: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Vergelijkbare objecten zoeken: omlijn eerst een object met de knop erboven</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Vergelijkbare objecten op de kaart zoeken…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Flash what is chosen</source>
+        <translation>Het gekozene laten oplichten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Nothing is chosen to flash</source>
+        <translation>Er is niets gekozen om te laten oplichten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Flash</source>
+        <translation>Laten oplichten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Zoom</source>
+        <translation>Zoomen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Choose on the map</source>
+        <translation>Op de kaart kiezen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Outline an object</source>
+        <translation>Een object omlijnen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Draw a zone</source>
+        <translation>Een zone tekenen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Move the section</source>
+        <translation>De doorsnede verplaatsen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Write to a layer</source>
+        <translation>Naar een laag schrijven</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="77"/>
+        <source>Buttons of every panel of vector layers</source>
+        <translation>Knoppen van alle panelen voor vectorlagen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="78"/>
+        <source>Buttons of every panel of rasters</source>
+        <translation>Knoppen van alle panelen voor rasters</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="79"/>
+        <source>Buttons of every panel of point clouds</source>
+        <translation>Knoppen van alle panelen voor puntenwolken</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="611"/>
+        <source>Buttons of this panel</source>
+        <translation>Knoppen van dit paneel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="617"/>
+        <source>As for every panel of its layers</source>
+        <translation>Zoals alle panelen van de bijbehorende lagen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Niets van {layers} ligt binnen {0} m van de behouden objecten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Bovenste en onderste panelen apart kiezen</translation>
     </message>
 </context>
 <context>
@@ -16616,6 +16816,21 @@ Zorg ervoor dat de PostgreSQL-tabel een PRIMARY KEY heeft.</translation>
         <source>Cross</source>
         <translation>Kruisen</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Vergelijkbare objecten</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Duo opgeheven: ‘{upper}’ en ‘{lower}’.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Niets ongedaan te maken: de duo's zijn sindsdien gewijzigd.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -21114,6 +21329,21 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Geen duo om voor te stellen: de lagen van dit project hebben geen veld om op te kiezen of mee te filteren, of hun duo&apos;s bestaan al.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Geen sleutel: de andere lagen binnen {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} en de lagen eromheen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Binnen {} m</translation>
+    </message>
 </context>
 <context>
     <name>RecommendationDialog</name>
@@ -21626,6 +21856,41 @@ Het komt van {1}, wordt gecontroleerd aan de hand van de SHA-256 en komt in uw Q
         <location filename="../ui/layout/relations_view.py" line="292"/>
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} bevat {parent}.{parent_field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="164"/>
+        <source>guessed link</source>
+        <translation>gegiste koppeling</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="393"/>
+        <source>{field} ?</source>
+        <translation>{field}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="394"/>
+        <source>Guessed link: every value of {child_field} in {child} is a value of {parent_field} in {parent}. Click to add it to the relations of the project.</source>
+        <translation>Gegiste koppeling: elke waarde van {child_field} in {child} is een waarde van {parent_field} in {parent}. Klik om hem toe te voegen aan de relaties van het project.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="401"/>
+        <source>Added to the relations of the project. Click to take it back.</source>
+        <translation>Toegevoegd aan de relaties van het project. Klik om ongedaan te maken.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="686"/>
+        <source>This link was not added</source>
+        <translation>Deze koppeling is niet toegevoegd</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="710"/>
+        <source>This link was not taken back</source>
+        <translation>Deze koppeling is niet ongedaan gemaakt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="693"/>
+        <source>The values of its two layers no longer tell it.</source>
+        <translation>De waarden van de twee lagen wijzen niet meer op deze koppeling.</translation>
     </message>
 </context>
 <context>
@@ -23480,6 +23745,24 @@ Map: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Laag '{0}' is nog niet geinitialiseerd. Probeer een andere laag te selecteren en schakel dan terug naar deze.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Ongedaan maken</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Dit kon niet ongedaan worden gemaakt.</translation>
     </message>
 </context>
 <context>

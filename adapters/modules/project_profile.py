@@ -69,10 +69,12 @@ def _technical(name, kind, key, declared, distinct, capped, count):
     return False
 
 
-def _layers(project, max_layers):
-    """The valid vector layers, in the order of the layer tree, then the others by id."""
+def _layers(project, max_layers, only=None):
+    """The valid vector layers, in the order of the layer tree, then the others by id; of ``only`` (ids) when given."""
     ordered = [node.layerId() for node in project.layerTreeRoot().findLayers()]
     ordered += sorted(set(project.mapLayers()) - set(ordered))
+    if only is not None:
+        ordered = [layer_id for layer_id in ordered if layer_id in only]
     layers = [project.mapLayer(layer_id) for layer_id in ordered]
     return [layer for layer in layers if isinstance(layer, QgsVectorLayer) and layer.isValid()][:max_layers]
 
@@ -191,13 +193,14 @@ def _profiled(facts):
         name: value for name, value in facts.items() if name not in ("fields", "declared")})
 
 
-def read_project(project=None, budget=BUDGET, max_layers=MAX_LAYERS, clock=time.monotonic):
-    """The ``profile.ProjectProfile`` of ``project`` (the open one by default), read within ``budget`` seconds."""
+def read_project(project=None, budget=BUDGET, max_layers=MAX_LAYERS, clock=time.monotonic, only=None):
+    """The ``profile.ProjectProfile`` of ``project`` (the open one by default), read within ``budget`` seconds; of the
+    layers ``only`` names (their ids) when given."""
     project = QgsProject.instance() if project is None else project
     deadline = clock() + budget
     protected = set(read_ids(project))
     layers, read = [], []
-    for layer in _layers(project, max_layers):
+    for layer in _layers(project, max_layers, only):
         try:
             layers.append(_facts(layer, project, protected, late=clock() > deadline))
             read.append(layer)

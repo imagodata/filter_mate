@@ -9251,6 +9251,111 @@ Slå på MCP-servern?</translation>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
         <translation>Klicka på ett objekt på kartan med ”Avgränsa ett objekt” i marginalen.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Liknande</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Likhet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Lägsta likhet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>Färgen mäter inte likheten: allt den hittade visas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Behållen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Avvisad</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>{0} % lik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Behållna: {0}, avvisade: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>Visas inte: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Klicka på ett objekt med ”Avgränsa ett objekt” i marginalen: liknande objekt söks på kartan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Inget liknande objekt på kartan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Inget är så likt: sänk likheten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Objekten inom {0} m från de behållna objekten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Behåll inom {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Behåll närliggande objekt: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Behåll närliggande objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Objekten i {0} nära de behållna objekten och det klickade objektet är valda: Filtrera behåller dem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>En widget för ett objektlager i detta par av paneler: objekten nära de behållna väljs där</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Öppna länken</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11188,6 +11293,101 @@ Slå på MCP-servern?</translation>
         <location filename="../ui/widgets/duo_tabs.py" line="188"/>
         <source>Open the panels in their window: the dashboard and the relations</source>
         <translation>Öppna panelerna i sitt fönster: Dashboard och relationerna</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Sök efter liknande objekt på kartan: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Sök efter liknande objekt: avgränsa först ett objekt med knappen ovanför</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Söker efter liknande objekt på kartan…</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Flash what is chosen</source>
+        <translation>Blinka det valda</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="415"/>
+        <source>Nothing is chosen to flash</source>
+        <translation>Inget är valt att blinka med</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Flash</source>
+        <translation>Blinka</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Zoom</source>
+        <translation>Zoom</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="69"/>
+        <source>Choose on the map</source>
+        <translation>Välj på kartan</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Outline an object</source>
+        <translation>Avgränsa ett objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="70"/>
+        <source>Draw a zone</source>
+        <translation>Rita en zon</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Move the section</source>
+        <translation>Flytta tvärsnittet</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="71"/>
+        <source>Write to a layer</source>
+        <translation>Skriv till ett lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="77"/>
+        <source>Buttons of every panel of vector layers</source>
+        <translation>Knappar för alla paneler för vektorlager</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="78"/>
+        <source>Buttons of every panel of rasters</source>
+        <translation>Knappar för alla paneler för raster</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="79"/>
+        <source>Buttons of every panel of point clouds</source>
+        <translation>Knappar för alla paneler för punktmoln</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="611"/>
+        <source>Buttons of this panel</source>
+        <translation>Knappar för den här panelen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="617"/>
+        <source>As for every panel of its layers</source>
+        <translation>Som för alla paneler för dess lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Inget i {layers} ligger inom {0} m från de behållna objekten.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>Välj den övre och den nedre panelen var för sig</translation>
     </message>
 </context>
 <context>
@@ -16616,6 +16816,21 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <source>Cross</source>
         <translation>Korsar</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Liknande objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>Duo upplöst: ”{upper}” och ”{lower}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>Inget att ångra: duorna har ändrats sedan dess.</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -21114,6 +21329,21 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Inga duor att föreslå: projektets lager har inget fält att välja eller filtrera med, eller så finns deras duor redan.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Ingen nyckel: de andra lagren inom {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} och lagren runt omkring</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Inom {} m</translation>
+    </message>
 </context>
 <context>
     <name>RecommendationDialog</name>
@@ -21626,6 +21856,41 @@ Den kommer från {1}, kontrolleras mot sin SHA-256 och hamnar i din QGIS-profil.
         <location filename="../ui/layout/relations_view.py" line="292"/>
         <source>{child}.{child_field} holds {parent}.{parent_field}</source>
         <translation>{child}.{child_field} innehåller {parent}.{parent_field}</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="164"/>
+        <source>guessed link</source>
+        <translation>gissad länk</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="393"/>
+        <source>{field} ?</source>
+        <translation>{field}?</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="394"/>
+        <source>Guessed link: every value of {child_field} in {child} is a value of {parent_field} in {parent}. Click to add it to the relations of the project.</source>
+        <translation>Gissad länk: varje värde i {child_field} i {child} är ett värde i {parent_field} i {parent}. Klicka för att lägga till den i projektets relationer.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="401"/>
+        <source>Added to the relations of the project. Click to take it back.</source>
+        <translation>Tillagd i projektets relationer. Klicka för att ta bort den.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="686"/>
+        <source>This link was not added</source>
+        <translation>Den här länken lades inte till</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="710"/>
+        <source>This link was not taken back</source>
+        <translation>Den här länken togs inte bort</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/relations_view.py" line="693"/>
+        <source>The values of its two layers no longer tell it.</source>
+        <translation>Värdena i de två lagren visar inte längre den här länken.</translation>
     </message>
 </context>
 <context>
@@ -23480,6 +23745,24 @@ Mapp: {6}</translation>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>Lager '{0}' ar annu inte initierat. Forsok valja ett annat lager och vaxla sedan tillbaka till detta.</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>Ångra</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>Stäng</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>Det gick inte att ångra.</translation>
     </message>
 </context>
 <context>

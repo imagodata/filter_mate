@@ -6,6 +6,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ...core.modules import choosers, kinds, model
 from ...core.modules.clicked_object import SHOWN as OBJECT_SHOWN
+from ...core.modules.similar_objects import SHOWN as ALIKE_SHOWN
 from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
@@ -49,7 +50,7 @@ def _takes(control, row, shown):
     built again."""
     def definition(item):
         return {key: value for key, value in item.items()
-                if key not in model._CHOICE_KEYS + ("collapsed",) + OBJECT_SHOWN}
+                if key not in model._CHOICE_KEYS + ("collapsed",) + OBJECT_SHOWN + ALIKE_SHOWN}
     return callable(getattr(control, "take_row", None)) and shown is not None and definition(row) == definition(shown)
 
 

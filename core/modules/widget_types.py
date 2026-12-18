@@ -12,6 +12,7 @@ from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
 from .chart_picks import pick_expression
 from .clicked_object import CLICKED_OBJECT
+from .similar_objects import SIMILAR_OBJECTS
 from .cloud_cut import CLOUD_CUT
 from .errors import WidgetError
 from .map_zone import MAP_ZONE
@@ -31,7 +32,7 @@ CODED = (LAS, PIXELS)  # drawn as in EXPLORING, none kept is all of them
 # what they show comes from its pixels (adapters/modules/raster_rows.py).
 PIXEL_KINDS = (MAP_ZONE, ZONE_VALUES)  # nothing in them is read in features: a raster, or a cloud for its zone
 # An orthophoto, read as it is drawn: none of its values counts, it can have several bands (``raster_rows.refusal``).
-PICTURE_KINDS = (CLICKED_OBJECT,)
+PICTURE_KINDS = (CLICKED_OBJECT, SIMILAR_OBJECTS)
 RASTER_KINDS = (RANGE, VALUES) + PIXEL_KINDS + PICTURE_KINDS
 NO_FEATURES = PIXEL_KINDS + CLOUD_ONLY + PICTURE_KINDS  # a vector layer takes none of them
 # Widgets that show the layer; a chart filters only with a choice that Filtrer applied (``applied_pick``).

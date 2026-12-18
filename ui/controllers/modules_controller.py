@@ -7,9 +7,10 @@ from qgis.PyQt.QtGui import QCursor
 from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QMenu, QPushButton, QVBoxLayout, QWidget, QWidgetAction
 
 from ...adapters.modules import store
-from ...core.modules import choosers, duos, model, split
+from ...core.modules import choosers, duo_links, duos, model, similar_objects, split
 from ...core.modules.apply_plan import follows, last_spatial, settings
 from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
+from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
@@ -17,6 +18,7 @@ from ...core.modules.spatial import chooses, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
+from .link_undo import offer as offer_link_undo
 from ..widgets.module_tab import ModuleTab
 from ..widgets.row_controls import APPLY_DELAY_MS
 from ..widgets.section_rail import RAIL_HEIGHT
@@ -212,6 +214,9 @@ class ModulesController(QObject):
     def act(self, module_id, command):
         """A button of the action bar: the panel it serves and the one it opens with act as one
         (``panel_duos.DuoActions``); ``run`` is one panel alone."""
+        band = getattr(self._view, "band", None)
+        if band is not None and hasattr(band, "flush"):
+            band.flush()  # the distance just set in the band is in this pass
         return self._duos.act(module_id, command)
 
     def release(self, layer_ids, whole=False, names=None):
@@ -916,6 +921,8 @@ class ModulesController(QObject):
             if old["kind"] == row["kind"] == CLICKED_OBJECT:  # what outlines is chosen on the card; its object stays
                 row.update({name: old[name] for name in OBJECT_SHOWN  # with its photo
                             if name in old and (name == "engine" or old["layer_id"] == row["layer_id"])})
+            if old["kind"] == row["kind"] == SIMILAR_OBJECTS and old["layer_id"] == row["layer_id"]:
+                row.update({name: old[name] for name in ALIKE_SHOWN + ALIKE_CHOICES if name in old})  # its search stays
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)
@@ -938,7 +945,13 @@ class ModulesController(QObject):
 
     def save_widget(self, module_id, description, row_id=""):
         modules, row = self._prepared_widget(module_id, description, row_id)
+        old = next((item for module in modules for item in module["rows"] if row_id and item["id"] == row_id), None)
         self.save(model.with_row(modules, module_id, row))
+        was = old is not None and old.get("kind") == SIMILAR_OBJECTS and bool(old.get("near"))
+        if was and not row.get("near"):  # another photo, another kind: what « Keep nearby » chose goes
+            self._margin.near_soon(module_id, cleared=True)
+        elif row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(old if was else None, row):
+            self._margin.near_soon(module_id)
         return row
 
     def widget_command(self, generation, tab, command, row_id):
@@ -959,7 +972,10 @@ class ModulesController(QObject):
                 return self.menu_command(tab.module_id(), "split")
             modules = self.modules()
             if command == "remove":
+                gone = model.find_row(modules, row_id)[1]
                 self.save(model.without_row(modules, row_id))
+                if gone.get("kind") == SIMILAR_OBJECTS and gone.get("near"):
+                    self._margin.near_soon(tab.module_id(), cleared=True)  # what « Keep nearby » chose goes with it
             elif command in ("up", "down"):
                 module, row = model.find_row(modules, row_id)
                 index = next(n for n, item in enumerate(module["rows"]) if item["id"] == row_id)
@@ -1000,6 +1016,9 @@ class ModulesController(QObject):
             held = self._held.setdefault(module_id, {})
             held.pop(row["id"], None)  # in the order of the last gesture on each row (``_apply_report``)
             held[row["id"]] = model._copy(row)
+            if row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(saved, row):
+                # « Keep nearby » made again once the operation is over and this row saved (``near_soon`` waits)
+                self._margin.near_soon(module_id, cleared=bool(saved and saved.get("near")) and not row.get("near"))
             return
         if not result:
             self._held.get(module_id, {}).pop(row["id"], None)  # the last gesture on a row wins
@@ -1027,6 +1046,9 @@ class ModulesController(QObject):
                     self._drawing = drawing
             tab.set_status(str(exc), error=True)
             return
+        if not result and row.get("kind") == SIMILAR_OBJECTS and similar_objects.near_moved(saved, row):
+            # « Keep nearby »: the features near the objects kept are the choice of the duo, made again
+            self._margin.near_soon(module_id, cleared=bool(saved and saved.get("near")) and not row.get("near"))
         after = next((module for module in modules if module["id"] == module_id), None)
         # Only a choice of the user that changes what the panel writes: neither a row folded or titled, nor what a
         # pass, an Undo or an Unfilter hands back to the rows (their stages, an operation's own result, a saved
@@ -1310,7 +1332,10 @@ class ModulesController(QObject):
             if left is not None:
                 raise model.ModuleError(_tr("Not linked: “{panel}” would lose its zone, which “{mate}” reads.").format(
                     panel=left[0], mate=left[1]))
-            return self.save(wanted) is not None
+            saved = self.save(wanted)
+            # A duo it undid: « Duo undone: Undo » in the upper panel for a few seconds (Simon, 18/12/2026)
+            offer_link_undo(self, module_id, modules, saved, duo_links.broken_by(modules, module_id, mate_id))
+            return saved is not None
         except (model.ModuleError, WidgetError) as exc:
             tab = self.tab(module_id)
             if tab is not None:

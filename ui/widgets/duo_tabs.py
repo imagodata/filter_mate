@@ -119,6 +119,7 @@ def _tabs_class():
             self._windowed: Optional[bool] = None  # the panels are in their window; None: no panel to show there
             self._to_window: Any = None  # called to open the panels window, or to bring its panels back
             self._window_shown = False  # its button is in the row (read by the size hints, before it is made)
+            self._window_away = False  # its place given to a panel the row would not name: in the list then
             self._first = 0  # how many tabs of custom panels the names were moved by
             self._roamed = False  # by the user: the open tab may be out of the row, until another one opens
             self._target: Optional[str] = None  # the tab the row was laid out for
@@ -169,10 +170,11 @@ def _tabs_class():
             self._below = True
             self._create.hide()
 
-        def set_chain(self, linked: Any, part: Any) -> None:
-            """The list says whether the two halves open together, and changes it. ``linked``: called, None while
-            there is nothing to part."""
-            self._chain = (linked, part)
+        def set_chain(self, apart: Any, set_apart: Any) -> None:
+            """The list says whether the upper and the lower panels are chosen apart, each half with its row, and
+            changes it (``set_apart(bool)``). ``apart``: called, None while there is nothing to part. It never makes
+            a duo: the chain of the splitter does (Simon, 18/12/2026)."""
+            self._chain = (apart, set_apart)
 
         def set_history(self, show: Any, there: Any = None) -> None:
             """The list ends with « Project history… », which calls ``show``; off while ``there()`` is false (a dock
@@ -193,7 +195,7 @@ def _tabs_class():
             self._window_button.setChecked(bool(windowed))
             changed = shown != self._window_shown or windowed != self._windowed
             self._windowed, self._window_shown = windowed, shown
-            self._window_button.setVisible(shown)
+            self._window_button.setVisible(shown and not self._window_away)
             if changed:
                 self._fit_chips()
                 self.updateGeometry()
@@ -340,6 +342,22 @@ def _tabs_class():
             room = self.width() if self._measured else 10 ** 6
             room -= sum(widths.values()) + GAP * len(fixed) + self._end_squares() * (SQUARE + GAP)
             shown, opened = self._window(tabs, room)
+            # The button of the panels window gives its place, and goes to the list, when the row would name no panel of
+            # widgets without it, or every one of them whole with it (a dock of 306 pixels under QGIS 4 named none
+            # beside EXPLORING, cut « Places »)
+            movable = self._movable(tabs)
+            self._window_away = False
+
+            def cut(placed: Mapping[str, int]) -> bool:
+                return any(key not in placed or placed[key] < self._wanted(key) for key in movable)
+            if self._window_shown and movable and cut(shown):
+                wider, opened_wider = self._window(tabs, room + SQUARE + GAP)
+                named = any(key in shown for key in movable)
+                if not cut(wider) and not self._stepped or not named and any(key in wider for key in movable):
+                    shown, opened, self._window_away = wider, opened_wider, True
+                else:
+                    shown, opened = self._window(tabs, room)  # as it was, its state too
+            self._window_button.setVisible(self._window_shown and not self._window_away)
             self._over = [key for key in tabs if key not in shown]
             for key, chip in self._chips.items():
                 inside = key in shown or key in fixed
@@ -539,14 +557,21 @@ def _tabs_class():
                 action = menu.addAction(self._chips[key].icon(), REGISTRY.get(key).title)
                 action.setObjectName("action_duo_" + key)
                 action.triggered.connect(lambda _checked=False, chosen=key: self._on_clicked(chosen))
-            linked = self._chain[0]() if self._chain is not None else None
-            if linked is not None:
+            apart = self._chain[0]() if self._chain is not None else None
+            if apart is not None:
                 menu.addSeparator()
-                action = menu.addAction(_tr("Open the upper and the lower panels together"))
+                action = menu.addAction(_tr("Choose the upper and the lower panels separately"))
                 action.setObjectName("action_duo_chain")
                 action.setCheckable(True)
-                action.setChecked(linked)
-                action.triggered.connect(lambda checked=False: self._chain[1](not checked))
+                action.setChecked(apart)
+                action.triggered.connect(lambda checked=False: self._chain[1](checked))
+            if self._window_away and self._window_shown:  # its button gave its place to a panel
+                menu.addSeparator()
+                action = menu.addAction(self._window_button.icon(), self._window_button.toolTip())
+                action.setObjectName("action_duo_window")
+                action.setCheckable(True)
+                action.setChecked(bool(self._windowed))
+                action.triggered.connect(lambda _checked=False: self._on_window())
             if self._history is not None and not self._below:
                 menu.addSeparator()
                 action = menu.addAction(_tr("Project history…"))
