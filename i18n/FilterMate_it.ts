@@ -9351,6 +9351,11 @@ Attivare il server MCP?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Un widget di un livello di elementi in questo duo: quelli vicini agli oggetti conservati vi sono scelti</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Apri il link</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21324,6 +21329,21 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Nessun duo da proporre: i layer di questo progetto non hanno campi per scegliere né per filtrare, oppure i loro duo esistono già.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Nessuna chiave: gli altri layer entro {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} e i layer intorno</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Entro {} m</translation>
+    </message>
 </context>
 <context>
     <name>RecommendationDialog</name>
@@ -21871,6 +21891,46 @@ Proviene da {1}, viene verificato con il suo SHA-256 e va nel tuo profilo QGIS. 
         <location filename="../ui/layout/relations_view.py" line="693"/>
         <source>The values of its two layers no longer tell it.</source>
         <translation>I valori dei due layer non indicano più questo collegamento.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Mappa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Mostra la mappa in questa finestra</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Nascondi la mappa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>Stessa vista di QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Mostra qui ciò che mostra la mappa di QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Mappa nascosta: la finestra è troppo stretta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Trascina per regolare la larghezza della mappa. Doppio clic: di nuovo la sua larghezza automatica</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Nessuna mappa qui: QGIS non è riuscito a crearla</translation>
     </message>
 </context>
 <context>

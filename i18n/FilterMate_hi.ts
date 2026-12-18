@@ -9351,6 +9351,11 @@ MCP सर्वर चालू करें?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>इस जोड़ी में फ़ीचर परत का एक विजेट: रखे गए ऑब्जेक्ट के पास के फ़ीचर वहाँ चुने जाते हैं</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>लिंक खोलें</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21324,6 +21329,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>सुझाने के लिए कोई जोड़ी नहीं: इस प्रोजेक्ट की परतों में न चुनने के लिए कोई फ़ील्ड है, न फ़िल्टर करने के लिए, या उनकी जोड़ियाँ पहले से मौजूद हैं।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>कोई कुंजी नहीं: {} मी के भीतर की अन्य परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} और आसपास की परतें</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} मी के भीतर</translation>
+    </message>
 </context>
 <context>
     <name>RecommendationDialog</name>
@@ -21871,6 +21891,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="693"/>
         <source>The values of its two layers no longer tell it.</source>
         <translation>दोनों परतों के मान अब यह लिंक नहीं दर्शाते।</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>मानचित्र</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>इस विंडो में मानचित्र दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>मानचित्र छिपाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>QGIS जैसा ही दृश्य</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>QGIS का मानचित्र जो दिखाता है, उसे यहाँ दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>मानचित्र छिपा है: विंडो बहुत संकरी है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>मानचित्र की चौड़ाई तय करने के लिए खींचें। डबल-क्लिक: फिर से उसकी स्वचालित चौड़ाई</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>यहाँ कोई मानचित्र नहीं: QGIS इसे नहीं बना सका</translation>
     </message>
 </context>
 <context>

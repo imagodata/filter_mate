@@ -9351,6 +9351,11 @@ Vklopiti strežnik MCP?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Gradnik sloja objektov v tem duu: tam so izbrani objekti blizu ohranjenih</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Odpri povezavo</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21324,6 +21329,21 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Ni dvojic za predlog: sloji tega projekta nimajo polja za izbiro ali filtriranje ali pa njihove dvojice že obstajajo.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Brez ključa: druge plasti v razdalji do {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} in plasti okoli</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Do {} m</translation>
+    </message>
 </context>
 <context>
     <name>RecommendationDialog</name>
@@ -21871,6 +21891,46 @@ Prihaja z {1}, preveri se po SHA-256 in gre v vaš profil QGIS. Nato teče lokal
         <location filename="../ui/layout/relations_view.py" line="693"/>
         <source>The values of its two layers no longer tell it.</source>
         <translation>Vrednosti obeh slojev te povezave ne kažejo več.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Zemljevid</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Prikaži zemljevid v tem oknu</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Skrij zemljevid</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>Enak pogled kot v QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Prikaži tukaj, kar prikazuje zemljevid QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Zemljevid skrit: okno je preozko</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Povlecite, da nastavite širino zemljevida. Dvoklik: spet njegova samodejna širina</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Tu ni zemljevida: QGIS ga ni mogel ustvariti</translation>
     </message>
 </context>
 <context>

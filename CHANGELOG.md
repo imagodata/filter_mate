@@ -14,6 +14,25 @@ All notable changes to FilterMate will be documented in this file.
   of each panel of the panels window has a pencil beside ⧉ that opens the session in place. During a session the
   chain between the halves, "Choose the upper and the lower panels separately" of the list and a tab dragged
   elsewhere say they wait for it; linking one of the two panels to another ends the session as Done.
+- The duos of "+" and of the agent leave out the fields worth nothing: identifiers (fid, osm_id and the osm_type
+  beside it), fields empty for more than 80 % of the features (NULL, "" or blanks), fields of one value (a value and
+  many without one is a yes or no), keys and values for software (the other tags of OpenStreetMap); empty and one
+  value are told of a layer without a filter, of two features at least. A web address (http or https) is a short
+  "Open the link" on the card, the address under the mouse. A layer of one feature, or without a field to choose by,
+  has no duo. A layer no key links, of 20 000 features at most, gets "… and the layers around": above, the bars of
+  its best category, its names and the card of the one chosen; below, the three richest other layers within a
+  distance read from the data (150 m for 272 amenities over a square kilometre), in true metres for a layer in
+  degrees, in Web Mercator or in kilometres, and how many of their features are left, within the filter they have.
+  No layer counted is the source of another offer. Filter runs the panel above first, the distance from what it kept
+  after; with "Filter directly", a choice above filters the panel below again in the same step of Undo. The agent
+  tells what is above and below each pair, marks such fields in describe_layer, is refused a technical field, or web
+  addresses as bars or names, and is told when a field it asks for is empty or of one value.
+- A panel of widgets above FILTERING, in the place of EXPLORING, has the FILTERING of the duo of the dock: no row of
+  its source layer (the layer of what is chosen in the panel is the source), the band of the panels says what the
+  choice keeps of the layers to filter after its figures (« → 484 matching », then « 484 kept »; each layer in its
+  tooltip), and FILTERING says under its words what each layer would show (« With the filter already set »). The
+  agent knows it: it prepares the layers to filter, the relation and the distance for the layer the panel chooses in.
+- The band at the foot of EXPLORING, alone, names the vector layer « Unfilter » frees in its tooltip.
 - The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
   it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
   gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
@@ -136,6 +155,17 @@ All notable changes to FilterMate will be documented in this file.
   from a spatial filter to each layer it filters; a grey one, its tip at the widget, from one that only shows. A
   widget clicked says which layers follow its choice, as the panels work it out, and the rest fades. The map changes
   nothing: the actions of the banner give way to its legend.
+- "Map" in the banner of the dashboard shows a map of the project in the window of panels: between the rail and the
+  tiles in zones (over the tiles when the window is too narrow for the three), at the right of the columns. It opens
+  on the view of QGIS, then keeps its own; "Same view as QGIS" takes that view again. What the panels filter, it
+  draws filtered. Its handle sets its width, and the project keeps whether it shows and how wide; hidden until asked.
+- The map of the window of panels keeps its own view when the layers are unticked then ticked again: only the first
+  layers of a project bring the view of QGIS back. "Same view as QGIS" shows what the map of QGIS shows when it is
+  turned, no further out. The map shows the time and the heights the map of QGIS shows, is drawn with the rendering
+  options of QGIS, and writes nothing of its own in the project file. Escape leaves full screen with the focus in
+  the map. In columns its handle leaves a column beside it, and a double click gives it its automatic width again;
+  in zones a drag across a column of tiles is no longer taken back. A map QGIS cannot make is said once, and "Map"
+  is greyed, saying why.
 - Custom panels filter rasters. A raster of one band (heights, a land cover) takes a range of its values, over the bars
   of its pixels, or the classes of its legend with their names, their colours and the area of each. Filter, Unfilter,
   Undo and Redo serve it with the other layers of the panel, the project keeps its filter, and the band says the area

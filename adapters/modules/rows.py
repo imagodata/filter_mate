@@ -109,7 +109,11 @@ def _spatial_options(source, project, args):
                 settings=dict(settings), filter_source=args.get("filter_source", True))
 
 
-def create_row(modules, module_id, kind, layer="", title="", project=None, **args):
+def create_row(modules, module_id, kind, layer="", title="", project=None, worth=False, **args):
+    """Args:
+        worth: Refuse a field worth no widget (``project_profile.field_refusal``: an identifier, web addresses as
+            names or bars), as the agent asks; the user chooses the fields of their own widgets.
+    """
     project = project if project is not None else QgsProject.instance()
     descriptor = kinds.get(kind)
     if descriptor is None or kinds.hidden(kind):
@@ -143,6 +147,11 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         # As the layer spells it: lookupField also finds a name in another case, or an alias, and a provider that
         # reads the filter as SQL (PostGIS) refuses a quoted name that is not exactly its column.
         field = definition.name()
+        if worth:
+            from .project_profile import field_refusal
+            refusal = field_refusal(target, kind, field, project)
+            if refusal:
+                raise WidgetError(refusal)
     if descriptor.role == kinds.FIELD:
         if definition is None and not (cloud or raster):
             raise WidgetError("A filtering row needs a field.")

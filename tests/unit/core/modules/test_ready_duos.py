@@ -1,5 +1,7 @@
 """The duos « + » offers, read in the links of a project (core/modules/ready_duos.py): the project of the mockup of
 16/12/2026, districts, their places, the visits of each place, trees nothing links, stops that bear a district name."""
+from dataclasses import replace
+
 import pytest
 
 from core.modules import model, profile as p, ready_duos as ready
@@ -151,8 +153,32 @@ def test_one_layer_alone_gets_its_own_duos():
     assert ready.offers(p.ProjectProfile((bare,)), keys=dict(b="id")) == []
 
 
+def test_a_layer_whose_count_is_not_known_yet_still_gets_its_own_duos():
+    """Read once the time was up, a layer has no count: it had its duos before the review of 18/12/2026, and keeps
+    them; never the layers around it, whose distance its features tell."""
+    late = L("l", "Lieux", p.POINT, None, BOX, fields=(F("nom", p.TEXT, "Nom"), F("type", p.TEXT, "Type")))
+    offer, trees = ready.offers(p.ProjectProfile((late, replace(TREES, layer_id="t2", feature_count=None))),
+                                keys=dict(l="id", t2="gid"), current="l")
+    assert (offer.kind, offer.named(), trees.kind, trees.named()) == (ready.ALONE, "Lieux", ready.ALONE, "Arbres")
+    assert kinds(offer.duos[0].above + offer.duos[0].below) == [("record", "l", "nom"), ("results", "l", "nom")]
+
+
+def test_one_offer_by_the_distance_at_most_the_others_are_around_what_is_chosen_in_them():
+    """Reviewed on 18/12/2026: three layers no key links made three offers by the distance, and left no room for the
+    layers around a choice."""
+    benches = L("b", "Bancs", p.POINT, 400, BOX, fields=(
+        F("gid", p.INTEGER, technical=True, distinct=400), F("matiere", p.TEXT, "Matière", **few(*"abcd")),
+        F("age", p.REAL, "Age", distinct=100, minimum=1, maximum=30)))
+    lamps = L("m", "Lampes", p.POINT, 400, BOX, fields=(
+        F("gid", p.INTEGER, technical=True, distinct=400), F("puissance", p.TEXT, "Puissance", **few(*"abcd"))))
+    found = ready.offers(p.ProjectProfile((DISTRICTS, PLACES, TREES, benches, lamps)), LINKS[:1],
+                         keys=dict(KEYS, b="gid", m="gid"), current="l")
+    assert [(offer.kind, offer.named()) for offer in found] == [
+        (ready.KEYS, "Lieux, in 3 duos"), (ready.NEAR, "Arbres around what is kept in Lieux"),
+        (ready.AROUND, "Bancs and the layers around")]
+
+
 def test_a_layer_of_a_web_service_or_protected_from_the_agent_is_left_out():
-    from dataclasses import replace
     project = p.ProjectProfile((DISTRICTS, replace(PLACES, remote=True), VISITS, replace(TREES, protected=True)))
     assert not any(widget["layer"] in ("l", "t") for offer in ready.offers(project, LINKS, keys=KEYS)
                    for duo in offer.duos for widget in duo.above + duo.below)

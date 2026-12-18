@@ -9351,6 +9351,11 @@ Turn the MCP server on?</source>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>วิดเจ็ตของเลเยอร์ฟีเจอร์ในคู่แผงนี้: ฟีเจอร์ที่อยู่ใกล้วัตถุที่เก็บไว้จะถูกเลือกที่นั่น</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>เปิดลิงก์</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21324,6 +21329,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>ไม่มีดูโอที่จะเสนอ: เลเยอร์ของโปรเจกต์นี้ไม่มีฟิลด์ให้เลือกหรือกรอง หรือมีดูโอเหล่านั้นอยู่แล้ว</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>ไม่มีคีย์: ชั้นข้อมูลอื่นภายใน {} ม.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} และชั้นข้อมูลรอบ ๆ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>ภายใน {} ม.</translation>
+    </message>
 </context>
 <context>
     <name>RecommendationDialog</name>
@@ -21871,6 +21891,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <location filename="../ui/layout/relations_view.py" line="693"/>
         <source>The values of its two layers no longer tell it.</source>
         <translation>ค่าของทั้งสองชั้นข้อมูลไม่ได้บ่งบอกลิงก์นี้อีกต่อไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>แผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>แสดงแผนที่ในหน้าต่างนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>ซ่อนแผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>มุมมองเดียวกับ QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>แสดงที่นี่สิ่งที่แผนที่ของ QGIS แสดง</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>ซ่อนแผนที่แล้ว: หน้าต่างแคบเกินไป</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>ลากเพื่อปรับความกว้างของแผนที่ ดับเบิลคลิก: กลับไปใช้ความกว้างอัตโนมัติ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>ไม่มีแผนที่ที่นี่: QGIS สร้างแผนที่ไม่ได้</translation>
     </message>
 </context>
 <context>

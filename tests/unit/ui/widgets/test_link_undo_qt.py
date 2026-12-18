@@ -104,9 +104,72 @@ def test_the_line_follows_the_width_of_its_host(page):
     assert line.width() == 200 - 2 * lines.MARGIN and line.geometry().bottom() < 400
 
 
+def test_a_page_that_scrolls_keeps_the_line_at_the_foot_of_what_shows():
+    """A panel of the upper stack scrolls in an area of its own (dock_chrome._wrap_top): the line stays in sight."""
+    area = QtWidgets.QScrollArea()
+    area.setWidgetResizable(True)
+    tall = QtWidgets.QWidget()
+    tall.setMinimumHeight(1200)
+    area.setWidget(tall)
+    area.resize(320, 300)
+    area.show()
+    settle()
+    try:
+        line = lines.offer_undo(tall, "Duo undone.", lambda: "")
+        settle()
+        viewport = area.viewport().height()
+        assert 0 <= line.y() + tall.y() and line.geometry().bottom() + tall.y() <= viewport
+        assert viewport - (line.geometry().bottom() + tall.y()) <= 10
+        area.verticalScrollBar().setValue(500)  # scrolled: the line follows the foot of the area
+        settle()
+        assert tall.y() < 0 and line.geometry().bottom() + tall.y() <= viewport
+        assert viewport - (line.geometry().bottom() + tall.y()) <= 10
+        area.resize(320, 420)
+        settle()
+        viewport = area.viewport().height()
+        assert viewport - (line.geometry().bottom() + tall.y()) <= 10
+    finally:
+        area.close()
+        area.deleteLater()
+        settle()
+
+
+def test_the_line_stands_over_the_foot_of_the_panel_never_under_it(page):
+    footer = QtWidgets.QWidget(page)
+    footer.setObjectName(importlib.import_module(PKG + ".ui.widgets.panel_footer").FOOTER_NAME)
+    footer.setGeometry(0, 360, 320, 40)
+    footer.show()
+    settle()
+    line = lines.offer_undo(page, "Duo undone.", lambda: "")
+    settle()
+    assert line.geometry().bottom() < footer.y()
+    footer.raise_()  # the foot raises itself as it says its state: the two never overlap
+    footer.setGeometry(0, 340, 320, 60)
+    settle()
+    assert line.geometry().bottom() < footer.y()
+    footer.hide()
+    settle()
+    assert page.height() - line.geometry().bottom() <= 10
+
+
+def test_the_line_leaves_the_margin_of_actions_free(page):
+    """The buttons of the margin float over the panel (ActionMargin): the line starts right of them."""
+    actions = QtWidgets.QWidget(page)
+    actions.setObjectName(lines.ACTIONS_NAME)
+    actions.setGeometry(0, 0, 40, 400)
+    actions.show()
+    settle()
+    line = lines.offer_undo(page, "Duo undone.", lambda: "")
+    settle()
+    assert line.x() > actions.geometry().right() and line.geometry().right() >= page.width() - lines.MARGIN - 1
+    actions.hide()  # a lower panel, or a panel being edited: no margin, the whole width
+    settle()
+    assert line.x() == lines.MARGIN and line.width() == page.width() - 2 * lines.MARGIN
+
+
 # --- the chain --------------------------------------------------------------------------------------------------------
 
-def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_back(three):
+def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_back(three):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     titles = {module["id"]: module["title"] for module in state.data}
@@ -119,7 +182,7 @@ def test_a_duo_the_chain_undoes_is_said_in_the_panel_above_and_undo_gives_it_bac
     assert model.duos(state.data) == {"m3": "m1"} and not line.offers()
 
 
-def test_undo_is_refused_once_the_duos_changed(three):
+def test_undo_is_refused_once_the_duos_changed(three):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     ctrl.link("module_m3", "module_m2")
@@ -130,7 +193,52 @@ def test_undo_is_refused_once_the_duos_changed(three):
     assert line.text() == "Nothing to undo: the duos changed since." and model.duos(state.data) == {}
 
 
-def test_undo_waits_for_a_panel_at_work(three, monkeypatch):
+def test_undo_is_refused_once_a_panel_of_the_duo_is_gone(three):  # noqa: F811 - fixtures
+    """A panel removed and another one made in its place, under the id it freed: the duo of then is not given to it."""
+    ctrl, state, dock = three
+    ctrl.set_mate("m3", "m1")
+    ctrl.link("module_m3", "module_m2")
+    line = lines.shown_line(ctrl.tab("m3"))
+    ctrl.delete("m1")
+    ctrl.create("Made since", source_id="m2")
+    assert "m1" in {module["id"] for module in state.data}
+    line.button.click()
+    settle()
+    assert line.text() == "Nothing to undo: the duos changed since." and model.duos(state.data) == {"m3": "m2"}
+
+
+def test_undo_keeps_a_zone_that_only_the_duo_of_now_reads(three, monkeypatch):  # noqa: F811 - fixtures
+    ctrl, state, dock = three
+    ctrl.set_mate("m3", "m1")
+    ctrl.link("module_m3", "module_m2")
+    line = lines.shown_line(ctrl.tab("m3"))
+    monkeypatch.setattr(ctrl, "_zone_left", lambda *_args: ("Above", "Second"))
+    line.button.click()
+    settle()
+    assert line.text() == "Not linked: “Above” would lose its zone, which “Second” reads."
+    assert model.duos(state.data) == {"m3": "m2"}
+
+
+def test_undo_says_so_when_nothing_could_be_written(three, monkeypatch):  # noqa: F811 - fixtures
+    ctrl, state, dock = three
+    ctrl.set_mate("m3", "m1")
+    ctrl.link("module_m3", "module_m2")
+    line = lines.shown_line(ctrl.tab("m3"))
+    monkeypatch.setattr(ctrl, "save", lambda _modules: None)  # the project loads or closes
+    line.button.click()
+    settle()
+    assert line.text() == "It could not be undone." and line.button.isHidden() and model.duos(state.data) == {"m3": "m2"}
+
+
+def test_a_line_that_cannot_show_leaves_the_link_made(three, monkeypatch):  # noqa: F811 - fixtures
+    ctrl, state, dock = three
+    ctrl.set_mate("m3", "m1")
+    controller = importlib.import_module(PKG + ".ui.controllers.modules_controller")
+    monkeypatch.setattr(controller, "offer_link_undo", Mock(side_effect=RuntimeError("tab deleted")))
+    assert ctrl.link("module_m3", "module_m2") is True and model.duos(state.data) == {"m3": "m2"}
+
+
+def test_undo_waits_for_a_panel_at_work(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     ctrl.link("module_m3", "module_m2")
@@ -140,13 +248,13 @@ def test_undo_waits_for_a_panel_at_work(three, monkeypatch):
     assert line.text() == "Wait for filtering to finish." and model.duos(state.data) == {"m3": "m2"}
 
 
-def test_a_link_that_undoes_nothing_says_nothing(three):
+def test_a_link_that_undoes_nothing_says_nothing(three):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     assert ctrl.link("module_m3", "module_m1") is True
     assert lines.shown_line(ctrl.tab("m3")) is None
 
 
-def test_a_link_refused_offers_nothing(three, monkeypatch):
+def test_a_link_refused_offers_nothing(three, monkeypatch):  # noqa: F811 - fixtures
     ctrl, state, dock = three
     ctrl.set_mate("m3", "m1")
     monkeypatch.setattr(ctrl, "save", Mock(side_effect=model.ModuleError("Wait for the panel.")))

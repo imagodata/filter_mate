@@ -75,6 +75,9 @@ class DuoView(QObject):
         from ..widgets.chain_button import ChainButton
         self.chain = ChainButton(sections._splitter, sections._dark)
         self.chain.clicked.connect(lambda _checked=False: self._on_chain())
+        # The entry of the list parts or joins the halves, never links: it needs no panel of the project to be there;
+        # not during a layout session (``_apart_asked``)
+        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self._apart_asked)
         self.upper_line, self.lower_line = HalfHeader(sections.top), HalfHeader(below)
         for line, fold in ((self.upper_line, self.fold_above), (self.lower_line, self.fold_below)):
             line.hide()
@@ -101,7 +104,6 @@ class DuoView(QObject):
         a duo of two panels (``on_link``)."""
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
-        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self._apart_asked)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 
@@ -616,6 +618,12 @@ class DuoView(QObject):
         shown = offer or bool(getattr(self.band, "holds_relation", lambda: False)())
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
+        if hasattr(self.band, "set_matching"):
+            # Under a panel, what FILTERING would keep of its layers to filter: « → 484 matching », once chosen
+            native = getattr(self._sections._dock, "_fm_native", None)
+            matching = getattr(native, "matching", None) if said else None
+            counted = [layer.layer_id for layer in getattr(figures, "layers", ())]  # the source must be one of them
+            self.band.set_matching(*(matching(counted) if matching is not None else ("", "")))
         return hidden == shown or shown and moved  # it came, went, or took another height
 
     def update_criteria(self) -> None:

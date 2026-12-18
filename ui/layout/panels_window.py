@@ -13,8 +13,11 @@
 * Two tabs in its banner: « Dashboard », its panels in columns or in zones, and « Relations », the map of what the
   panels of the project read (ui/layout/relations_view.py), which changes nothing: the actions of the banner give
   way to its legend.
+* « Map » in the banner of the dashboard shows the map of the project in the middle (ui/layout/window_map.py):
+  between the rail and the tiles in zones, at the right of the columns. Hidden until the user shows it: with one
+  screen, the map of QGIS is beside the dock already.
 * Closed by the user, its panels go back to the dock; with none left, it closes. What it holds, in what order, the
-  widths of its columns, columns or zones and where it stands are kept with the layout of the project
+  widths of its columns, columns or zones, its map and where it stands are kept with the layout of the project
   (core/modules/panels_window.py).
 * It never takes the focus by itself (a project opened, Undo): only when the user asks for it.
 """
@@ -33,9 +36,11 @@ try:
 except ImportError:  # QGIS < 3.34.2 (Qt5): QShortcut is in QtWidgets
     from qgis.PyQt.QtWidgets import QShortcut
 
-from ...core.modules.panels_window import COLUMNS, ZONES, clean_adjustments, layout_of
+from ...core.modules.panels_window import (COLUMN_WIDTH, COLUMNS, MAP_LEAST, MAP_SHARE, ZONES, clean_adjustments,
+                                           clean_map, layout_of, map_beside_columns, map_split)
 from .dock_chrome import TITLE_BUTTON, TITLE_GLYPH, DockTitleButton, _title_colors
 from .section_registry import REGISTRY
+from .window_map import WindowMap
 
 WINDOW_NAME = "FilterMatePanelsWindow"
 CONTENTS_NAME = "dockWidgetContents"  # the rules of the style sheets of the dock all start from this name
@@ -53,8 +58,9 @@ def _tr(text: str) -> str:
 
 
 class _Tab(QPushButton):
-    """A tab of the banner: its word, cut with « … » when the banner lacks room (its tooltip says what it shows), so
-    that the window is no wider for its tabs: narrow, it still shows its columns."""
+    """A button of words of the banner (its tabs, Columns | Zones, Map): its word, cut with « … » when the banner
+    lacks room (its tooltip says what it does), so that the window is no wider for its words: narrow, it still shows
+    its columns."""
 
     LEAST = 36
 
@@ -247,6 +253,7 @@ class PanelsWindow(QWidget):
     menu_asked = pyqtSignal(str, object)  # a right click on the title of a column, at this place of the screen
     layout_chosen = pyqtSignal()  # the user chose columns or zones
     adjusted = pyqtSignal()  # the user moved or sized a widget in zones, or the rail (``adjustments``)
+    map_chosen = pyqtSignal()  # the user showed or hid the map, or gave it a width (``map_state``)
 
     def __init__(self, parent: Optional[QWidget], dock: Any) -> None:
         super().__init__(parent, Qt.WindowType.Window)
@@ -260,6 +267,11 @@ class PanelsWindow(QWidget):
         self.chosen_layout = ZONES  # what the user chose; columns all the same while its panels are edited, or narrow
         # What the user set in zones over their automatic arrangement: core/modules/panels_window.clean_adjustments.
         self.adjustments: Dict[str, Any] = {}
+        # The map of the project in the middle: shown by the user, as wide as the user left it (None: automatic);
+        # squeezed: shown, but the columns leave it no room.
+        self.map_shown = False
+        self.map_width: Optional[int] = None
+        self.map_squeezed = False
         self.menu_builder = None  # (panel, parent) -> the menu of the chip of the panel (SectionPanels.build_menu)
         self.setObjectName(WINDOW_NAME)
         self.setWindowTitle(_tr("FilterMate panels"))
@@ -278,21 +290,37 @@ class PanelsWindow(QWidget):
         self._make_bar(dock)
         self.stack = QStackedWidget(self.contents)
         self.stack.setObjectName("stackedWidget_panels_window")
+        # The page of the columns: the columns, and the map at their right when the user shows it.
+        self.columns_area = QSplitter(Qt.Orientation.Horizontal, self.stack)
+        self.columns_area.setObjectName("splitter_panels_window_columns")
+        self.columns_area.setChildrenCollapsible(False)
+        self.columns_area.setHandleWidth(GAP)
         # The columns scroll across when the window is narrower than they need: it never leaves the screen for them.
-        self.columns_area = QScrollArea(self.stack)
-        self.columns_area.setObjectName("scrollArea_panels_window_columns")
-        self.columns_area.setWidgetResizable(True)
-        self.columns_area.setFrameShape(QFrame.Shape.NoFrame)
-        self.columns_area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # each column scrolls
+        self.columns_scroll = QScrollArea(self.columns_area)
+        self.columns_scroll.setObjectName("scrollArea_panels_window_columns")
+        self.columns_scroll.setWidgetResizable(True)
+        self.columns_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.columns_scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)  # each column scrolls
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.setObjectName("splitter_panels_window")
         self.splitter.setChildrenCollapsible(False)
         self.splitter.setHandleWidth(GAP)
-        self.columns_area.setWidget(self.splitter)
+        self.columns_scroll.setWidget(self.splitter)
+        self.columns_area.addWidget(self.columns_scroll)
         self.stack.addWidget(self.columns_area)
         from .panels_zones import Zones
         self.zones = Zones(self)
         self.stack.addWidget(self.zones)
+        self.window_map = WindowMap(self.columns_area)
+        self.window_map.hide()  # until the user shows it (``place_map`` puts it where the dashboard has room)
+        # Its canvas could not be made: hidden, « Map » greyed (once the show that tried it is over).
+        self.window_map.unavailable.connect(self._map_unavailable, Qt.ConnectionType.QueuedConnection)
+        self.columns_area.addWidget(self.window_map)
+        self._watch_map_handle()
+        self.columns_area.setStretchFactor(0, 1)
+        self.columns_area.setStretchFactor(1, 0)
+        self.columns_area.splitterMoved.connect(self._map_moved)
+        self.columns_area.installEventFilter(self)  # its width says whether the map has room beside the columns
         # The two tabs: the dashboard (the columns or the zones above), and the map of the relations
         from .relations_view import RelationsPage, read_project
         self.pages = QStackedWidget(self.contents)
@@ -375,7 +403,7 @@ class PanelsWindow(QWidget):
         for name, text, tip in ((COLUMNS, _tr("Columns"), _tr("The panels side by side, as in the dock")),
                                 (ZONES, _tr("Zones"), _tr("Every widget by what it does: the figures at the top, "
                                                           "what chooses at the left, what shows in tiles"))):
-            button = QPushButton(text, self.bar)
+            button = _Tab(text, self.bar)
             button.setObjectName(f"pushButton_panels_window_{name}")
             button.setCheckable(True)
             button.setFocusPolicy(Qt.FocusPolicy.TabFocus)  # a click leaves no focus frame on it
@@ -396,6 +424,15 @@ class PanelsWindow(QWidget):
         self.more_button.setAccessibleName(_tr("More"))
         self.more_button.hide()  # shown with the zones
         row.addWidget(self.more_button)
+        # The map of the project in the middle of the dashboard, or not: a light button as columns and zones.
+        self.map_button = _Tab(_tr("Map"), self.bar)
+        self.map_button.setObjectName("pushButton_panels_window_map")
+        self.map_button.setCheckable(True)
+        self.map_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+        self.map_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.map_button.clicked.connect(lambda checked=False: self.set_map_shown(bool(checked), by_user=True))
+        row.addWidget(self.map_button)
+        self._say_map()
         from .relations_view import Legend
         self.legend = Legend(self.bar)  # of the map of the relations: in the place of columns or zones
         self.legend.hide()
@@ -411,13 +448,13 @@ class PanelsWindow(QWidget):
 
     def show_tab(self, name: str) -> None:
         """The dashboard, or the map of the relations. The banner says what goes with the one shown: what waits for
-        Filter, the actions on the panels and their layout for the dashboard; the legend for the map, which changes
-        nothing. The panels stay where they are under the map."""
+        Filter, the actions on the panels, their layout and the map of the project for the dashboard; the legend for
+        the map of the relations, which changes nothing. The panels stay where they are under it."""
         on = name == RELATIONS
         if on == (self.tab() == RELATIONS):
             return
         self.tab_buttons[RELATIONS if on else DASHBOARD].setChecked(True)
-        for widget in (self.notes, *self.action_buttons.values(), *self.layout_buttons.values()):
+        for widget in (self.notes, *self.action_buttons.values(), *self.layout_buttons.values(), self.map_button):
             widget.setVisible(not on)
         self.more_button.setVisible(not on and self.shows_zones())
         self.tab_gap.setVisible(on)
@@ -468,6 +505,111 @@ class PanelsWindow(QWidget):
 
     def shows_zones(self) -> bool:
         return self.stack.currentWidget() is self.zones
+
+    # --- its map ------------------------------------------------------------------------
+
+    def map_state(self) -> Dict[str, Any]:
+        """The map as the layout of the project keeps it (core/modules/panels_window.clean_map)."""
+        return clean_map({"shown": self.map_shown, "width": self.map_width})
+
+    def set_map_state(self, value: Any) -> None:
+        """The map as a layout keeps it: hidden when it says nothing (a project of before the map)."""
+        state = clean_map(value)
+        self.map_width = state.get("width")
+        self.set_map_shown(bool(state.get("shown")))
+
+    def set_map_shown(self, shown: bool, by_user: bool = False) -> None:
+        """The map of the project in the middle of the dashboard, or not (``by_user``: said, the layout of the project
+        keeps it)."""
+        shown = shown and self.window_map.failed is None  # a canvas that could not be made: nothing to show
+        changed = shown != self.map_shown
+        self.map_shown = shown
+        self.map_button.setChecked(shown)
+        self.place_map()
+        self.zones.refresh_banner()  # it may say the window is too narrow for it
+        if changed and by_user:
+            self.map_chosen.emit()
+
+    def set_map_width(self, width: Optional[int], by_user: bool = False) -> None:
+        """The map that wide, or as wide as the room gives it again (None); laid out at once."""
+        width = clean_map({"width": width}).get("width")
+        changed = width != self.map_width
+        self.map_width = width
+        self.place_map()
+        if changed and by_user:
+            self.map_chosen.emit()
+
+    def place_map(self) -> None:
+        """The map where the dashboard shows it: between the rail and the tiles in zones (ui/layout/panels_zones.py),
+        at the right of the columns; hidden when the user hides it, or when the columns leave it no room."""
+        window_map = getattr(self, "window_map", None)
+        if window_map is None:
+            return  # the window is being made
+        home = self.zones.right if self.shows_zones() else self.columns_area
+        if window_map.parentWidget() is not home:
+            window_map.hide()  # frozen while it moves
+            if home is self.columns_area:
+                home.addWidget(window_map)
+                home.setStretchFactor(home.indexOf(window_map), 0)  # the columns take what the window gains
+                self._watch_map_handle()  # a handle of its own each time it comes back
+            else:
+                home.insertWidget(0, window_map)
+        self.zones.fit_map()
+        self._fit_columns_map()
+        self._say_map()
+
+    def _fit_columns_map(self) -> None:
+        """At the right of the columns, the map as wide as the user left it, else half the room
+        (core/modules/panels_window.map_split); hidden when that would leave less than a column (``map_squeezed``)."""
+        page, window_map = self.columns_area, self.window_map
+        if window_map.parentWidget() is not page:
+            return
+        room = page.contentsRect().width() - page.handleWidth()
+        shown = self.map_shown and map_beside_columns(room)
+        if self.map_squeezed != (self.map_shown and not shown):
+            self.map_squeezed = self.map_shown and not shown
+            self.zones.refresh_banner()  # its note comes and goes with the width of the window
+        window_map.setMinimumWidth(MAP_LEAST if shown else 0)
+        window_map.setVisible(shown)
+        if not shown:
+            return
+        width, rest = map_split(room, self.map_width, round(room * MAP_SHARE), COLUMN_WIDTH)
+        if page.sizes() != [rest, width]:
+            page.setSizes([rest, width])
+
+    def _map_moved(self, _pos: int, _index: int) -> None:
+        """The user moved the handle between the columns and the map: its width is kept, in zones too, as the width
+        of the rail is (not a step of the layout). Never wider than the window lays it out (``map_split``: a column
+        beside it): held there as the handle is dragged, the width kept is the one shown."""
+        page, window_map = self.columns_area, self.window_map
+        if window_map.parentWidget() is page and window_map.isVisible():
+            room = page.contentsRect().width() - page.handleWidth()
+            width, _rest = map_split(room, window_map.width(), window_map.width(), COLUMN_WIDTH)
+            self.map_width = clean_map({"width": width}).get("width")
+            self._fit_columns_map()
+            self.map_chosen.emit()
+
+    def _watch_map_handle(self) -> None:
+        """The handle between the columns and the map: its double click gives the map its automatic width again
+        (``eventFilter``), as « Reset the layout of the window » does in zones."""
+        handle = self.columns_area.handle(self.columns_area.indexOf(self.window_map))
+        handle.setToolTip(_tr("Drag to size the map. Double-click: its automatic width again"))
+        handle.installEventFilter(self)
+
+    def _map_unavailable(self) -> None:
+        self.set_map_shown(False)  # hidden, « Map » greyed saying why (``_say_map``)
+
+    def _say_map(self) -> None:
+        window_map = getattr(self, "window_map", None)
+        failed = window_map.failed if window_map is not None else None
+        if failed is not None:
+            tip = _tr("No map here: QGIS could not make it")
+            self.map_button.setToolTip(f"{tip}\n{failed}")
+        else:
+            tip = _tr("Hide the map") if self.map_shown else _tr("Show the map in this window")
+            self.map_button.setToolTip(tip)
+        self.map_button.setAccessibleName(tip)
+        self.map_button.setEnabled(failed is None)
 
     # --- its panels -------------------------------------------------------------------
 
@@ -649,8 +791,18 @@ class PanelsWindow(QWidget):
         if event.type() == QEvent.Type.WindowStateChange:
             self._say_full_screen()
 
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        if watched is getattr(self, "columns_area", None) and event.type() == QEvent.Type.Resize:
+            self._fit_columns_map()
+        elif event.type() == QEvent.Type.MouseButtonDblClick and watched is self.columns_area.handle(
+                self.columns_area.indexOf(self.window_map)):
+            self.set_map_width(None, by_user=True)
+            return True
+        return False
+
     def keyPressEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
-        # Only the keys no widget of a panel took: Escape in a field, or ending a layout session, stays theirs.
+        # Only the keys no widget of a panel took: Escape in a field, or ending a layout session, stays theirs. The
+        # map lets its Escape go on to here (ui/layout/window_map.py).
         if event.key() == Qt.Key.Key_Escape and self.isFullScreen():
             self.leave_full_screen()
             event.accept()
@@ -659,6 +811,7 @@ class PanelsWindow(QWidget):
 
     def closeEvent(self, event: Any) -> None:  # noqa: N802 - Qt name
         super().closeEvent(event)
+        self.window_map.release()  # its canvas is made again when the window shows with the map
         # Its close button, Alt+F4: the window system asks, the event is spontaneous. Not so when the application
         # closes every window (QApplication.closeAllWindows, as QGIS quits): the user may still cancel its quitting.
         if event.spontaneous():

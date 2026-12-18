@@ -353,13 +353,25 @@ def sql_dialect(layer) -> str:
 def _vector_details(layer) -> Dict[str, Any]:
     from qgis.core import QgsWkbTypes
     stored = _provider_field_names(layer)
+    flaws = _flaws(layer)
     fields = [{'name': item.name(), 'type': item.typeName(), 'alias': item.alias() or '',
-               'filterable': item.name().lower() in stored}
+               'filterable': item.name().lower() in stored,
+               **({'avoid': flaws[item.name()]} if item.name() in flaws else {})}
               for item in list(layer.fields())[:MAX_FIELDS]]
     count = _safe(lambda: exact_feature_count(layer))  # featureCount() of a filtered GeoPackage can ignore the filter
     return {'fields': fields, 'feature_count': -1 if count is None else count,
             'subset': _safe(layer.subsetString, '') or '', 'sql_dialect': sql_dialect(layer),
             'geometry_type': _safe(lambda: QgsWkbTypes.displayString(layer.wkbType()), '') or ''}
+
+
+def _flaws(layer) -> Dict[str, str]:
+    """The fields of ``layer`` worth no widget (``profile.flaw``: technical, empty, constant, url), as the duos of « + »
+    leave them out, for the model to leave them out too (2026-12-18); {} when they cannot be told in time."""
+    try:
+        from ..modules.project_profile import layer_flaws
+        return layer_flaws(layer)
+    except Exception:  # nosec B110 - a field not told is described as before
+        return {}
 
 
 def _provider_field_names(layer) -> Set[str]:

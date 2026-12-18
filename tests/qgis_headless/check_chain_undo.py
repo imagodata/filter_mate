@@ -138,7 +138,9 @@ def main():
     modules, sections = dock._fm_modules, dock._fm_sections
     from filter_mate.adapters.modules import store
     from filter_mate.core.modules import model
-    from filter_mate.ui.widgets.undo_line import shown_line
+    from filter_mate.ui.widgets.panel_footer import FOOTER_NAME
+    from filter_mate.ui.widgets.undo_line import ACTIONS_NAME, shown_line
+    from qgis.PyQt.QtWidgets import QWidget
     view, chain = sections.view, sections.view.chain
 
     def tr(context, text):
@@ -167,6 +169,15 @@ def main():
 
     def duos():
         return model.duos(store.read_modules(project))
+
+    def in_sight(line, tab):
+        """The whole line shows: in the area its panel scrolls in, over the foot of the panel, never under it."""
+        seen = line.visibleRegion().boundingRect()
+        footer, actions = (tab.findChild(QWidget, name, Qt.FindChildOption.FindDirectChildrenOnly)
+                           for name in (FOOTER_NAME, ACTIONS_NAME))
+        clear = footer is None or not footer.isVisible() or line.geometry().bottom() < footer.y()
+        free = actions is None or not actions.isVisible() or not line.geometry().intersects(actions.geometry())
+        return seen.height() >= line.height() - 1 and seen.width() >= line.width() - 1 and clear and free
 
     def shot(name):
         settle(300)
@@ -219,8 +230,10 @@ def main():
     action.trigger()
     menu.deleteLater()
     settle(500)
-    click(the_shops, view.row)
-    click(species, view.lower_row)
+    if shown()[0] != the_shops:  # a click on the tab already open would fold its half
+        click(the_shops, view.row)
+    if shown()[1] != species:
+        click(species, view.lower_row)
     require("Shops above, Tree species below, apart", view.apart and shown() == (the_shops, species),
             (view.apart, shown()))
     QTest.mouseClick(chain, Qt.MouseButton.LeftButton)
@@ -234,8 +247,9 @@ def main():
           line.text() if line is not None else None)
     check("with « Undo »", line is not None and line.button.isVisible()
           and line.button.text() == tr("UndoLine", "Undo"))
-    check("at the foot of the panel, across it", line is not None and tab.height() - line.geometry().bottom() <= 12
-          and line.width() >= tab.width() - 14, (line.geometry() if line else None, tab.size()))
+    check("at the foot of what shows of the panel, right of its margin of actions, in sight", line is not None
+          and in_sight(line, tab) and line.geometry().right() >= tab.width() - 10,
+          (line.geometry() if line else None, tab.size()))
     shot("03_duo_undone.png")
     QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
     settle(700)
@@ -249,8 +263,10 @@ def main():
     settle(700)
     line = shown_line(modules.tab(ids["Shops"]))
     require("linked again, the line again", line is not None and duos() == {ids["Shops"]: ids["Tree species"]})
-    modules.set_mate(ids["Trees"], ids["Shop types"])
+    modules.set_mate(ids["Shops"], "")  # another change, made from the panel that shows: its line stays
     settle(600)
+    require("the duos changed, the line still there", duos() != {ids["Shops"]: ids["Tree species"]} and line.offers(),
+            duos())
     changed = duos()
     QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
     settle(500)
