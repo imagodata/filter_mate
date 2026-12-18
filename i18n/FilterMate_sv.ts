@@ -9251,6 +9251,71 @@ Slå på MCP-servern?</translation>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
         <translation>Klicka på ett objekt på kartan med ”Avgränsa ett objekt” i marginalen.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Liknande</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Likhet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Lägsta likhet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>Färgen mäter inte likheten: allt den hittade visas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Behållen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Avvisad</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>{0} % lik</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Behållna: {0}, avvisade: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>Visas inte: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Klicka på ett objekt med ”Avgränsa ett objekt” i marginalen: liknande objekt söks på kartan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Inget liknande objekt på kartan.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Inget är så likt: sänk likheten.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11188,6 +11253,21 @@ Slå på MCP-servern?</translation>
         <location filename="../ui/widgets/duo_tabs.py" line="188"/>
         <source>Open the panels in their window: the dashboard and the relations</source>
         <translation>Öppna panelerna i sitt fönster: Dashboard och relationerna</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Sök efter liknande objekt på kartan: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Sök efter liknande objekt: avgränsa först ett objekt med knappen ovanför</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Söker efter liknande objekt på kartan…</translation>
     </message>
 </context>
 <context>
@@ -16615,6 +16695,11 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../ui/widgets/spatial_row.py" line="87"/>
         <source>Cross</source>
         <translation>Korsar</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Liknande objekt</translation>
     </message>
 </context>
 <context>

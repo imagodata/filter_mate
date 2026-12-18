@@ -1,6 +1,7 @@
 """The margin of the upper panel of a duo (ui/widgets/action_margin.py) and what its buttons do on the map
 (ui/controllers/panel_actions.py), with the real controller of the panels."""
 import importlib
+import sys
 import types
 
 import pytest
@@ -12,7 +13,7 @@ from .test_spatial_row_qt import QTest
 
 real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
 pytestmark = pytest.mark.unit
-BUTTONS = ["zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer"]
+BUTTONS = ["zoom", "follow", "pick", "drop", "object", "alike", "zone", "cut", "layer"]
 FEATURES = ("zoom", "follow", "pick", "zone", "layer")
 
 
@@ -1817,3 +1818,159 @@ def test_the_object_of_the_card_is_written_to_a_layer_of_its_own(pictured, monke
     pictured.actions.act("m1", "layer", False)
     assert made == [("O", [("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0)], "Ortho, objects outlined")] and added == ["O"]
     assert said == ["New layer “Ortho, objects outlined”: 1 features."]
+
+
+# --- the objects like the one clicked, in a card « Similar objects » ------------------------------------------------
+
+LIKE = [dict(wkt="Polygon ((5 0, 7 0, 7 2, 5 0))", area=2.0, score=0.9),
+        dict(wkt="Polygon ((9 0, 11 0, 11 2, 9 0))", area=2.2, score=0.61)]
+
+
+@pytest.fixture
+def alike(pictured, monkeypatch):
+    """m1 shows a « Similar objects » of « Ortho » beside its « Clicked object »; the search is a fake one."""
+    looked, started = [], []
+    searching = types.ModuleType(PKG + ".adapters.modules.raster_alike")
+    searching.colour_search = lambda layer, reference, at, visible: looked.append(
+        (layer.id(), reference, at, visible)) or list(pictured.like)
+
+    def start(layer, reference, at, visible, side, sam, done):
+        task = types.SimpleNamespace(reference=reference, at=at, visible=visible, sam=sam, done=done, failure="",
+                                     found=[], canceled=False, stopped=False)
+        task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        started.append(task)
+        return task
+    searching.start = start
+    monkeypatch.setitem(sys.modules, searching.__name__, searching)
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules"), "raster_alike", searching, raising=False)
+    monkeypatch.setattr(pictured.module.PanelActions, "_visible", lambda actions, layer: "in view")
+    widget = dict(id="m1.w21", kind="objects_alike", layer_id="O", layer_name="Ortho", field="",
+                  title="Similar objects", likeness=68, found=[], rejected=[], searched_from="")
+    pictured.ctrl.save(model.with_row(pictured.ctrl.modules(), "m1", widget))
+    pictured.like, pictured.looked, pictured.searches = LIKE, looked, started
+    return pictured
+
+
+def alike_of(world):
+    return next(row for module in world.ctrl.modules() for row in module["rows"] if row["id"] == "m1.w21")
+
+
+def test_the_objects_like_the_one_outlined_by_its_colour_go_to_their_card(alike):
+    margin = alike.ctrl.tab("m1").actions
+    alike.actions.refresh()
+    assert margin.tools() == ("zoom", "follow", "object", "alike", "layer")
+    assert not margin.buttons["alike"].isEnabled() and "outline an object first" in margin.buttons["alike"].toolTip()
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    reference = "Polygon ((0 0, 2 0, 2 2, 0 0))"
+    assert card_of(alike)["object_wkt"] == reference  # the clicked object goes to its own card first
+    assert alike.looked == [("O", reference, [4.0, 5.0], "in view")]
+    held = alike_of(alike)
+    assert [item["score"] for item in held["found"]] == [0.9, 0.61] and held["searched_from"] == reference
+    alike.actions.refresh()
+    pink = [entry for entry in alike.drawer.objects if len(entry) == 3]
+    assert [entry[0] for entry in pink] == [LIKE[0]["wkt"]]  # 61 % is less alike than the card asks
+    assert margin.buttons["alike"].isEnabled() and margin.buttons["alike"].toolTip() == (
+        "Look for similar objects in the map: Ortho")
+    alike.like = LIKE[1:]
+    alike.actions.act("m1", "alike", False)  # the map moved: looked for again from the same object
+    assert alike.looked[-1] == ("O", reference, [4.0, 5.0], "in view") and len(alike_of(alike)["found"]) == 1
+
+
+def test_sam_looks_for_the_objects_like_it_in_the_background_and_another_click_stops_it(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    outlining = alike.started[-1]
+    outlining.done(outlining, True)
+    assert alike.looked == [] and len(alike.searches) == 1 and status(alike) == "Looking for similar objects in the map…"
+    search = alike.searches[-1]
+    assert (search.reference, search.at, search.visible, search.sam) == (
+        "Polygon ((0 0, 2 0, 2 2, 0 0))", [4.0, 5.0], "in view", "SAM 2.1")
+    alike.drawer.clicked.emit(point(6.0, 7.0))  # another object: this search is no longer awaited
+    assert search.canceled or search.stopped
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["found"] == [] and status(alike) == "Preparing the segmentation of this area…"
+    outlining = alike.started[-1]
+    outlining.done(outlining, True)
+    search = alike.searches[-1]
+    search.found = LIKE
+    search.done(search, True)
+    assert len(alike_of(alike)["found"]) == 2 and status(alike) == ""
+
+
+def test_a_search_that_failed_says_why_and_one_for_a_card_gone_goes_nowhere(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.started[-1].done(alike.started[-1], True)
+    search = alike.searches[-1]
+    search.failure = "the model is damaged"
+    search.done(search, False)
+    assert status(alike) == "The segmentation of this area failed: the model is damaged"
+    alike.actions.act("m1", "alike", False)
+    search = alike.searches[-1]
+    alike.ctrl.save(model.without_row(alike.ctrl.modules(), "m1.w21"))
+    search.found = LIKE
+    search.done(search, True)
+    assert all(row["id"] != "m1.w21" for module in alike.ctrl.modules() for row in module["rows"])
+
+
+def test_the_objects_kept_are_written_with_the_one_clicked(alike, monkeypatch):
+    made = []
+    monkeypatch.setattr(alike.objects, "objects_layer", lambda raster, shapes, name: made.append(
+        (raster.id(), shapes, name)) or types.SimpleNamespace(name=lambda: name, featureCount=lambda: len(shapes)))
+    monkeypatch.setattr(alike.module.PanelActions, "_add", lambda actions, copy, source: None)
+    feedback = importlib.import_module(PKG + ".infrastructure.feedback")
+    monkeypatch.setattr(feedback, "show_info", lambda text, *_args: None)
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.actions.act("m1", "layer", False)
+    assert made == [("O", [("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0), (LIKE[0]["wkt"], 2.0)], "Ortho, objects outlined")]
+
+
+def replaced(world, row):
+    """The row of the same id replaced by ``row``, as an edit or the agent would save it."""
+    import copy
+    modules = copy.deepcopy(world.ctrl.modules())
+    for module in modules:
+        module["rows"] = [dict(row) if item["id"] == row["id"] else item for item in module["rows"]]
+    world.ctrl.save(modules)
+
+
+def test_a_search_goes_only_to_a_card_that_still_reads_its_photo(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.started[-1].done(alike.started[-1], True)
+    search = alike.searches[-1]
+    replaced(alike, dict(alike_of(alike), layer_id="Q", layer_name="Other"))  # edited to read another photo
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["found"] == [] and alike_of(alike)["layer_id"] == "Q"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    replaced(alike, dict(alike_of(alike), layer_id="O", layer_name="Ortho"))
+    alike.actions.act("m1", "alike", False)
+    search = alike.searches[-1]
+    other = dict(card_of(alike), id="m1.w21")  # the card removed, and its id taken by another widget
+    replaced(alike, other)
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["kind"] == "clicked_object" and "found" not in alike_of(alike)
+
+
+def test_a_search_with_sam_from_another_object_takes_away_what_the_one_before_found(alike):
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))  # by its colour: found at once
+    assert len(alike_of(alike)["found"]) == 2
+    alike.sam = "SAM 2.1"
+    alike.drawer.clicked.emit(point(6.0, 7.0))
+    alike.text = ("Polygon ((0 0, 3 0, 3 3, 0 0))", 4.5)
+    alike.started[-1].done(alike.started[-1], True)
+    assert len(alike.searches) == 1 and alike_of(alike)["found"] == [] and alike_of(alike)["searched_from"] == ""
+    assert not [entry for entry in alike.drawer.objects if len(entry) == 3]  # no pink left on the map
+    search = alike.searches[-1]
+    alike.actions.act("m1", "alike", False)  # the same object looked for again: nothing to take away
+    assert alike.searches[-1] is not search and alike_of(alike)["searched_from"] == ""

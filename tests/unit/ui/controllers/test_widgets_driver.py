@@ -572,3 +572,23 @@ def test_the_pictures_in_view_all_stay_beyond_those_kept(env, monkeypatch):
     env.driver.refresh_stats()
     env.driver.refresh_stats()
     assert len(asked) == 3 and len(env.driver._pictures) == 3  # not drawn again and again
+
+
+def test_the_pictures_of_the_objects_alike_are_asked_for_those_shown_only(env, monkeypatch):
+    asked, _style, _shown = picture_env(env, monkeypatch, 0)
+    from core.modules import kinds
+    from core.modules.similar_objects import print_of, searched
+    found = [dict(wkt=f"Point ({index} 1)", area=4.0, score=0.9 - index / 10) for index in range(4)]
+    row = searched(kinds.get("objects_alike").make(dict(id="m1.w9", kind="objects_alike", layer_id="L",
+                                                        layer_name="Photo", title="", field="")), "Point (0 0)", found)
+    host, shown = Host("alike", [row]), []
+    host.show_read = lambda row_id, method, value: shown.append((row_id, method, value))
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    assert [wkt for wkt, _done in asked] == ["Point (0 1)", "Point (1 1)", "Point (2 1)"]  # 60 % is less than 68 %
+    image = object()
+    asked[0][1](image)
+    shown.clear()
+    env.driver.refresh_stats()
+    assert shown == [("m1.w9", "set_pictures", {print_of("Point (0 1)"): image, print_of("Point (1 1)"): None,
+                                                print_of("Point (2 1)"): None})]
