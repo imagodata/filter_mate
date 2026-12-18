@@ -458,3 +458,29 @@ class TestDetermineSourceMode:
         )
         mode, data = determine_source_mode(ctx)
         assert mode == "SUBSET"
+
+
+# ===========================================================================
+# The CRS the buffer of the source is drawn in (2026-12-18)
+# ===========================================================================
+
+@pytest.mark.unit
+class TestKeepsTaskMetricCrs:
+    """The UTM zone ``configure_metric_crs`` chose is kept: EPSG:3857 drew 150 m as 121 m at 36° N, smaller than the
+    buffer of a GeoPackage target filtered by the same Filter."""
+
+    @pytest.fixture(autouse=True)
+    def metres(self, monkeypatch):
+        monkeypatch.setattr(_mod, "_in_metres", lambda authid: authid in ("EPSG:32633", "EPSG:3857"))
+
+    @pytest.mark.parametrize("reprojected, authid, kept", [
+        (True, "EPSG:32633", True),  # the zone the task chose
+        (True, "EPSG:4326", False),  # degrees: EPSG:3857 as before
+        (False, "EPSG:4326", False),  # nothing chosen
+        (True, None, False),
+        (True, "", False),
+    ])
+    def test_the_choice_of_the_task(self, reprojected, authid, kept):
+        ctx = OGRSourceContext(source_layer=MagicMock(), task_parameters={},
+                               has_to_reproject_source_layer=reprojected, source_layer_crs_authid=authid)
+        assert _mod._keeps_task_metric_crs(ctx) is kept

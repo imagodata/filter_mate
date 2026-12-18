@@ -19,7 +19,6 @@ Thread Safety:
 
 import logging
 import os
-from qgis.core import QgsGeometry
 
 from ...infrastructure.logging import setup_logger
 try:
@@ -37,10 +36,8 @@ logger = setup_logger(
 
 # CRS utilities (migrated to core/geometry)
 from ..geometry.crs_utils import (
-    is_geographic_crs,
-    is_metric_crs,
-    get_optimal_metric_crs,
-    get_layer_crs_info
+    get_layer_crs_info,
+    metric_crs_for,
 )
 
 
@@ -169,19 +166,11 @@ class InitializationHandler:
             'crs_authid': source_layer_crs_authid,
         }
 
-        # CRS handling via crs_utils
-        is_non_metric = is_geographic_crs(source_crs) or not is_metric_crs(source_crs)
+        # CRS handling via crs_utils: the rule the numbers said before Filter follow too
+        metric_crs = metric_crs_for(source_crs, source_layer)
 
-        if is_non_metric:
+        if metric_crs is not None:
             result['has_to_reproject'] = True
-
-            # Get optimal metric CRS using layer extent for better accuracy
-            layer_extent = source_layer.extent() if source_layer else None
-            extent_geom = QgsGeometry.fromRect(layer_extent) if layer_extent else None
-            metric_crs = get_optimal_metric_crs(
-                geometry=extent_geom,
-                source_crs=source_crs,
-            )
             result['crs_authid'] = metric_crs.authid()
 
             # Log CRS conversion info

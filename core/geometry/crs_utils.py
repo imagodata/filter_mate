@@ -156,6 +156,38 @@ def get_optimal_metric_crs(
     return default_crs
 
 
+def metric_crs_for(crs: Optional[QgsCoordinateReferenceSystem], layer=None) -> Optional[QgsCoordinateReferenceSystem]:
+    """The CRS a filter draws its distance in around the features of a source layer whose CRS is ``crs``.
+
+    None when ``crs`` is in metres: the distance is drawn in it. Otherwise (degrees, feet) the UTM zone of the middle
+    of the extent of ``layer``, EPSG:3857 when none fits. One rule for the engines (``configure_metric_crs`` of the
+    filter task, the OGR source) and for the numbers said before Filter (ui/controllers/target_counts.py): a distance
+    of 150 m drawn in EPSG:3857 is 150 / cos(latitude) too short (121 m at La Valette, 36° N).
+    """
+    if not (is_geographic_crs(crs) or not is_metric_crs(crs)):
+        return None
+    extent = layer.extent() if layer else None
+    if extent and _wider_than_a_zone(extent, crs):
+        # A layer of a continent: a feature 90° away from the middle is out of reach of its UTM zone (the transform
+        # fails, or stretches the distance seven times); EPSG:3857 holds everywhere, short by cos(latitude).
+        return QgsCoordinateReferenceSystem(DEFAULT_METRIC_CRS)
+    return get_optimal_metric_crs(geometry=QgsGeometry.fromRect(extent) if extent else None, source_crs=crs)
+
+
+WIDEST_ZONED = 12.0  # degrees of longitude a layer may span to be drawn in one UTM zone: the zone and its neighbours
+
+
+def _wider_than_a_zone(extent, crs) -> bool:
+    """Whether ``extent``, in ``crs``, spans more longitudes than one UTM zone holds well. False when unknown."""
+    try:
+        if not is_geographic_crs(crs) or crs.authid() != "EPSG:4326":
+            wgs84 = QgsCoordinateReferenceSystem("EPSG:4326")
+            extent = QgsCoordinateTransform(crs, wgs84, QgsProject.instance()).transformBoundingBox(extent)
+        return extent.width() > WIDEST_ZONED
+    except Exception:  # nosec B110 - an extent that cannot be read in degrees: the middle decides, as before
+        return False
+
+
 def get_layer_crs_info(layer) -> dict:
     """
     Get CRS information for a layer.
