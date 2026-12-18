@@ -427,8 +427,9 @@ def main():
     # --- the form ---------------------------------------------------------------------------------------------------
     from filter_mate.ui.dialogs.module_editor import WidgetEditor
     form = WidgetEditor(project=project, default_layer=vector.id())
-    check("the form offers the rasters a panel filters", form.layer.findData(height.id()) > 0
-          and form.layer.findData(cover.id()) > 0 and form.layer.findData(photo.id()) < 0)
+    check("the form offers the rasters a panel filters, and the photo for the object clicked",
+          form.layer.findData(height.id()) > 0 and form.layer.findData(cover.id()) > 0
+          and form.layer.findData(photo.id()) > 0)
 
     def offered(layer):
         form.layer.setCurrentIndex(form.layer.findData(layer.id()))
@@ -439,6 +440,10 @@ def main():
     check("heights take a range and the values of a zone", offered(height) == (["range", "zone_values"], ["@1"]),
           offered(height))
     check("a land cover a range or its classes", offered(cover) == (["range", "values"], ["@1"]), offered(cover))
+    check("a photo the object clicked, and no band", offered(photo) == (["clicked_object"], [])
+          and form.kind.currentData() == "clicked_object" and form.is_valid(), (offered(photo), form.is_valid()))
+    form.layer.setCurrentIndex(form.layer.findData(cover.id()))
+    settle(200)
     form.field.setField("@1")
     settle(100)
     check("its classes first", form.kind.currentData() == "values" and form.is_valid(), form.kind.currentData())
@@ -953,6 +958,60 @@ def main():
     settle(600)
     check("one unfiltered leaves the filter of the other", pixels(height)[0] >= 3 and pixels(height)[0] < 5,
           (layer_filter.read(height), pixels(height)[:1]))
+
+    # --- the object clicked in a photo, in its card -----------------------------------------------------------------
+    pictured = modules.create("Objets", widget=dict(kind="clicked_object", layer=photo.id()))
+    click(model.section_key(pictured))
+    settle(1200)
+    card, card_row = control(pictured, "clicked_object", photo)
+    check("a photo of three bands takes a « Clicked object », SAM greyed without its model",
+          card_row["engine"] == "sam" and card_row["field"] == "" and not card.engines.button("sam").isEnabled()
+          and card.engines.current() == "colour" and card.note.isVisible(), (card_row, card.note.text()))
+    margin.refresh()
+    tools = modules.tab(pictured).actions
+    check("its margin: zoom, follow, the object and the layer", tools.tools() == ("zoom", "follow", "object", "layer")
+          and tools.buttons["object"].toolTip() == "Outline an object: Photo"
+          and not tools.buttons["layer"].isEnabled(), (tools.tools(), tools.buttons["object"].toolTip()))
+    QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
+    settle(300)
+    click_at(650022.75, 6860079.75)  # the roof of 40 by 50 pixels
+
+    def held():
+        return control(pictured, "clicked_object", photo)[1]
+    shape = QgsGeometry.fromWkt(held()["object_wkt"] or "")
+    check("the roof clicked is the object of the card, by its colour", not shape.isEmpty()
+          and np.count_nonzero(inside(held()["object_wkt"])) == 2000 and abs(held()["object_area"] - 500) < 15
+          and held()["object_at"] == [650022.75, 6860079.75], (held()["object_area"], held()["object_at"]))
+    check("it is no zone, and nothing waits for Filter", not zones(pictured) and not layer_filter.read(photo),
+          (zones(pictured), layer_filter.read(photo)))
+    check("its outline is on the map, in yellow", margin._zones().object_count() == 1, margin._zones().object_count())
+    card = control(pictured, "clicked_object", photo)[0]
+    check("the card shows its area and its picture", until(lambda: card.picture.image() is not None, 10)
+          and plain(card.area) == "500 m²" and card.picture.image().width() == 192 and not card.note.isVisible(),
+          (plain(card.area), card.picture.image()))
+    shot("11_clicked_object.png")
+    click_at(650025.25, 6860004.75)  # the water, 20 rows along the south side
+    check("another click, another object", abs(held()["object_area"] - 1000) < 30, held()["object_area"])
+    click_at(650022.75, 6860079.75)
+    card.engines.button("sam").click()
+    settle(300)
+    check("a greyed SAM is not chosen", held()["engine"] == "sam" and card.engines.current() == "colour", held())
+    card.engines.button("colour").click()
+    settle(500)
+    check("the colour chosen is kept", held()["engine"] == "colour", held())
+    margin.refresh()
+    check("the layer button writes it", tools.buttons["layer"].isEnabled(), tools.buttons["layer"].toolTip())
+    before = set(project.mapLayers())
+    QTest.mouseClick(tools.buttons["layer"], Qt.MouseButton.LeftButton)
+    settle(600)
+    made = [project.mapLayer(layer_id) for layer_id in set(project.mapLayers()) - before]
+    check("a layer of its own, the object and its area", len(made) == 1 and made[0].name() == "Photo, objects outlined"
+          and made[0].featureCount() == 1 and abs(next(made[0].getFeatures())["area_m2"] - 500) < 15
+          and made[0].crs() == photo.crs(), [(layer.name(), layer.featureCount()) for layer in made])
+    for layer in made:
+        project.removeMapLayer(layer.id())
+    QTest.mouseClick(tools.buttons["object"], Qt.MouseButton.LeftButton)
+    settle(300)
 
     # --- the raster goes --------------------------------------------------------------------------------------------
     click(model.section_key(panel))

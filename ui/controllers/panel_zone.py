@@ -15,6 +15,8 @@ from ..tools.zone_tools import SHAPE_FREEHAND, SHAPE_POLYGON, SHAPE_RADIUS, SHAP
 
 COLOR = "#c2185b"
 HALO = "#ffffff"
+OBJECT = "#ffe100"  # the yellow of the mockup, around an object clicked in an orthophoto
+OBJECT_HALO = "#1f1f1f"
 TICK = 0.012  # of the length of a section: the stops at its ends, as wide as its strip at least
 
 
@@ -52,6 +54,8 @@ class PanelZone(QObject):
         self._shown: Any = ()
         self._lines: List[Any] = []
         self._cuts: Any = ()
+        self._marks: List[Any] = []  # the outlines of the objects clicked
+        self._objects: Any = ()
         self.shape = SHAPE_RECTANGLE
 
     def is_on(self, pointing: bool = False) -> bool:
@@ -131,6 +135,31 @@ class PanelZone(QObject):
                 self._lines.append(band)
         self._cuts = wanted
 
+    def show_objects(self, objects: Sequence[Tuple[str, Any]]) -> None:
+        """The outlines of the objects clicked in orthophotos, ``(polygon, its CRS)``, and no other."""
+        wanted = (self._canvas.mapSettings().destinationCrs().authid(),
+                  tuple((wkt, crs.authid() or crs.toWkt()) for wkt, crs in objects)) if objects else ()
+        if wanted == self._objects:
+            return
+        self._clear_objects()
+        for wkt, crs in objects:
+            for color, width in ((OBJECT_HALO, 4), (OBJECT, 2)):  # read on a roof as on a lawn
+                band = QgsRubberBand(self._canvas, QgsWkbTypes.GeometryType.PolygonGeometry)
+                band.setStrokeColor(QColor(color))
+                band.setFillColor(QColor(0, 0, 0, 0))
+                band.setWidth(width)
+                band.setToGeometry(QgsGeometry.fromWkt(wkt), crs)
+                self._marks.append(band)
+        self._objects = wanted
+
+    def object_count(self) -> int:
+        return len(self._marks) // 2
+
+    def _clear_objects(self) -> None:
+        bands, self._marks, self._objects = self._marks, [], ()
+        for band in bands:
+            self._canvas.scene().removeItem(band)
+
     def cut_count(self) -> int:
         return len(self._lines) // 2
 
@@ -148,6 +177,7 @@ class PanelZone(QObject):
         try:
             self._clear()
             self._clear_cuts()
+            self._clear_objects()
             for tool in (self._tool, self._pointer):
                 if tool is not None and self._canvas.mapTool() is tool:
                     self._canvas.unsetMapTool(tool)

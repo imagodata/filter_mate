@@ -9206,6 +9206,36 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>래스터에는 범위, 클래스 목록 또는 영역의 값을 사용할 수 있습니다. 세거나 그릴 피처가 없습니다.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>클릭한 객체</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1이 다음에 클릭한 객체의 윤곽을 땁니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>색상</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>색상이 다음에 클릭한 객체의 윤곽을 땁니다: 클릭한 픽셀과 비슷한 주변 픽셀</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1이 설치되어 있지 않습니다. EXPLORING에서 설치하세요. 색상으로 객체의 윤곽을 땁니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>여백의 “객체 윤곽 따기”로 지도에서 객체를 클릭하세요.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11038,6 +11068,26 @@ MCP 서버를 켜시겠습니까?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>객체의 점 선택: 이 패널에는 {layer}의 클래스 목록이 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>객체 윤곽 따기: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>객체를 클릭하세요: 그 윤곽이 카드에 표시됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>{layers}에서 클릭한 객체가 너무 커서 윤곽을 딸 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, 윤곽을 딴 객체</translation>
     </message>
 </context>
 <context>
@@ -16400,6 +16450,11 @@ PostgreSQL 테이블에 PRIMARY KEY가 정의되어 있는지 확인하세요.</
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>단면</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>클릭한 객체</translation>
     </message>
 </context>
 <context>

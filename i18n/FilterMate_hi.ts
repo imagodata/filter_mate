@@ -9206,6 +9206,36 @@ MCP सर्वर चालू करें?</translation>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>रास्टर में परास, वर्गों की सूची या किसी क्षेत्र के मान लिए जाते हैं: उसमें गिनने या बनाने के लिए फ़ीचर नहीं हैं।</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>क्लिक किया गया ऑब्जेक्ट</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 अगले क्लिक किए गए ऑब्जेक्ट की रूपरेखा बनाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>रंग</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>रंग अगले क्लिक किए गए ऑब्जेक्ट की रूपरेखा बनाता है: क्लिक किए गए पिक्सेल जैसे पिक्सेल, उसके आसपास</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 इंस्टॉल नहीं है: इसे EXPLORING में इंस्टॉल करें, रंग ऑब्जेक्ट की रूपरेखा बनाता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>हाशिये में “ऑब्जेक्ट की रूपरेखा बनाएँ” से मानचित्र पर किसी ऑब्जेक्ट पर क्लिक करें।</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11038,6 +11068,26 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>किसी ऑब्जेक्ट के बिंदु चुनें: इन पैनलों में {layer} के वर्गों की सूची नहीं है</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>ऑब्जेक्ट की रूपरेखा बनाएँ: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>किसी ऑब्जेक्ट पर क्लिक करें: उसकी रूपरेखा उसके कार्ड में बनती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>{layers} में क्लिक किया गया ऑब्जेक्ट रूपरेखा बनाने के लिए बहुत बड़ा है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, रूपरेखा बने ऑब्जेक्ट</translation>
     </message>
 </context>
 <context>
@@ -16400,6 +16450,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>अनुप्रस्थ काट</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>क्लिक किया गया ऑब्जेक्ट</translation>
     </message>
 </context>
 <context>
