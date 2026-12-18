@@ -146,6 +146,12 @@ All notable changes to FilterMate will be documented in this file.
   shape near its own, and scores none (the slider is greyed and says why). A new button of the margin looks again
   after the map moved. The card shows, it does not filter, and it takes no step of Undo. The agent makes it with its
   likeness.
+- "Keep nearby" in a "Similar objects" card, as in the mockup: with a widget of a layer of features in the same duo
+  (the buildings), ticked, it chooses the features of that layer within 25 m of the object clicked and of the
+  objects kept, and the chips 10, 25 and 50 m set the distance. They are the choice on the map of the duo: Filter
+  keeps them. The choice is made again when an object is kept or rejected, and taken back when unticked; the panel
+  says when nothing is that near. Distances are in metres: in the CRS of the photo, or in the UTM zone of the
+  objects when it is in degrees. The layer is read as its filter shows it. The agent sets it (« near »).
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels
