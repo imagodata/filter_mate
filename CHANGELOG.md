@@ -119,8 +119,8 @@ All notable changes to FilterMate will be documented in this file.
   kept. With SAM 2.1 each object found is scored by its likeness to the clicked one, and the « Likeness » slider
   (60 to 92 %, 68 % at first) hides those below; the colour finds the patches of the same colour, of an area and a
   shape near its own, and scores none (the slider is greyed and says why). A new button of the margin looks again
-  after the map moved. The card shows, it does not filter, and it takes no step of Undo. The agent makes it with its
-  likeness.
+  after the map moved. The card shows, it does not filter: Undo takes back a tile rejected or the likeness, not a
+  search. The agent makes it with its likeness.
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels
