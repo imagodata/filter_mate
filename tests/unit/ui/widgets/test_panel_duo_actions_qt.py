@@ -78,6 +78,50 @@ def test_filter_applies_what_waits_in_both_panels_and_undo_takes_both_steps(duo)
     assert duo.ran == [("m1", "redo"), ("m2", "redo")]
 
 
+def test_undo_and_redo_walk_the_steps_of_every_panel_whichever_is_open(duo, monkeypatch):
+    """2026-12-17: a filter made in a panel could not be taken back from the panel gone to."""
+    modules = duo.ctrl.modules()
+    duo.ctrl.save(model.changed_module(model.with_module(modules, model.copy_module(modules, "m1", "Third")), "m3",
+                                       place="top"))
+    duo.history.add("m1")
+    assert duo.ctrl._duos.walked("m3") == ["m1", "m2", "m3"]
+    assert duo.ctrl._duos.clicks("m3") == (1, 0) and duo.ctrl._duos.clicks(None) == (1, 0)
+    duo.ctrl.act("m3", "undo")
+    assert duo.ran == [("m1", "undo")]
+    duo.ctrl.act(None, "redo")  # EXPLORING and FILTERING open
+    assert duo.ran == [("m1", "undo"), ("m1", "redo")]
+    monkeypatch.setattr(duo.ctrl, "_panel_editing", lambda key: key == "module_m1")
+    assert duo.ctrl._duos.walked("m3") == ["m2", "m3"] and duo.ctrl._duos.walked("m1") == ["m1"]
+
+
+def test_what_was_undone_before_another_filter_is_not_done_again_after_it(duo):
+    """2026-12-18: filter in m1, undo, filter in m2, undo: Redo put back the filter of m1, not the last one undone."""
+    steps = duo.ctrl._duos.steps
+    duo.history.add("m1")
+    assert steps(["m1", "m2"]) == (["m1"], [])
+    duo.ctrl.act("m1", "undo")
+    assert steps(["m1", "m2"]) == ([], ["m1"])
+    duo.history.add("m2")
+    assert steps(["m1", "m2"]) == (["m2"], []) and duo.ctrl._duos.clicks("m1") == (1, 0)
+    duo.ctrl.act("m1", "undo")
+    assert steps(["m1", "m2"]) == ([], ["m2"]) and duo.ctrl._duos.clicks("m1") == (0, 1)
+    duo.ctrl.act("m1", "redo")
+    assert steps(["m1", "m2"]) == (["m2"], [])
+
+
+def test_steps_undone_one_after_the_other_are_done_again_in_their_order(duo):
+    steps = duo.ctrl._duos.steps
+    duo.history.add("m1")
+    steps(["m1", "m2"])
+    duo.history.add("m2")
+    steps(["m1", "m2"])
+    duo.ctrl.act("m1", "undo")
+    duo.ctrl.act("m1", "undo")
+    assert steps(["m1", "m2"]) == ([], ["m1"]) and duo.ctrl._duos.clicks("m1") == (0, 2)
+    duo.ctrl.act("m1", "redo")
+    assert steps(["m1", "m2"]) == (["m1"], ["m2"])
+
+
 def test_filter_leaves_a_panel_whose_choices_did_not_change(duo):
     choose(duo, "m2", 5)
     duo.ctrl.act("m1", "filter")

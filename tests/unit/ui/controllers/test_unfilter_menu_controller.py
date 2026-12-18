@@ -187,9 +187,20 @@ class _Panels:
     def filtering(self, names=None):
         return ["m1"] if self.held else []
 
+    def holding(self, layer_ids):
+        return ["m1"] if self.held & set(layer_ids) else []
+
     def release(self, layer_ids, whole=False, names=None):
         self.asked.append((list(layer_ids), whole, names))
         return self.held & set(layer_ids)
+
+
+def _cleared(ops, layer_ids):
+    """The layers put back through the API, in the history of the button (what Undo of the dock walks)."""
+    ops.clear_filters.assert_called_once()
+    call = ops.clear_filters.call_args
+    return call.args == (layer_ids,) and call.kwargs["history_key"] == "filtermate_unfilter" and call.kwargs[
+        "said"].startswith("Unfilter: ")
 
 
 def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
@@ -197,19 +208,29 @@ def test_a_panel_shown_gives_back_the_layer_it_filters(ctrl, ops, dock):
     dock._fm_modules = panels = _Panels({"id1"})
     ctrl.state.active = "id1"
     assert ctrl.handle_click() is True
-    assert panels.asked == [(["id1"], False, None)]
+    assert panels.asked == [(["id1"], False, ["m1"])]
     ops.clear_filters.assert_not_called()
     ctrl.state.active = "id2"  # filtered by another hand
     assert ctrl.handle_click() is True
-    ops.clear_filters.assert_called_once_with(["id2"])
+    assert _cleared(ops, ["id2"])
+
+
+def test_exploring_and_filtering_open_a_panel_gives_back_its_layer_with_nothing_left_on_it(ctrl, ops, dock, monkeypatch):
+    """The panel kept saying it filtered a layer emptied under it, and its Undo did nothing."""
+    dock._fm_modules = panels = _Panels({"id1"})
+    monkeypatch.setattr(ctrl, "_served", lambda _panels: False)
+    ctrl.state.active = "id1"
+    assert ctrl.handle_click() is True
+    assert panels.asked == [(["id1"], True, ["m1"])]
+    ops.clear_filters.assert_not_called()
 
 
 def test_the_layers_ticked_are_left_without_any_filter(ctrl, ops, dock):
     dock._fm_modules = panels = _Panels({"id1"})
     menu = ctrl._build_menu([ROW1, ROW2], [])
     _action(menu, "All filtered layers").trigger()
-    assert panels.asked == [(["id1", "id2"], True, None)]
-    ops.clear_filters.assert_called_once_with(["id2"])
+    assert panels.asked == [(["id1", "id2"], True, ["m1"])]
+    assert _cleared(ops, ["id2"])
 
 
 def test_panels_that_hold_layers_emptied_elsewhere_take_the_click(ctrl, dock, bar):

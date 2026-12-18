@@ -20,10 +20,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from core.domain.compare_states import together
 from core.domain.history_timeline import (KIND_AGENT, KIND_COVERAGE, KIND_VECTOR, PANEL_KEY_PREFIX, TimelineItem,
                                           UndoFocus, agent_turns_next, back_first, changed_layers, cross_items,
-                                          gone_back_over, holding, label_of, step_key, timeline, vector_items,
-                                          went_back)
+                                          gone_back_over, holding, label_of, lost_for_redo, made_at, of_panels,
+                                          of_unfilter, redoable, step_key, timeline, UNFILTER_KEY, vector_items,
+                                          walkable, walked_together, went_back)
 
 pytestmark = pytest.mark.unit
 
@@ -31,9 +33,14 @@ _ROOT = pathlib.Path(__file__).resolve().parents[3]
 _PKG = "fm_agent_turn_out_of_focus_test"
 KEY = "agent-key"
 _DOCK = ("agent_has_focus", "agent_turn_may_follow", "undo_walks_agent", "_agent_turn_walk", "show_agent_turn_state",
-         "launchTaskEvent", "_step_agent_from_dock", "undo_refused", "_history_takes_first")
-_HISTORY = ("focus", "_section_focus", "agent_walk", "_with_agent_turns", "_agent_focus", "agent_turns_left", "_memo",
-            "_with_go_back", "_backs_first", "_api_items", "_unfrozen", "_refusal", "take_first")
+         "launchTaskEvent", "_step_agent_from_dock", "undo_refused", "_history_takes_first", "undo_walks",
+         "show_panel_steps_state")
+_HISTORY = ("focus", "_section_focus", "_panels_focus", "_unfilter_focus", "walks", "agent_walk", "_with_agent_turns",
+            "_agent_focus", "agent_turns_left", "_memo", "_with_go_back", "_backs_first", "_api_items", "_unfrozen",
+            "_refusal", "take_first", "_take_unfilter", "redo_lost", "_one_history", "_dock_redoes_lost",
+            "_with_agent_in_view", "_coverage")
+# The filters of the dock as the controller reads them, with ``World(read_dock=True)``: the vector history of the app
+_DOCK_FOCUS = ("_dock_focus", "_vector_focus")
 
 
 def _functions(file_name, class_name, names, extra=(), **globals_):
@@ -66,9 +73,22 @@ same_revision = _functions("ui/controllers/history_controller.py", "HistoryContr
 @pytest.fixture
 def api(monkeypatch):
     """The history of the agent (``_api_service().history``), under ``KEY``: the modules the controller imports."""
-    holder = types.SimpleNamespace(undo=[], redo=[])
-    history = types.SimpleNamespace(undo_stack=lambda key: list(holder.undo) if key == KEY else [],
-                                    redo_stack=lambda key: list(holder.redo) if key == KEY else [])
+    holder = types.SimpleNamespace(undo=[], redo=[], unfiltered=[], unfiltered_redo=[], cross={}, gone=False)
+    stacks = {KEY: ("undo", "redo"), UNFILTER_KEY: ("unfiltered", "unfiltered_redo")}
+    history = types.SimpleNamespace(
+        undo_stack=lambda key: list(getattr(holder, stacks[key][0])) if key in stacks else [],
+        redo_stack=lambda key: list(getattr(holder, stacks[key][1])) if key in stacks else [])
+
+    def unfilter_step(source, target):
+        def step(key):  # CrossFilterService.undo / redo: the layers restored, none when they all went since
+            assert key == UNFILTER_KEY
+            operation = getattr(holder, source).pop()
+            getattr(holder, target).append(operation)
+            return [] if holder.gone else [before.layer_id for before, _after in operation.changes]
+        return step
+    service = types.SimpleNamespace(history=history, last_skipped=[], undo=unfilter_step("unfiltered", "unfiltered_redo"),
+                                    redo=unfilter_step("unfiltered_redo", "unfiltered"))
+    holder.service = service
 
     class TurnCheckpoint:  # the history of the agent alone, as without the chat (take_first)
         def undo(self):
@@ -85,9 +105,17 @@ def api(monkeypatch):
 
     holder.backs = []
 
+    # The custom panels and the raster / point cloud sources (``holder.cross``: key -> (undo stack, redo stack))
+    cross = types.SimpleNamespace(undo_stack=lambda name: list(holder.cross.get(name, ((), ()))[0]),
+                                  redo_stack=lambda name: list(holder.cross.get(name, ((), ()))[1]),
+                                  sources=lambda: list(holder.cross))
     modules = {"": None, ".adapters": None, ".adapters.agent": None, ".adapters.public_api": None,
                ".adapters.agent.turn_checkpoint": {"HISTORY_KEY": KEY, "TurnCheckpoint": TurnCheckpoint},
-               ".adapters.public_api.operations": {"_api_service": lambda: types.SimpleNamespace(history=history)}}
+               ".adapters.public_api.operations": {"_api_service": lambda: service},
+               ".adapters.undo_redo_handler": {"_entry_in_scope": lambda entry, current_id, targets: (
+                   entry is not None and current_id in entry.layer_ids)},
+               ".core": None, ".core.services": None, ".core.services.cross_filter_service": {
+                   "get_cross_filter_service": lambda: types.SimpleNamespace(history=cross)}}
     for suffix, names in modules.items():
         module = types.ModuleType(_PKG + suffix)
         module.__path__ = []
@@ -109,7 +137,10 @@ def entry(seconds, label):
 class World:
     """A dock, its history controller and the chat, compiled from the plugin: AGENT folded, EXPLORING open above."""
 
-    def __init__(self, api, open_above="exploring", tab=-1, apart=(), own=None, vector=(), busy=False):
+    def __init__(self, api, open_above="exploring", tab=-1, apart=(), own=None, vector=(), busy=False,
+                 read_dock=False):
+        """``read_dock``: the filters of the dock read by the controller itself (``_dock_focus``), on the layer roads, from
+        ``vector`` and ``vector_redo``; else ``own`` stands for them with FILTERING open, nothing with a panel."""
         self.api = api
         self.messages = []
         dock_ns = _functions("filter_mate_dockwidget.py", "FilterMateDockWidget", _DOCK, extra=("_apart",),
@@ -120,7 +151,13 @@ class World:
                                 KIND_VECTOR=KIND_VECTOR, agent_turns_next=agent_turns_next,
                                 same_revision=same_revision, back_first=back_first, went_back=went_back,
                                 step_key=step_key, replace=replace, Tuple=Tuple, _agent_tr=lambda text: text,
+                                of_panels=of_panels, walked_together=walked_together, PANELS="panels",
+                                of_unfilter=of_unfilter, UNFILTER_KEY=UNFILTER_KEY, UNFILTER="unfilter",
+                                lost_for_redo=lost_for_redo, made_at=made_at, redoable=redoable, walkable=walkable,
                                 __package__=f"{_PKG}.ui.controllers")
+        dock_focus_ns = _functions("ui/controllers/history_controller.py", "HistoryController", _DOCK_FOCUS,
+                                   UndoFocus=UndoFocus, KIND_VECTOR=KIND_VECTOR, KIND_COVERAGE=KIND_COVERAGE,
+                                   walkable=walkable, redoable=redoable, __package__=f"{_PKG}.ui.controllers")
         sections = types.SimpleNamespace(detached=set(apart), is_open=lambda key: key == open_above,
                                          bottom_key=lambda: {0: "filtering", 1: "exporting", 2: "configuration", 3: "module_m1"}.get(tab))
         self.chat = types.SimpleNamespace(_on_undo=MagicMock(), _on_redo=MagicMock(), undo_state=lambda: {
@@ -129,10 +166,25 @@ class World:
                                                  tabTools_current_index=tab, widgets_initialized=True)
         self.vector = list(vector)
         self.vector_redo = []  # the filters of the dock undone, the next to redo last
-        self.cross = {}  # the cross histories (a raster, a custom panel): key -> (undo stack, redo stack)
+        self.cross = api.cross  # the cross histories (a raster, a custom panel): key -> (undo stack, redo stack)
         self.elsewhere = []  # what the API recorded (an Unfilter of the bubble): not listed
-        self.history = history = types.SimpleNamespace(_dock=dock, _chat=lambda: dock._agent_chat)
-        history._own_focus = lambda: own if own is not None else UndoFocus(KIND_VECTOR if tab == 0 else "")
+        self.history = history = types.SimpleNamespace(_dock=dock, _chat=lambda: dock._agent_chat, _integration=None,
+                                                       _seen=(0.0, 0), _lost=frozenset())
+        # The vector history of the app (FilterMateApp.history_manager), the one the dock undoes
+        self.app = types.SimpleNamespace(_undo_redo_handler=object(), history_manager=types.SimpleNamespace(
+            get_undo_stack=lambda: list(self.vector), get_redo_stack=lambda: list(self.vector_redo),
+            peek_redo=lambda: self.vector_redo[-1] if self.vector_redo else None))
+        history._app = lambda: self.app
+        if read_dock:
+            self.dock.current_layer = types.SimpleNamespace(id=lambda: "roads")
+            self.dock.PROJECT_LAYERS = {"roads": {}}
+            for name in _DOCK_FOCUS:
+                setattr(history, name, types.MethodType(dock_focus_ns[name], history))
+            history._own_focus = lambda: own if own is not None else (history._dock_focus() if tab == 0
+                                                                      else UndoFocus())
+        else:
+            history._own_focus = lambda: own if own is not None else UndoFocus(KIND_VECTOR if tab == 0 else "")
+            history._dock_focus = lambda: UndoFocus(KIND_VECTOR)  # with a custom panel open: no filter of the dock
         self.reads = 0
         self.changed = 0
 
@@ -374,7 +426,7 @@ def test_a_revision_follows_the_stacks_of_every_history(monkeypatch):
         module.__dict__.update(names)
         monkeypatch.setitem(sys.modules, _PKG + suffix, module)
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("stacks_revision",),
-                           __package__=f"{_PKG}.ui.controllers")
+                           __package__=f"{_PKG}.ui.controllers", UNFILTER_KEY=UNFILTER_KEY)
     manager = types.SimpleNamespace(get_undo_stack=lambda: list(state.vector_undo),
                                     get_redo_stack=lambda: list(state.vector_redo))
     controller = types.SimpleNamespace(
@@ -451,10 +503,10 @@ def filter_on(seconds, label, layer="roads"):
                                  get_metadata_value=lambda key: None)
 
 
-def step_on(seconds, label, layer):
-    """A step of a cross history (a custom panel, a raster) that changed ``layer``."""
+def step_on(seconds, label, layer, key=PANEL_KEY_PREFIX + "m1"):
+    """A step of a custom panel that changed ``layer``."""
     return types.SimpleNamespace(timestamp=seconds, changes=((snap(layer), snap(layer)),), description=label,
-                                 steps=(), effects=())
+                                 steps=(), effects=(), source_layer_id=key, op_id=int(seconds))
 
 
 THREE = ("F1", "F2", "F3")
@@ -552,7 +604,8 @@ def _panel_open(world, monkeypatch, key="filtermate_module:m1"):
     ui/layout/action_context.py."""
     world.cross.setdefault(key, ([], []))
     cross = types.SimpleNamespace(undo_stack=lambda name: list(world.cross.get(name, ((), ()))[0]),
-                                  redo_stack=lambda name: list(world.cross.get(name, ((), ()))[1]))
+                                  redo_stack=lambda name: list(world.cross.get(name, ((), ()))[1]),
+                                  sources=lambda: list(world.cross))
     modules = {".core": {}, ".core.modules": {},
                ".core.modules.model": {"history_key": lambda module_id: "filtermate_module:" + module_id},
                ".core.services": {}, ".core.services.cross_filter_service": {
@@ -567,7 +620,7 @@ def _panel_open(world, monkeypatch, key="filtermate_module:m1"):
          context)
     run = MagicMock()
 
-    def steps():  # ModulesController.steps, of a panel that makes no duo
+    def steps(anywhere=False):  # ModulesController.steps, of the only panel of the project
         undo, redo = world.cross.get(key, ((), ()))
         return tuple(undo[-1:]), tuple(redo[-1:]), len(undo), len(redo), "Panel"
     world.dock._fm_modules = types.SimpleNamespace(
@@ -767,7 +820,7 @@ def test_the_tooltips_say_what_the_click_does(api, monkeypatch, chat, case):
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("_show_tips",),
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
-                           label_of=label_of, went_back=went_back)
+                           label_of=label_of, went_back=went_back, of_panels=of_panels, together=together)
     focus = world.history.focus()
     namespace["_show_tips"](world.history, focus)
     tip = shown[0].split("\n")
@@ -804,6 +857,53 @@ def test_compare_shows_the_map_undo_brings_back(api, monkeypatch):
     assert namespace["last_operation"](controller) == BeforeMap()
     world.cross["filtermate_module:m1"] = ([step_on(350, "tab Panel", "towns")], [])
     assert namespace["last_operation"](controller) == map_from_operation(world.cross["filtermate_module:m1"][0][-1])
+
+
+def _unfilter_on(seconds, label="Unfilter: Roads", layer="roads"):
+    """A click on Unfilter, of a filter no custom panel holds (UnfilterMenuController)."""
+    return step_on(seconds, label, layer, key=UNFILTER_KEY)
+
+
+@pytest.mark.parametrize("tab", [-1, 0, 3])
+def test_undo_takes_back_a_click_on_unfilter_from_any_section(api, monkeypatch, tab):
+    """2026-12-18: what the Unfilter button took off a layer no panel held could not be put back: nothing listed it,
+    and Undo took the filter before it. EXPLORING, FILTERING or a custom panel open, it is a step like the others."""
+    older = filter_on(100, "F1")
+    world = World(api, tab=tab, vector=[older], own=UndoFocus() if tab == 3 else UndoFocus(
+        KIND_VECTOR, undo=(older,), undo_left=1))
+    if tab == 3:
+        _panel_open(world, monkeypatch)
+    click = _unfilter_on(200)
+    api.unfiltered = [click]
+    assert world.history.walks()[0] == ("unfilter", True)
+    assert world.history.focus().undo == (click,)
+    world.dock.launchTaskEvent(None, "undo")
+    assert api.unfiltered_redo == [click] and api.unfiltered == [] and world.changed == 1
+    assert world.messages[-1] == ("info", "Undone: Unfilter: Roads")
+    assert not world.dock._controller_integration.delegate_point_cloud_task.called
+    assert world.history.walks()[1] == ("unfilter", True)
+    world.dock.launchTaskEvent(None, "redo")
+    assert api.unfiltered == [click] and world.messages[-1] == ("info", "Done again: Unfilter: Roads")
+
+
+def test_a_filter_after_the_click_on_unfilter_is_undone_first(api):
+    later = filter_on(300, "F2")
+    world = World(api, tab=0, vector=[later], own=UndoFocus(KIND_VECTOR, undo=(later,), undo_left=1))
+    api.unfiltered = [_unfilter_on(200)]
+    assert world.history.focus().undo == (later,) and world.history.focus().undo_left == 2
+    assert world.history.walks()[0] == (KIND_VECTOR, True)
+
+
+def test_undo_of_an_unfilter_waits_while_the_agent_works_and_names_what_changed_since(api):
+    world = World(api, tab=0, own=UndoFocus(KIND_VECTOR))
+    api.unfiltered = [_unfilter_on(200)]
+    world.history._busy = lambda: "The agent is working: wait until it is done."
+    world.dock.launchTaskEvent(None, "undo")
+    assert api.unfiltered and world.messages == [("warning", "The agent is working: wait until it is done.")]
+    world.history._busy = lambda: ""
+    api.service.last_skipped = ["Roads"]
+    world.dock.launchTaskEvent(None, "undo")
+    assert world.messages[-1] == ("warning", "Undone: Unfilter: Roads Changed since, left as is: Roads.")
 
 
 def test_the_history_panel_records_what_it_went_back_before_and_refuses_a_panel_step_under_a_go_back(api, monkeypatch):
@@ -985,7 +1085,7 @@ def test_with_agent_open_the_tooltip_says_the_go_back_comes_first_only_when_it_d
     namespace = _functions("ui/controllers/history_controller.py", "HistoryController", ("_show_tips",),
                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, UNDO_BUTTON="pushButton_action_undo_filter",
                            REDO_BUTTON="pushButton_action_redo_filter", button_tip=tips.button_tip,
-                           label_of=label_of, went_back=went_back)
+                           label_of=label_of, went_back=went_back, of_panels=of_panels, together=together)
     focus = world.history.focus()
     assert focus.undo == (api.undo[-1],)
     namespace["_show_tips"](world.history, focus)
@@ -1089,7 +1189,8 @@ def step(number):
 def over_panels(api):
     """``focus(undo, redo, agent_undo, agent_redo)``: what Undo and Redo take, AGENT open over a duo of panels."""
     with_agent = _functions("ui/controllers/history_controller.py", "HistoryController", ("_with_agent_in_view",),
-                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, replace=replace)["_with_agent_in_view"]
+                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, replace=replace,
+                            made_at=made_at)["_with_agent_in_view"]
 
     def focus(undo=(), redo=(), agent_undo=(), agent_redo=()):
         own = UndoFocus(KIND_VECTOR, tuple(map(step, undo)), tuple(map(step, redo)), len(undo), len(redo), "A · B")
@@ -1113,3 +1214,144 @@ def over_panels(api):
 ])
 def test_under_the_agent_undo_takes_the_newest_change_and_redo_the_first_one_undone(over_panels, steps, undo, redo):
     assert over_panels(**steps) == (undo, redo)
+
+
+@pytest.mark.parametrize("turn_at, taken", [(500, KIND_VECTOR), (700, KIND_AGENT)])
+def test_under_the_agent_a_filter_of_the_dock_has_no_op_id_and_is_ordered_by_its_time(api, turn_at, taken):
+    """2026-12-18: the steps AGENT stands over hold the filters of the dock too (one history), whose entries have no
+    ``op_id``: ``max(operation.op_id ...)`` raised at every refresh, and the click went to the panels."""
+    with_agent = _functions("ui/controllers/history_controller.py", "HistoryController", ("_with_agent_in_view",),
+                            UndoFocus=UndoFocus, KIND_AGENT=KIND_AGENT, replace=replace,
+                            made_at=made_at)["_with_agent_in_view"]
+    made, undone = filter_on(600, "D"), filter_on(650, "D2")
+    own = UndoFocus(KIND_VECTOR, (made,), (undone,), 1, 1)
+    agent = UndoFocus(KIND_AGENT, (turn(turn_at, "turn"),), (), 1, 0)
+    found = with_agent(types.SimpleNamespace(_agent_focus=lambda: agent), own)
+    assert found.history_of(True) == taken and found.undo == (agent.undo if taken == KIND_AGENT else (made,))
+    assert found.history_of(False) == KIND_VECTOR and found.redo == (undone,)
+
+
+# --- one history for the panels, the filters of the dock and Unfilter: what Redo lost ----------------------------
+
+PANEL = PANEL_KEY_PREFIX + "m1"
+
+
+def _one_history(api, monkeypatch, panel):
+    """The filters of the dock read by the controller itself (the layer roads), a custom panel beside them: open
+    (``panel``), it owns the bar; else FILTERING is open. The steps of the panel leave out what Redo lost, as
+    ``DuoActions._stacks`` does."""
+    world = World(api, tab=3 if panel else 0, read_dock=True)
+    _panel_open(world, monkeypatch)
+
+    def steps(anywhere=False):
+        undo, redo = world.cross[PANEL]
+        lost = world.history.redo_lost()
+        redo = [operation for operation in redo if step_key(operation) not in lost]
+        return tuple(undo[-1:]), tuple(redo[-1:]), len(undo), len(redo), "Panel"
+    world.dock._fm_modules.steps = steps
+    world.dock._fm_modules.owns_actions = lambda: panel
+    return world
+
+
+def _undo(world, step):
+    """``step`` undone by its own history: off its stack of steps applied, the next one to redo."""
+    for done, undone in ((world.vector, world.vector_redo), world.cross[PANEL],
+                         (world.api.unfiltered, world.api.unfiltered_redo)):
+        if step in done:
+            done.remove(step)
+            undone.append(step)
+            return
+    raise AssertionError("not applied")
+
+
+@pytest.mark.parametrize("panel", [True, False])
+def test_a_step_of_a_panel_undone_before_a_filter_of_the_dock_is_lost_whatever_section_is_open(api, monkeypatch,
+                                                                                               panel):
+    """2026-12-18: from a panel Redo offered the step of the panel undone before the filter of the dock, from
+    FILTERING nothing (the rule looked at one side only). Case A: the filter undone in its turn, Redo puts it back,
+    and not the step lost before it."""
+    world = _one_history(api, monkeypatch, panel)
+    lost = step_on(100, "P", "roads")
+    world.cross[PANEL][1].append(lost)
+    assert world.history.focus().redo == (lost,)
+    made = filter_on(200, "D")
+    world.vector.append(made)
+    focus = world.history.focus()
+    assert focus.undo == (made,) and focus.redo == () and focus.redo_left == 0
+    assert world.history.walks() == ((KIND_VECTOR, True), (KIND_VECTOR, False))
+    _undo(world, made)
+    focus = world.history.focus()
+    assert focus.undo == () and focus.redo == (made,) and focus.redo_left == 1
+
+
+@pytest.mark.parametrize("panel", [True, False])
+def test_two_steps_undone_one_after_the_other_are_redone_the_other_way_round(api, monkeypatch, panel):
+    """Case B: a step of a panel then a filter of the dock, both undone (the filter first): Redo takes the step of the
+    panel, then the filter. Nothing is lost: no step was made since."""
+    world = _one_history(api, monkeypatch, panel)
+    first, second = step_on(100, "P", "roads"), filter_on(200, "D")
+    world.cross[PANEL][0].append(first)
+    world.vector.append(second)
+    focus = world.history.focus()
+    assert focus.undo == (second,) and focus.undo_left == 2
+    _undo(world, second)
+    focus = world.history.focus()
+    assert focus.undo == (first,) and focus.redo == (second,)
+    _undo(world, first)
+    focus = world.history.focus()
+    assert focus.undo == () and focus.redo == (first,) and focus.redo_left == 2
+    assert world.history.walks()[1] == ("panels", True)
+
+
+@pytest.mark.parametrize("panel", [True, False])
+def test_a_filter_of_the_dock_undone_before_a_step_of_a_panel_is_lost_and_a_click_says_so(api, monkeypatch, panel):
+    """From FILTERING, Redo offered the filter of the dock undone before the step of the panel: out of date. The
+    button is off (``show_panel_steps_state``); Ctrl+Y says there is nothing, and the dock redoes nothing."""
+    world = _one_history(api, monkeypatch, panel)
+    lost = filter_on(200, "D")
+    world.vector_redo.append(lost)
+    assert world.history.focus().redo == (lost,) and world.history._dock_redoes_lost() is False
+    made = step_on(300, "P2", "roads")
+    world.cross[PANEL][0].append(made)
+    focus = world.history.focus()
+    assert focus.undo == (made,) and focus.redo == () and focus.redo_left == 0
+    assert world.history._dock_redoes_lost() is True
+    world.dock._controller_integration.reset_mock()
+    world.dock.launchTaskEvent(None, "redo")
+    assert world.messages[-1] == ("info", "Nothing to redo.")
+    assert not world.dock._controller_integration.delegate_point_cloud_task.called
+    assert not world.dock._fm_modules.act.called
+
+
+@pytest.mark.parametrize("panel", [True, False])
+def test_a_click_on_unfilter_takes_redo_from_the_panels_and_from_the_dock(api, monkeypatch, panel):
+    """A click on Unfilter is a step made: what waited to be redone, in a panel or in the dock, is lost; undone in its
+    turn, it alone is put back."""
+    world = _one_history(api, monkeypatch, panel)
+    step, entered = step_on(100, "P", "roads"), filter_on(150, "D")
+    world.cross[PANEL][1].append(step)
+    world.vector_redo.append(entered)
+    focus = world.history.focus()
+    assert focus.redo == (step,) and focus.redo_left == 2  # the oldest one first
+    click = _unfilter_on(300)
+    api.unfiltered = [click]
+    focus = world.history.focus()
+    assert focus.undo == (click,) and focus.redo == () and focus.redo_left == 0
+    _undo(world, click)
+    focus = world.history.focus()
+    assert focus.redo == (click,) and focus.redo_left == 1 and world.history.walks()[1] == ("unfilter", True)
+
+
+def test_agent_open_over_a_panel_the_newest_of_a_filter_of_the_dock_and_a_turn_is_taken(api, monkeypatch):
+    """AGENT open over a custom panel: the filter of the dock, newer than the turn, is what Undo takes (it raised,
+    the entry having no ``op_id``); a turn newer than it is."""
+    world = _one_history(api, monkeypatch, True)
+    world.dock._fm_modules.under_agent = lambda: True
+    made = filter_on(200, "D")
+    world.vector.append(made)
+    api.undo = [turn(150, "turn")]
+    focus = world.history.focus()
+    assert focus.history_of(True) == KIND_VECTOR and focus.undo == (made,)
+    api.undo = [turn(250, "turn")]
+    focus = world.history.focus()
+    assert focus.history_of(True) == KIND_AGENT and tuple(focus.undo) == (api.undo[-1],)

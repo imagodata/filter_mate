@@ -194,7 +194,7 @@ class CrossFilterService:
         return self._restore(operation.changes, use_before=False, project=project)
 
     def unfilter(self, source_layer_id: str, layer_ids: Iterable[str], kinds: dict, project=None,
-                 record: bool = True) -> List[str]:
+                 record: bool = True, description: str = 'unfilter') -> List[str]:
         """Put layers back on their original source with no subset (undoable).
 
         Args:
@@ -228,7 +228,7 @@ class CrossFilterService:
             except Exception as exc:
                 logger.warning(f"[FM5] '{layer.name()}' not cleared: {exc}", exc_info=True)
         if changes and record:
-            self.history.push(CrossOperation(source_layer_id, tuple(changes), description='unfilter'))
+            self.history.push(CrossOperation(source_layer_id, tuple(changes), description=description))
         return [before.layer_id for before, _ in changes]
 
 

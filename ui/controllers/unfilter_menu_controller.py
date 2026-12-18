@@ -6,11 +6,14 @@ put back the source of FILTERING with every layer it filters, or every layer of 
 layers that really are filtered (``operations.filter_state``) and ``core.services.unfilter_choice`` decides:
 
 * nothing filtered: the button is greyed, its tooltip says so;
-* the active layer filtered: it alone is unfiltered. A custom panel that filters it takes back its own conditions, in a
-  step of its Undo; what is left of the filter was there before the panel, and goes with another click;
+* the active layer filtered: it alone is unfiltered. Over a custom panel, every panel that filters it takes back its
+  own conditions, in a step of Undo; what is left of the filter was there before them, and goes with another click;
 * only other layers filtered, or a right click: a bubble menu hung on the button (last request of the agent, every
   layer, one box per layer, the active one alone ticked), the same bubble as the other menus of FilterMate. A layer
   chosen there is left without any filter.
+
+Whatever it did, Undo takes it back: what the panels held in their history, the rest in the one of the button
+(``history_timeline.UNFILTER_KEY``).
 
 The user clicked: the protection of the agent (layers it must not touch) does not apply here.
 """
@@ -23,6 +26,7 @@ from qgis.core import QgsProject
 from qgis.PyQt.QtCore import QCoreApplication, QObject, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtWidgets import QMenu
 
+from ...core.domain.history_timeline import UNFILTER_KEY
 from ...core.services.unfilter_choice import FilteredLayerRow, UnfilterMode, decide, last_turn_rows
 
 logger = logging.getLogger("FilterMate.unfilter_menu")
@@ -246,18 +250,20 @@ class UnfilterMenuController(QObject):
         try:
             rows = self._rows()
             self.filtered = bool(rows)
-            if active_module_id(self._dock) is not None:
+            panel = active_module_id(self._dock) is not None
+            if panel:
                 self._dock._fm_modules.update_actions()
                 if not self._dock_enabled:
                     button.setEnabled(False)
-                return
-            button.setEnabled(bool(rows) and self._dock_enabled)
+            else:
+                button.setEnabled(bool(rows) and self._dock_enabled)
+            # Over a panel too: a filter made there left the tooltip of before, "No active filter"
             nothing = _tr("No active filter")
             shown = button.toolTip()
-            if not rows and shown != nothing:
+            if not rows and not (panel and button.isEnabled()) and shown != nothing:
                 self._original_tip = shown
                 button.setToolTip(nothing)
-            elif rows and shown == nothing and self._original_tip is not None:
+            elif (rows or panel and button.isEnabled()) and shown == nothing and self._original_tip is not None:
                 button.setToolTip(self._original_tip)
         except RuntimeError:  # the dock is being deleted
             return
@@ -389,8 +395,14 @@ class UnfilterMenuController(QObject):
         return self._served(panels) and bool(self._dock._fm_modules.filtering(panels))
 
     def _release(self, layer_ids: Sequence[str], panels, whole: bool) -> set:
-        """What the custom panels served wrote on these layers, taken back by them; the ids of those they held."""
-        return set(self._dock._fm_modules.release(layer_ids, whole, panels)) if self._served(panels) else set()
+        """What the custom panels wrote on these layers, taken back by them; the ids of those they held. The panels
+        named, else every one that filters one of them, open or not: the open one alone left the filter of another
+        on, its layer gone from under it. With EXPLORING and FILTERING open, nothing is left on the layers."""
+        modules = getattr(self._dock, "_fm_modules", None)
+        if modules is None:
+            return set()
+        names = list(panels) if panels else modules.holding(layer_ids)
+        return set(modules.release(layer_ids, whole or not self._served(panels), names)) if names else set()
 
     def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
@@ -406,7 +418,9 @@ class UnfilterMenuController(QObject):
             if not layer_ids:
                 self._schedule_refresh()
                 return
-            report = operations.clear_filters(layer_ids)
+            names = [layer.name() for layer in map(QgsProject.instance().mapLayer, layer_ids) if layer is not None]
+            report = operations.clear_filters(layer_ids, history_key=UNFILTER_KEY,
+                                              said=_tr("Unfilter: {names}").format(names=", ".join(names)))
         except Exception:  # a message and the log, not the Python error dialog of QGIS
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))

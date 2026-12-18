@@ -170,6 +170,9 @@ def timeline(*groups: Iterable[TimelineItem]) -> List[TimelineItem]:
 
 
 PANEL_KEY_PREFIX = "filtermate_module:"
+# The history of the Unfilter button, apart in the one of the API: what no custom panel held, a filter of FILTERING or
+# one the project came with. Undo takes it with the others (2026-12-18: nothing took it back).
+UNFILTER_KEY = "filtermate_unfilter"
 
 
 def can_go_back(items: Iterable[TimelineItem], item: Optional[TimelineItem]) -> bool:
@@ -559,7 +562,8 @@ class UndoFocus:
         redo: What Redo would redo now.
         undo_left: How many steps Undo can take one after the other from here.
         redo_left: How many steps Redo can take.
-        source: The name of the layer whose raster / point cloud history they walk.
+        source: The name of the layer whose raster / point cloud history they walk, or what names the custom panels.
+        redo_source: The same for Redo when it is not ``source`` (None: ``source``).
         redo_kind: The history Redo walks when it is not ``kind`` (None: ``kind``). Out of the focus of the agent,
             either button alone can take a turn of the agent (:func:`agent_turns_next`), or a go-back
             (:func:`back_first`).
@@ -580,10 +584,92 @@ class UndoFocus:
     refused: Tuple[str, str] = ("", "")
     parts: Tuple[FrozenSet[str], FrozenSet[str]] = (frozenset(), frozenset())
     first: Tuple[bool, bool] = (False, False)
+    redo_source: Optional[str] = None
 
     def history_of(self, undo: bool) -> str:
         """The history Undo (``undo``) or Redo walks."""
         return self.kind if undo or self.redo_kind is None else self.redo_kind
+
+    def source_of(self, undo: bool) -> str:
+        """Whose history Undo (``undo``) or Redo walks, when its kind does not say it."""
+        return self.source if undo or self.redo_source is None else self.redo_source
+
+
+def of_panels(refs: Sequence[Any]) -> bool:
+    """Whether what Undo or Redo would take is a step of the custom panels (one, or the two of one click)."""
+    return bool(refs) and str(getattr(refs[0], "source_layer_id", "")).startswith(PANEL_KEY_PREFIX)
+
+
+def of_unfilter(refs: Sequence[Any]) -> bool:
+    """Whether what Undo or Redo would take is a click on Unfilter (``UNFILTER_KEY``)."""
+    return bool(refs) and getattr(refs[0], "source_layer_id", "") == UNFILTER_KEY
+
+
+def made_at(refs: Sequence[Any]) -> Tuple[float, int]:
+    """When the newest of ``refs`` was made, to order the steps of several histories: its time, then its ``op_id`` (a
+    process-wide counter; none for a filter of the dock). A redo leaves it as it was: what is redone is no new step."""
+    return max(((_seconds(getattr(ref, "timestamp", 0)), getattr(ref, "op_id", 0) or 0) for ref in refs),
+               default=(0.0, 0))
+
+
+def lost_for_redo(done: Iterable[Any], undone: Iterable[Any], seen: Tuple[float, int], lost: FrozenSet[Any]
+                  ) -> Tuple[Tuple[float, int], FrozenSet[Any]]:
+    """The steps undone Redo no longer takes, of histories walked as one (``walked_together``): those undone before a
+    step was made in any of them, as in a single history, even once that step is undone too (2026-12-18: a filter of a
+    panel undone, one of the dock made then undone, and Redo put back the filter of the panel). Each history keeps
+    them, for its own panel.
+
+    Read again at each change, from every step applied (``done``) and undone (``undone``) of those histories.
+
+    Args:
+        seen: The newest step seen so far (``made_at``).
+        lost: The keys (``step_key``) of those found lost so far.
+
+    Returns:
+        ``seen`` and ``lost``, as they are now.
+    """
+    done, undone = list(done), list(undone)
+    keys = {step_key(ref) for ref in undone}
+    lost = {key for key in lost if key in keys}  # redone since by its own panel: undone again, it is to redo
+    newest = made_at(done) if done else None
+    if newest is not None and newest > seen:  # a step made since: what waited to be redone before it is lost
+        lost |= {step_key(ref) for ref in undone if made_at((ref,)) < newest}
+    return max([seen, *(made_at((ref,)) for ref in done + undone)]), frozenset(lost)
+
+
+def redoable(stack: Sequence[Any], lost: FrozenSet[Any]) -> int:
+    """How many steps of ``stack`` (the next one to redo last) Redo takes before one it lost (``lost_for_redo``)."""
+    count = 0
+    for ref in reversed(stack):
+        if step_key(ref) in lost:
+            break
+        count += 1
+    return count
+
+
+def walked_together(*histories: UndoFocus) -> UndoFocus:
+    """Histories Undo and Redo walk as one, whichever section is open: the custom panels, the filters of the dock and
+    the clicks on Unfilter (2026-12-17: a filter made in a panel could not be undone from another one, nor from
+    EXPLORING and FILTERING, and Compare had nothing to show there).
+
+    Undo takes the newest change of them all, Redo the oldest one undone: the order of Undo, the other way round,
+    whichever comes first in ``histories`` (the one of the section open, whose kind stays when none has a step).
+    What each would redo leaves out what it lost (``lost_for_redo``): a step undone before another one was made.
+    """
+    own = histories[0]
+    undone = [focus for focus in histories if focus.undo]
+    following = [focus for focus in histories if focus.redo]
+    first = max(undone, key=lambda focus: made_at(focus.undo)) if undone else own
+    takes = min(following, key=lambda focus: made_at(focus.redo)) if following else own
+    redo_kind, redo_source = takes.history_of(False), takes.source_of(False)
+    return replace(
+        own, kind=first.kind, undo=first.undo, source=first.source,
+        undo_left=sum(focus.undo_left for focus in undone) if undone else own.undo_left,
+        redo=takes.redo, redo_left=sum(focus.redo_left for focus in following) if following else own.redo_left,
+        redo_kind=None if redo_kind == first.kind else redo_kind,
+        redo_source=None if redo_source == first.source else redo_source,
+        parts=(first.parts[0], takes.parts[1]), refused=(first.refused[0], takes.refused[1]),
+        first=(first.first[0], takes.first[1]))
 
 
 def walkable(stack: Sequence[Any], takes: Callable[[Any], bool],

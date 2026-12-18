@@ -185,6 +185,11 @@ class ModulesController(QObject):
     def owns_actions(self):
         return self.active_id() is not None
 
+    def working(self):
+        """A pass, an Unfilter, an Undo or a question of a panel under way: a button of the bar can take nothing now
+        (``DuoActions.act``)."""
+        return self._feedback is not None or self._confirming is not None or self._duos.running
+
     def under_agent(self):
         """AGENT is open over the panels the bar serves: Undo and Redo walk its steps and theirs as one history."""
         return self._view is not None and self._view.under_agent() and self.active_id() is not None
@@ -202,17 +207,14 @@ class ModulesController(QObject):
         of their Undo. The ids of the layers they held (``DuoActions.release``)."""
         return self._duos.release(layer_ids, whole, names)
 
-    def steps(self):
-        """What Undo and Redo of the bar take now, from the panel they serve and its mate: ``(operations undone,
-        operations redone, clicks of Undo left, clicks of Redo left, the titles)``; None when they serve no panel."""
+    def steps(self, anywhere=False):
+        """What Undo and Redo of the bar take now among the filters of the panels, one history for them all:
+        ``(operations undone, operations redone, clicks of Undo left, clicks of Redo left, what names them)``; None
+        when the bar serves no panel (``anywhere``: even then, EXPLORING and FILTERING being open)."""
         module_id = self.active_id()
-        if module_id is None:
+        if (module_id is None and not anywhere) or self._closed or self._loading:
             return None
-        modules = self.modules()
-        titles = {module["id"]: module["title"] for module in modules}
-        names = self._duos.acting(module_id, modules)
-        return (*self._duos.operations(module_id), *self._duos.clicks(module_id),
-                " · ".join(titles.get(name, name) for name in names))
+        return (*self._duos.operations(module_id), *self._duos.clicks(module_id), _tr("filters of the panels"))
 
     def filtering(self, names=None):
         """The panels served (or ``names``) that filter their layers."""
@@ -220,6 +222,10 @@ class ModulesController(QObject):
         if names is None:
             names = self._duos.acting(module_id, self.modules()) if module_id is not None else []
         return [module["id"] for module in self.modules() if module["id"] in names and module.get("applied")]
+
+    def holding(self, layer_ids):
+        """The panels, open or not, that filter one of these layers."""
+        return [module["id"] for module in self.modules() if set(layer_ids) & set(module.get("applied") or ())]
 
     def served_titles(self):
         """The titles of the panels a button of the bar acts on, the upper one first; none for a section."""
@@ -314,7 +320,6 @@ class ModulesController(QObject):
         module_id = self.active_id()
         if module_id is None:
             return None
-        from ...adapters.modules import runner
         modules = self.modules()
         held = {item["id"]: item for item in modules}
         if module_id not in held:
@@ -325,18 +330,17 @@ class ModulesController(QObject):
                 or self._panel_editing(model.section_key(module_id)))
         # The panel and its mate: the bar is there once, and lit when either has something to do
         names = self._duos.acting(module_id, modules)
-        if len(names) > 1:
-            can_undo, can_redo = (bool(found) for found in self._duos.steps(names))
-        else:
-            can_undo, can_redo = runner.can_undo(module_id), runner.can_redo(module_id)
-        # H7: right after a go-back of the history panel, Undo and Redo take it, whatever the panel holds
-        # (HistoryController.focus): on while they have it to take. None: they walk the history of the panel.
-        walk = getattr(self._dock, "_agent_turn_walk", None)
-        undo_walk, redo_walk = walk() if callable(walk) else (None, None)
+        # Undo and Redo: the filters of all the panels, and those of the dock when they are newer
+        steps = [bool(found) for found in self._duos.steps(self._duos.walked(module_id, modules))]
+        walks = getattr(self._dock, "undo_walks", None)
+        for side, (where, takes) in enumerate(walks() if callable(walks) else ()):
+            if where not in ("", "panels") and takes is not None:
+                # H7: right after a go-back of the history panel, Undo and Redo take it, whatever the panels hold
+                # (HistoryController.focus): on while they have it to take
+                steps[side] = takes if where == "agent" else takes or steps[side]
         return dict(filter=not busy and any(self.can_filter(held[name]) and self._tabs[name].is_valid()
                                             for name in names),
-                    undo=not busy and (can_undo if undo_walk is None else undo_walk),
-                    redo=not busy and (can_redo if redo_walk is None else redo_walk),
+                    undo=not busy and steps[0], redo=not busy and steps[1],
                     unfilter=not busy and (any(held[name].get("applied") for name in names)
                                            or getattr(getattr(self._dock, "_unfilter_menu", None), "filtered", False)
                                            is True))
@@ -1405,10 +1409,11 @@ class ModulesController(QObject):
             self._set_busy()
             if command == "reset":
                 self._slow.pop(module_id, None)
-                result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks())
+                result = runner.unfilter(module, rows=model.neutral(module)["rows"], picks=tab.picks(),
+                                         said=f"{module['title']}: {_tr('Reset all')}")
             else:
-                result = (runner.unfilter(module, only=only, whole=whole) if command == "unfilter"
-                          else getattr(runner, command)(module_id))
+                result = (runner.unfilter(module, only=only, whole=whole, said=self._said_unfilter(module, only))
+                          if command == "unfilter" else getattr(runner, command)(module_id))
             if self._closed or generation != self._generation or self.tab(module_id) is not tab:
                 return result
             self._apply_report(module_id, tab, result)
@@ -1430,6 +1435,21 @@ class ModulesController(QObject):
                 stages = None if cleared else getattr(result, "stages", None)
                 self._set_notes(module_id, None if cleared else getattr(result, "replaced", None))
                 self._hand_stages(module_id, stages)
+
+    @staticmethod
+    def _said_filter(module):
+        """A pass in the words of its history: "Places: Port, cafe", by what the band over the splitter says."""
+        from ...adapters.qgis.point_cloud_classes import class_name
+        from ..widgets.period_control import said_period
+        chosen = [criterion.text for criterion in criteria(module, class_name, said_period)]
+        return f"{module['title']}: {', '.join(chosen) or _tr('no choice')}"
+
+    def _said_unfilter(self, module, only=None):
+        """"Places: Unfilter", with the layers when they are not all those the panel filters."""
+        held = list(module.get("applied") or ())
+        layers = [self._project.mapLayer(key) for key in held if only is not None and key in only]
+        names = [layer.name() for layer in layers if layer is not None] if len(layers) < len(held) else []
+        return f"{module['title']}: {_tr('Unfilter')}" + (f" {', '.join(names)}" if names else "")
 
     def _reset_asked(self, generation, tab):
         """« Reset all » clicked in a panel (``ModuleTab.reset_asked``)."""
@@ -1680,7 +1700,8 @@ class ModulesController(QObject):
             run = panel_pass.PanelPass(
                 module, project=self._project, launch=self._launch, environment=self._environment,
                 on_done=lambda report: self._pass_done(run, generation, module_id, tab, report, auto, ran=module),
-                order=self._displayed_order(module), rows_before=rows_before, links=links, unlinked=unlinked)
+                order=self._displayed_order(module), rows_before=rows_before, links=links, unlinked=unlinked,
+                said=self._said_filter(module))
             self._pass = run
             self._hold_beside(module_id)
             self._feedback.canceled.connect(lambda: self._cancel_pass(run))

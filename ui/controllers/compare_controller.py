@@ -32,6 +32,7 @@ from qgis.PyQt.QtWidgets import QMenu, QPushButton
 from ...adapters.qgis.compare_swipe import CompareSession, MapWatch, map_state
 from ...core.domain.compare_states import (BeforeMap, MapState, from_cross_operation, map_from_history_entry,
                                            map_from_operation, map_from_operations, map_from_pin)
+from ...core.domain.history_timeline import UNFILTER_KEY
 from ..layout.action_bar_manager import even_action_spacing
 
 logger = logging.getLogger("FilterMate.compare")
@@ -155,6 +156,10 @@ class CompareController(QObject):
         self._follow_timer.setSingleShot(True)
         self._follow_timer.setInterval(FOLLOW_DELAY_MS)
         self._follow_timer.timeout.connect(self._follow)
+        self._undo_timer = QTimer(self)
+        self._undo_timer.setSingleShot(True)
+        self._undo_timer.setInterval(0)
+        self._undo_timer.timeout.connect(self._sync_button)
         self.menu: Optional[QMenu] = None
         self.pin_action = self.unpin_action = self.auto_pin_action = self.horizontal_action = None
         self.button = self._make_button()
@@ -170,7 +175,7 @@ class CompareController(QObject):
         # A disabled button swallows its right-click (QAbstractButton): the menu opens from here, to pin all the same.
         self.button.installEventFilter(self)
         self._connect(getattr(dockwidget, "undoRedoStateRequested", None), self.refresh)
-        self._connect(getattr(dockwidget, "currentLayerChanged", None), self._on_operation)
+        self._connect(getattr(dockwidget, "currentLayerChanged", None), self._on_layer)
         self._connect(getattr(dockwidget, "launchingTask", None), self._on_task)
         for name in ENDING_BUTTONS:
             button = getattr(dockwidget, name, None)
@@ -267,7 +272,10 @@ class CompareController(QObject):
     def eventFilter(self, watched, event):  # noqa: N802 - Qt override
         try:
             if watched is self._undo and event.type() == QEvent.Type.EnabledChange and self.button is not None:
-                self._sync_button()
+                if self.session is not None and self.session.active and not self._undo.isEnabled():
+                    self._undo_timer.start()  # off for an instant while another section sets it: not the end of it
+                else:
+                    self._sync_button()
             elif (watched is self.button and self.button is not None and event.type() == QEvent.Type.ContextMenu
                     and not self.button.isEnabled()):
                 self._show_menu(event.pos())
@@ -294,8 +302,15 @@ class CompareController(QObject):
             return BeforeMap()
         modules = getattr(dock, "_fm_modules", None)
         owns = getattr(modules, "owns_actions", None)
-        if callable(owns) and owns() is True:
-            undone = modules.steps()[0]  # the two steps of a duo filtered at once, the newest first
+        # The filters of the panels and those of the dock are one history (HistoryController.focus)
+        walks = getattr(dock, "undo_walks", None)
+        where, takes = walks()[0] if callable(walks) else ("", None)
+        if where == "unfilter" and takes:
+            from ...adapters.public_api.operations import _api_service
+            return map_from_operation(_api_service().history.peek_undo(UNFILTER_KEY))
+        if where == "panels" or (callable(owns) and owns() is True and not (where in ("vector", "coverage") and takes)):
+            found = modules.steps(anywhere=True)  # None while the panels close or load
+            undone = found[0] if found else ()  # the two steps of a duo filtered at once, the newest first
             return map_from_operations(undone[::-1]) if undone else BeforeMap()
         coverage = getattr(self._integration, "coverage_controller", None) if self._integration is not None else None
         layer = getattr(coverage, "active_layer", None) if coverage is not None else None
@@ -633,8 +648,21 @@ class CompareController(QObject):
         else:
             self.start()
 
+    def _on_layer(self, *_args) -> None:
+        """Another current layer, which going from a panel to another can make: the comparison ends only when Undo
+        would no longer bring back the map it shows; a pin stays."""
+        if self._pinned_mode() or self.session is None or not self.session.active:
+            return
+        try:
+            same = self._given is None and self.last_operation() == self._shown
+        except Exception:
+            logger.debug("Compare: history not read", exc_info=True)
+            same = False
+        if not same:
+            self.stop()
+
     def _on_operation(self, *_args) -> None:
-        """Filter, Undo, Redo, Unfilter or another current layer: the state before is another one; a pin stays."""
+        """Filter, Undo, Redo or Unfilter: the state before is another one; a pin stays."""
         if not self._pinned_mode():
             self.stop()
 
@@ -661,6 +689,7 @@ class CompareController(QObject):
                 pass
         self._connections = []
         self._follow_timer.stop()
+        self._undo_timer.stop()
         self._watch.stop()
         for watched in (self._undo, self.button):
             try:
