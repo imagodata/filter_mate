@@ -94,7 +94,10 @@ class ClickedObjectControl(RowControl):
         self._emit()
 
     def take_row(self, row: Dict[str, Any]) -> None:
-        """Another object clicked, or the engine chosen in the other panel: shown as it is, the card stays."""
+        """Another object clicked, or the engine chosen in the other panel: shown as it is, the card stays. The picture
+        of another object goes until its own is drawn."""
+        if row.get("object_wkt") != self.widget.get("object_wkt"):
+            self.picture.set_image(None)
         self.widget, self.applied = dict(row), dict(row)
         self._draw()
 

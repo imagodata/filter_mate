@@ -1023,6 +1023,9 @@ class PanelActions(QObject):
         changed = clicked_object.clicked(row, wkt, area, at)
         if changed != row:
             panels._row_changed(panels._generation, tab, changed)
+            soon = getattr(panels._driver, "figures_soon", None)
+            if callable(soon):
+                soon()  # its picture, drawn in the background
         if self._tool is not None and self._tool[:2] == (module_id, OBJECT):
             self._unmark()
         return ""
