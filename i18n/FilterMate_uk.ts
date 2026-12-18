@@ -10979,6 +10979,16 @@ Turn the MCP server on?</source>
         <source>The click is beside {layers}.</source>
         <translation>Клацання розташоване осторонь від {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: вибір не зберігає жодного пікселя.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Новий шар «{name}»: площа {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

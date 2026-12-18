@@ -25,7 +25,7 @@ from osgeo import gdal, osr
 from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsMapRendererSequentialJob, QgsMapSettings,
     QgsPalettedRasterRenderer, QgsPointXY, QgsProject, QgsRasterLayer, QgsRectangle, QgsVectorFileWriter,
-    QgsVectorLayer,
+    QgsVectorLayer, QgsWkbTypes,
 )
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, QSize, Qt, QTimer
@@ -595,6 +595,89 @@ def main():
     press("redo")
     check("Redo gives it back", len(pixels(height)) == len(high) and len(zones()) == 1, (layer_filter.read(height), zones()))
 
+    # the choice written to a layer
+    write = modules.tab(above).actions.buttons["layer"]
+    margin.refresh()
+    check("the margin writes the choice of the raster", "layer" in modules.tab(above).actions.tools()
+          and write.isEnabled() and write.toolTip() == "Write the choice to a new layer: Hauteurs", write.toolTip())
+    before = set(project.mapLayers())
+    QTest.mouseClick(write, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(write, Qt.MouseButton.LeftButton)  # twice: one layer
+    require("its layer comes once its pixels are read", until(lambda: set(project.mapLayers()) - before and idle(), 30))
+    settle(600)
+    made = [project.mapLayer(name) for name in set(project.mapLayers()) - before]
+    require("one layer", len(made) == 1, [layer.name() for layer in made])
+    made = made[0]
+    shape = next(made.getFeatures()).geometry()
+    check("one multipolygon, in the CRS of the raster, named after it", (
+        made.name(), made.featureCount(), made.crs() == height.crs(), QgsWkbTypes.isMultiType(shape.wkbType())) == (
+        "Hauteurs, choice", 1, True, True), (made.name(), made.featureCount(), made.crs().authid()))
+    check("it covers the pixels the panels keep, no other", abs(shape.area() - len(high) * PIXEL ** 2)
+          <= 0.02 * len(high) * PIXEL ** 2, (shape.area(), len(high) * PIXEL ** 2))
+    measured = next(made.getFeatures())["area_m2"]
+    check("with its area", abs(measured - len(high) * ground) <= 0.02 * len(high) * ground, (measured, len(high) * ground))
+    tree = project.layerTreeRoot()
+    placed, below_it = tree.findLayer(made.id()), tree.findLayer(height.id())
+    check("above the raster in the list of layers", placed is not None and below_it is not None
+          and placed.parent() is below_it.parent()
+          and placed.parent().children().index(placed) < below_it.parent().children().index(below_it))
+    check("the raster is as it was", len(pixels(height)) == len(high), layer_filter.read(height))
+    held = QgsGeometry.fromWkt(zones()[0]["wkt"]).buffer(PIXEL, 1)
+    check("in the zone, where the pixels it keeps are", held.contains(shape), (shape.boundingBox().toString(2),
+                                                                            held.boundingBox().toString(2)))
+    symbol = made.renderer().symbol()
+    check("its symbol has the colour of the zones", (symbol.color().getRgb(), symbol.symbolLayer(0).strokeColor().getRgb())
+          == ((194, 24, 91, 48), (194, 24, 91, 255)), (symbol.color().getRgb(), symbol.symbolLayer(0).strokeColor().getRgb()))
+    from filter_mate.adapters.modules import raster_choice
+    asked = modules._driver.raster_choice(model.section_key(above), height)
+    probe = raster_choice.ChoiceTask(height, asked, "probe", lambda *_args: None)
+    box = QgsGeometry.fromWkt(zones()[0]["wkt"]).boundingBox()
+    read_cells = (probe.job._width, probe.job._height)
+    check("only the pixels around the zone are read", read_cells[0] < SIDE and read_cells[1] < SIDE
+          and probe.job._extent.contains(box)
+          and read_cells[0] <= round(box.width() / PIXEL) + 4 and read_cells[1] <= round(box.height() / PIXEL) + 4,
+          (read_cells, probe.job._extent.toString(2), box.toString(2)))
+    probe.job.release()
+    probe.geometry = QgsGeometry.fromWkt("GeometryCollection (Polygon ((650000 6860000, 650010 6860000, 650010 6860010, "
+                                         "650000 6860000)), LineString (650020 6860020, 650030 6860030))")
+    parts, _area = raster_choice.layer_of(probe)
+    kept_shape = next(parts.getFeatures()).geometry() if parts is not None else QgsGeometry()
+    check("a choice cut into a line by its zone keeps its polygons alone", parts is not None and parts.featureCount() == 1
+          and kept_shape.type() == QgsWkbTypes.GeometryType.PolygonGeometry and abs(kept_shape.area() - 50) < 1e-6,
+          kept_shape.asWkt(1))
+    probe.geometry = QgsGeometry()
+    check("a choice of no pixel, no layer", raster_choice.layer_of(probe) == (None, None))
+    del probe
+    check("the map draws it", until(lambda: made.id() in [layer.id() for layer in canvas.layers()], 5),
+          [layer.name() for layer in canvas.layers()])
+    settings = QgsMapSettings()
+    settings.setLayers([made])
+    settings.setDestinationCrs(made.crs())
+    settings.setExtent(made.extent().buffered(2))
+    settings.setOutputSize(QSize(400, 300))
+    settings.setBackgroundColor(QColor("#ffffff"))
+    job = QgsMapRendererSequentialJob(settings)
+    job.start()
+    job.waitForFinished()
+    image = job.renderedImage()
+    image.save(str(SHOTS / "09b_choice_layer_alone.png"))
+    tinted = [image.pixelColor(x, y) for x in range(0, 400, 4) for y in range(0, 300, 4)
+              if image.pixelColor(x, y).name() != "#ffffff"]
+    rose = [colour for colour in tinted if colour.red() > colour.green() + 8 and colour.blue() > colour.green()]
+    check("drawn in the colour of the zones", tinted and len(rose) >= 0.9 * len(tinted),
+          (len(tinted), len(rose), [colour.name() for colour in tinted[:5]]))
+    seen = canvas.extent()
+    canvas.setExtent(made.extent().buffered(10))
+    canvas.refresh()
+    settle(800)
+    until(lambda: not canvas.isDrawing(), 20)
+    shot("09b_choice_layer.png")
+    project.removeMapLayer(made.id())
+    canvas.setExtent(seen)  # the pointer goes where it went
+    canvas.refresh()
+    settle(600)
+    until(lambda: not canvas.isDrawing(), 20)
+
     # the pointer
     line = control(above, "zone_values")[0].pointer
     QTest.mouseMove(canvas.viewport(), at(650045, 6860045))
@@ -650,8 +733,8 @@ def main():
     # --- the pipette of the margin ----------------------------------------------------------------------------------
     margin.refresh()
     tools = modules.tab(above).actions
-    check("the margin of a raster: zoom, follow, the pipette and the zone", tools.tools() == (
-        "zoom", "follow", "drop", "zone"), tools.tools())
+    check("the margin of a raster: zoom, follow, the pipette, the zone and the layer", tools.tools() == (
+        "zoom", "follow", "drop", "zone", "layer"), tools.tools())
     drop = tools.buttons["drop"]
     check("the pipette says the raster it reads", drop.isEnabled() and drop.toolTip() == "Pipette: Hauteurs",
           drop.toolTip())

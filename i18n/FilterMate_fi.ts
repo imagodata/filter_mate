@@ -10979,6 +10979,16 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Napsautus on kohteen {layers} vieressä.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: valinta ei säilytä yhtään pikseliä.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Uusi taso ”{name}”: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

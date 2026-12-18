@@ -10979,6 +10979,16 @@ MCP सर्वर चालू करें?</translation>
         <source>The click is beside {layers}.</source>
         <translation>क्लिक {layers} के बाहर है।</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: चयन कोई पिक्सेल नहीं रखता।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>नई परत “{name}”: {area}।</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

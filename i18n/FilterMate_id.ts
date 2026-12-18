@@ -10979,6 +10979,16 @@ Aktifkan server MCP?</translation>
         <source>The click is beside {layers}.</source>
         <translation>Klik berada di samping {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="928"/>
+        <source>{layer}: the choice keeps no pixel.</source>
+        <translation>{layer}: pilihan tidak menyisakan piksel apa pun.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="932"/>
+        <source>New layer “{name}”: {area}.</source>
+        <translation>Layer baru “{name}”: {area}.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
