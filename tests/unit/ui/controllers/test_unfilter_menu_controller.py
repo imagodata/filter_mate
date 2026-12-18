@@ -255,13 +255,15 @@ def test_the_layers_a_panel_gave_back_and_those_the_button_cleared_are_one_step_
     assert _cleared(ops, ["id2"]) and panels.together == [({"m1": 3}, {module.UNFILTER_KEY: 9})]
 
 
-def test_a_click_no_panel_took_a_part_of_is_a_step_of_its_own(ctrl, ops, dock):
+def test_a_panel_that_made_a_step_and_released_no_layer_is_told_of_the_click_too(ctrl, ops, dock):
+    """A panel that failed after a step of its own gives no layer back: the button clears them all, in the same step
+    (the panels tell which of them made one since the marks: ``DuoActions.together_since``)."""
     dock._fm_modules = panels = _PanelsWithSteps(set())
     ops._api_service.return_value.history.peek_undo.side_effect = [None, SimpleNamespace(op_id=9)]
     ops.clear_filters.return_value = SimpleNamespace(done={"id2": "L2"}, skipped={}, error="")
     menu = ctrl._build_menu([ROW1, ROW2], [])
     _action(menu, "All filtered layers").trigger()
-    assert panels.together == []
+    assert panels.together == [({"m1": 3}, {module.UNFILTER_KEY: 9})]
 
 
 def test_a_click_that_cleared_nothing_is_no_step_to_put_with_those_of_the_panels(ctrl, ops, dock):

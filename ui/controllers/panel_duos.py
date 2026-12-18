@@ -184,11 +184,14 @@ class DuoActions(QObject):
         self._panels.refresh_status()
         return said
 
-    def joined(self, key):
+    def joined(self, key, module_id=None):
         """The operations of the history ``key`` that Undo, and Redo, of a step of the panels takes with it: counted
-        once, with that step (``HistoryController._unfilter_focus``)."""
+        once, with that step (``HistoryController._unfilter_focus``). ``module_id``: the panel the bar serves, whose
+        steps alone are walked while it is edited (``walked``, as ``clicks`` counts them)."""
+        if not any(key in group for group in self._groups):
+            return set(), set()
         found = []
-        for stacks in self._stacks(self.walked()):
+        for stacks in self._stacks(self.walked(module_id)):
             held = {(name, step) for name, stack in stacks.items() for step in stack}
             found.append({group[key] for group in self._groups
                           if key in group and any(pair in held for pair in group.items())})
@@ -338,17 +341,20 @@ class DuoActions(QObject):
         last = {layer_id: name for name in names for layer_id in held[name]}  # it clears what the others leave
         made, done, self._acting = {}, set(), True
         try:
-            for name in names:
+            for index, name in enumerate(names):
                 before = self._last(name)
                 result = panels.run(name, "unfilter", only=held[name], whole=[
                     layer_id for layer_id in held[name] if whole and last[layer_id] == name])
                 if self._last(name) not in (None, before):
                     made[name] = self._last(name)
-                if result is None:
-                    done |= held[name]  # being edited, and it said so: its layers stay as they are
+                if result is None or result.error and not whole:
+                    # Being edited, or it failed where its own conditions were asked for: it said why, and its layers
+                    # stay as they are. So do those of the panels left when the filter that was there before them was
+                    # to stay: the button would clear it too
+                    done |= set().union(*(held[other] for other in ([name] if whole else names[index:])))
                     break
                 if result.error:
-                    break  # its layers are not given back: the button takes them, and says how that went
+                    break  # nothing was to be left on them: the button takes its layers, and says how that went
                 done |= held[name]
         finally:
             self._acting = False

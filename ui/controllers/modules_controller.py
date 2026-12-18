@@ -237,7 +237,7 @@ class ModulesController(QObject):
         """The operations of the history ``key`` counted with a step of the panels (``DuoActions.joined``)."""
         if self._closed or self._loading:
             return (), ()
-        return self._duos.joined(key)
+        return self._duos.joined(key, self.active_id())
 
     def said_with(self, key, op_id, undo):
         """The words of the steps of the panels taken with the operation ``op_id`` of the history ``key``

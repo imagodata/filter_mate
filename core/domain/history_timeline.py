@@ -622,39 +622,60 @@ def redo_marks(done: Iterable[Any], undone: Iterable[Any], seen: Tuple[float, in
     or not: a step undone out of the order of another history (the banner of a panel, another source of the dock) is
     not lost for the steps that were there before.
 
+    A reader that starts (a dock made again while the histories stay) did not see what it finds undone being undone:
+    a step applied that is newer was made since, as far as it can tell, and the step is marked by its own time, lost.
+
     Args:
-        seen: The newest step seen so far (``made_at``).
+        seen: The newest step seen so far (``made_at``); ``(0.0, 0)`` for a reader that starts.
         marks: By ``step_key``, what was found so far.
 
     Returns:
         ``seen`` and ``marks``, as they are now.
     """
     done, undone = list(done), list(undone)
+    starts, applied = seen == (0.0, 0) and not marks, made_at(done)
     seen = max([seen, *(made_at((ref,)) for ref in done + undone)])
-    keys = [step_key(ref) for ref in undone]
-    # Redone since: undone again, it is marked again
-    return seen, {key: marks.get(key, seen) for key in keys}
+    found = {}
+    for ref in undone:
+        key, own = step_key(ref), made_at((ref,))
+        # Redone since: undone again, it is marked again
+        found[key] = marks[key] if key in marks else own if starts and applied > own else seen
+    return seen, found
 
 
-def lost_for_redo(done: Iterable[Any], undone: Iterable[Any], marks: Mapping[Any, Tuple[float, int]]) -> FrozenSet[Any]:
+def lost_for_redo(done: Iterable[Any], undone: Iterable[Any], marks: Mapping[Any, Tuple[float, int]],
+                  beside: Iterable[Any] = ()) -> FrozenSet[Any]:
     """The steps undone Redo no longer takes, of histories walked as one (``walked_together``): those undone before a
     step was made in any of them, as in a single history, even once that step is undone too (2026-12-18: a filter of a
     panel undone, one of the dock made then undone, and Redo put back the filter of the panel). Each history keeps
     them, for its own panel.
 
     Only the histories walked together now count: a step made in a history Undo and Redo do not walk from here takes
-    nothing from them (2026-12-18: a filter of a raster took Redo from the vector filters, which never walked it).
+    nothing from them (2026-12-18: a filter of a raster took Redo from the vector filters, which never walked it),
+    unless it changed a layer of the step undone (``changed_layers``): an operation of a raster filters vector layers
+    too, its targets, and Redo of a filter of one of them would write over it.
 
     Args:
         done, undone: Every step applied, and undone, of the histories walked now.
         marks: ``redo_marks``, read from every history.
+        beside: The steps, applied or undone, of the histories not walked now.
 
     Returns:
         Their keys (``step_key``).
     """
     done, undone = list(done), list(undone)
     newest = made_at(done + undone)
-    return frozenset(key for key in map(step_key, undone) if key in marks and newest > marks[key])
+    elsewhere = [(made_at((ref,)), changed_layers(ref)) for ref in beside]
+
+    def lost(ref: Any) -> bool:
+        mark = marks.get(step_key(ref))
+        if mark is None:
+            return False
+        if newest > mark:
+            return True
+        layers = changed_layers(ref)
+        return any(when > mark and layers & changed for when, changed in elsewhere)
+    return frozenset(step_key(ref) for ref in undone if lost(ref))
 
 
 def redoable(stack: Sequence[Any], lost: FrozenSet[Any]) -> int:
