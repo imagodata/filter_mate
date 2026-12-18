@@ -9316,6 +9316,41 @@ Turn the MCP server on?</source>
         <source>None is this alike: lower the likeness.</source>
         <translation>没有对象达到这个相似度：请调低相似度。</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>距已保留对象 {0} m 以内的要素</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>保留 {0} m 以内的要素：{1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>保留附近的要素：{0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>保留附近的要素</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>已选中 {0} 中靠近已保留对象和所点击对象的要素：过滤将保留它们</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>此对面板中的要素图层小部件：靠近已保留对象的要素在其中被选中</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,16 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>与其图层的所有面板相同</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>{layers} 中没有任何要素位于已保留对象 {0} m 以内。</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>分别选择上、下面板</translation>
     </message>
 </context>
 <context>
@@ -16770,6 +16815,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>相似对象</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>已拆散组合：“{upper}”和“{lower}”。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>没有可撤销的内容：组合此后已更改。</translation>
     </message>
 </context>
 <context>
@@ -23670,6 +23725,24 @@ Folder: {6}</source>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>图层 '{0}' 尚未初始化。请尝试选择另一个图层，然后再切换回来。</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>撤销</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>无法撤销。</translation>
     </message>
 </context>
 <context>

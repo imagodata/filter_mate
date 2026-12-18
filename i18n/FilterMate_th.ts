@@ -9316,6 +9316,41 @@ Turn the MCP server on?</source>
         <source>None is this alike: lower the likeness.</source>
         <translation>ไม่มีวัตถุใดคล้ายขนาดนี้: ลดความคล้ายลง</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>ฟีเจอร์ที่อยู่ภายในระยะ {0} m จากวัตถุที่เก็บไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>เก็บไว้ภายในระยะ {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>เก็บฟีเจอร์ที่อยู่ใกล้: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>เก็บฟีเจอร์ที่อยู่ใกล้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>ฟีเจอร์ของ {0} ที่อยู่ใกล้วัตถุที่เก็บไว้และวัตถุที่คลิกถูกเลือกแล้ว: กรองจะเก็บไว้เฉพาะฟีเจอร์เหล่านี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>วิดเจ็ตของเลเยอร์ฟีเจอร์ในคู่แผงนี้: ฟีเจอร์ที่อยู่ใกล้วัตถุที่เก็บไว้จะถูกเลือกที่นั่น</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,16 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>เหมือนทุกแผงของเลเยอร์ชนิดนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>ไม่มีฟีเจอร์ของ {layers} อยู่ภายในระยะ {0} m จากวัตถุที่เก็บไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="563"/>
+        <source>Choose the upper and the lower panels separately</source>
+        <translation>เลือกแผงบนและแผงล่างแยกกัน</translation>
     </message>
 </context>
 <context>
@@ -16770,6 +16815,16 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="244"/>
         <source>Similar objects</source>
         <translation>วัตถุที่คล้ายกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="31"/>
+        <source>Duo undone: “{upper}” and “{lower}”.</source>
+        <translation>ยกเลิกดูโอแล้ว: “{upper}” กับ “{lower}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/link_undo.py" line="52"/>
+        <source>Nothing to undo: the duos changed since.</source>
+        <translation>ไม่มีอะไรให้เลิกทำ: ดูโอเปลี่ยนไปแล้ว</translation>
     </message>
 </context>
 <context>
@@ -23670,6 +23725,24 @@ Folder: {6}</source>
         <location filename="../adapters/task_builder.py" line="1075"/>
         <source>Layer &apos;{0}&apos; is not yet initialized. Try selecting another layer then switch back to this one.</source>
         <translation>เลเยอร์ '{0}' ยังไม่ได้เริ่มต้น ลองเลือกเลเยอร์อื่นแล้วสลับกลับมา</translation>
+    </message>
+</context>
+<context>
+    <name>UndoLine</name>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="57"/>
+        <source>Undo</source>
+        <translation>เลิกทำ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="62"/>
+        <source>Close</source>
+        <translation>ปิด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/undo_line.py" line="97"/>
+        <source>It could not be undone.</source>
+        <translation>เลิกทำไม่ได้</translation>
     </message>
 </context>
 <context>

@@ -170,10 +170,11 @@ def _tabs_class():
             self._below = True
             self._create.hide()
 
-        def set_chain(self, linked: Any, part: Any) -> None:
-            """The list says whether the two halves open together, and changes it. ``linked``: called, None while
-            there is nothing to part."""
-            self._chain = (linked, part)
+        def set_chain(self, apart: Any, set_apart: Any) -> None:
+            """The list says whether the upper and the lower panels are chosen apart, each half with its row, and
+            changes it (``set_apart(bool)``). ``apart``: called, None while there is nothing to part. It never makes
+            a duo: the chain of the splitter does (Simon, 18/12/2026)."""
+            self._chain = (apart, set_apart)
 
         def set_history(self, show: Any, there: Any = None) -> None:
             """The list ends with « Project history… », which calls ``show``; off while ``there()`` is false (a dock
@@ -556,14 +557,14 @@ def _tabs_class():
                 action = menu.addAction(self._chips[key].icon(), REGISTRY.get(key).title)
                 action.setObjectName("action_duo_" + key)
                 action.triggered.connect(lambda _checked=False, chosen=key: self._on_clicked(chosen))
-            linked = self._chain[0]() if self._chain is not None else None
-            if linked is not None:
+            apart = self._chain[0]() if self._chain is not None else None
+            if apart is not None:
                 menu.addSeparator()
-                action = menu.addAction(_tr("Open the upper and the lower panels together"))
+                action = menu.addAction(_tr("Choose the upper and the lower panels separately"))
                 action.setObjectName("action_duo_chain")
                 action.setCheckable(True)
-                action.setChecked(linked)
-                action.triggered.connect(lambda checked=False: self._chain[1](not checked))
+                action.setChecked(apart)
+                action.triggered.connect(lambda checked=False: self._chain[1](checked))
             if self._window_away and self._window_shown:  # its button gave its place to a panel
                 menu.addSeparator()
                 action = menu.addAction(self._window_button.icon(), self._window_button.toolTip())

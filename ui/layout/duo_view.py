@@ -12,6 +12,8 @@ click opens both halves, whatever the number of panels.
 * The chain of the splitter opens: each half then has its own row of tabs, and the panels above and below are chosen
   separately. The two that show do not work on the same choice, unless they make a duo; the bar serves both. Closed
   again on two panels that show, they stay, and open together from then on (``pull``): the chain links what is seen.
+  The entry of the list, « Choose the upper and the lower panels separately », only opens or closes it: it links nothing
+  (Simon, 18/12/2026).
 * Each half of FilterMate's own duo has a line with its name, its menu and an arrow that folds it; folded, the line
   stays. The widgets of a custom panel name themselves in their cards: such a panel has no line while it is open.
 
@@ -99,7 +101,7 @@ class DuoView(QObject):
         a duo of two panels (``on_link``)."""
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
-        self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.pull)
+        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self.set_apart)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 
@@ -223,7 +225,7 @@ class DuoView(QObject):
         show_info(words)
 
     def pull(self, apart: bool) -> None:
-        """The chain opens or closes, by a click on it or by its entry in the list. Closed on two panels that show,
+        """The chain opens or closes, by a click on it. Closed on two panels that show,
         they are a duo from now on (``on_link``), and stay: until 18/12/2026 the panel above brought the one the
         project gave it, or none, and the click on a link sent away what it was meant to hold. A duo the project
         cannot write now leaves the chain open. Not during a layout session: it parted the halves in silence, the

@@ -136,6 +136,8 @@ SOURCES = \
     ../ui/layout/panels_window.py \
     ../ui/layout/panels_zones.py \
     ../ui/layout/relations_view.py \
+    ../ui/controllers/link_undo.py \
+    ../ui/widgets/undo_line.py \
     ../ui/styles/mockup_design.py \
     ../ui/widgets/agent_panel.py \
     ../ui/widgets/agent_processing.py \
