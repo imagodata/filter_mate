@@ -12,7 +12,8 @@ from .test_spatial_row_qt import QTest
 
 real_qt, host, passes, duo = support.real_qt, support.host, support.passes, duos_support.duo
 pytestmark = pytest.mark.unit
-BUTTONS = ["zoom", "follow", "pick", "zone", "layer"]
+BUTTONS = ["zoom", "follow", "pick", "drop", "zone", "cut", "layer"]
+FEATURES = ("zoom", "follow", "pick", "zone", "layer")
 
 
 class Tool(QtCore.QObject):
@@ -120,7 +121,22 @@ def test_the_margin_holds_actions_of_one_size_and_takes_no_place_while_it_is_hid
     _APP.processEvents()
     assert not actions.isHidden() and actions.room.width() == 32
     assert {(button.width(), button.height()) for button in actions.buttons.values()} == {(32, 32)}
-    assert [name for name, button in actions.buttons.items() if button.isCheckable()] == ["follow", "pick", "zone"]
+    assert [name for name, button in actions.buttons.items() if button.isCheckable()] == [
+        "follow", "pick", "drop", "zone", "cut"]
+
+
+def test_the_margin_shows_the_buttons_it_is_told_and_is_as_high_as_they_are(margin):
+    actions = margin.actions
+    actions.set_shown(True)
+    _APP.processEvents()
+    assert actions.tools() == FEATURES and actions.height() == actions.room.minimumHeight() == 5 * 32 + 4 * 2
+    assert [name for name, button in actions.buttons.items() if button.isVisible()] == list(FEATURES)
+    actions.set_tools(("cut", "zoom", "drop", "follow"))  # of a point cloud, in the order of the margin
+    _APP.processEvents()
+    assert actions.tools() == ("zoom", "follow", "drop", "cut")
+    assert [name for name, button in actions.buttons.items() if button.isVisible()] == ["zoom", "follow", "drop", "cut"]
+    assert actions.height() == actions.room.minimumHeight() == 4 * 32 + 3 * 2
+    assert [button.y() for button in actions.buttons.values() if button.isVisible()] == [0, 34, 68, 102]
 
 
 def test_the_margin_stays_in_view_however_far_the_panel_is_scrolled(margin):
@@ -376,14 +392,20 @@ def zoned(world, monkeypatch):
     world.vectors = []
 
     class Drawer(QtCore.QObject):
-        drawn = QtCore.pyqtSignal(object)
-        shape, on, outlines, gone = "rectangle", False, (), False
+        drawn, clicked = QtCore.pyqtSignal(object), QtCore.pyqtSignal(object)
+        shape, on, pointing, outlines, gone, marked = "rectangle", False, False, (), False, True
 
-        def is_on(self):
-            return self.on
+        def is_on(self, pointing=False):
+            return self.pointing if pointing else self.on
 
         def start(self, shape=""):
-            self.on = True
+            self.on, self.pointing = True, False
+
+        def point(self):
+            self.on, self.pointing = False, True
+
+        def unmark(self):
+            self.marked = False
 
         def show(self, zones):
             self.outlines = list(zones)
@@ -395,6 +417,7 @@ def zoned(world, monkeypatch):
             self.gone = True
     drawer = world.actions._drawer = Drawer()
     drawer.drawn.connect(world.actions._zone_drawn)
+    drawer.clicked.connect(world.actions._clicked)
     world.canvas.mapSettings = lambda: types.SimpleNamespace(destinationCrs=lambda: "map crs")
     monkeypatch.setattr(world.ctrl._project, "transformContext", lambda: "context", raising=False)
     cut = importlib.import_module(PKG + ".adapters.qgis.coverage_layers.zoned_selection")
@@ -489,3 +512,179 @@ def test_a_zone_no_widget_reads_goes_when_the_panels_are_saved_and_the_cross_tak
     criteria = importlib.import_module(PKG + ".ui.controllers.panel_criteria").PanelCriteria(zoned.ctrl)
     criteria.drop("module_m1", held["id"])
     assert not [row for row in zone_rows(zoned) if row["wkt"]]
+
+
+# --- the buttons of a duo, by what its layers are -----------------------------------------------------------------
+
+def row_of(world, row_id):
+    return next(row for module in world.ctrl.modules() for row in module["rows"] if row["id"] == row_id)
+
+
+@pytest.fixture
+def clouded(zoned, monkeypatch):
+    """The duo reads a point cloud « LiDAR » alone: the list of its classes, and a section."""
+    world = zoned
+    cloud = types.SimpleNamespace(id=lambda: "C", name=lambda: "LiDAR", isSpatial=lambda: True, crs=lambda: "crs")
+    monkeypatch.setattr(world.module, "is_point_cloud_layer", lambda layer: layer is cloud)
+    monkeypatch.setattr(world.module.store, "layer_of", lambda row, project=None: (
+        cloud if row.get("layer_id") == "C" else world.raster if row.get("layer_id") == "R" else world.layer))
+    monkeypatch.setattr(world.module.cloud_cuts, "box_of", lambda layer: (0.0, 0.0, 100.0, 200.0))
+    world.here, world.code = (50.0, 150.0), 6
+    monkeypatch.setattr(world.module.PanelActions, "_in_layer", lambda actions, point, layer, searched=False: (
+        types.SimpleNamespace(x=lambda: world.here[0], y=lambda: world.here[1]) if world.here else None))
+    monkeypatch.setattr(world.module.PanelActions, "_class_under", lambda actions, layer, point: world.code)
+    modules = [dict(module, rows=[row for row in module["rows"] if row.get("layer_id") != "R"])
+               for module in world.ctrl.modules()]
+    modules = model.with_row(modules, "m1", dict(
+        id="m1.w11", kind="values", layer_id="C", layer_name="LiDAR", field="Classification", title="Classes",
+        values=[2, 3, 5, 6], chosen=[2, 3, 5, 6], coding="las", on=True))
+    modules = model.with_row(modules, "m1", dict(
+        id="m1.w12", kind="cloud_cut", layer_id="C", layer_name="LiDAR", field="Z", title="Section", at=0.5,
+        width=2.0, on=True))
+    world.ctrl.save(modules)
+    for name in ("m1", "m2"):
+        world.ctrl.tab(name).layer_resolver = lambda row: cloud if row.get("layer_id") == "C" else world.layer
+    world.cloud = cloud
+    world.only = lambda *ids: monkeypatch.setattr(world.module.PanelActions, "shown", lambda actions, module_id: [
+        layer for layer in (world.layer, world.raster, cloud) if layer.id() in ids])
+    world.only("C")
+    return world
+
+
+def test_a_duo_of_features_shows_the_buttons_of_features(world):
+    tab = world.ctrl.tab("m1")
+    world.actions.refresh()
+    assert tab.actions.tools() == FEATURES
+
+
+def test_a_duo_of_a_raster_takes_the_pipette_and_the_zone_and_neither_chooses_nor_writes_features(zoned, monkeypatch):
+    tab, read = zoned.ctrl.tab("m1"), [zoned.raster]
+    monkeypatch.setattr(zoned.module.PanelActions, "shown", lambda actions, module_id: list(read))
+    zoned.actions.refresh()
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "zone")
+    drop = tab.actions.buttons["drop"]
+    assert drop.isEnabled() and drop.toolTip() == "Pipette: Height"
+    zoned.vectors, read[:] = [zoned.layer], [zoned.layer, zoned.raster]  # features too
+    zoned.actions.refresh()
+    assert tab.actions.tools() == ("zoom", "follow", "pick", "drop", "zone", "layer")
+
+
+def test_a_duo_of_a_point_cloud_takes_the_pipette_and_the_place_of_its_section(clouded):
+    tab = clouded.ctrl.tab("m1")
+    clouded.actions.refresh()
+    assert tab.actions.tools() == ("zoom", "follow", "drop", "cut")
+    buttons = tab.actions.buttons
+    assert buttons["drop"].toolTip() == "Pipette: LiDAR" and buttons["cut"].toolTip() == "Move the section: LiDAR"
+    assert buttons["drop"].isEnabled() and buttons["cut"].isEnabled()
+
+
+def test_the_pipette_and_the_section_say_what_they_miss(clouded):
+    ctrl = clouded.ctrl
+    ctrl.save([dict(module, rows=[row for row in module["rows"] if row.get("layer_id") != "C" or row["kind"] == "range"])
+               for module in ctrl.modules()])
+    clouded.actions.refresh()
+    buttons = ctrl.tab("m1").actions.buttons
+    assert not buttons["drop"].isEnabled() and "no range of a raster nor list of classes" in buttons["drop"].toolTip()
+    assert not buttons["cut"].isEnabled() and "no section" in buttons["cut"].toolTip()
+
+
+# --- the pipette --------------------------------------------------------------------------------------------------
+
+def test_the_pipette_sets_the_range_of_a_raster_around_the_value_clicked(zoned, monkeypatch):
+    rows = importlib.import_module(PKG + ".adapters.modules.raster_rows")
+    read = []
+    monkeypatch.setattr(rows, "value_under", lambda layer, point, crs, context, base=None: (
+        read.append((layer.id(), point, crs, context)) or (7.25, point)))
+    zoned.actions.act("m1", "drop", True)
+    button = zoned.ctrl.tab("m1").actions.buttons["drop"]
+    assert zoned.drawer.pointing and button.isChecked() and not zoned.drawer.on
+    zoned.drawer.clicked.emit("point")
+    row = row_of(zoned, "m1.w9")
+    assert (row["low"], row["high"]) == (6.5, 8.0) and read == [("R", "point", "map crs", "context")]
+    assert next(held for held in zoned.ctrl.tab("m1").widgets() if held["id"] == "m1.w9")["low"] == 6.5
+    assert not zoned.ctrl.tab("m1")._status.property("error")
+
+
+def test_a_click_where_the_raster_has_no_value_says_so_and_sets_nothing(zoned, monkeypatch):
+    rows = importlib.import_module(PKG + ".adapters.modules.raster_rows")
+    monkeypatch.setattr(rows, "value_under", lambda layer, point, crs, context, base=None: None)
+    zoned.actions.act("m1", "drop", True)
+    zoned.drawer.clicked.emit("point")
+    row, status = row_of(zoned, "m1.w9"), zoned.ctrl.tab("m1")._status
+    assert (row["low"], row["high"]) == (0.0, 18.0)
+    assert status.text() == "Nothing to read under the click in Height." and status.property("error")
+    monkeypatch.setattr(rows, "value_under", lambda layer, point, crs, context, base=None: (3.0, point))
+    zoned.drawer.clicked.emit("point")
+    assert row_of(zoned, "m1.w9")["low"] == 2.25 and not status.property("error")
+
+
+def test_the_pipette_ticks_the_class_clicked_in_a_cloud_and_unticks_it_at_the_next_click(clouded):
+    clouded.actions.act("m1", "drop", True)
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [6]
+    clouded.code = 2
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [2, 6]
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [6]
+    clouded.code = 9
+    clouded.drawer.clicked.emit("point")
+    status = clouded.ctrl.tab("m1")._status
+    assert row_of(clouded, "m1.w11")["chosen"] == [6] and status.text() == "9 is not in the list “Classes”."
+    clouded.code = None
+    clouded.drawer.clicked.emit("point")
+    assert status.text() == "Nothing to read under the click in LiDAR."
+
+
+def test_what_is_selected_while_the_pipette_is_held_is_no_choice_of_the_duo(zoned):
+    zoned.vectors = [zoned.layer]
+    zoned.actions.act("m1", "drop", True)
+    click_map(zoned)
+    assert zoned.driver.claims("L") is None
+    zoned.driver.user_selected.emit("L")
+    assert kept(zoned) == []
+
+
+def test_no_point_is_taken_while_the_panel_is_edited_or_once_the_tool_is_left(clouded):
+    clouded.actions.act("m1", "drop", True)
+    clouded.actions.act("m1", "drop", False)
+    assert clouded.tools["actionPan"].isChecked()
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+    clouded.actions.act("m1", "zone", True)  # the zone of another duo would be: its tool gives no point
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]
+
+
+# --- the place of a section ---------------------------------------------------------------------------------------
+
+def test_the_section_passes_through_the_point_clicked(clouded):
+    clouded.actions.act("m1", "cut", True)
+    button = clouded.ctrl.tab("m1").actions.buttons["cut"]
+    assert clouded.drawer.pointing and button.isChecked()
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 0.25 and not clouded.drawer.marked  # 150 of a cloud from 0 to 200
+    assert clouded.ctrl.tab("m1").control("m1.w12").handle.value() == 25
+    clouded.here = (50.0, 33.3)
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 0.83  # a place of its handle
+
+
+def test_a_click_beside_the_cloud_moves_no_section_and_says_so(clouded):
+    clouded.actions.act("m1", "cut", True)
+    clouded.here = (150.0, 150.0)
+    clouded.drawer.clicked.emit("point")
+    status = clouded.ctrl.tab("m1")._status
+    assert row_of(clouded, "m1.w12")["at"] == 0.5 and status.text() == "The click is beside LiDAR."
+    clouded.here = None  # out of what the CRS of the cloud covers
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 0.5 and status.text() == "The click is beside LiDAR."
+
+
+def test_the_pipette_and_the_section_share_their_tool_and_each_keeps_its_button(clouded):
+    clouded.actions.act("m1", "drop", True)
+    clouded.actions.act("m1", "cut", True)
+    buttons = clouded.ctrl.tab("m1").actions.buttons
+    assert buttons["cut"].isChecked() and not buttons["drop"].isChecked()
+    clouded.drawer.clicked.emit("point")
+    assert row_of(clouded, "m1.w12")["at"] == 0.25 and row_of(clouded, "m1.w11")["chosen"] == [2, 3, 5, 6]

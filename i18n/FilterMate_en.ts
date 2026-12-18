@@ -9196,6 +9196,11 @@ Turn the MCP server on?</translation>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>“{0}” is read through the network: make a local copy of it to filter it in a panel.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10918,6 +10923,56 @@ Turn the MCP server on?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>Zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>Pipette: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>Pipette: these panels have no range of a raster nor list of classes to set</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>Move the section: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>Move the section: these panels show no section of a point cloud</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>Click on the map: the section passes through this point.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>Click a point: the range is set around its value.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>Click a point: its class is chosen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>{value} is not in the list “{title}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>Nothing to read under the click in {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>The click is beside {layers}.</translation>
     </message>
 </context>
 <context>

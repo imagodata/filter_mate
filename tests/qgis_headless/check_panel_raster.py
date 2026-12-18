@@ -644,6 +644,48 @@ def main():
     settle(500)
     check("cleared, its outline goes", not zones() and not margin._zones()._bands, (zones(), margin._zones()._bands))
 
+    # --- the pipette of the margin ----------------------------------------------------------------------------------
+    margin.refresh()
+    tools = modules.tab(above).actions
+    check("the margin of a raster: zoom, follow, the pipette and the zone", tools.tools() == (
+        "zoom", "follow", "drop", "zone"), tools.tools())
+    drop = tools.buttons["drop"]
+    check("the pipette says the raster it reads", drop.isEnabled() and drop.toolTip() == "Pipette: Hauteurs",
+          drop.toolTip())
+    QTest.mouseClick(drop, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("its tool is on the map", margin._zones().is_on(True) and drop.isChecked()
+          and not tools.buttons["zone"].isChecked(), canvas.mapTool())
+    shown_before = len(pixels(height))
+    QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     at(650022.75, 6860079.75))  # the middle of a pixel of the roof at 6 m
+    settle(600)
+    ranged, span = control(below, "range", height)
+    check("a click on a roof sets the range around its height, a bar on each side", (span["low"], span["high"]) == (
+        5.52, 6.48), (span["low"], span["high"]))
+    check("its card shows it", (round(ranged.low.value(), 2), round(ranged.high.value(), 2)) == (5.52, 6.48),
+          (ranged.low.value(), ranged.high.value()))
+    check("it is a change to apply, and no filter yet", bar["filter"].isEnabled()
+          and len(pixels(height)) == shown_before, (bar["filter"].isEnabled(), len(pixels(height)), shown_before))
+    QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                     at(650002.75, 6860097.25))  # the corner without a value
+    settle(500)
+    span = control(below, "range", height)[1]
+    check("where the raster has no value, the panel says so and keeps its range", (span["low"], span["high"]) == (
+        5.52, 6.48) and status.text() == "Nothing to read under the click in Hauteurs.", (span, status.text()))
+    shot("10b_pipette.png")
+    QTest.mouseClick(drop, Qt.MouseButton.LeftButton)
+    settle(300)
+    check("put away, the map has another tool", not margin._zones().is_on(True) and not drop.isChecked(),
+          canvas.mapTool())
+    ranged = control(below, "range", height)[0]
+    ranged.low.setValue(ranged.low.minimum())
+    ranged.high.setValue(ranged.high.maximum())
+    ranged.flush()
+    settle(800)
+    span = control(below, "range", height)[1]
+    require("the range is whole again", (span["low"], span["high"]) == (span["minimum"], span["maximum"]), span)
+
     # with the classes of another raster and the features of a layer
     modules.save_widget(below, dict(kind="values", layer=cover.id(), title="Occupation"))
     modules.save_widget(below, dict(kind="values", layer=vector.id(), field="type", title="Types"))

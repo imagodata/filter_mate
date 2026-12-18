@@ -10,6 +10,11 @@
 * The zone of a duo that reads a raster is drawn with the tool of FilterMate (``panel_zone.py``): it cuts the pixels of
   each raster (``core/modules/map_zone.py``) and chooses the features it touches in the other layers.
 * Write to a layer: what is chosen becomes a layer of its own, in memory.
+* The pipette, of a duo that reads a raster or a point cloud: the range of a raster is set around the value clicked,
+  the class clicked is ticked in the list of the classes, or unticked (``core/modules/map_drop.py``).
+* Move the section: the section of a point cloud passes through the point clicked.
+
+Which buttons a duo shows goes by what its layers are (``_tools``).
 """
 from __future__ import annotations
 
@@ -20,14 +25,16 @@ from qgis.core import QgsFeatureRequest, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtWidgets import QMenu
 
-from ...adapters.modules import layer_filter, raster_rows, store
+from ...adapters.modules import cloud_cuts, layer_filter, raster_rows, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
-from ...core.modules import model
+from ...core.modules import map_drop, model
+from ...core.modules.cloud_cut import CLOUD_CUT, STEPS, at_of
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
 from ...core.modules.map_zone import MAP_ZONE
 from ...core.modules.spatial import CUSTOM, MULTIPLE, SINGLE, SPATIAL
-from ..widgets.action_margin import FOLLOW, LAYER, PICK, ZONE, ZOOM
+from ...core.modules.widget_types import LAS, PIXELS, RANGE, VALUES
+from ..widgets.action_margin import CUT, DROP, FOLLOW, LAYER, PICK, ZONE, ZOOM
 
 logger = logging.getLogger("FilterMate.Modules")
 
@@ -35,7 +42,9 @@ HAND_MS = 200  # after a click on the map, the time a tool of QGIS takes to sele
 FOLLOW_MS = 250  # a list ticked twice moves the map once
 MOST_WRITTEN = 100000  # features written to a layer in memory at once: more would hold QGIS for long
 ZONE_TOOLS = ("actionSelectPolygon", "actionSelectFreehand", "actionSelectRadius")
-OWN = ""  # no action of QGIS: the zone tool of FilterMate
+OWN = ""  # no action of QGIS: a tool of FilterMate, that draws a zone or gives the point clicked
+POINTED = (DROP, CUT)  # the buttons that wait for a point of the map
+HINT_MS = 8000  # what a click will do, said under the map
 
 
 def _tr(text: str) -> str:
@@ -48,7 +57,7 @@ class PanelActions(QObject):
         self._panels = panels
         self._iface = getattr(panels._dock, "iface", None)
         self._canvas = self._iface.mapCanvas() if hasattr(self._iface, "mapCanvas") else None
-        self._tool: Optional[Tuple[str, str, str]] = None  # (panel id, PICK or ZONE, name of the action of QGIS)
+        self._tool: Optional[Tuple[str, str, str]] = None  # (panel id, its button, name of the action of QGIS)
         self._zone = ZONE_TOOLS[0]
         self._drawer: Any = None  # the zones of the rasters, made when a panel reads one (``PanelZone``)
         self._hand = False  # the user just clicked on the map
@@ -189,19 +198,27 @@ class PanelActions(QObject):
             from .panel_zone import PanelZone
             self._drawer = PanelZone(self._canvas, self)
             self._drawer.drawn.connect(self._zone_drawn)
+            self._drawer.clicked.connect(self._clicked)
         return self._drawer
+
+    @staticmethod
+    def _tools(shown: List[Any], layers: List[QgsVectorLayer]) -> Tuple[str, ...]:
+        """The buttons of a duo, by what its layers are (the mockup of 16/12/2026): features are chosen on the map and
+        written to a layer, a raster and a point cloud take the pipette, a cloud the place of its section. A duo that
+        reads no layer yet shows those of features."""
+        clouds, rasters = any(map(is_point_cloud_layer, shown)), any(map(raster_rows.is_raster, shown))
+        features = bool(layers) or not (clouds or rasters)
+        return tuple(name for name, wanted in (
+            (ZOOM, True), (FOLLOW, True), (PICK, features), (DROP, clouds or rasters), (ZONE, features or rasters),
+            (CUT, clouds), (LAYER, features)) if wanted)
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
+        margin.set_tools(self._tools(shown, layers))
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
         name = layer.name() if layer is not None else ""
-        if not shown:
-            none = _tr("No widget of these panels reads a layer drawn on the map")
-        elif any(map(is_point_cloud_layer, shown)):
-            none = _tr("The points of a cloud are not chosen on the map: the widgets of the panel filter them")
-        else:
-            none = _tr("The pixels of a raster are not chosen on the map: the widgets of the panel filter them")
+        none = _tr("No widget of these panels reads a layer drawn on the map")
         chosen = picked or self._drawn_for(module["id"])
         margin.say(ZOOM, _tr("Zoom to what is chosen") if chosen else _tr("Zoom to what is shown") if shown else none,
                    bool(shown))
@@ -209,17 +226,29 @@ class PanelActions(QObject):
                    self.follows(module["id"]))
         margin.say(PICK, _tr("Choose on the map: {layer}").format(layer=name) if layers else none, bool(layers),
                    held and self._tool[1] == PICK)
+        drops = self._drops(module["id"])
+        margin.say(DROP, _tr("Pipette: {layer}").format(layer=self._names(target[0] for target in drops)) if drops
+                   else _tr("Pipette: these panels have no range of a raster nor list of classes to set"), bool(drops),
+                   held and self._tool[1] == DROP)
         cut = self.rasters(module["id"])
         zoned = " · ".join(item.name() for item in cut + layers) if cut else name
         margin.say(ZONE, _tr("Draw a zone: {layer}").format(layer=zoned) if zoned else none, bool(zoned),
                    held and self._tool[1] == ZONE)
+        moved = self._cut_rows(module["id"])
+        margin.say(CUT, _tr("Move the section: {layer}").format(layer=self._names(target[0] for target in moved))
+                   if moved else _tr("Move the section: these panels show no section of a point cloud"), bool(moved),
+                   held and self._tool[1] == CUT)
         written = self._written(module["id"], layers)
         margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=written[0].name())
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
 
+    @staticmethod
+    def _names(layers: Any) -> str:
+        return " · ".join(dict.fromkeys(layer.name() for layer in layers))
+
     def _is_on(self) -> bool:
         if self._tool is not None and self._tool[2] == OWN:
-            return self._drawer is not None and self._drawer.is_on()
+            return self._drawer is not None and self._drawer.is_on(self._tool[1] in POINTED)
         action = self._action(self._tool[2]) if self._tool is not None else None
         return action is not None and action.isChecked()
 
@@ -245,7 +274,7 @@ class PanelActions(QObject):
                 panels.save(modules)
                 if on:
                     self.zoom(module_id, chosen=True)
-            elif name in (PICK, ZONE):
+            elif name in (PICK, ZONE) + POINTED:
                 self._use(module_id, name, on)
             elif name == LAYER:
                 self.write(module_id)
@@ -271,11 +300,16 @@ class PanelActions(QObject):
 
     def _use(self, module_id: str, name: str, on: bool) -> None:
         layer, own = self._layer(self.layers(module_id)), name == ZONE and bool(self.rasters(module_id))
+        if on and name in POINTED:
+            self._tool = (module_id, name, OWN)
+            self._zones().point()
+            self._hint(module_id, name)
+            return
         if on and own:
             self._tool = (module_id, name, OWN)
             self._zones().start()
             return
-        if not on or layer is None:
+        if not on or layer is None or name in POINTED:
             self._tool = None
             pan = self._action("actionPan")
             if pan is not None:
@@ -356,6 +390,8 @@ class PanelActions(QObject):
         panels = self._panels
         if self._tool is None or not self._hand or panels._closed or panels._loading or panels._feedback is not None:
             return ""
+        if self._tool[1] in POINTED:  # a point was asked, not features: what is selected then is no choice of the duo
+            return ""
         module_id = self._tool[0]
         # Either panel may hold what is chosen (``_start_of``): edited, it would take it as a part of its session
         if panels.tab(module_id) is None or not self._is_on() or self._edited(module_id):
@@ -400,6 +436,141 @@ class PanelActions(QObject):
             panels.save(model.with_row(panels.modules(), owner, row))  # without a choice: nothing waits for Filter yet
         panels._row_changed(panels._generation, panels.tab(owner), changed)
         panels.refresh_status()
+
+    # --- the pipette, and the place of a section ----------------------------------------
+
+    def _drops(self, module_id: str) -> List[Tuple[Any, str, Any]]:
+        """What the pipette sets, ``(layer, its panel, its row)``, one for each layer and that of the active layer of
+        QGIS first: the list of the classes of a point cloud or of a raster, else the range of a raster."""
+        found, project = {}, self._panels._project
+        for tab in self._tabs(module_id):
+            for row in tab.widgets():
+                layer = store.layer_of(row, project) if row.get("layer_id") and row.get("on", True) else None
+                if layer is None:
+                    continue
+                kind = row.get("kind")
+                if is_point_cloud_layer(layer):
+                    rank = 0 if kind == VALUES and row.get("coding") == LAS else None
+                elif raster_rows.is_raster(layer):
+                    rank = 0 if kind == VALUES and row.get("coding") == PIXELS else 1 if kind == RANGE else None
+                else:
+                    rank = None
+                if rank is not None and (layer.id() not in found or rank < found[layer.id()][0]):
+                    found[layer.id()] = (rank, layer, tab.module_id(), row)
+        targets = [held[1:] for held in found.values()]
+        first = self._layer([target[0] for target in targets])
+        return sorted(targets, key=lambda target: target[0].id() != first.id())
+
+    def _cut_rows(self, module_id: str) -> List[Tuple[Any, str, Any]]:
+        """The sections of the duo, ``(cloud, its panel, its row)``."""
+        found, project = [], self._panels._project
+        for tab in self._tabs(module_id):
+            for row in tab.widgets():
+                layer = store.layer_of(row, project) if row.get("kind") == CLOUD_CUT and row.get("layer_id") else None
+                if layer is not None and is_point_cloud_layer(layer):
+                    found.append((layer, tab.module_id(), row))
+        return found
+
+    def _hint(self, module_id: str, name: str) -> None:
+        """What a click on the map will do, said under it."""
+        if name == CUT:
+            text = _tr("Click on the map: the section passes through this point.")
+        elif any(row["kind"] == RANGE for _layer, _owner, row in self._drops(module_id)[:1]):
+            text = _tr("Click a point: the range is set around its value.")
+        else:
+            text = _tr("Click a point: its class is chosen.")
+        bar = getattr(self._iface, "statusBarIface", None)
+        bar = bar() if callable(bar) else None
+        if bar is not None:
+            bar.showMessage(text, HINT_MS)
+
+    def _clicked(self, point: Any) -> None:
+        """A point of the map, for the button held: a choice of the duo, or the place of its section."""
+        panels, tool = self._panels, self._tool
+        module_id = tool[0] if tool is not None and tool[1] in POINTED else ""
+        if not module_id or panels._closed or panels._loading or panels.tab(module_id) is None or self._edited(module_id):
+            return
+        if panels._feedback is not None:
+            panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
+            return
+        panels.tab(module_id).set_status("")
+        try:
+            said = self._drop(module_id, point) if tool[1] == DROP else self._cut_through(module_id, point)
+        except (model.ModuleError, ValueError) as exc:
+            said = str(exc)
+        except RuntimeError:  # a layer on its way out of the project
+            logger.debug("The point clicked was not read", exc_info=True)
+            said = ""
+        if said and panels.tab(module_id) is not None:
+            panels.tab(module_id).set_status(said, True)
+        self.refresh()
+
+    def _drop(self, module_id: str, point: Any) -> str:
+        """The pipette at ``point``: the first layer of the duo read there sets its widget. What went wrong, "" else."""
+        panels, targets = self._panels, self._drops(module_id)
+        crs, context = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext()
+        for layer, owner, row in targets:
+            if is_point_cloud_layer(layer):
+                read = self._class_under(layer, point)
+            else:
+                found = raster_rows.value_under(layer, point, crs, context)
+                read = found[0] if found is not None else None
+            if read is None:
+                continue
+            changed = map_drop.toggled(row, read) if row["kind"] == VALUES else map_drop.around(row, read)
+            if changed is None:
+                return _tr("{value} is not in the list “{title}”.").format(value=f"{read:g}", title=row.get("title", ""))
+            if changed != row:
+                panels._row_changed(panels._generation, panels.tab(owner), changed)
+                panels.refresh_status()
+            return ""
+        return _tr("Nothing to read under the click in {layers}.").format(
+            layers=self._names(target[0] for target in targets)) if targets else ""
+
+    def _class_under(self, layer: Any, point: Any) -> Optional[int]:
+        """The class of the points of a cloud drawn under ``point``, as the class pipette of EXPLORING reads it; else
+        that of its points around it, read in the file (the map has not drawn them yet)."""
+        from ...adapters.qgis.coverage_layers.point_cloud_objects import class_under
+        from ...adapters.qgis.point_cloud_layer_adapter import class_at
+        code = class_at(layer, self._canvas, point)
+        if code is None and not cloud_cuts.refusal(layer):
+            here, radius = self._in_layer(point, layer, True)
+            if here is not None:
+                code = class_under(layer, here.x(), here.y(), radius)
+        return code
+
+    def _in_layer(self, point: Any, layer: Any, searched: bool = False) -> Any:
+        """``point`` of the map in the CRS of ``layer``, None when QGIS cannot take it there; with the radius QGIS
+        searches around a click, in the units of the layer, when ``searched``."""
+        from qgis.core import QgsCoordinateTransform, QgsPointXY
+        from qgis.gui import QgsMapTool
+        crs = self._canvas.mapSettings().destinationCrs()
+        try:
+            transform = QgsCoordinateTransform(crs, layer.crs(), self._panels._project.transformContext())
+            here = transform.transform(point)
+            if not searched:
+                return here
+            radius = float(QgsMapTool.searchRadiusMU(self._canvas))
+            there = transform.transform(QgsPointXY(point.x() + radius, point.y()))
+            return here, here.distance(there)
+        except Exception:  # noqa: BLE001 - QgsCsException: clicked out of what the CRS of the layer covers
+            logger.debug("A point clicked could not be taken to the CRS of a layer", exc_info=True)
+            return (None, 0.0) if searched else None
+
+    def _cut_through(self, module_id: str, point: Any) -> str:
+        """Each section of the duo whose cloud holds ``point`` passes through it. What went wrong, "" else."""
+        panels, beside, moved = self._panels, [], False
+        for layer, owner, row in self._cut_rows(module_id):
+            here, box = self._in_layer(point, layer), cloud_cuts.box_of(layer)
+            if here is None or not (box[0] <= here.x() <= box[2] and box[1] <= here.y() <= box[3]):
+                beside.append(layer)
+                continue
+            at, moved = round(at_of(box, here.y()) * STEPS) / STEPS, True
+            if at != row.get("at"):
+                panels._row_changed(panels._generation, panels.tab(owner), dict(row, at=at))
+        if self._drawer is not None:
+            self._drawer.unmark()
+        return "" if moved or not beside else _tr("The click is beside {layers}.").format(layers=self._names(beside))
 
     # --- the zone of a duo that reads a raster ------------------------------------------
 

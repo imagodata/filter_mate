@@ -2,19 +2,24 @@
 """The margin of the upper panel of a duo: what can be done on the map with its choice, as the margin of EXPLORING.
 
 Buttons of actions only (zoom, follow, choose, draw, write to a layer): none turns a widget on, a widget that chooses
-nothing filters nothing. Drawn like the mockup, without a background, and in view however far the panel is scrolled:
-the margin is a child of the page, put beside what the page shows; ``room`` keeps its place in the layout.
+nothing filters nothing. Which of them a panel shows goes by what its layers are (``set_tools``): features are chosen
+on the map, a raster and a point cloud take the pipette, a cloud the place of its section. Drawn like the mockup,
+without a background, and in view however far the panel is scrolled: the margin is a child of the page, put beside
+what the page shows; ``room`` keeps its place in the layout.
 """
 from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any, Dict, Iterable, Optional, Tuple
 
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSignal
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
 
-ZOOM, FOLLOW, PICK, ZONE, LAYER = "zoom", "follow", "pick", "zone", "layer"
-ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", ZONE: "draw_zone", LAYER: "layer_add"}
-HELD = (FOLLOW, PICK, ZONE)  # those that stay pressed
+ZOOM, FOLLOW, PICK, DROP, ZONE, CUT, LAYER = "zoom", "follow", "pick", "drop", "zone", "cut", "layer"
+# In the order they stand in
+ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop", ZONE: "draw_zone", CUT: "cut_place",
+         LAYER: "layer_add"}
+HELD = (FOLLOW, PICK, DROP, ZONE, CUT)  # those that stay pressed
+FEATURES = (ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18
 
 
@@ -31,6 +36,7 @@ class ActionMargin(QWidget):
         self.setObjectName("widget_module_actions")
         self.setAccessibleName(_tr("Actions on the map"))
         self._page, self._viewport, self._dark = page, None, None
+        self._names: Optional[Tuple[str, ...]] = None
         self.room = QWidget(page)
         self.room.setFixedWidth(BUTTON)
         self.room.hide()
@@ -52,10 +58,8 @@ class ActionMargin(QWidget):
             button.customContextMenuRequested.connect(
                 lambda place, action=name, at=button: self.menu_asked.emit(action, at.mapToGlobal(place)))
             column.addWidget(button)
-        height = len(ICONS) * BUTTON + (len(ICONS) - 1) * GAP
-        self.setFixedSize(BUTTON, height)
-        self.room.setMinimumHeight(height)
         self.hide()
+        self.set_tools(FEATURES)
         page.installEventFilter(self)
         self.room.installEventFilter(self)
         self.refresh_icons()
@@ -64,6 +68,22 @@ class ActionMargin(QWidget):
         if shown == self.isHidden():
             self.setVisible(shown)
             self.room.setVisible(shown)
+        self.place()
+
+    def tools(self) -> Tuple[str, ...]:
+        return self._names or ()
+
+    def set_tools(self, names: Iterable[str]) -> None:
+        """The buttons this panel shows, in the order of the margin; the others take no place."""
+        names = tuple(name for name in ICONS if name in tuple(names))
+        if names == self._names:
+            return
+        self._names = names
+        for name, button in self.buttons.items():
+            button.setVisible(name in names)
+        height = len(names) * BUTTON + max(0, len(names) - 1) * GAP
+        self.setFixedSize(BUTTON, height)
+        self.room.setMinimumHeight(height)
         self.place()
 
     def say(self, name: str, text: str, enabled: bool = True, held: bool = False) -> None:

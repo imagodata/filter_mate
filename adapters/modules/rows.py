@@ -9,7 +9,7 @@ from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ...core.modules.widget_types import (
-    CATEGORIES, CLOUD_KINDS, CLOUD_ONLY, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, left_pick,
+    CATEGORIES, CLOUD_ONLY, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, VALUES, left_pick,
     picked_rows, side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
@@ -28,11 +28,12 @@ WEB_SERVICE_SOURCE = "A web service layer cannot be the source of a spatial filt
 
 def _layer(reference, project, kind=""):
     layer = layer_of(dict(kind=kind, layer_id=reference, layer_name=reference), project)
-    if layer is None and kind not in CLOUD_KINDS:
+    if layer is None and kind not in (RANGE, VALUES):
+        # A raster or a cloud asked a widget it does not take: said in its words, not as a layer that is not there
         other = layer_of(dict(kind=RANGE, layer_id=reference, layer_name=reference), project)
         if raster_rows.is_raster(other):
             raster_rows.options(other, kind, "")  # raises: why it takes no such widget
-        if other is not None and kind not in PIXEL_KINDS:
+        if cloud_rows.is_cloud(other):
             raise WidgetError(cloud_rows.refusal())
     if layer is None:
         if kind in PIXEL_KINDS:
