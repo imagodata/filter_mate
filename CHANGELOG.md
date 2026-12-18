@@ -102,6 +102,11 @@ All notable changes to FilterMate will be documented in this file.
   buildings they hide too; a filter of the user's own still holds. One click is one step of Undo, in both panels of
   the pair. Panels with no list of the classes of the cloud have no object to choose: the button is greyed and says
   why. A click made while the cloud is read takes the place of the one before.
+- An orthophoto in the panels: the form of a panel offers a raster of several bands, as a "Clicked object" card.
+  "Outline an object", in the margin, outlines the object clicked on the photo, by SAM 2.1 or by the colour (chips of
+  the card; SAM is greyed and says why when its model is not installed). The card shows the object cut out of the
+  photo and its area, the map its outline, in yellow; it selects, it does not filter, and it takes no step of Undo.
+  "Write the choice to a new layer" writes the objects outlined in a layer of their own, with their area.
 - "Write the choice to a new layer" in the margin of a panel that reads a raster: the pixels its range, its classes
   and its zone keep become one polygon with its area, in a layer of its own above the raster, read in the background.
   The raster is not touched. A choice that keeps no pixel makes no layer, and says so. With a zone, only the pixels
