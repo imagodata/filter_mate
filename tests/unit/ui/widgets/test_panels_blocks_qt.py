@@ -183,11 +183,17 @@ def test_a_block_is_as_wide_as_what_it_shows_asks_and_the_window_is_filled(block
     assert sizes["module_m3"] > sizes["module_m1"]  # a chart asks more than a list to choose in
     handles = 2 * window.splitter.handleWidth()
     assert sum(sizes.values()) + handles == window.columns_scroll.viewport().width()
-    window.resize(800, 700)  # narrower than they ask: they scroll across, none cut
+    keys = ("module_m1", "module_m3", "module_m5")
+    window.resize(800, 700)  # narrower than they ask: they give way, each in proportion, the window still filled
+    _flush()
+    narrow = [window.block_of(key).width() for key in keys]
+    assert sum(narrow) + handles == window.columns_scroll.viewport().width() and narrow[1] > narrow[0]
+    for key in keys:  # what they need held: narrower still, they scroll across, none cut
+        window.block_of(key).setMinimumWidth(300)
+    window.fit_soon()  # as a panel that needs another width says it (``_Column.eventFilter``)
     _flush()
     assert window.splitter.width() > window.columns_scroll.viewport().width()
-    assert all(window.block_of(key).width() >= window.block_of(key).minimumSizeHint().width()
-               for key in ("module_m1", "module_m3", "module_m5"))
+    assert all(window.block_of(key).width() >= 300 for key in keys)
 
 
 def test_a_block_moves_and_widens_from_its_menu_and_its_keys(blocked):

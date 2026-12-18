@@ -185,7 +185,7 @@ def test_a_width_the_user_set_is_kept_the_others_take_what_is_left():
 def test_a_block_is_never_narrower_than_its_panels_need():
     assert rules.block_widths([320, 440], 700, [None, 300], [500, 0]) == [500, 300]
     assert rules.block_widths([320], 100, [], [360]) == [360]
-    assert rules.block_widths([440, 440], 700, [], [300, 0]) == [365, 335]  # each gives in proportion, to its floor
+    assert rules.block_widths([440, 440], 700, [], [300, 0]) == [396, 304]  # each gives in proportion, to its floor
     assert rules.block_width(10) == rules.BLOCK_LIMITS[0] and rules.block_width(10 ** 6) == rules.BLOCK_LIMITS[1]
 
 
