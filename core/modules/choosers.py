@@ -196,8 +196,9 @@ def clean_results(stored: Dict[str, Any], entry: Dict[str, Any]) -> Optional[Dic
     key = _text(stored.get("key"), MAX_FIELD)
     if not key or not entry.get("field"):
         return None
-    row = _completed(dict(entry, key=key, fields=_names(stored.get("fields"), MAX_COLUMNS), **_choice(stored)),
-                     stored, 0)
+    # The field of the names is the first column already: listed again, it stood twice (an agent did, 18/12/2026)
+    columns = [name for name in _names(stored.get("fields"), MAX_FIELDS) if name != entry["field"]][:MAX_COLUMNS]
+    row = _completed(dict(entry, key=key, fields=columns, **_choice(stored)), stored, 0)
     row.pop("subtitle", None)
     sort, lines = stored.get("sort"), stored.get("lines")
     if sort not in row["fields"]:

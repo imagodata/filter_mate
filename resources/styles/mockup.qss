@@ -1062,6 +1062,30 @@
     background-color: {fm_active};
     border-color: {fm_active_border};
 }
+/* « ‹ » and « › »: the names of the tabs move along the row when they have not all room. */
+#dockWidgetContents QPushButton#pushButton_duo_back,
+#dockWidgetContents QPushButton#pushButton_duo_forth {
+    background: transparent;
+    color: {fm_text};
+    border: none;
+    border-radius: 4px;
+    padding: 0px;
+    margin: 0px;
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 32px;
+    max-height: 32px;
+    font-size: 16px;
+    text-align: center;
+}
+#dockWidgetContents QPushButton#pushButton_duo_back:hover,
+#dockWidgetContents QPushButton#pushButton_duo_forth:hover {
+    background-color: {fm_hover};
+}
+#dockWidgetContents QPushButton#pushButton_duo_back:disabled,
+#dockWidgetContents QPushButton#pushButton_duo_forth:disabled {
+    color: {fm_text_disabled};
+}
 /* The line above each half (ui/widgets/half_header.py). */
 #dockWidgetContents QLabel#label_half_title {
     background: transparent;

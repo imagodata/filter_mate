@@ -155,6 +155,14 @@ def test_the_results_are_sorted_by_what_is_linked_first():
     assert make("results", key="id", lines=1000)["lines"] == choosers.MOST_LINES
 
 
+def test_the_field_of_the_names_is_not_a_column_again():
+    """2026-12-18: an agent listed « name » among the columns of results named by it: « Nom » stood twice."""
+    row = make("results", key="id", fields=["name", "tourism", "historic", "open"], sort="name")
+    assert row["fields"] == ["tourism", "historic", "open"] and row["sort"] == choosers.TITLE
+    kept = dict(make("results", key="id"), fields=["name", "tourism"], sort="tourism")  # as a project stored it
+    assert (stored(kept)["fields"], stored(kept)["sort"]) == (["tourism"], "tourism")
+
+
 def test_a_field_named_as_a_sort_is_sorted_by():
     """« title » and « related » are fields as any other: what sorts by the names is no name of a field."""
     row = make("results", key="id", fields=["title", "related"], sort="title", descending=True)
