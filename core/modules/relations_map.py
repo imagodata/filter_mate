@@ -234,16 +234,19 @@ def reach(layer: str, subject: str, links: Sequence[Link], order: Optional[Seque
 
 
 def _led(drawn: Map, node: Node) -> Tuple[List[str], Set[Link]]:
-    """(the layers that follow the choice of a widget, the links it goes through)."""
+    """(the layers that follow the choice of a widget, in the order the map shows them; the links it goes through)."""
     order = [card.layer for card in drawn.cards]
     if not node.acts:
         return [], set()
+    # A layer only a guessed link holds stands under the layer it would be linked to (``_frame``): what follows is
+    # worked out in the order of the cards, as without it, and said in the order of the map.
+    shown = _frame(drawn)[0] if drawn.guessed else order
     if node.targets:  # by where they stand: no link is followed
-        return [layer for layer in order if layer in node.targets], set()
+        return [layer for layer in shown if layer in node.targets], set()
     if node.panel in drawn.apart:
         return [], set()
     found, through = _carried(node.layer, drawn.subjects.get(node.panel) or node.layer, drawn.links, order)
-    return [layer for layer in order if layer in found], through
+    return [layer for layer in shown if layer in found], through
 
 
 def followed(drawn: Map, node: Node) -> List[str]:
@@ -503,33 +506,40 @@ def place(drawn: Map, width: int, label_wide: Optional[Callable[[Link], Optional
 
     # The label of a link around the layers ends on its line, between two of the layers it passes: where it hides
     # the fewest other lines, then the nearest to its lower end. One beside the label of the link the layer under
-    # there hangs by, two where that layer hangs by none.
+    # there hangs by, two where that layer hangs by none. The links of the project choose first, as if no link were
+    # guessed: a guessed one takes what they leave.
+    guessed = set(drawn.guessed) - set(drawn.links)
     stands: Dict[Link, int] = {}
-    for link in around:
+    for link in sorted(around, key=lambda link: link in guessed):
         low, high = sorted((at[link.parent], at[link.child]))
         ends = line_of[link] + 10
 
         def cost(index: int, link: Link = link, ends: int = ends, high: int = high) -> Tuple[bool, int, int]:
-            full = sum(1 for other in stands.values() if other == index) >= (1 if order[index] in hangs else 2)
-            hidden = sum(1 for other, line in line_of.items()
-                         if other != link and ends - most(link) <= line <= ends and passes(other, index))
+            def seen(other: Optional[Link]) -> bool:
+                """Whether ``link`` makes room for ``other``: a link of the project sees no guessed one."""
+                return other is not None and (link in guessed or other not in guessed)
+            room = 1 if seen(hangs.get(order[index])) else 2
+            full = sum(1 for other in stands.values() if other == index) >= room
+            hidden = sum(1 for other, line in line_of.items() if other != link and seen(other)
+                         and ends - most(link) <= line <= ends and passes(other, index))
             return full, hidden, high - index
         stands[link] = min(range(high, low, -1), key=cost)
     labels: Dict[Link, Rect] = {}
     for index in range(1, len(order)):
         middle = cards[order[index]][1] - LEVEL_GAP // 2
         hung = hangs.get(order[index])
-        guests = [link for link in around if stands[link] == index]
-        if hung is not None:  # above those of the links around that stand here too
-            start = line_of[hung] + 10 - most(hung) if hung in lanes else line_of[hung] - most(hung) // 2
-            labels[hung] = (start, middle - PILL // 2 - (SLOT if guests else 0), most(hung), PILL)
-        if hung is None and len(guests) == 1:
-            slots = [0]
-        else:  # one above the other; past the room of the two, side by side
-            slots = ([] if hung is not None else [-SLOT]) + [SLOT] * len(guests)
+        # The link the layer under hangs by above those of the links around that stand here too; those of the project
+        # first. Alone, in the middle; else one above the others, and past the room of the two, side by side.
+        here = sorted([*([hung] if hung is not None else []), *(link for link in around if stands[link] == index)],
+                      key=lambda link: link in guessed)
         taken: Dict[int, int] = {}  # where the next label of a slot ends
-        for link, slot in zip(guests, slots):
-            ends = min(line_of[link] + 10, taken.get(slot, line_of[link] + 10))
+        for rank, link in enumerate(here):
+            slot = 0 if len(here) == 1 else -SLOT if rank == 0 else SLOT
+            if link == hung:
+                ends = line_of[hung] + 10 if hung in lanes else line_of[hung] - most(hung) // 2 + most(hung)
+            else:
+                ends = line_of[link] + 10
+            ends = min(ends, taken.get(slot, ends))
             labels[link] = (ends - most(link), middle + slot - PILL // 2, most(link), PILL)
             taken[slot] = ends - most(link) - 6
     arms: Dict[str, int] = {}

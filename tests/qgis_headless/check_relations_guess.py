@@ -7,12 +7,16 @@ chooses a district above and counts the stops below.
 
 What it holds:
 
+- the districts filtered when the tab opens, no link is guessed with them; unfiltered, it is;
 - the map draws the two layers and the guessed link, dotted, its key « quartier ? » a button; the legend names it;
 - a district chosen does not reach the stops: no panel follows a guess;
 - a click on its key writes the relation in the project, marks the project modified, and the map draws it as a link
   of the project, its key « key quartier »: a district chosen now reaches the stops;
 - while the window is open, a click on that key takes the relation back: the link is guessed again;
-- once the window has closed, the relation is the project's: its key is a label again, it takes nothing back.
+- once the window has closed, from the dashboard too, the relation is the project's: its key is a label again;
+- a stop edited since the link was guessed: a click reads the values again, writes nothing and says why;
+- a layer of 150 000 features is not read when the tab opens, one of 60 000 is, within the time of the tab (noted);
+- another project: nothing the map added to the last one is taken back.
 """
 import faulthandler
 import json
@@ -112,8 +116,8 @@ def stops_of():
 STOPS = stops_of()
 
 
-def stored(name, fields, rows, geometry="Point"):
-    """A GeoPackage of ``rows``."""
+def stored(name, fields, rows, geometry="Point", driver="GPKG"):
+    """A GeoPackage of ``rows``, or a shapefile (no key of its own: read to be proved)."""
     memory = QgsVectorLayer(f"{geometry}?crs=EPSG:2154&" + "&".join(f"field={field}" for field in fields), name,
                             "memory")
     features = []
@@ -128,8 +132,8 @@ def stored(name, fields, rows, geometry="Point"):
         features.append(item)
     memory.dataProvider().addFeatures(features)
     options = QgsVectorFileWriter.SaveVectorOptions()
-    options.driverName, options.fileEncoding = "GPKG", "UTF-8"
-    path = str(WORK / f"{name}.gpkg")
+    options.driverName, options.fileEncoding = driver, "UTF-8"
+    path = str(WORK / (f"{name}.gpkg" if driver == "GPKG" else f"{name}.shp"))
     result = QgsVectorFileWriter.writeAsVectorFormatV3(memory, path, QgsProject.instance().transformContext(), options)
     assert result[0] == QgsVectorFileWriter.WriterError.NoError, result
     layer = QgsVectorLayer(path, name, "ogr")
@@ -189,14 +193,20 @@ def main():
     holder = panels._panels_window
     holder.resize(1400, 820)
     settle(600)
+    # --- a layer filtered (as a panel filters it) when the tab opens: its values are those of the filter -------------
+    districts.setSubsetString('"id" <= 4')
     QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
     page = holder.relations
     drawn = page.map
     guess = Link(districts.id(), "nom", stops.id(), "quartier")
+    check("a filtered layer: the map draws its layers, no link guessed with it", until(
+        lambda: districts.id() in drawn.cards and stops.id() in drawn.cards, 10) and drawn.drawn.guessed == (),
+        (list(drawn.cards), drawn.drawn.guessed))
+    districts.setSubsetString("")
     start = time.monotonic()
-    require("the map draws the guessed link", until(lambda: drawn.drawn.guessed == (guess,), 20),
+    require("unfiltered, the map draws the guessed link", until(lambda: drawn.drawn.guessed == (guess,), 20),
             (drawn.drawn.guessed, drawn.drawn.links, list(drawn.cards)))
-    note(f"the map with its guess: {round((time.monotonic() - start) * 1000)} ms")
+    note(f"the map with its guess, once unfiltered: {round((time.monotonic() - start) * 1000)} ms")
     settle(600)
 
     def shot(name):
@@ -266,19 +276,90 @@ def main():
           key and key.objectName())
     shot("03_taken_back.png")
 
-    # --- once the window has closed, it is the project's ------------------------------------------------------------
+    # --- once the window has closed, from the other tab too, it is the project's ----------------------------------
     QTest.mouseClick(key, Qt.MouseButton.LeftButton)
     require("confirmed again", until(lambda: drawn.drawn.links == (guess,), 10), drawn.drawn.links)
-    holder.hide()
+    settle(600)
+    QTest.mouseClick(holder.tab_buttons["dashboard"], Qt.MouseButton.LeftButton)
+    settle(600)
+    holder.hide()  # closed from the dashboard: the map was not shown
     settle(600)
     holder.show()
+    settle(600)
+    QTest.mouseClick(holder.tab_buttons["relations"], Qt.MouseButton.LeftButton)
     settle(1200)
     until(lambda: isinstance(key_of(guess), QLabel), 5)
     key = key_of(guess)
-    check("its key is a label of the project, it takes nothing back", isinstance(key, QLabel)
-          and key.objectName() == "label_relations_key" and key.text() == words
-          and len(project.relationManager().relations()) == 1, key and (type(key).__name__, key.objectName()))
+    check("closed from the dashboard: its key is a label of the project, it takes nothing back",
+          isinstance(key, QLabel) and key.objectName() == "label_relations_key" and key.text() == words
+          and not drawn.added and len(project.relationManager().relations()) == 1,
+          key and (type(key).__name__, key.objectName(), dict(drawn.added)))
     shot("04_kept.png")
+
+    # --- a value edited since the link was guessed: read again before it is written -----------------------------------
+    project.relationManager().removeRelation(relation.id())  # the user takes it out of the project
+    check("taken out of the project, the link is guessed again at once", until(
+        lambda: drawn.drawn.guessed == (guess,), 10), (drawn.drawn.links, drawn.drawn.guessed))
+    edited = next(stops.getFeatures())
+    stops.dataProvider().changeAttributeValues({edited.id(): {stops.fields().lookupField("quartier"): "Nulle part"}})
+    settle(1800)  # a turn of the map: the same filter, fields and features, the guess stays drawn
+    check("a value edited that changes no count: the guess stays drawn", drawn.drawn.guessed == (guess,),
+          drawn.drawn.guessed)
+    project.setDirty(False)
+    QTest.mouseClick(key_of(guess), Qt.MouseButton.LeftButton)
+    check("its values no longer tell it: nothing is written", until(lambda: drawn.drawn.guessed == (), 10)
+          and not project.relationManager().relations() and not project.isDirty(),
+          (drawn.drawn.guessed, list(project.relationManager().relations()), project.isDirty()))
+    settle(600)
+    check("and it is said under the map", (page.title.text(), page.words.text()) == (
+        relations_view._tr("This link was not added"),
+        relations_view._tr("The values of its two layers no longer tell it.")), (page.title.text(), page.words.text()))
+    shot("05_no_longer.png")
+
+    # --- what the tab costs the main thread: a layer too big to be read, one read --------------------------------------
+    from filter_mate.adapters.modules import ready_duos
+    dice = random.Random(3)
+
+    def places(count):
+        return [dict(id=key, quartier_id=dice.randint(1, 8), kind=dice.choice("ABCDEFGH"),
+                     at=(650000 + dice.randint(0, 1599), 6860000 + dice.randint(0, 799))) for key in range(1, count + 1)]
+    fields = ("id:integer", "quartier_id:integer", "kind:string(2)")
+    big = stored("Lieux", fields, places(150000), driver="ESRI Shapefile")
+    read = stored("Lieux2", fields, places(60000), driver="ESRI Shapefile")
+    project.addMapLayers([big, read])
+    for layer in (big, read):
+        modules.save_widget(below, dict(kind="stat", layer=layer.id(), aggregate="count", title=layer.name()))
+    require("the map draws the two places", until(lambda: big.id() in drawn.cards and read.id() in drawn.cards, 20),
+            list(drawn.cards))
+    settle(1200)
+    page._poll.stop()
+    timings = []
+    for _turn in range(2):
+        ready_duos.forget()  # nothing kept: every layer read again
+        start = time.monotonic()
+        page.refresh()
+        timings.append(round((time.monotonic() - start) * 1000))
+    start = time.monotonic()
+    page.refresh()
+    kept = round((time.monotonic() - start) * 1000)
+    note(f"the tab with {big.featureCount()} and {read.featureCount()} features, nothing kept: {timings} ms; kept: "
+         f"{kept} ms; guessed: {drawn.drawn.guessed}")
+    check("a layer of more than 100 000 features is not read when the tab opens",
+          not any(big.id() in (link.parent, link.child) for link in drawn.drawn.guessed), drawn.drawn.guessed)
+    check("the tab opens within its time, its layers read", max(timings) < 2500 and kept < 200, (timings, kept))
+    page._poll.start()
+
+    # --- another project: nothing the map added to the last one is taken back --------------------------------------
+    target = next((link for link in drawn.drawn.guessed if read.id() in (link.parent, link.child)), None)
+    note(f"guessed with the places read: {target}")
+    if target is not None:
+        QTest.mouseClick(key_of(target), Qt.MouseButton.LeftButton)
+        until(lambda: bool(drawn.added), 10)
+    added = dict(drawn.added)
+    project.clear()
+    settle(1500)
+    note(f"after the project is cleared: window shown {holder.isVisible()}, added before {added}")
+    check("another project: nothing the map added is taken back from it", not drawn.added, dict(drawn.added))
     check("no exception", not ERRORS, ERRORS[:2])
 
 
