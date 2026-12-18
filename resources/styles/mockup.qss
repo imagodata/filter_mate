@@ -1057,6 +1057,11 @@
 #dockWidgetContents QPushButton#pushButton_duo_create:pressed {
     background-color: {fm_active};
 }
+/* Its page stands over the panels (ui/widgets/ready_duos_page.py): the button pressed, as a tab. */
+#dockWidgetContents QPushButton#pushButton_duo_create:checked {
+    background-color: {fm_active};
+    border-color: {fm_active_border};
+}
 /* The line above each half (ui/widgets/half_header.py). */
 #dockWidgetContents QLabel#label_half_title {
     background: transparent;

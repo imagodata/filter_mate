@@ -107,6 +107,8 @@ def _tabs_class():
             self._create.setFixedSize(SQUARE, ROW_HEIGHT)
             self._create.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             self._creator: Any = None
+            self._creating = False  # the page of « + » is open
+            self.left_creating: Any = None  # called when another section opens under that page
             self.on_theme: Any = None  # called once its icons took the colours of another theme
             self._create.clicked.connect(self._on_create)
 
@@ -131,7 +133,7 @@ def _tabs_class():
             self._resting = resting
             self._names, self._counts = dict(names), dict(counts)
             self._hidden = set()
-            self._current = current
+            before, self._current = self._current, current
             if list(keys) != self._order:
                 self.set_sections(keys)
                 self._draw_icons(bool(self._dark()))
@@ -141,6 +143,8 @@ def _tabs_class():
                 if redrawn:
                     self._draw_icons(bool(self._dark()))
                 self.set_current(current)
+            if self._creating and current != before and self.left_creating is not None:
+                self.left_creating()  # another section opened under the page of « + », whoever opened it
 
         def set_elsewhere(self, entries: Iterable[Tuple[str, str]]) -> None:
             """``(section, name)`` of the panels of the other half while its row is not there: the list has them."""
@@ -161,6 +165,15 @@ def _tabs_class():
         def _on_create(self) -> None:
             if self._creator is not None and self._creator.isEnabled():
                 self._creator.click()
+            self.set_creating(self._creating)  # the click checked it, or not: the page says what it is
+
+        def set_creating(self, on: bool) -> None:
+            """The page of « + » stands over the panels: « + » is the button pressed, not the tab it covers."""
+            self._creating = on
+            self._create.setCheckable(on)
+            self._create.setChecked(on)
+            for name, chip in self._chips.items():
+                chip.setChecked(name == self._current and not on)
 
         def _new_chip(self) -> Any:
             return TabChip(self)
@@ -204,7 +217,7 @@ def _tabs_class():
         def set_current(self, key: Optional[str]) -> None:
             self._current = key if key in self._chips else None
             for name, chip in self._chips.items():
-                chip.setChecked(name == self._current)
+                chip.setChecked(name == self._current and not self._creating)
             self._fit_chips()
 
         def _is_tab(self, key: str) -> bool:

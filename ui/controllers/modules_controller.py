@@ -88,6 +88,8 @@ class ModulesController(QObject):
         self._auto_timer.timeout.connect(self._auto_apply)
         from .panel_duos import DuoActions
         self._duos = DuoActions(self)  # the buttons of the bar, for both panels of a duo
+        from .ready_duos import ReadyDuos
+        self.ready = ReadyDuos(self)  # « + »: the duos read in the links of the project
         from .panel_actions import PanelActions
         from .panel_facets import PanelFacets
         self._facets = PanelFacets(self)  # what the choices of the panels leave: their figures, the links Filter writes
@@ -111,10 +113,10 @@ class ModulesController(QObject):
                 signal.connect(self._inline_layers_changed)
         driver.layer_changed.connect(self._layer_changed)
         dock._fm_sections.on_reordered = self.reorder
-        self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Create panel"))
+        self.create_button = dock._fm_sections.bottom_rail.add_action("+", _tr("Add panels"))
         self.create_button.setObjectName("pushButton_module_create")
         self.create_button.setFixedSize(RAIL_HEIGHT, RAIL_HEIGHT)
-        self.create_button.clicked.connect(lambda: self.edit_module())
+        self.create_button.clicked.connect(lambda: self.add_panels())
         self._view = getattr(dock._fm_sections, "view", None)
         if self._view is not None:
             from .panel_criteria import PanelCriteria
@@ -499,6 +501,7 @@ class ModulesController(QObject):
         room = getattr(self._dock._fm_sections, "room", None)
         if room is not None:
             room.project_changed()
+        self.ready.close()  # the duos offered were those of the last project
         try:
             self._end_pass(restore=False)  # the layers of the old project are not put back into the next one
             if self._feedback is not None:
@@ -755,6 +758,12 @@ class ModulesController(QObject):
         editor.finished.connect(closed)
         editor.show()
         return editor
+
+    def add_panels(self):
+        """« + »: the duos read in the links of the project, on a page of the dock; the dialog that builds a panel by
+        hand when the dock has no row of tabs to show it under."""
+        if not self._closed and not self.ready.toggle():
+            self.edit_module()
 
     def edit_module(self, source_id="", mate=""):
         """The dialog that creates a panel; ``mate``: the panel it will open with, in the other stack."""
@@ -2065,6 +2074,7 @@ class ModulesController(QObject):
         self._action_timer.stop()
         self._auto_timer.stop()
         self._duos.forget()
+        self.ready.shutdown()
         self._driver.facets = None
         self._facets.forget()
         self._margin.teardown()
