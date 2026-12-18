@@ -20810,6 +20810,21 @@ Galing ito sa {1}, sinusuri gamit ang SHA-256 at inilalagay sa iyong profile ng 
         <translation>May iba pa?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Duo: sabay na bumubukas at nagfi-filter</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Itaas at ibaba: hiwalay na pinipili ang bawat isa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Iisang panel</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Buuin nang mano-mano</translation>
     </message>

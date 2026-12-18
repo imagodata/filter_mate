@@ -731,8 +731,8 @@ CHAT_ONLY = (
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=PROPOSE_PANELS, title="Propose custom panels for the project",
-        description=("Read the project and show the user a card of custom panels it could use, created only when "
-                     "they click Create. Creates nothing."),
+        description=("Read the project and show the user a card of the dashboards it could have (duos of custom "
+                     "panels), created only when they click Create. Creates nothing."),
         input_schema={"type": "object", "properties": {
             "layer": {"type": "string", "maxLength": 1000, "description": "Layer to explore; default the active one"},
             "limit": {"type": "integer", "minimum": 1, "maximum": 8, "default": 3}},

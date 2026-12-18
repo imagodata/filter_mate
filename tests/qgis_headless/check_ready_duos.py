@@ -28,7 +28,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsFeature, QgsGeometry, QgsPointXY, QgsProject, QgsRectangle, QgsRelation, QgsVectorFileWriter,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -392,6 +392,67 @@ def main():
     check("the page says there is nothing more, or offers the rest", plus().isVisible())
     shot("11_rest.png")
     modules.ready.close()
+
+    # --- what « Add » makes of a duo (18/12/2026): a duo, a panel above and one below, or a single panel
+    def again():
+        """The panels gone, their filters with them: the page with every offer back."""
+        modules.ready.close()
+        for module in store.read_modules(project):
+            modules.delete(module["id"])
+            settle(300)
+        until(lambda: idle() and not store.read_modules(project), 20)
+        settle(900)
+        return plus()
+
+    page = again()
+    require("the offers are back once the panels are gone", bool(page.cards), [said(card)[0] for card in page.cards])
+    forms = {str(radio.property("fm_form")): radio for radio in page.forms}
+    check("the page asks what Add makes, the duo first", list(forms) == ["duo", "apart", "single"]
+          and forms["duo"].isChecked() and all(radio.isVisible() for radio in page.forms)
+          and max(radio.geometry().bottom() for radio in page.forms) < page.add.geometry().top(),
+          [(key, radio.text(), radio.isChecked()) for key, radio in forms.items()])
+    QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+    settle()
+    pairs = len(listed(page.cards[0]))
+    shot("12_forms.png")
+    QTest.mouseClick(forms["single"], Qt.MouseButton.LeftButton, pos=QPoint(8, forms["single"].height() // 2))
+    settle()
+    check("a single panel is chosen", page.form() == "single", page.form())
+    QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+    until(lambda: not page.isVisible(), 10)
+    settle(1500)
+    made = store.read_modules(project)
+    check("a single panel for each duo of the offer, at the bottom, none linked", pairs >= 2 and len(made) == pairs
+          and not model.duos(made) and all(module["place"] == "bottom" for module in made),
+          (pairs, [(m["title"], m["place"], len(m["rows"])) for m in made]))
+    check("it holds what is chosen, then what filters", all(
+        module["rows"][0]["kind"] in ("pick", "results", "stat", "record") and len(module["rows"]) >= 2
+        for module in made),
+        [[row["kind"] for row in module["rows"]] for module in made])
+    check("the first one is open, alone", sections.bottom_key() == "module_" + made[0]["id"], sections.bottom_key())
+    shot("13_single.png")
+
+    page = again()
+    check("the form chosen is kept while the dock stays", page.form() == "single", page.form())
+    QTest.mouseClick(page.cards[0], Qt.MouseButton.LeftButton)
+    QTest.mouseClick(forms["apart"], Qt.MouseButton.LeftButton, pos=QPoint(8, forms["apart"].height() // 2))
+    settle()
+    QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+    until(lambda: not page.isVisible(), 10)
+    settle(1500)
+    made = store.read_modules(project)
+    check("a panel above and one below for each duo, none linked", len(made) == 2 * pairs and not model.duos(made)
+          and [module["place"] for module in made[:2]] == ["bottom", "top"],
+          [(m["title"], m["place"]) for m in made])
+    check("the chain of the dock is open: each half has its tabs", view.apart and view.lower_row.isVisible(),
+          (view.apart, view.unchained))
+    top = next((key for key in sections.top_rail.sections() if sections._open_in_stack(key)), None)
+    check("the two first ones are open, one above the other",
+          (top, sections.bottom_key()) == ("module_" + made[1]["id"], "module_" + made[0]["id"]),
+          (top, sections.bottom_key()))
+    shot("14_apart.png")
+    view.set_apart(False)
+    settle(400)
     check("no exception", not ERRORS, ERRORS[:2])
 
 

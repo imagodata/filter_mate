@@ -232,9 +232,18 @@ RULES: Tuple[Rule, ...] = (
        "create_module create_widget", skill="modules", needs="vector"),
     _r("panel_widget", _IN_PANEL, "create_widget remove_widget", skill="modules", needs="vector"),
     # 2026-12-13: the panels a project could use, proposed on a card from its profile (propose_panels)
-    _r("panels_proposed", r"\b(?:propos\w*|sugger\w*|suggest\w*|recommand\w*|recommend\w*|quels?|which|what)\b.{0,40}"
-       r"\b(?:panneaux?|panels?)\b|\bset up (?:my|this|the) project\b|\bprepar\w* (?:mon|ce|le) projet\b",
+    _r("panels_proposed", r"\b(?:(?<!\ba )propos\w*|sugger\w*|suggest\w*|recommand\w*|recommend\w*|offer\w*|quels?|which|what)\b"
+       r".{0,40}\b(?:panneaux?|panels?|duos?)\b|\bset up (?:my|this|the) project\b|\bprepar\w* (?:mon|ce|le) projet\b",
        "propose_panels", skill="modules", needs="vector"),
+    # 2026-12-18: « fais-moi un dashboard » built one long panel unasked; the card asks which dashboard first. Not for
+    # a dashboard that is there (deleted, exported, added to, not working): its words alone would offer the card.
+    _r("dashboard_asked", r"\b(?:dashboards?|tableaux?[ -]de[ -]bords?)\b|\b(?:cree\w*|creer|fai\w*|construi\w*|fabriqu\w*"
+       r"|prepar\w*|genere\w*|make|create|build|set up|met\w* en place|veux|voudrais|want|need|besoin)\b.{0,40}\bduos?\b",
+       "propose_panels", skill="modules", needs="vector",
+       not_words=r"\b(?:supprim\w*|retir\w*|enlev\w*|efface\w*|delete\w*|remove\w*|export\w*|pourquoi|why"
+                 r"|casse\w*|broken|vide|empty|ne (?:se |s')?\w+ (?:pas|plus)|(?:does|is|do)(?: not|n't))\b"
+                 r"|\b(?:au|aux|dans (?:le|mon|ce)|sur (?:le|mon|ce)|to|in|into|on) (?:the |my |this )?"
+                 r"(?:dashboards?|tableaux?[ -]de[ -]bords?)\b"),
     _r("chart", r"\b(?:graphique|chart|histogramm\w*|histogram|camembert|pie chart|treemap|diagramme|boxplot|boite a moustaches|"
        r"grands chiffres|big numbers|kpi\b|sunburst|sankey|radar chart|scatter ?plot|(?:line|area|bar) (?:chart|plot)|"
        r"en barres?|distribution des|trace une (?:aire|courbe|barre)|plot (?:the|a))", "show_chart"),

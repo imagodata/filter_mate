@@ -20810,6 +20810,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <translation>Что-нибудь ещё?</translation>
     </message>
     <message>
+        <location filename="../ui/controllers/ready_duos.py" line="58"/>
+        <source>Duo: opens and filters together</source>
+        <translation>Дуэт: открываются и фильтруют вместе</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="59"/>
+        <source>Top and bottom: each chosen on its own</source>
+        <translation>Сверху и снизу: каждая выбирается отдельно</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="60"/>
+        <source>Single panel</source>
+        <translation>Одна панель</translation>
+    </message>
+    <message>
         <source>Build one by hand</source>
         <translation>Собрать вручную</translation>
     </message>
