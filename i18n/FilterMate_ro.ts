@@ -9201,6 +9201,11 @@ Activați serverul MCP?</translation>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>„{0}” este citit prin rețea: faceți o copie locală a lui pentru a-l filtra într-un panou.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>Un raster primește un interval, o listă de clase sau valorile unei zone: nu are entități de numărat sau de desenat.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10923,6 +10928,56 @@ Activați serverul MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>Zonă</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>Pipetă: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>Pipetă: aceste panouri nu au niciun interval de raster și nicio listă de clase de reglat</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>Mutați secțiunea: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>Mutați secțiunea: aceste panouri nu afișează nicio secțiune a unui nor de puncte</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>Faceți clic pe hartă: secțiunea trece prin acest punct.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>Faceți clic pe un punct: intervalul se potrivește în jurul valorii sale.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>Faceți clic pe un punct: clasa sa este aleasă.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>{value} nu este în lista „{title}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>Nimic de citit sub clic în {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>Clicul nu atinge {layers}.</translation>
     </message>
 </context>
 <context>

@@ -9201,6 +9201,11 @@ Turn the MCP server on?</source>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>Το «{0}» διαβάζεται μέσω δικτύου: φτιάξτε τοπικό αντίγραφο για να το φιλτράρετε σε ένα πάνελ.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>Ένα ράστερ δέχεται εύρος, λίστα κλάσεων ή τις τιμές μιας ζώνης: δεν έχει οντότητες για μέτρηση ή σχεδίαση.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10923,6 +10928,56 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>Ζώνη</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>Σταγονόμετρο: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>Σταγονόμετρο: αυτά τα πάνελ δεν έχουν ούτε εύρος ράστερ ούτε λίστα κλάσεων προς ρύθμιση</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>Μετακίνηση της τομής: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>Μετακίνηση της τομής: αυτά τα πάνελ δεν εμφανίζουν καμία τομή νέφους σημείων</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>Κάντε κλικ στον χάρτη: η τομή περνά από αυτό το σημείο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>Κάντε κλικ σε ένα σημείο: το εύρος ρυθμίζεται γύρω από την τιμή του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>Κάντε κλικ σε ένα σημείο: επιλέγεται η κλάση του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>Το {value} δεν βρίσκεται στη λίστα «{title}».</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>Τίποτα για ανάγνωση κάτω από το κλικ στα {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>Το κλικ βρίσκεται δίπλα στα {layers}.</translation>
     </message>
 </context>
 <context>

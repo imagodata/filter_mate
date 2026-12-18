@@ -52,6 +52,27 @@ def _base_layer(layer: Any) -> Optional[QgsRasterLayer]:
     return layer if base == (layer.source(), layer.providerType()) else opened(*base)
 
 
+def value_under(layer: Any, point: Any, crs: Any, context: Any, base: Any = None) -> Optional[Tuple[float, Any]]:
+    """``(value, the point in the CRS of the raster)`` of the raster the user opened under ``point``, given in ``crs``:
+    a pixel its filter hides says its value too. None beside it, or where it holds no value.
+
+    Args:
+        context: The project, or its transform context.
+        base: The raster under its filter, when the caller keeps it open.
+    """
+    from qgis.core import QgsCoordinateTransform, QgsCsException
+    if crs != layer.crs():
+        try:
+            point = QgsCoordinateTransform(crs, layer.crs(), context).transform(point)
+        except QgsCsException:
+            return None
+    base = base if base is not None else _base_layer(layer)
+    if base is None or not base.extent().contains(point):
+        return None
+    value, known = base.dataProvider().sample(point, 1)
+    return (value, point) if known and value == value else None
+
+
 def _bands(layer: Any) -> Tuple[int, bool]:
     """``(how many, whether the first holds whole numbers)``, of the raster the user opened."""
     base = base_of(layer)
@@ -133,7 +154,8 @@ def options(layer: Any, kind: str, field: str) -> Dict[str, Any]:
         WidgetError: In the words of the user: another kind, a raster no widget filters, no value in it.
     """
     if kind not in (RANGE, VALUES, ZONE_VALUES):
-        raise WidgetError(_tr("A raster takes a range or a list of classes: it has no features to count nor to draw."))
+        raise WidgetError(_tr("A raster takes a range, a list of classes or the values of a zone: it has no features "
+                              "to count nor to draw."))
     refused = refusal(layer)
     if refused:
         raise WidgetError(refused)

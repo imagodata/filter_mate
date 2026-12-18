@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """The zone of a duo that reads a raster: drawn with the tool of FilterMate (those of QGIS select features), and its
 outline on the map as long as a panel in view keeps it; the line of the section of a point cloud a panel in view
-shows (the mockup of 16/12/2026)."""
+shows; the point clicked for the pipette of a duo, or for the place of its section (the mockup of 16/12/2026)."""
 from __future__ import annotations
 
 from typing import Any, List, Optional, Sequence, Tuple
@@ -41,19 +41,40 @@ def shape_names() -> Tuple[Tuple[str, str], ...]:
 
 class PanelZone(QObject):
     drawn = pyqtSignal(object)  # its polygon, in the CRS of the map
+    clicked = pyqtSignal(object)  # a point, in the CRS of the map
 
     def __init__(self, canvas: Any, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
         self._canvas = canvas
         self._tool: Optional[ShapeZoneTool] = None
+        self._pointer: Any = None  # the tool that gives a point clicked
         self._bands: List[Any] = []
         self._shown: Any = ()
         self._lines: List[Any] = []
         self._cuts: Any = ()
         self.shape = SHAPE_RECTANGLE
 
-    def is_on(self) -> bool:
-        return self._tool is not None and self._canvas.mapTool() is self._tool
+    def is_on(self, pointing: bool = False) -> bool:
+        """Whether the map holds the tool that draws a zone, or (``pointing``) the one that gives a point."""
+        tool = self._pointer if pointing else self._tool
+        return tool is not None and self._canvas.mapTool() is tool
+
+    def point(self) -> None:
+        """Take the tool that gives the point clicked, marked on the map until the tool is put away."""
+        if self._pointer is None:
+            from ..tools.pixel_picker_tool import PixelPickerTool
+            self._pointer = PixelPickerTool(self._canvas, COLOR)
+            self._pointer.picked.connect(self._picked)
+        if not self.is_on(True):
+            self._canvas.setMapTool(self._pointer)
+
+    def _picked(self, point: Any, _extend: bool = False) -> None:
+        self.clicked.emit(point)
+
+    def unmark(self) -> None:
+        """No mark where the map was clicked: what was asked shows there by itself (the line of a section)."""
+        if self._pointer is not None:
+            self._pointer.clear_marker()
 
     def start(self, shape: str = "") -> None:
         """Take the tool, drawing ``shape`` (the last one by default)."""
@@ -117,10 +138,13 @@ class PanelZone(QObject):
         try:
             self._clear()
             self._clear_cuts()
-            if self.is_on():
-                self._canvas.unsetMapTool(self._tool)
+            for tool in (self._tool, self._pointer):
+                if tool is not None and self._canvas.mapTool() is tool:
+                    self._canvas.unsetMapTool(tool)
             if self._tool is not None:
                 self._tool.zoneDrawn.disconnect(self.drawn)
+            if self._pointer is not None:
+                self._pointer.picked.disconnect(self._picked)
         except (RuntimeError, TypeError):  # the map is gone with QGIS
             pass
-        self._tool = None
+        self._tool = self._pointer = None
