@@ -10500,6 +10500,16 @@ Turn the MCP server on?</source>
         <translation>تُختار اللوحتان العلوية والسفلية على حدة. انقر لفتحهما معًا.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>انقر لربط «{above}» و«{below}»: ستُفتحان معًا.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>تُفتح «{title}» وحدها. انقر لاختيار لوحة النصف الآخر.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>فتح اللوحتين العلوية والسفلية معًا</translation>
@@ -16215,6 +16225,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>بلا لوحة أخرى</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>لم يتم الربط: ستفقد «{panel}» منطقتها التي تقرؤها «{mate}».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

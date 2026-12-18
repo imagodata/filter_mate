@@ -10500,6 +10500,16 @@ Vklopiti strežnik MCP?</translation>
         <translation>Zgornje in spodnje plošče se izbirajo posebej. Kliknite, da jih odprete skupaj.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Kliknite, da povežete plošči »{above}« in »{below}«: odpirali se bosta skupaj.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>Plošča »{title}« se odpre sama. Kliknite, da izberete ploščo druge polovice.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Odpri zgornje in spodnje plošče skupaj</translation>
@@ -16215,6 +16225,11 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Brez druge plošče</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Ni povezano: plošča »{panel}« bi izgubila svoje območje, ki ga bere »{mate}«.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

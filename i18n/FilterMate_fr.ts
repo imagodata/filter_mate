@@ -10301,6 +10301,16 @@ Activer le serveur MCP ?</translation>
         <translation>Les panneaux du haut et du bas se choisissent séparément. Cliquez pour les ouvrir ensemble.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Cliquez pour lier « {above} » et « {below} » : ils s’ouvriront ensemble.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>« {title} » s’ouvre seul. Cliquez pour choisir le panneau de l’autre moitié.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Ouvrir ensemble les panneaux du haut et du bas</translation>
@@ -16011,6 +16021,11 @@ Assurez-vous que la table PostgreSQL a une CLÉ PRIMAIRE définie.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Aucun autre panneau</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Non lié : « {panel} » perdrait sa zone, que lit « {mate} ».</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

@@ -10500,6 +10500,16 @@ Slå på MCP-serveren?</translation>
         <translation>De øvre og nedre panelene velges hver for seg. Klikk for å åpne dem sammen.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klikk for å koble sammen «{above}» og «{below}»: de åpnes deretter sammen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>«{title}» åpnes alene. Klikk for å velge panelet i den andre halvdelen.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Åpne øvre og nedre panel sammen</translation>
@@ -16215,6 +16225,11 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY definert.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Ikke noe annet panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Ikke koblet: «{panel}» ville miste sonen sin, som «{mate}» leser.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

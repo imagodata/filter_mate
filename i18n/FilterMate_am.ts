@@ -10500,6 +10500,16 @@ Turn the MCP server on?</source>
         <translation>የላይኛውና የታችኛው ፓነሎች ለየብቻ ይመረጣሉ። አብረው ለመክፈት ጠቅ ያድርጉ።</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>«{above}»ን እና «{below}»ን ለማገናኘት ጠቅ ያድርጉ፦ አብረው ይከፈታሉ።</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>«{title}» ለብቻው ይከፈታል። የሌላውን ግማሽ ፓነል ለመምረጥ ጠቅ ያድርጉ።</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>የላይኛውንና የታችኛውን ፓነሎች አብረው ክፈት</translation>
@@ -16215,6 +16225,11 @@ PostgreSQL ሰንጠረዥ PRIMARY KEY እንዳለው ያረጋግጡ።</trans
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>ሌላ ፓነል የለም</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>አልተገናኘም፦ «{panel}» «{mate}» የሚያነበውን ዞኑን ያጣል።</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
