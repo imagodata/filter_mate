@@ -22,10 +22,14 @@ class ChoiceTask(QgsTask):
     """The polygons of the pixels a selection keeps in a raster; made on the main thread, read in a worker."""
 
     def __init__(self, layer: Any, selection: Any, name: str, done: Callable[["ChoiceTask", bool], None]) -> None:
-        super().__init__(name, QgsTask.Flag.CanCancel)
+        super().__init__(f"FilterMate: {name}", QgsTask.Flag.CanCancel)
+        from ..qgis.coverage_layers import cache
         from ..qgis.coverage_layers.source_jobs import RasterSourceJob
-        self.layer_id, self.name, self.crs, self._done = layer.id(), name, layer.crs(), done
-        self.job = RasterSourceJob(layer, selection, filter_source=False)  # its provider cloned here, read there
+        self.layer_id, self.name, self.crs, self.selection, self._done = layer.id(), name, layer.crs(), selection, done
+        # Its provider cloned here, read there; the pixels as many as FILTERING reads of a raster source
+        self.job = RasterSourceJob(layer, selection, cache._config_value("raster_source_max_pixels", None),
+                                   filter_source=False)
+        _within_zone(self.job, selection)
         self.geometry = QgsGeometry()
         self.failure = ""
 
@@ -39,12 +43,31 @@ class ChoiceTask(QgsTask):
             logger.warning("The choice of a raster could not be read for a layer", exc_info=True)
             self.failure = str(exc) or type(exc).__name__
             return False
+        finally:
+            self.job.progress = None  # no cycle between the task and its job
 
     def finished(self, result: bool) -> None:
         try:
             self.job.release()
+            self.job.geometry = self.job.raw_geometry = QgsGeometry()
         finally:
-            self._done(self, result)
+            try:
+                self._done(self, result)
+            finally:
+                self.geometry = QgsGeometry()  # a polygon of many vertices: not held once its layer is made
+
+
+def _within_zone(job: Any, selection: Any) -> None:
+    """Read the pixels under the zone of the panels only, when there is one: the cells of the raster that the zone may
+    hold, not the whole raster cut afterwards (a zone of a hectare on a model of the terrain of a département)."""
+    from ..qgis.coverage_layers.zoned_selection import crossed, grown, window
+    if not selection.zones or selection.segments or selection.seeds or getattr(selection, "objects", ()):
+        return  # polygons already drawn; or an object grown from a click, that may pass beside the zone to reach it
+    cells = window(job._extent, job._width, job._height, crossed(selection.zones))
+    if cells is not None:
+        # A cell more around them: the slope of a pixel at the edge of the zone is read on its neighbours
+        around, _, _ = grown(cells, job._extent)
+        job._extent, job._width, job._height = around.extent, around.width, around.height
 
 
 def start(layer: Any, selection: Any, name: str, done: Callable[[ChoiceTask, bool], None]) -> ChoiceTask:
@@ -56,9 +79,14 @@ def start(layer: Any, selection: Any, name: str, done: Callable[[ChoiceTask, boo
 
 def layer_of(task: ChoiceTask) -> Tuple[Optional[QgsVectorLayer], Optional[float]]:
     """The layer in memory of what ``task`` read, and its area in square metres (None when unknown); no layer when the
-    choice keeps no pixel."""
+    choice keeps no pixel. Its polygon is the one Filter draws of the raster: the islands of a few pixels sieved and the
+    outline of a large choice smoothed, its area a little apart from the count of the pixels the cards say."""
     from ..qgis.coverage_layers.segmentation import ground_area
+    from ..qgis.coverage_layers.zoned_selection import _polygons
     geometry = QgsGeometry(task.geometry) if task.geometry is not None else QgsGeometry()
+    if not geometry.isNull() and not geometry.isEmpty():
+        # Its polygons alone: cut by a zone it touches, a selection is a collection with a line or a point in it
+        geometry = _polygons(geometry)
     if geometry.isNull() or geometry.isEmpty():
         return None, None
     geometry.convertToMultiType()
@@ -71,7 +99,9 @@ def layer_of(task: ChoiceTask) -> Tuple[Optional[QgsVectorLayer], Optional[float
     feature = QgsFeature(made.fields())
     feature.setAttributes([round(area, 2) if area is not None else None])
     feature.setGeometry(geometry)
-    if not made.dataProvider().addFeatures([feature]):
+    added = made.dataProvider().addFeatures([feature])
+    if not (added[0] if isinstance(added, tuple) else added) or made.featureCount() < 1:  # PyQGIS: (ok, features)
+        logger.warning(f"The polygon of the choice of '{task.name}' was refused by its layer in memory")
         return None, None
     made.updateExtents()
     made.renderer().setSymbol(QgsFillSymbol.createSimple({"color": FILL, "outline_color": LINE,

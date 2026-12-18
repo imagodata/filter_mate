@@ -467,3 +467,20 @@ def test_a_section_crosses_the_zones_the_panels_keep_for_its_cloud(env):
     driver.shares = lambda host_id: False
     assert driver.boxes("module_m2", cloud) == [] and driver.boxes("module_m1", cloud) == [wkt]
     driver.teardown()
+
+
+def test_the_choice_of_a_raster_is_the_one_of_the_panels_of_its_duo(env):
+    driver, raster = env.driver, types.SimpleNamespace(id=lambda: "R")
+    wkt = "Polygon ((0 0, 10 0, 10 10, 0 10, 0 0))"
+    zone = dict(id="m1.w9", kind="map_zone", layer_id="R", layer_name="Height", field="@", title="Zone", wkt=wkt,
+                area=100.0, on=True)
+    hosts = [Host("module_m1", []), Host("module_m2", [])]
+    hosts[0].choices = lambda: [zone, dict(zone, id="m1.w8", layer_id="C", field="XY")]  # a zone of a cloud: not its
+    hosts[1].choices = lambda: []
+    for host in hosts:
+        driver.add_host(host)
+    driver.shares = lambda host_id: False
+    chosen = driver.raster_choice("module_m1", raster)
+    assert chosen is not None and not chosen.is_empty and len(chosen.zones) == 1
+    assert driver.raster_choice("module_m2", raster) is None
+    driver.teardown()

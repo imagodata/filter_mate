@@ -622,6 +622,32 @@ def main():
           and placed.parent() is below_it.parent()
           and placed.parent().children().index(placed) < below_it.parent().children().index(below_it))
     check("the raster is as it was", len(pixels(height)) == len(high), layer_filter.read(height))
+    held = QgsGeometry.fromWkt(zones()[0]["wkt"]).buffer(PIXEL, 1)
+    check("in the zone, where the pixels it keeps are", held.contains(shape), (shape.boundingBox().toString(2),
+                                                                            held.boundingBox().toString(2)))
+    symbol = made.renderer().symbol()
+    check("its symbol has the colour of the zones", (symbol.color().getRgb(), symbol.symbolLayer(0).strokeColor().getRgb())
+          == ((194, 24, 91, 48), (194, 24, 91, 255)), (symbol.color().getRgb(), symbol.symbolLayer(0).strokeColor().getRgb()))
+    from filter_mate.adapters.modules import raster_choice
+    asked = modules._driver.raster_choice(model.section_key(above), height)
+    probe = raster_choice.ChoiceTask(height, asked, "probe", lambda *_args: None)
+    box = QgsGeometry.fromWkt(zones()[0]["wkt"]).boundingBox()
+    read_cells = (probe.job._width, probe.job._height)
+    check("only the pixels around the zone are read", read_cells[0] < SIDE and read_cells[1] < SIDE
+          and probe.job._extent.contains(box)
+          and read_cells[0] <= round(box.width() / PIXEL) + 4 and read_cells[1] <= round(box.height() / PIXEL) + 4,
+          (read_cells, probe.job._extent.toString(2), box.toString(2)))
+    probe.job.release()
+    probe.geometry = QgsGeometry.fromWkt("GeometryCollection (Polygon ((650000 6860000, 650010 6860000, 650010 6860010, "
+                                         "650000 6860000)), LineString (650020 6860020, 650030 6860030))")
+    parts, _area = raster_choice.layer_of(probe)
+    kept_shape = next(parts.getFeatures()).geometry() if parts is not None else QgsGeometry()
+    check("a choice cut into a line by its zone keeps its polygons alone", parts is not None and parts.featureCount() == 1
+          and kept_shape.type() == QgsWkbTypes.GeometryType.PolygonGeometry and abs(kept_shape.area() - 50) < 1e-6,
+          kept_shape.asWkt(1))
+    probe.geometry = QgsGeometry()
+    check("a choice of no pixel, no layer", raster_choice.layer_of(probe) == (None, None))
+    del probe
     check("the map draws it", until(lambda: made.id() in [layer.id() for layer in canvas.layers()], 5),
           [layer.name() for layer in canvas.layers()])
     settings = QgsMapSettings()
@@ -635,8 +661,11 @@ def main():
     job.waitForFinished()
     image = job.renderedImage()
     image.save(str(SHOTS / "09b_choice_layer_alone.png"))
-    tinted = sum(1 for x in range(0, 400, 4) for y in range(0, 300, 4) if image.pixelColor(x, y).name() != "#ffffff")
-    check("in the colour of the zones", tinted > 0, (tinted, made.renderer().symbol().color().name()))
+    tinted = [image.pixelColor(x, y) for x in range(0, 400, 4) for y in range(0, 300, 4)
+              if image.pixelColor(x, y).name() != "#ffffff"]
+    rose = [colour for colour in tinted if colour.red() > colour.green() + 8 and colour.blue() > colour.green()]
+    check("drawn in the colour of the zones", tinted and len(rose) >= 0.9 * len(tinted),
+          (len(tinted), len(rose), [colour.name() for colour in tinted[:5]]))
     seen = canvas.extent()
     canvas.setExtent(made.extent().buffered(10))
     canvas.refresh()

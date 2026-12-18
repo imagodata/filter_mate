@@ -29,7 +29,7 @@ from qgis.PyQt.QtWidgets import QMenu
 
 from ...adapters.modules import cloud_cuts, layer_filter, raster_choice, raster_rows, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
-from ...core.modules import map_drop, map_zone, model
+from ...core.modules import map_drop, map_zone, model, raster_filter
 from ...core.modules.cloud_cut import CLOUD_CUT, STEPS, at_of
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
@@ -92,16 +92,22 @@ class PanelActions(QObject):
         if module_id in (None, self._followed):
             self._follow_timer.stop()
             self._followed = ""
+        if module_id is None:  # the pixels of a raster of the project left: their layer would go to the next one
+            self._stop_writing(list(self._writing))
+
+    def _stop_writing(self, raster_ids: List[str]) -> None:
+        """The layers of the choice of these rasters are no longer awaited: their tasks end, and are not heard."""
+        for raster_id in raster_ids:
+            task = self._writing.pop(raster_id, None)
+            try:
+                if task is not None:
+                    task.cancel()
+            except RuntimeError:  # over, and deleted by QGIS
+                pass
 
     def teardown(self) -> None:
         self.forget()
         self._hand_timer.stop()
-        writing, self._writing = list(self._writing.values()), {}
-        for task in writing:
-            try:
-                task.cancel()
-            except RuntimeError:  # over, and deleted by QGIS
-                pass
         driver = self._panels._driver
         driver.claims = None
         if self._drawer is not None:
@@ -304,9 +310,8 @@ class PanelActions(QObject):
         margin.say(CUT, _tr("Move the section: {layer}").format(layer=self._names(target[0] for target in moved))
                    if moved else _tr("Move the section: these panels show no section of a point cloud"), bool(moved),
                    held and self._tool[1] == CUT)
-        written = self._names(self._written(module["id"], layers) + [raster for raster, _chosen in
-                                                                     self._pixels(module["id"])])
-        margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=written)
+        written = self._written(module["id"], layers) + [raster for raster, _chosen in self._pixels(module["id"], cut)]
+        margin.say(LAYER, _tr("Write the choice to a new layer: {layer}").format(layer=self._names(written))
                    if written else _tr("Nothing is chosen to write to a layer"), bool(written))
         if held:
             name = self._tool[1]
@@ -862,13 +867,19 @@ class PanelActions(QObject):
                    for layer_id in module.get("applied") or ()}
         return [layer for layer in layers if layer.id() in applied and layer.subsetString()]
 
-    def _pixels(self, module_id: str) -> List[Tuple[Any, Any]]:
-        """The rasters of the duo whose pixels the panels choose, each with its choice (``RasterSelection``)."""
+    def _pixels(self, module_id: str, shown: Optional[List[Any]] = None) -> List[Tuple[Any, Any]]:
+        """The rasters of the duo whose pixels the panels choose, each with its choice (``RasterSelection``).
+
+        Args:
+            shown: Its layers, when the caller has them (``zoned``): its rasters are among them.
+        """
         found, host = [], model.section_key(module_id)
-        for raster in self.rasters(module_id):
+        rasters = self.rasters(module_id) if shown is None else [layer for layer in shown if raster_rows.is_raster(layer)]
+        for raster in rasters:
             chosen = self._panels._driver.raster_choice(host, raster)
-            if chosen is not None and not chosen.is_empty:
-                found.append((raster, chosen))
+            if chosen is None or chosen.is_empty or raster_filter.keeps_none(chosen):
+                continue  # no choice, or one that keeps no pixel: the classes of none of them
+            found.append((raster, chosen))
         return found
 
     def write(self, module_id: str) -> List[QgsVectorLayer]:
@@ -876,9 +887,16 @@ class PanelActions(QObject):
         pixels a raster keeps are read in the background: their layer comes once they are (``_pixels_read``)."""
         from ...infrastructure.feedback import show_info, show_warning
         for raster, chosen in self._pixels(module_id):
-            if raster.id() not in self._writing:  # asked twice: the layer is already on its way
+            reading = self._writing.get(raster.id())
+            if reading is not None and reading.selection == chosen:
+                continue  # asked twice: the layer is already on its way
+            self._stop_writing([raster.id()])  # read for a choice that is no longer the one of the panels
+            try:
                 name = _tr("{layer}, choice").format(layer=raster.name())
                 self._writing[raster.id()] = raster_choice.start(raster, chosen, name, self._pixels_read)
+            except Exception:  # noqa: BLE001 - a raster whose provider cannot be cloned: the others are still written
+                logger.warning(f"The choice of the raster '{raster.name()}' could not be read", exc_info=True)
+                show_warning(_tr("{layer}: the layer could not be written.").format(layer=raster.name()))
         made = []
         for layer in self._written(module_id, self.layers(module_id)):
             picked = layer.selectedFeatureIds()
@@ -907,32 +925,35 @@ class PanelActions(QObject):
         return made
 
     def _pixels_read(self, task: Any, result: bool) -> None:
-        """The pixels of the choice of a raster are read: their layer, above the raster."""
-        from ...core.modules.criteria import number
-        from ...core.modules.raster_filter import area_text
-        from ...infrastructure.feedback import show_info, show_warning
-        if self._writing.get(task.layer_id) is task:
-            del self._writing[task.layer_id]
+        """The pixels of the choice of a raster are read: their layer, above the raster. Not for a task no longer
+        awaited: its project closed, its choice changed since."""
+        if self._writing.get(task.layer_id) is not task:
+            return
+        del self._writing[task.layer_id]
         if self._panels._closed:
             return
+        from ...infrastructure.feedback import show_info, show_warning
+        from ..widgets.row_controls import number_text
         try:
             raster = self._panels._project.mapLayer(task.layer_id)
-            label = raster.name() if raster is not None else task.name
+            if raster is None:  # removed while its pixels were read: no layer of a raster that is gone
+                logger.debug(f"The raster of '{task.name}' left before its choice was written")
+                return
             if not result:
                 if not task.isCanceled():
-                    logger.warning(f"The choice of the raster '{label}' was not written: {task.failure}")
-                    show_warning(_tr("{layer}: the layer could not be written.").format(layer=label))
+                    logger.warning(f"The choice of the raster '{raster.name()}' was not written: {task.failure}")
+                    show_warning(_tr("{layer}: the layer could not be written.").format(layer=raster.name()))
                 return
             made, area = raster_choice.layer_of(task)
             if made is None:
-                show_warning(_tr("{layer}: the choice keeps no pixel.").format(layer=label))
+                show_warning(_tr("{layer}: the choice keeps no pixel.").format(layer=raster.name()))
                 return
             self._add(made, raster)
-            size, unit = area_text(area)
-            show_info(_tr("New layer “{name}”: {area}.").format(name=made.name(), area=f"{number(float(size))} {unit}")
+            size, unit = raster_filter.area_text(area)
+            show_info(_tr("New layer “{name}”: {area}.").format(name=made.name(), area=f"{number_text(float(size))} {unit}")
                       if size else _tr("New layer “{name}”: {count} features.").format(name=made.name(), count=1))
-        except RuntimeError:  # the project, or the raster, on its way out
-            logger.debug("The layer of the choice of a raster was not added", exc_info=True)
+        except Exception:  # noqa: BLE001 - the project, or the raster, on its way out: no layer, and QGIS goes on
+            logger.warning("The layer of the choice of a raster was not added", exc_info=True)
 
     def _add(self, copy: QgsVectorLayer, source: Any) -> None:
         project = self._panels._project
