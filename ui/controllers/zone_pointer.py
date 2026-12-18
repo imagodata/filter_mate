@@ -6,7 +6,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.core import QgsCoordinateTransform, QgsCsException, QgsPointXY, QgsProject
+from qgis.core import QgsPointXY, QgsProject
 from qgis.PyQt.QtCore import QEvent, QObject, QTimer
 
 from ...adapters.modules import raster_rows
@@ -81,18 +81,12 @@ class ZonePointer(QObject):
     def _read(self, layer: Any, slope: bool = True) -> Optional[Dict[str, Optional[float]]]:
         """The value under the pointer, and its ``slope`` for a card that shows it (nine pixels read)."""
         from ...adapters.qgis.coverage_layers.raster_adapter import RasterDerivative, terrain_values_at
-        point, crs = self._point, self._canvas.mapSettings().destinationCrs()
-        if crs != layer.crs():
-            try:
-                point = QgsCoordinateTransform(crs, layer.crs(), QgsProject.instance()).transform(point)
-            except QgsCsException:
-                return None
         base = self._base(layer)
-        if base is None or not base.extent().contains(point):
+        found = raster_rows.value_under(layer, self._point, self._canvas.mapSettings().destinationCrs(),
+                                        QgsProject.instance(), base) if base is not None else None
+        if found is None:
             return None
-        value, known = base.dataProvider().sample(point, 1)
-        if not known:
-            return None
+        value, point = found
         return {VALUE: value, SLOPE: terrain_values_at(base, point, 1).get(RasterDerivative.SLOPE_DEGREES)
                 if slope else None}
 

@@ -9201,6 +9201,11 @@ De MCP-server inschakelen?</translation>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>“{0}” wordt via het netwerk gelezen: maak er een lokale kopie van om het in een paneel te filteren.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>Een raster neemt een bereik, een lijst met klassen of de waarden van een zone: het heeft geen objecten om te tellen of te tekenen.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10923,6 +10928,56 @@ De MCP-server inschakelen?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>Zone</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>Pipet: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>Pipet: deze panelen hebben geen bereik van een raster of lijst met klassen om in te stellen</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>De doorsnede verplaatsen: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>De doorsnede verplaatsen: deze panelen tonen geen doorsnede van een puntenwolk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>Klik op de kaart: de doorsnede gaat door dit punt.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>Klik op een punt: het bereik wordt rond de waarde ervan ingesteld.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>Klik op een punt: de klasse ervan wordt gekozen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>{value} staat niet in de lijst “{title}”.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>Niets te lezen onder de klik in {layers}.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>De klik ligt naast {layers}.</translation>
     </message>
 </context>
 <context>

@@ -9201,6 +9201,11 @@ Turn the MCP server on?</source>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>“{0}” ถูกอ่านผ่านเครือข่าย: สร้างสำเนาในเครื่องก่อนจึงจะกรองในแผงได้</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>ราสเตอร์รับช่วงค่า รายการคลาส หรือค่าของโซน: ไม่มีฟีเจอร์ให้นับหรือวาด</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10923,6 +10928,56 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>โซน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>หลอดดูดสี: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>หลอดดูดสี: แผงเหล่านี้ไม่มีช่วงค่าของราสเตอร์หรือรายการคลาสให้ตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>ย้ายหน้าตัด: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>ย้ายหน้าตัด: แผงเหล่านี้ไม่แสดงหน้าตัดของพอยต์คลาวด์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>คลิกบนแผนที่: หน้าตัดจะผ่านจุดนี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>คลิกที่จุด: ช่วงค่าจะถูกตั้งรอบค่าของจุดนั้น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>คลิกที่จุด: คลาสของจุดนั้นจะถูกเลือก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>{value} ไม่อยู่ในรายการ “{title}”</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>ไม่มีสิ่งให้อ่านใต้ตำแหน่งที่คลิกใน {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>ตำแหน่งที่คลิกอยู่ข้าง {layers}</translation>
     </message>
 </context>
 <context>

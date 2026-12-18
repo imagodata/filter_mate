@@ -9201,6 +9201,11 @@ Vklopiti strežnik MCP?</translation>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>»{0}« se bere prek omrežja: naredite njegovo lokalno kopijo, da ga boste lahko filtrirali v plošči.</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>Raster sprejme obseg, seznam razredov ali vrednosti območja: nima objektov, ki bi jih bilo mogoče šteti ali risati.</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10923,6 +10928,56 @@ Vklopiti strežnik MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>Območje</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>Kapalka: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>Kapalka: te plošče nimajo ne obsega rastra ne seznama razredov za nastavitev</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>Premakni prerez: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>Premakni prerez: te plošče ne kažejo nobenega prereza oblaka točk</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>Kliknite na zemljevid: prerez poteka skozi to točko.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>Kliknite točko: obseg se nastavi okoli njene vrednosti.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>Kliknite točko: izbere se njen razred.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>{value} ni na seznamu „{title}“.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>Pod klikom ni v {layers} nič za prebrati.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>Klik je ob slojih {layers}.</translation>
     </message>
 </context>
 <context>

@@ -9201,6 +9201,11 @@ MCP सर्वर चालू करें?</translation>
         <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
         <translation>“{0}” नेटवर्क से पढ़ा जाता है: पैनल में फ़िल्टर करने के लिए उसकी स्थानीय प्रति बनाएँ।</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
+        <translation>रास्टर में परास, वर्गों की सूची या किसी क्षेत्र के मान लिए जाते हैं: उसमें गिनने या बनाने के लिए फ़ीचर नहीं हैं।</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -10923,6 +10928,56 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="452"/>
         <source>Zone</source>
         <translation>क्षेत्र</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="230"/>
+        <source>Pipette: {layer}</source>
+        <translation>पिपेट: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="231"/>
+        <source>Pipette: these panels have no range of a raster nor list of classes to set</source>
+        <translation>पिपेट: इन पैनलों में सेट करने के लिए न रास्टर की परास है, न वर्गों की सूची</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="238"/>
+        <source>Move the section: {layer}</source>
+        <translation>अनुप्रस्थ काट स्थानांतरित करें: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="239"/>
+        <source>Move the section: these panels show no section of a point cloud</source>
+        <translation>अनुप्रस्थ काट स्थानांतरित करें: ये पैनल पॉइंट क्लाउड का कोई अनुप्रस्थ काट नहीं दिखाते</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="477"/>
+        <source>Click on the map: the section passes through this point.</source>
+        <translation>मानचित्र पर क्लिक करें: अनुप्रस्थ काट इस बिंदु से गुज़रता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="479"/>
+        <source>Click a point: the range is set around its value.</source>
+        <translation>किसी बिंदु पर क्लिक करें: परास उसके मान के आसपास सेट हो जाती है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="481"/>
+        <source>Click a point: its class is chosen.</source>
+        <translation>किसी बिंदु पर क्लिक करें: उसका वर्ग चुन लिया जाता है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="522"/>
+        <source>{value} is not in the list “{title}”.</source>
+        <translation>{value} सूची «{title}» में नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="527"/>
+        <source>Nothing to read under the click in {layers}.</source>
+        <translation>{layers} में क्लिक के नीचे पढ़ने के लिए कुछ नहीं है।</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="573"/>
+        <source>The click is beside {layers}.</source>
+        <translation>क्लिक {layers} के बाहर है।</translation>
     </message>
 </context>
 <context>

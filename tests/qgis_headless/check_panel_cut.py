@@ -22,7 +22,7 @@ from qgis.core import (
     Qgis, QgsApplication, QgsDoubleRange, QgsFeature, QgsGeometry, QgsPointCloudLayer, QgsPointXY, QgsProject,
     QgsRectangle, QgsVectorFileWriter, QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSettings, Qt, QTimer
+from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSettings, Qt, QTimer
 from qgis.PyQt.QtTest import QTest
 import qgis.utils
 
@@ -407,6 +407,82 @@ def main():
     check("with its line on the map", drawer is not None and drawer.cut_count() == 1,
           drawer.cut_count() if drawer is not None else None)
     shot("04_opened_again.png")
+
+    # --- the margin of a duo that reads a cloud ---------------------------------------------------------------------
+    lower = modules.create("Classes", widget=dict(kind="values", layer=cloud.id(), field="Classification"))
+    upper = modules.create("Coupe", place="top", mate=lower, widget=dict(kind="cloud_cut", layer=cloud.id()))
+    click(model.section_key(upper))
+    canvas.setExtent(cloud.extent())
+    canvas.refresh()
+    until(lambda: not canvas.isDrawing(), 30)
+    settle(1500)
+    margin, tools = modules._margin, modules.tab(upper).actions
+    margin.refresh()
+    check("the margin of a cloud: zoom, follow, the pipette and the section", tools.tools() == (
+        "zoom", "follow", "drop", "cut"), tools.tools())
+    check("each says the cloud", (tools.buttons["drop"].toolTip(), tools.buttons["cut"].toolTip()) == (
+        "Pipette: LiDAR", "Move the section: LiDAR"), (tools.buttons["drop"].toolTip(), tools.buttons["cut"].toolTip()))
+    read(upper)
+
+    def click_map(x, y):
+        place = canvas.getCoordinateTransform().transform(QgsPointXY(x, y))
+        QTest.mouseClick(canvas.viewport(), Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                         QPoint(round(place.x()), round(place.y())))
+        settle(900)
+    QTest.mouseClick(tools.buttons["cut"], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("the tool of the section is on the map", margin._zones().is_on(True) and tools.buttons["cut"].isChecked(),
+          canvas.mapTool())
+    where, given = strip(0.3)
+    click_map((where.west + where.east) / 2, where.north)
+    moved, placed = control(upper, "cloud_cut")
+    check("a click on the map: the section passes there", placed["at"] == 0.3 and moved.handle.value() == 30, placed)
+    moved, cut = read(upper)
+    check("it reads the points of this place", 0 < len(cut.along) == len(given), (len(cut.along), len(given)))
+    drawer = margin._drawer
+    check("and its line on the map follows", drawer.cut_count() == 1 and abs(northing() - where.north) < 0.01,
+          (drawer.cut_count(), northing(), where.north))
+    listed = control(lower, "values")[1]
+    check("which chooses nothing: the list and the cloud are as they were", listed["chosen"] == listed["values"]
+          and cloud.subsetString() == "", (listed["chosen"], cloud.subsetString()))
+    box = cloud_cuts.box_of(cloud)
+    click_map(box[2] + (box[2] - box[0]) / 50, where.north)
+    check("a click beside the cloud leaves it there and says so", control(upper, "cloud_cut")[1]["at"] == 0.3
+          and modules.tab(upper)._status.text() == "The click is beside LiDAR.", modules.tab(upper)._status.text())
+    shot("05_section_moved.png")
+    shot("05_section_moved_map.png", canvas)
+
+    QTest.mouseClick(tools.buttons["drop"], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("the pipette takes the tool, and the section lets its button go", margin._zones().is_on(True)
+          and tools.buttons["drop"].isChecked() and not tools.buttons["cut"].isChecked(), canvas.mapTool())
+    target = given[len(given) // 2]
+    reach = 3 * canvas.mapUnitsPerPixel() + 1.0
+    around = QgsRectangle(target["X"] - reach, target["Y"] - reach, target["X"] + reach, target["Y"] + reach)
+    near = {int(point["Classification"]) for point in cloud.dataProvider().identify(
+        0.0, QgsGeometry.fromRect(around), QgsDoubleRange(), 1000000)}
+    click_map(target["X"], target["Y"])
+    chosen = control(lower, "values")[1]["chosen"]
+    check("a click on a point keeps its class alone", len(chosen) == 1 and chosen[0] in near
+          and len(listed["values"]) > 1, (chosen, sorted(near), listed["values"]))
+    check("it is a change to apply", bar["filter"].isEnabled() and cloud.subsetString() == "",
+          (bar["filter"].isEnabled(), cloud.subsetString()))
+    require("the section shows the class kept", until(
+        lambda: control(upper, "cloud_cut")[0].view._cut is not None
+        and not control(upper, "cloud_cut")[0].view._cut.kept.all(), 30))
+    shot("06_pipette.png")
+    click_map(target["X"], target["Y"])
+    check("a second click lets it go: the list chooses nothing again", control(lower, "values")[1]["chosen"]
+          == listed["values"], control(lower, "values")[1]["chosen"])
+    QTest.mouseClick(tools.buttons["drop"], Qt.MouseButton.LeftButton)
+    settle(300)
+    check("put away, the map has another tool", not margin._zones().is_on(True)
+          and not tools.buttons["drop"].isChecked(), canvas.mapTool())
+    modules.delete(upper)
+    modules.delete(lower)
+    settle(800)
+    click(key)
+    settle(1200)
 
     # --- the cloud goes ---------------------------------------------------------------------------------------------
     project.removeMapLayer(cloud.id())
