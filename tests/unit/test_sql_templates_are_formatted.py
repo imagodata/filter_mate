@@ -27,6 +27,7 @@ ALLOWLIST = {
     ("adapters/agent/modules_tools.py", "WIDGET_PANEL_FULL"),
     ("adapters/agent/modules_tools.py", "SPLIT_SMALL"),
     ("adapters/agent/modules_tools.py", "SPLIT_CHAINED"),
+    ("core/modules/band_words.py", "BY"),  # filled by band_words._said, with the sentences of WORDS
 }
 # QSS templates use their own ``{token}`` substitution tables.
 # Tile templates keep their ``{z}``, ``{x}``, ``{y}``: QGIS replaces them, for each tile it asks.
@@ -80,6 +81,9 @@ def _unformatted_templates(path: str) -> Iterator[Tuple[int, str]]:
                 "debug", "info", "warning", "error", "critical", "log", "exception",
                 "log_debug", "log_info", "log_warning", "log_error", "translate", "tr",
             }:
+                continue
+            # a module's own translate (``_tr``): the sentence is filled once in the language of the user
+            if isinstance(func, ast.Name) and func.id in {"_tr", "tr"}:
                 continue
         stmt = parent
         while stmt is not None and not isinstance(stmt, ast.stmt):
