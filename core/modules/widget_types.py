@@ -22,12 +22,13 @@ KINDS = (RANGE, VALUES, STAT, CHART)
 # the statistics QGIS keeps of it (adapters/modules/cloud_rows.py). The others read features, which a cloud has not.
 CLOUD_ONLY = (CLOUD_CUT,)  # a point cloud only: nothing in them is read in features
 CLOUD_KINDS = CLOUD_ONLY + (RANGE, VALUES)
+CLOUD_READ = CLOUD_KINDS + (MAP_ZONE,)  # the rows that read a cloud: its widgets, and the zone drawn on the map for it
 LAS = "las"  # ``coding`` of a list of values: the classes of a LiDAR point, shown by their names
 PIXELS = "pixels"  # ``coding`` too: the classes of a raster (a land cover), shown by the names of its legend
 CODED = (LAS, PIXELS)  # drawn as in EXPLORING, none kept is all of them
 # The widgets a raster of one band takes: their condition goes into the selection of pixels FilterMate keeps of it, and
 # what they show comes from its pixels (adapters/modules/raster_rows.py).
-PIXEL_KINDS = (MAP_ZONE, ZONE_VALUES)  # a raster only: nothing in them is read in features
+PIXEL_KINDS = (MAP_ZONE, ZONE_VALUES)  # nothing in them is read in features: a raster, or a cloud for its zone
 RASTER_KINDS = (RANGE, VALUES) + PIXEL_KINDS
 NO_FEATURES = PIXEL_KINDS + CLOUD_ONLY  # a vector layer takes none of them
 # Widgets that show the layer; a chart filters only with a choice that Filtrer applied (``applied_pick``).

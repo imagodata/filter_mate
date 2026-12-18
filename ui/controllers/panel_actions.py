@@ -7,8 +7,9 @@
   choice of the duo, that its Filter applies: it goes to the spatial filter that starts from this layer when the duo
   has one, else it is kept as a choice of the panel (``core/modules/map_choice.py``). A selection made any other way
   stays what it was, a selection.
-* The zone of a duo that reads a raster is drawn with the tool of FilterMate (``panel_zone.py``): it cuts the pixels of
-  each raster (``core/modules/map_zone.py``) and chooses the features it touches in the other layers.
+* The zone of a duo that reads a raster or a point cloud is drawn with the tool of FilterMate (``panel_zone.py``): it
+  cuts the pixels of each raster, keeps the points of each cloud in the box around it (``core/modules/map_zone.py``)
+  and chooses the features it touches in the other layers.
 * Write to a layer: what is chosen becomes a layer of its own, in memory.
 * The pipette, of a duo that reads a raster or a point cloud: the range of a raster is set around the value clicked,
   the class clicked is ticked in the list of the classes, or unticked (``core/modules/map_drop.py``).
@@ -27,7 +28,7 @@ from qgis.PyQt.QtWidgets import QMenu
 
 from ...adapters.modules import cloud_cuts, layer_filter, raster_rows, store
 from ...adapters.qgis.point_cloud_capability import is_point_cloud_layer
-from ...core.modules import map_drop, model
+from ...core.modules import map_drop, map_zone, model
 from ...core.modules.cloud_cut import CLOUD_CUT, STEPS, at_of
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.map_choice import MAP_CHOICE, MAX_KEYS
@@ -184,6 +185,13 @@ class PanelActions(QObject):
         return [layer for layer in self.shown(module_id) if raster_rows.is_raster(layer)
                 and not raster_rows.refusal(layer)] if self._viewport is not None else []
 
+    def zoned(self, module_id: str) -> List[Any]:
+        """The layers without features that keep the zone drawn for the duo: its rasters cut by its polygon, its point
+        clouds by the box around it."""
+        if self._viewport is None:
+            return []
+        return self.rasters(module_id) + [layer for layer in self.shown(module_id) if is_point_cloud_layer(layer)]
+
     def _layer(self, layers: List[QgsVectorLayer]) -> Optional[QgsVectorLayer]:
         """The one the tools work on: the active layer of QGIS when the duo reads it, else the first."""
         active = self._iface.activeLayer() if hasattr(self._iface, "activeLayer") else None
@@ -253,7 +261,7 @@ class PanelActions(QObject):
         reads no layer yet shows those of features.
 
         Args:
-            cut: Its rasters a zone cuts (``rasters``).
+            cut: Its rasters and its clouds a zone cuts (``zoned``).
         """
         clouds, rasters = any(map(is_point_cloud_layer, shown)), any(map(raster_rows.is_raster, shown))
         features = bool(layers) or not (clouds or rasters)
@@ -263,7 +271,7 @@ class PanelActions(QObject):
 
     def _say(self, tab: Any, module: Any) -> None:
         margin, shown, layers = tab.actions, self.shown(module["id"]), self.layers(module["id"])
-        cut = self.rasters(module["id"])
+        cut = self.zoned(module["id"])
         margin.set_tools(self._tools(shown, layers, cut))
         layer, picked = self._layer(layers), self._picked(layers)
         held = self._tool is not None and self._tool[0] == module["id"] and self._is_on()
@@ -356,7 +364,7 @@ class PanelActions(QObject):
     def _use(self, module_id: str, name: str, on: bool) -> None:
         if not on and self._tool is not None and self._tool[:2] != (module_id, name):
             return  # a button left pressed by a panel out of view: the tool in hand is another's
-        layer, own = self._layer(self.layers(module_id)), name == ZONE and bool(self.rasters(module_id))
+        layer, own = self._layer(self.layers(module_id)), name == ZONE and bool(self.zoned(module_id))
         if on and name in POINTED:
             self._tool = (module_id, name, OWN)
             self._zones().point()
@@ -389,7 +397,7 @@ class PanelActions(QObject):
         if name != ZONE or tab is None or not tab.actions.buttons[ZONE].isEnabled():
             return
         menu = QMenu(self._panels._dock)
-        if self.rasters(module_id):
+        if self.zoned(module_id):
             self._shape_menu(module_id, menu)
         for tool in ZONE_TOOLS if menu.isEmpty() else ():
             found = self._action(tool)
@@ -637,13 +645,16 @@ class PanelActions(QObject):
             return (None, 0.0) if searched else None
 
     def _cut_through(self, module_id: str, point: Any) -> str:
-        """Each section of the duo whose cloud holds ``point`` passes through it. What went wrong, "" else."""
+        """Each section of the duo whose cloud holds ``point`` passes through it: as near as the zone drawn for the
+        cloud lets it, when the panels keep one (the zones its card reads, ``WidgetsDriver.boxes``). What went wrong,
+        "" else."""
         panels, beside, moved = self._panels, [], False
         for layer, owner, row in self._cut_rows(module_id):
             here, box = self._in_layer(point, layer), cloud_cuts.box_of(layer)
             if here is None or not (box[0] <= here.x() <= box[2] and box[1] <= here.y() <= box[3]):
                 beside.append(layer)
                 continue
+            box = cloud_cuts.crossed(layer, panels._driver.boxes(model.section_key(owner), layer))
             at, moved, tab = round(at_of(box, here.y()) * STEPS) / STEPS, True, panels.tab(owner)
             if at != row.get("at") and tab is not None:
                 panels._row_changed(panels._generation, tab, dict(row, at=at))
@@ -651,10 +662,11 @@ class PanelActions(QObject):
             self._drawer.unmark()
         return "" if moved or not beside else _tr("The click is beside {layers}.").format(layers=self._names(beside))
 
-    # --- the zone of a duo that reads a raster ------------------------------------------
+    # --- the zone of a duo that reads a raster or a point cloud -------------------------
 
     def _zone_drawn(self, geometry: Any) -> None:
-        """The zone is a choice of the duo: of the pixels of its rasters, of the features it touches elsewhere."""
+        """The zone is a choice of the duo: of the pixels of its rasters, of the points of its clouds in the box around
+        it, of the features it touches elsewhere."""
         panels, module_id = self._panels, self._tool[0] if self._tool is not None else ""
         if not module_id or panels._closed or panels._loading or panels.tab(module_id) is None or self._edited(module_id):
             return
@@ -669,7 +681,7 @@ class PanelActions(QObject):
         panels.tab(module_id).set_status("")
         crs, context, beside = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext(), []
         try:
-            cut = self.rasters(module_id)
+            cut = self.zoned(module_id)
             # Each one read before any is kept: a zone that cannot be read leaves those of before
             zones = [(layer,) + self._zone_for(geometry, crs, layer, context) for layer in cut]
             self._forget_zones(module_id, {layer.id() for layer in cut})
@@ -689,14 +701,15 @@ class PanelActions(QObject):
 
     @staticmethod
     def _zone_for(geometry: Any, crs: Any, layer: Any, context: Any) -> Tuple[str, Optional[float]]:
-        """The zone as ``layer`` keeps it; beside it when QGIS cannot take the zone to its CRS."""
-        from ...adapters.qgis.coverage_layers.zoned_selection import zone_text
+        """The zone as ``layer`` keeps it, the box around it for a point cloud; beside it when QGIS cannot take the
+        zone to its CRS."""
+        from ...adapters.qgis.coverage_layers.zoned_selection import box_text, zone_text
         try:
-            return zone_text(geometry, crs, layer, context)
+            return (box_text if is_point_cloud_layer(layer) else zone_text)(geometry, crs, layer, context)
         except (model.ModuleError, ValueError):
             raise
         except Exception:  # noqa: BLE001 - QgsCsException: drawn out of what the CRS of the layer covers
-            logger.debug("A zone could not be taken to the CRS of a raster", exc_info=True)
+            logger.debug("A zone could not be taken to the CRS of a layer", exc_info=True)
             return "", None
 
     def _edited(self, module_id: str) -> bool:
@@ -709,23 +722,27 @@ class PanelActions(QObject):
         panels = self._panels
         owner, row = next((held for held in self._zone_rows(module_id) if held[1].get("layer_id") == layer.id()),
                           (module_id, None))
+        field = map_zone.BOX if is_point_cloud_layer(layer) else map_zone.FIELD
         if row is None:
             if not wkt:
                 return
             module = next(module for module in panels.modules() if module["id"] == module_id)
-            row = kinds.get(MAP_ZONE).make(dict(id=model.new_row_id(module), kind=MAP_ZONE, layer_id=layer.id(),
-                                                layer_name=layer.name(), title=_tr("Zone")))
+            row = kinds.get(MAP_ZONE).make(dict(
+                id=model.new_row_id(module), kind=MAP_ZONE, layer_id=layer.id(), layer_name=layer.name(),
+                title=_tr("Zone"), field=field))
             panels.save(model.with_row(panels.modules(), owner, row))  # without a zone: nothing waits for Filter yet
-        panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt=wkt, area=area))
+        # Of the sort of its layer now: kept by a version that wrote every zone as one of a raster, or drawn for
+        # another layer of this name
+        panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt=wkt, area=area, field=field))
         panels.refresh_status()
 
     def _zone_rows(self, module_id: str) -> List[Tuple[str, Any]]:
-        """The zones the duo keeps, one for each raster, with their panel."""
+        """The zones the duo keeps, one for each raster and each point cloud, with their panel."""
         return [(tab.module_id(), row) for tab in self._tabs(module_id) for row in tab.choices()
                 if row.get("kind") == MAP_ZONE]
 
     def _forget_zones(self, module_id: str, kept: Any = ()) -> None:
-        """Not those of the layers ``kept``: a raster no widget reads any more has no part in a zone drawn now."""
+        """Not those of the layers ``kept``: a layer no widget reads any more has no part in a zone drawn now."""
         panels = self._panels
         for owner, row in self._zone_rows(module_id):
             if row["wkt"] and row.get("layer_id") not in kept:
