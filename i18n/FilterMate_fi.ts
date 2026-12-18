@@ -11009,6 +11009,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Napsautuksen kohdalla ei ole kohdetta tasoissa {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Napsautettu kohde tasoissa {layers} on liian suuri: piirrä alue.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

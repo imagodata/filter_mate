@@ -11009,6 +11009,11 @@ Bật máy chủ MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Không có đối tượng nào dưới vị trí nhấp trong {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Đối tượng được nhấp trong {layers} quá lớn: hãy vẽ một vùng.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

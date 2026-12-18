@@ -73,6 +73,8 @@ class PanelActions(QObject):
         self._followed = ""  # the panel whose choice the map goes to next
         self._writing: dict = {}  # id of a raster -> the task that reads the pixels of its choice for a layer
         self._outlining: dict = {}  # id of a panel -> the task in which SAM outlines the object clicked for its duo
+        self._running: List[Any] = []  # every task started, until its callback runs (``_release``)
+        self._keeping = ""  # the panel a zone is being made the choice of (``_keep_drawn``)
         self._viewport = self._canvas.viewport() if hasattr(self._canvas, "viewport") else None
         if self._viewport is not None:
             self._viewport.installEventFilter(self)
@@ -103,18 +105,19 @@ class PanelActions(QObject):
 
     @staticmethod
     def _stop(tasks: dict, keys: List[str]) -> None:
-        """The tasks of ``keys`` in ``tasks`` are no longer awaited: they end, and are not heard."""
+        """The tasks of ``keys`` in ``tasks`` are no longer awaited: they end, and are not heard. One that runs is
+        cancelled, one still in the queue of QGIS flagged (``SegmentationController._stop``: QGIS 3.22 crashes on a
+        queued task cancelled); ``_running`` keeps each until its callback."""
+        from .segmentation_controller import SegmentationController
         for key in keys:
             task = tasks.pop(key, None)
-            try:
-                if task is not None:
-                    task.cancel()
-            except RuntimeError:  # over, and deleted by QGIS
-                pass
+            if task is not None:
+                SegmentationController._stop(task)
 
     def teardown(self) -> None:
         self.forget()
         self._hand_timer.stop()
+        raster_object.forget_encoded()
         driver = self._panels._driver
         driver.claims = None
         if self._drawer is not None:
@@ -486,6 +489,8 @@ class PanelActions(QObject):
     def _choosing(self, layer_id: str) -> str:
         """The panel the selection being made on ``layer_id`` is for, "" for none."""
         panels = self._panels
+        if self._keeping:  # a zone is being made the choice of this duo (``_keep_drawn``)
+            return self._keeping if any(layer.id() == layer_id for layer in self.layers(self._keeping)) else ""
         if self._tool is None or not self._hand or panels._closed or panels._loading or panels._feedback is not None:
             return ""
         if self._tool[1] in POINTED:  # a point was asked, not features: what is selected then is no choice of the duo
@@ -679,6 +684,7 @@ class PanelActions(QObject):
         """The object under ``point`` in the first raster of the duo there: its outline is the zone of the duo, as a
         zone drawn by hand. SAM 2.1 outlines it in the background when it is here, the colour at once else. What went
         wrong, "" else."""
+        self._stop(self._outlining, [module_id])  # the last click is the object wanted, whatever it finds
         beside = []
         for raster in [layer for layer in self.zoned(module_id) if raster_rows.is_raster(layer)]:
             here = self._in_layer(point, raster)
@@ -687,41 +693,56 @@ class PanelActions(QObject):
                 continue
             sam = raster_object.model()
             if sam is not None:
-                self._stop(self._outlining, [module_id])  # the last click is the object wanted
-                self._outlining[module_id] = raster_object.start(raster, here.x(), here.y(), self._visible_side(raster),
-                                                                 sam, self._outlined)
+                try:
+                    task = raster_object.start(raster, here.x(), here.y(), self._visible_side(raster), sam,
+                                               self._outlined)
+                except (RuntimeError, ValueError):  # the raster cannot be read again, or has no size of a pixel
+                    logger.warning(f"SAM could not look at '{raster.name()}'", exc_info=True)
+                    return QCoreApplication.translate("SegmentationController", "This raster cannot be segmented")
+                self._outlining[module_id] = task
+                self._running.append(task)
                 self._panels.tab(module_id).set_status(
                     QCoreApplication.translate("SegmentationController", "Preparing the segmentation of this area…"))
                 return ""
             chosen = self._panels._driver.raster_choice(model.section_key(module_id), raster)
             try:
-                shape = raster_object.patch(raster, here.x(), here.y(), chosen)
+                found = raster_object.patch(raster, here.x(), here.y(), chosen)
             except Exception:  # noqa: BLE001 - what the provider of the raster raises: no object, and QGIS goes on
                 logger.warning(f"No object was outlined in '{raster.name()}'", exc_info=True)
-                shape = QgsGeometry()
-            if shape.isEmpty():
-                return _tr("No object under the click in {layers}.").format(layers=raster.name())
-            self._keep_drawn(module_id, self._to_map(shape, raster))  # it says itself what went wrong
-            self._unmark()
-            return ""
+                found = raster_object.Patch(QgsGeometry())
+            return self._take_object(module_id, raster, found.geometry, found.truncated)
         return _tr("The click is beside {layers}.").format(layers=self._names(beside)) if beside else ""
+
+    def _take_object(self, module_id: str, raster: Any, shape: Any, truncated: bool = False) -> str:
+        """``shape``, an object found in ``raster`` (its CRS), is the zone of the duo; what went wrong, "" else."""
+        if truncated:  # its outline would be the side of the pixels read around the click
+            return _tr("The object clicked in {layers} is too large: draw a zone.").format(layers=raster.name())
+        drawn = self._to_map(shape, raster) if shape is not None and not shape.isEmpty() else None
+        if drawn is None:
+            return _tr("No object under the click in {layers}.").format(layers=raster.name())
+        self._keep_drawn(module_id, drawn)  # it says itself what went wrong
+        if self._tool is not None and self._tool[:2] == (module_id, OBJECT):
+            self._unmark()  # its outline is drawn where the point was
+        return ""
 
     def _outlined(self, task: Any, result: bool) -> None:
         """SAM saw the object clicked for a duo, or none: the zone of the duo, or why not. Not for a click no longer
-        awaited: another one since, its panels or its project gone."""
+        awaited: another click since, a zone drawn or cleared, its panels or its project gone."""
+        self._release(task)
         module_id = next((key for key, held in self._outlining.items() if held is task), "")
         if not module_id:
             return
         del self._outlining[module_id]
         panels = self._panels
-        tab = panels.tab(module_id)
-        if panels._closed or panels._loading or tab is None or self._edited(module_id):
-            return
         try:
-            raster = panels._project.mapLayer(task.layer_id)
-            tab.set_status("")
-            if raster is None:  # removed while SAM looked at it
+            tab = panels.tab(module_id)
+            if panels._closed or tab is None:
                 return
+            tab.set_status("")  # "Preparing the segmentation…" goes, whatever comes
+            raster = panels._project.mapLayer(task.layer_id)
+            if panels._loading or self._edited(module_id) or raster is None \
+                    or all(layer.id() != raster.id() for layer in self.zoned(module_id)):
+                return  # removed while SAM looked at it, or no longer read by the duo
             if not result:
                 if not task.isCanceled():
                     tab.set_status(QCoreApplication.translate(
@@ -729,17 +750,19 @@ class PanelActions(QObject):
                         task.failure or _tr("No object under the click in {layers}.").format(layers=raster.name())),
                         True)
                 return
-            if task.geometry.isEmpty():
-                tab.set_status(_tr("No object under the click in {layers}.").format(layers=raster.name()), True)
-                return
             if panels._feedback is not None:
                 tab.set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
                 return
-            self._keep_drawn(module_id, self._to_map(task.geometry, raster))
-            self._unmark()
+            said = self._take_object(module_id, raster, task.geometry)
+            if said:
+                tab.set_status(said, True)
+            self.refresh()
         except Exception:  # noqa: BLE001 - a slot of a task of QGIS: the zone stays as it was, and QGIS goes on
             logger.warning("The object outlined by SAM was not made the zone of a panel", exc_info=True)
-        self.refresh()
+
+    def _release(self, task: Any) -> None:
+        """Its callback runs: the task may go (QGIS 3.22 deletes one whose last Python reference goes while it runs)."""
+        self._running = [held for held in self._running if held is not task]
 
     def _unmark(self) -> None:
         """The point clicked goes: the outline of the object is drawn where it was."""
@@ -759,11 +782,15 @@ class PanelActions(QObject):
         return min(visible.width(), visible.height())
 
     def _to_map(self, shape: Any, layer: Any) -> Any:
-        """``shape``, given in the CRS of ``layer``, in that of the map."""
+        """``shape``, given in the CRS of ``layer``, in that of the map; None when QGIS cannot take it there."""
         from qgis.core import QgsCoordinateTransform
         geometry, crs = QgsGeometry(shape), self._canvas.mapSettings().destinationCrs()
         if layer.crs() != crs:
-            geometry.transform(QgsCoordinateTransform(layer.crs(), crs, self._panels._project.transformContext()))
+            try:
+                geometry.transform(QgsCoordinateTransform(layer.crs(), crs, self._panels._project.transformContext()))
+            except Exception:  # noqa: BLE001 - QgsCsException: out of what the CRS of the map covers
+                logger.debug("An object could not be taken to the CRS of the map", exc_info=True)
+                return None
         return geometry
 
     def _cut_through(self, module_id: str, point: Any) -> str:
@@ -797,6 +824,7 @@ class PanelActions(QObject):
         if panels._feedback is not None:
             panels.tab(module_id).set_status(QCoreApplication.translate("Modules", "Wait for filtering to finish."), True)
             return
+        self._stop(self._outlining, [module_id])  # a zone drawn after a click: the object SAM looks for is not wanted
         self._keep_drawn(module_id, geometry)
 
     def _keep_drawn(self, module_id: str, geometry: Any) -> None:
@@ -807,6 +835,9 @@ class PanelActions(QObject):
         self._hand_timer.start()
         panels.tab(module_id).set_status("")
         crs, context, beside = self._canvas.mapSettings().destinationCrs(), panels._project.transformContext(), []
+        # The features it touches are chosen for this duo, whatever tool is held now (an object SAM outlined in the
+        # background): its charts keep their picks, no other duo takes them
+        self._keeping = module_id
         try:
             cut = self.zoned(module_id)
             # Each one read before any is kept: a zone that cannot be read leaves those of before
@@ -824,6 +855,8 @@ class PanelActions(QObject):
                     _tr("The zone is beside {layers}.").format(layers=", ".join(beside)), True)
         except (model.ModuleError, ValueError) as exc:
             panels.tab(module_id).set_status(str(exc), True)
+        finally:
+            self._keeping = ""
         self.refresh()
 
     @staticmethod
@@ -876,6 +909,7 @@ class PanelActions(QObject):
                 panels._row_changed(panels._generation, panels.tab(owner), dict(row, wkt="", area=None))
 
     def clear_zone(self, module_id: str) -> None:
+        self._stop(self._outlining, [module_id])
         self._forget_zones(module_id)
         self._panels.refresh_status()
         self.refresh()
@@ -1006,6 +1040,7 @@ class PanelActions(QObject):
             try:
                 name = _tr("{layer}, choice").format(layer=raster.name())
                 self._writing[raster.id()] = raster_choice.start(raster, chosen, name, self._pixels_read)
+                self._running.append(self._writing[raster.id()])
             except Exception:  # noqa: BLE001 - a raster whose provider cannot be cloned: the others are still written
                 logger.warning(f"The choice of the raster '{raster.name()}' could not be read", exc_info=True)
                 show_warning(_tr("{layer}: the layer could not be written.").format(layer=raster.name()))
@@ -1039,6 +1074,7 @@ class PanelActions(QObject):
     def _pixels_read(self, task: Any, result: bool) -> None:
         """The pixels of the choice of a raster are read: their layer, above the raster. Not for a task no longer
         awaited: its project closed, its choice changed since."""
+        self._release(task)
         if self._writing.get(task.layer_id) is not task:
             return
         del self._writing[task.layer_id]

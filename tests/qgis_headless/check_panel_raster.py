@@ -821,10 +821,10 @@ def main():
         input_size = 64
 
         def __init__(self):
-            self.seen = None
+            self.seen, self.embedded = None, 0
 
         def embed(self, rgb):
-            self.seen = rgb
+            self.seen, self.embedded = rgb, self.embedded + 1
             return {}
 
         def predict_click(self, embedding, points, labels, part):
@@ -853,6 +853,11 @@ def main():
             (zones()[0]["area"], (10 * cell) ** 2, cell))
         check("the window as the map draws the raster", sam.seen is not None and sam.seen.shape == (64, 64, 3)
               and sam.seen.max() > sam.seen.min(), None if sam.seen is None else (sam.seen.shape, sam.seen.max()))
+        near = QgsGeometry.fromPointXY(QgsPointXY(650026.75, 6860075.75))  # the same street: the window SAM saw
+        click_at(650026.75, 6860075.75, 100)
+        require("a second object comes", until(lambda: idle() and len(zones()) == 1 and QgsGeometry.fromWkt(
+            zones()[0]["wkt"]).contains(near), 30), zones())
+        check("without a second encoding of the window", sam.embedded == 1, sam.embedded)
     finally:
         raster_object.model, raster_object.ready = model_of, ready_of
     QTest.mouseClick(outline, Qt.MouseButton.LeftButton)
@@ -889,6 +894,14 @@ def main():
     press("filter")
     check("one click filters the three", vector.featureCount() == 11 and len(pixels(cover)) == len(codes)
           and len(pixels(height)) == np.count_nonzero(cut), (vector.featureCount(), len(pixels(cover)), len(codes)))
+    from filter_mate.adapters.modules import raster_rows
+    from filter_mate.core.modules.raster_filter import RasterSelectionMode
+    base, road = raster_rows._base_layer(cover), (650010.25, 6860057.25)  # out of the zone, the road of rows 80 to 90
+    like, found = raster_object._like(base, cover, *road), raster_object.patch(cover, *road)
+    check("under its filter, a land cover is outlined by the class clicked, as its legend draws it", base is not cover
+          and like is not None and like.mode == RasterSelectionMode.CLASSES and like.classes == frozenset({2})
+          and not found.truncated and abs(found.geometry.area() - 2000 * PIXEL * PIXEL) < 1,
+          (base is cover, like, found.truncated, found.geometry.area()))
 
     # saved and opened again
     held, kept_zones = layer_filter.read(height), [row["wkt"] for row in zones()]

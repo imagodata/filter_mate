@@ -11009,6 +11009,11 @@ MCP serveri yoqilsinmi?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>{layers} da bosilgan joyda obyekt yo‘q.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>{layers} da bosilgan obyekt juda katta: hudud chizing.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
