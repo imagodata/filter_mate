@@ -364,14 +364,18 @@ def main():
         layer.dataProvider().addFeatures(features)
         layer.updateExtents()
         return layer
-    metric = copied("Lambert", LAMBERT)
+    # Measured as the same features in degrees (the amenities), in the UTM zone of their place. They lie on 6° E, where
+    # two zones meet: the grids of 31 and 32 turn 4° apart there, and so does the box of the extent (3 %). Web
+    # Mercator as it is says 37 % more at 43° N, and kilometres a thousandth
+    mercator = copied("Mercator", QgsCoordinateReferenceSystem("EPSG:3857"))
     spans = {name: project_profile.layer_span(layer, project) for name, layer in (
-        ("lambert", metric), ("mercator", copied("Mercator", QgsCoordinateReferenceSystem("EPSG:3857"))),
+        ("degrees", amenities), ("mercator", mercator), ("lambert", copied("Lambert", LAMBERT)),
         ("km", copied("Kilometres", QgsCoordinateReferenceSystem.fromProj(
             "+proj=utm +zone=31 +datum=WGS84 +units=km +no_defs"))))}
-    check("the extent in Web Mercator or in kilometres is told in true metres", all(
-        spans[name] and abs(spans[name][0] / spans["lambert"][0] - 1) < 0.01
-        and abs(spans[name][1] / spans["lambert"][1] - 1) < 0.01 for name in ("mercator", "km")), spans)
+    note(f"spans: {spans}, Web Mercator as it is: {mercator.extent().width():.0f} x {mercator.extent().height():.0f}")
+    check("the extent in Web Mercator or in kilometres is told in true metres, as in degrees", all(
+        spans[name] and abs(spans[name][0] / spans["degrees"][0] - 1) < 0.05
+        and abs(spans[name][1] / spans["degrees"][1] - 1) < 0.05 for name in ("mercator", "km")), spans)
 
     # --- what a field is worth, read in QGIS
     flaws = project_profile.layer_flaws(amenities)
