@@ -11009,6 +11009,11 @@ Slå på MCP-serveren?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Ingen objekter under klikket i {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Objektet det ble klikket på i {layers}, er for stort: tegn en sone.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

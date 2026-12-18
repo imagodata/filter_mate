@@ -887,15 +887,18 @@ def outlined(zoned, monkeypatch):
     monkeypatch.setattr(world.module.PanelActions, "_in_layer", lambda actions, point, layer, searched=False: point)
     monkeypatch.setattr(world.module.PanelActions, "_to_map", lambda actions, shape, layer: shape)
     monkeypatch.setattr(world.module.PanelActions, "_visible_side", lambda actions, layer: 120.0)
-    world.sam, world.shape = None, Shape()
+    world.sam, world.shape, world.truncated, world.queued = None, Shape(), False, False
     monkeypatch.setattr(objects, "ready", lambda: world.sam is not None)
     monkeypatch.setattr(objects, "model", lambda: world.sam)
-    monkeypatch.setattr(objects, "patch", lambda layer, x, y, chosen: found.append((layer, x, y, chosen)) or world.shape)
+    monkeypatch.setattr(objects, "patch", lambda layer, x, y, chosen: found.append((layer, x, y, chosen))
+                        or objects.Patch(world.shape, world.truncated))
 
     def start(layer, x, y, side, sam, done):
         task = types.SimpleNamespace(layer_id=layer.id(), at=(x, y), side=side, sam=sam, done=done, failure="",
-                                     geometry=Shape(), canceled=False)
+                                     geometry=Shape(), canceled=False, stopped=False)
         task.isCanceled, task.cancel = lambda: task.canceled, lambda: setattr(task, "canceled", True)
+        if world.queued:  # a QgsTask still in the queue of QGIS: no QgsTask.Running
+            task.status = lambda: "queued"
         started.append(task)
         return task
     monkeypatch.setattr(objects, "start", start)
@@ -990,6 +993,80 @@ def test_an_object_awaited_for_a_project_gone_or_a_raster_removed_is_no_zone(out
     monkeypatch.setattr(outlined.ctrl._project, "mapLayer", lambda layer_id: None, raising=False)
     task.done(task, True)
     assert zone_rows(outlined) == []
+
+
+def test_a_task_still_queued_is_flagged_not_cancelled_and_held_until_its_callback(outlined):
+    outlined.sam, outlined.queued = "SAM 2.1", True
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    outlined.drawer.clicked.emit(point(6.0, 7.0))
+    first, last = outlined.started
+    assert first.stopped and not first.canceled and not last.stopped  # QGIS 3.22 crashes on a queued task cancelled
+    assert outlined.actions._running == [first, last]  # ... and on one whose last Python reference goes
+    first.done(first, False)
+    assert outlined.actions._running == [last] and status(outlined) == "Preparing the segmentation of this area…"
+    last.done(last, True)
+    assert outlined.actions._running == [] and len(zone_rows(outlined)) == 1
+
+
+def test_an_object_sam_outlines_late_is_the_choice_of_its_duo_whatever_tool_is_held(outlined, monkeypatch):
+    outlined.sam, outlined.vectors, claimed = "SAM 2.1", [outlined.layer], []
+    monkeypatch.setattr(outlined.module.PanelActions, "_touch", staticmethod(
+        lambda layer, geometry, crs, context: claimed.append(outlined.driver.claims(layer.id()))))
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.actions.act("m1", "object", False)  # the tool is put down before SAM ends
+    task.done(task, True)
+    assert claimed == ["module_m1"] and len(zone_rows(outlined)) == 1  # its charts keep their picks
+    assert outlined.driver.claims("L") is None  # a selection made by hand afterwards is no choice of the duo
+
+
+def test_a_zone_drawn_or_cleared_or_a_click_beside_leaves_the_object_awaited_unheard(outlined):
+    outlined.sam = "SAM 2.1"
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task, drawn = outlined.started[-1], outlined.text[0]
+    outlined.actions.act("m1", "zone", True)
+    outlined.drawer.drawn.emit("polygon")
+    outlined.text = ("Polygon ((7 7, 8 7, 8 8, 7 7))", 0.5)  # the outline of the object, were it heard
+    task.done(task, True)
+    assert task.stopped and [row["wkt"] for row in zone_rows(outlined)] == [drawn]
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.actions.clear_zone("m1")
+    task.done(task, True)
+    assert task.stopped and [row["wkt"] for row in zone_rows(outlined)] == [""]
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    task = outlined.started[-1]
+    outlined.drawer.clicked.emit("beside")
+    task.done(task, True)
+    assert task.stopped and [row["wkt"] for row in zone_rows(outlined)] == [""]
+    assert status(outlined) == "The click is beside Height."
+
+
+def test_a_raster_sam_cannot_look_at_says_so(outlined, monkeypatch):
+    outlined.sam = "SAM 2.1"
+
+    def refuse(layer, x, y, side, sam, done):
+        raise RuntimeError("its source cannot be opened again")
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.raster_object"), "start", refuse)
+    outlined.actions.act("m1", "object", True)
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert status(outlined) == "This raster cannot be segmented" and outlined.actions._outlining == {}
+    assert outlined.actions._running == [] and zone_rows(outlined) == []
+
+
+def test_an_object_too_large_or_a_raster_its_colour_cannot_be_read_in_says_so(outlined, monkeypatch):
+    outlined.actions.act("m1", "object", True)
+    outlined.truncated = True  # its outline would be the side of the pixels read around the click
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert zone_rows(outlined) == [] and status(outlined) == "The object clicked in Height is too large: draw a zone."
+    monkeypatch.setattr(importlib.import_module(PKG + ".adapters.modules.raster_object"), "patch",
+                        lambda layer, x, y, chosen: 1 / 0)  # what the provider of the raster raises
+    outlined.drawer.clicked.emit(point(4.0, 5.0))
+    assert zone_rows(outlined) == [] and status(outlined) == "No object under the click in Height."
 
 
 # --- the choice of a raster, written to a layer -------------------------------------------------------------------

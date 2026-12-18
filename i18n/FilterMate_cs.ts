@@ -11009,6 +11009,11 @@ Zapnout server MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Pod kliknutím není v {layers} žádný objekt.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Objekt, na který jste klikli v {layers}, je příliš velký: nakreslete zónu.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

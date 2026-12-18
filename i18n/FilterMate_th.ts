@@ -11009,6 +11009,11 @@ Turn the MCP server on?</source>
         <source>No object under the click in {layers}.</source>
         <translation>ไม่มีวัตถุใต้ตำแหน่งที่คลิกใน {layers}</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>วัตถุที่คลิกใน {layers} ใหญ่เกินไป: วาดโซน</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

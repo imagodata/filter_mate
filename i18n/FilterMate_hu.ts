@@ -11009,6 +11009,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Nincs objektum a kattintás helyén itt: {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>A kattintott objektum túl nagy itt: {layers}. Rajzoljon egy zónát.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

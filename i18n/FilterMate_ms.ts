@@ -11009,6 +11009,11 @@ Hidupkan pelayan MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Tiada objek di bawah klik dalam {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Objek yang diklik dalam {layers} terlalu besar: lukis zon.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

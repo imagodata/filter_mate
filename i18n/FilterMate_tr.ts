@@ -11009,6 +11009,11 @@ MCP sunucusu açılsın mı?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>{layers} içinde tıklamanın altında nesne yok.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>{layers} içinde tıklanan nesne çok büyük: bir bölge çizin.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

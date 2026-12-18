@@ -11009,6 +11009,11 @@ Activați serverul MCP?</translation>
         <source>No object under the click in {layers}.</source>
         <translation>Niciun obiect sub clic în {layers}.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="719"/>
+        <source>The object clicked in {layers} is too large: draw a zone.</source>
+        <translation>Obiectul pe care ați făcut clic în {layers} este prea mare: desenați o zonă.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
