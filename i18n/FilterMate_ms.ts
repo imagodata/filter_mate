@@ -8358,6 +8358,16 @@ Hidupkan pelayan MCP?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Tanpa ejen, FilterMate tetap menapis, meneroka dan mengeksport seperti dahulu, dan anda membina panel secara manual.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Bina satu duo secara manual</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

@@ -8358,6 +8358,16 @@ De MCP-server inschakelen?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Zonder de agent filtert, verkent en exporteert FilterMate zoals voorheen, en stel je de panelen zelf samen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Zelf een duo samenstellen</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

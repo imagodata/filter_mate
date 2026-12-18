@@ -8358,6 +8358,16 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Az ügynök nélkül a FilterMate úgy szűr, fedez fel és exportál, mint eddig, a paneleket pedig Ön állítja össze kézzel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Duó összeállítása kézzel</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

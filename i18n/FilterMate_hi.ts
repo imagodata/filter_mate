@@ -8358,6 +8358,16 @@ MCP सर्वर चालू करें?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>एजेंट के बिना FilterMate पहले की तरह फ़िल्टर करता है, खोजता है और निर्यात करता है, और आप अपने पैनल हाथ से बनाते हैं।</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>हाथ से एक जोड़ी बनाएँ</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
