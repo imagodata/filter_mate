@@ -37,7 +37,7 @@ _DOCK = ("agent_has_focus", "agent_turn_may_follow", "undo_walks_agent", "_agent
          "show_panel_steps_state")
 _HISTORY = ("focus", "_section_focus", "_panels_focus", "_unfilter_focus", "walks", "agent_walk", "_with_agent_turns",
             "_agent_focus", "agent_turns_left", "_memo", "_with_go_back", "_backs_first", "_api_items", "_unfrozen",
-            "_refusal", "take_first", "_take_unfilter", "redo_lost", "_one_history", "_dock_redoes_lost",
+            "_refusal", "take_first", "_take_unfilter", "_reload_exploring", "redo_lost", "_one_history", "_dock_redoes_lost",
             "_with_agent_in_view", "_coverage")
 # The filters of the dock as the controller reads them, with ``World(read_dock=True)``: the vector history of the app
 _DOCK_FOCUS = ("_dock_focus", "_vector_focus")

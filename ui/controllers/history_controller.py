@@ -957,7 +957,19 @@ class HistoryController(QObject):
         if service.last_skipped:
             text += " " + _agent_tr("Changed since, left as is: {}.").format(", ".join(service.last_skipped))
         self._say(text, warning=bool(service.last_skipped))
+        self._reload_exploring(restored)
         self._after_change()
+
+    def _reload_exploring(self, restored) -> None:
+        """The lists of EXPLORING follow the filter put back on the layer they read, as after Undo and Redo of
+        FILTERING (FilterResultHandler.reload_exploring_after_history_step)."""
+        try:
+            layer = getattr(self._dock, "current_layer", None)
+            results = getattr(self._app(), "_filter_result_handler", None)
+            if layer is not None and results is not None and layer.id() in restored:
+                results.reload_exploring_after_history_step(layer)
+        except Exception:  # the layers are restored: the lists are a help
+            logger.debug("History: EXPLORING not reloaded", exc_info=True)
 
     def _vector_focus(self, coverage) -> UndoFocus:
         from ...adapters.undo_redo_handler import _entry_in_scope

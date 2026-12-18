@@ -177,6 +177,15 @@ def test_unfilter_of_the_layer_of_filtering_is_one_step_of_the_one_history_and_n
     assert ctrl.handle_click() is True
     assert ops.clear_filters.call_args.kwargs["history_key"] == module.UNFILTER_KEY
     dock.filter_mate_app._push_filter_to_history.assert_not_called()
+    dock.undoRedoStateRequested.emit.assert_called_once_with()  # Undo is lit at once, with no panel open too
+
+
+def test_nothing_unfiltered_asks_nothing_of_the_bar(ctrl, ops, dock, monkeypatch):
+    _opened(ctrl, monkeypatch)
+    ctrl.state.active = "id2"
+    ops.clear_filters.return_value = SimpleNamespace(done={}, skipped={}, error="")
+    ctrl.handle_click()
+    dock.undoRedoStateRequested.emit.assert_not_called()
 
 
 def test_the_choice_of_a_click_is_read_without_acting(ctrl, ops, monkeypatch):

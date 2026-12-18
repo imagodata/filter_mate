@@ -405,6 +405,15 @@ class UnfilterMenuController(QObject):
         names = list(panels) if panels else modules.holding(layer_ids)
         return set(modules.release(layer_ids, whole or not self._served(panels), names)) if names else set()
 
+    def _ask_bar(self) -> None:
+        """Undo and Redo of the action bar are read again (FilterMateApp.update_undo_redo_buttons)."""
+        request = getattr(self._dock, "undoRedoStateRequested", None)
+        try:
+            if request is not None:
+                request.emit()
+        except Exception:  # the layers are unfiltered: the buttons are a help
+            logger.debug("Unfilter: state of Undo not asked again", exc_info=True)
+
     def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
         served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them."""
@@ -429,6 +438,7 @@ class UnfilterMenuController(QObject):
             return
         if report.done:
             _say("success", _tr("Unfiltered: {names}").format(names=", ".join(report.done.values())))
+            self._ask_bar()  # a step Undo takes back: the buttons say it at once, with no panel open too
         elif getattr(report, "error", ""):  # refused (a task started since the check above), or the layers went
             _say("warning", _tr("Unfilter not done: {reason}").format(reason=report.error))
         else:

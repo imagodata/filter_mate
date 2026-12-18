@@ -544,6 +544,18 @@ class TestUndoRedoButtons:
         assert [call.args for call in undo.setEnabled.call_args_list] == [(False,), (True,)]
         dock.show_agent_turn_state.assert_called_once_with(undo, redo)
 
+    def test_a_newer_step_of_a_panel_or_of_unfilter_lights_undo_over_a_raster_too(self, ctrl_module, layers):
+        """Review of 2026-12-18: a raster source active, the buttons kept to its history alone; Ctrl+Z took the newer
+        step of a panel that the button, off, did not offer (FilterMateDockWidget.show_panel_steps_state)."""
+        undo, redo = MagicMock(), MagicMock()
+        dock = _dock(pushButton_action_undo_filter=undo, pushButton_action_redo_filter=redo, tabTools_current_index=0)
+        dock.show_panel_steps_state.side_effect = lambda undo_button, redo_button: undo_button.setEnabled(True)
+        controller = ctrl_module.CoverageModeController(dock)
+        controller._active_layer = layers["r1"]
+        controller.update_undo_redo_buttons()
+        assert [call.args for call in undo.setEnabled.call_args_list] == [(False,), (True,)]
+        dock.show_panel_steps_state.assert_called_once_with(undo, redo)
+
     def test_inactive_controller_defers_to_the_app(self, ctrl_module):
         app = MagicMock()
         dock = _dock(filter_mate_app=app)
