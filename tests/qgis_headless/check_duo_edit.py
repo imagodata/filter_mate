@@ -13,7 +13,8 @@ What it holds:
 - the foot of a chart or of a range makes it taller, with the arrows and with the mouse; « Taller » and « Shorter » of its
   menu too; the height is kept with the project and read again;
 - the type of a widget changes from its menu: values to bars and back, a range to a histogram and back;
-- during the session the chain links nothing and says why; another link ends the session and keeps what it did;
+- during the session the chain links nothing and says why, nor does its entry in the list; another link ends the
+  session and keeps what it did;
   another tab opened leaves the session as it is, the pencil brings its two halves back;
 - in the panels window, the head of each column has a pencil beside ⧉: one half in the window, the other one in the
   dock, the session opens in place, its bar in the window, the half in the dock named; a widget goes from the window
@@ -340,6 +341,24 @@ def main():
             store.read_modules(project)) == {upper: lower})
         check("and says why", chain.toolTip() == tr("Finish editing the layout to link or part the panels.",
                                                     "DockChrome"), chain.toolTip())
+        # « Choose the upper and the lower panels separately » of the list: the same guard as the chain
+        apart = view.unchained
+        listed = view.row.more_menu()
+        entry = next((action for action in listed.actions() if action.objectName() == "action_duo_chain"), None)
+        if check("the list has its entry that parts the halves", entry is not None,
+                 [action.objectName() for action in listed.actions()]):
+            said, say = [], view._say_editing  # a tooltip by the chain: QToolTip.text() is not read reliably here
+            view._say_editing = lambda words: (said.append(words), say(words))
+            try:
+                entry.trigger()
+                settle(400)
+            finally:
+                del view._say_editing
+            check("which parts nothing during the session", editor.editing and view.unchained == apart
+                  and sections.is_open(a) and sections.is_open(b), (view.unchained, apart))
+            check("and says why", said == [tr("Finish editing the layout to link or part the panels.", "DockChrome")],
+                  said)
+        listed.deleteLater()
     sections.open_section("exporting")
     settle(600)
     check("another tab leaves the session as it is", editor.editing and editor._duo == (a, b))

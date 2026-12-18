@@ -369,7 +369,7 @@ def test_closed_under_a_half_the_user_folded_the_panel_below_stays(dock, linking
     assert not dock.view.chain.isChecked() and "“D” opens alone" in dock.view.chain.toolTip()
 
 
-def test_nothing_is_linked_while_the_layout_is_edited(dock, linking):
+def test_nothing_is_linked_while_the_layout_is_edited(dock, linking, monkeypatch):
     """Given up, a session puts its panels back as they were: a duo made meanwhile would be half undone."""
     dock.sections.set_duos({A: B})
     dock.open(A, D)
@@ -385,9 +385,20 @@ def test_nothing_is_linked_while_the_layout_is_edited(dock, linking):
     # on 18/12/2026; it brought the panel above its own until then, the one below out of view).
     assert linking.asked == [] and dock.shown() == (A, D) and dock.view.apart
     assert dock.view.chain.toolTip() == "Finish editing the layout to link or part the panels."
-    dock.view.pull(False)  # by the entry of the list
+    dock.view.pull(False)  # the chain closed
     dock.settle()
     assert linking.asked == [] and dock.shown() == (A, D)
+    # Nor by the entry of the list, which only puts the halves together: it says why too. Its row is given the entry
+    # as ``set_panels`` gives it (this dock has no panels controller; check_duo_edit sees the plugin's own)
+    said = []
+    monkeypatch.setattr(dock.view, "_say_editing", said.append)
+    dock.view.row.set_chain(lambda: dock.view.unchained, dock.view._apart_asked)
+    menu = dock.view.row.more_menu()
+    next(action for action in menu.actions() if action.objectName() == "action_duo_chain").trigger()
+    menu.deleteLater()
+    dock.settle()
+    assert said == ["Finish editing the layout to link or part the panels."]
+    assert dock.view.apart and linking.asked == [] and dock.shown() == (A, D)
 
 
 def test_the_tabs_stay_in_place_during_the_session_of_a_panel(dock, monkeypatch):

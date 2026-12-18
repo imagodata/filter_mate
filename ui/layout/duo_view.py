@@ -101,7 +101,7 @@ class DuoView(QObject):
         a duo of two panels (``on_link``)."""
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
-        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self.set_apart)
+        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self._apart_asked)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 
@@ -238,6 +238,14 @@ class DuoView(QObject):
             if not self._link(pair):
                 return
             self._told = (None,)  # the duos are others: said again, a panel above FILTERING shows the same two halves
+        self.set_apart(apart)
+
+    def _apart_asked(self, apart: bool) -> None:
+        """The entry of the list, « Choose the upper and the lower panels separately » (``set_apart``). Not during a
+        layout session, as the chain: the panels edited stay in view, and it says why."""
+        if self._editing():
+            self._say_editing(_tr("Finish editing the layout to link or part the panels."))
+            return
         self.set_apart(apart)
 
     def set_apart(self, apart: bool) -> None:

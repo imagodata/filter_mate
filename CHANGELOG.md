@@ -12,8 +12,8 @@ All notable changes to FilterMate will be documented in this file.
   their menu: the height is kept with the project. "Change to" in the menu of a widget of one field makes it bars,
   values or a list to choose from, or a histogram or a range for a number, without the editor of widgets. The head
   of each panel of the panels window has a pencil beside ⧉ that opens the session in place. During a session the
-  chain between the halves and a tab dragged elsewhere say they wait for it; linking one of the two panels to
-  another ends the session as Done.
+  chain between the halves, "Choose the upper and the lower panels separately" of the list and a tab dragged
+  elsewhere say they wait for it; linking one of the two panels to another ends the session as Done.
 - The chain of the splitter still links in one click, with no question; when the new duo takes a panel from the duo
   it was in, the upper panel says so for a few seconds, « Duo undone: “Shops” and “Types”. », with « Undo », which
   gives back the duos as they were (refused, with the reason, once the duos changed again or while a panel filters).
