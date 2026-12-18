@@ -81,6 +81,9 @@ class FakeEditor(QtCore.QObject):
         self.editing, self.editing_host = host is not False, (host if host is not False else None)
         self.session_changed.emit()
 
+    def is_editing(self, host):  # what the pencil of a column follows (ui/controllers/layout_editor.py)
+        return self.editing and self.editing_host in (None, host)
+
 
 @pytest.fixture
 def registered():
