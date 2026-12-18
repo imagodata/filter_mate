@@ -387,9 +387,9 @@ def relation_checks(modules, view, store, project, layers, below, shot):
     band._use.setChecked(False)
     settle(1200)
     row = spatial_row()
-    check("unchecked, turned off, its relation and its distance kept", row is not None and row.get("on") is False
-          and row["settings"]["buffer_value"] == 40.0 and not band._use.isChecked() and not band.holds_relation(),
-          row)
+    check("unchecked, turned off, its relation and its distance kept, its line still there",
+          row is not None and row.get("on") is False and row["settings"]["buffer_value"] == 40.0
+          and not band._use.isChecked() and band.holds_relation() and band._own.isVisible(), row)
     modules.save(model.without_row(modules.modules(), row["id"]))
     settle(1200)
     check("the spatial filter gone, proposed again", spatial_row() is None and not band.holds_relation()

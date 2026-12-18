@@ -346,21 +346,29 @@ class PanelCriteria:
 
     # --- the relation of the duo (asked by the user on 18/12/2026) ------------------------------
 
-    def relation(self, keys: Sequence[str]) -> Optional[Tuple[str, Dict[str, Any]]]:
+    def relation(self, keys: Sequence[str], propose: bool = True) -> Optional[Tuple[str, Dict[str, Any]]]:
         """``(panel, its spatial filter)`` the band shows and sets, its relation and its distance: the first one of the
-        lower panel of the duo that is on, else off, else of the upper one (``keys``: those of the band, the upper one
-        first). Without one, the one a duo could have: its lower panel around what is kept above, an id ``""``
-        (« Intersecte + tampon » proposed, asked by the user on 18/12/2026). None without either, or with one whose
-        distance an expression gives (it is set in its editor then)."""
+        lower panel of the duo, on or off (the same one, turned off or on), else of the upper one (``keys``: those of
+        the band, the upper one first). Without one and with ``propose``, the one a duo could have: its lower panel
+        around what is kept above, an id ``""`` (« Intersecte + tampon » proposed, asked by the user on 18/12/2026).
+        None without either, or with one whose distance an expression gives (it is set in its editor then)."""
         keys = list(keys)[:2]
         shown = {model.section_key(module["id"]): module for module in self._panels.modules()}
+        lower = shown.get(keys[-1]) if keys else None
+        if lower is not None:
+            self._proposals.pop(lower["id"], None)  # what was proposed is read again, or no longer
         for key in reversed(keys):
-            rows = [row for row in (shown.get(key) or {}).get("rows", ()) if row.get("kind") == SPATIAL]
-            if rows:
-                row = next((item for item in rows if item.get("on", True)), rows[0])
+            row = next((row for row in (shown.get(key) or {}).get("rows", ()) if row.get("kind") == SPATIAL), None)
+            if row is not None:
                 found = row.get("settings") or {}
                 return None if found.get("buffer_value_expression") else (shown[key]["id"], row)
-        return self._proposed(shown.get(keys[0]), shown.get(keys[-1])) if len(keys) == 2 else None
+        if not propose or len(keys) < 2:
+            return None
+        try:
+            return self._proposed(shown.get(keys[0]), lower)
+        except Exception:  # a layer half loaded: no proposal, the band says the rest
+            logger.debug("The spatial filter of the duo was not proposed", exc_info=True)
+            return None
 
     def _proposed(self, upper: Optional[Dict[str, Any]],
                   lower: Optional[Dict[str, Any]]) -> Optional[Tuple[str, Dict[str, Any]]]:
@@ -371,6 +379,7 @@ class PanelCriteria:
         from qgis.core import QgsExpression, QgsVectorLayer
         from qgis.PyQt.QtCore import QCoreApplication
         from ...adapters.qgis.source_capability_probe import is_remote_layer, stable_key_for_layer
+        from ...filtermate_core.domain.source_capability import classify_layer
         from ...core.modules.cross import MAX_TARGETS
         from ...core.modules.ready_duos import NAME_NEAR, NEAR_METRES, NEARBY
         project = self._panels._project
@@ -379,8 +388,8 @@ class PanelCriteria:
             layer = project.mapLayer(row.get("layer_id") or "") if project is not None else None
             return layer if isinstance(layer, QgsVectorLayer) and layer.isValid() and layer.isSpatial() else None
         source = next((layer for layer in map(located, upper.get("rows", ())) if layer is not None), None)
-        if source is None or is_remote_layer(source):
-            return None
+        if source is None or is_remote_layer(source) or classify_layer(source).is_remote_service:
+            return None  # what the panel would refuse (adapters/modules/rows.py)
         targets = list({layer.id(): layer for layer in map(located, lower.get("rows", ()))
                         if layer is not None and layer.id() != source.id()}.values())[:MAX_TARGETS]
         if not targets:
@@ -393,47 +402,54 @@ class PanelCriteria:
 
         def said(text: str) -> str:
             return QCoreApplication.translate("ReadyDuos", text)
+        proposed = dict(geometric_predicates=[DEFAULT_RELATION], buffer_value=0.0 if polygons else float(NEAR_METRES))
         self._proposals[lower["id"]] = dict(
             kind=SPATIAL, layer=source.id(), title=said(NEARBY).format(targets[0].name()), mode=CUSTOM,
-            expression=expression, targets=[layer.id() for layer in targets], filter_source=False)
+            expression=expression, targets=[layer.id() for layer in targets], filter_source=False, settings=proposed)
         return lower["id"], dict(id="", kind=SPATIAL, on=False, tip=said(NAME_NEAR).format(names, source.name()),
-                                 settings=dict(geometric_predicates=[DEFAULT_RELATION],
-                                               buffer_value=0.0 if polygons else float(NEAR_METRES)))
+                                 settings=dict(proposed))
 
-    def set_relation(self, module_id: str, row_id: str, predicate: str, distance: float, on: bool = True) -> None:
+    def set_relation(self, module_id: str, row_id: str, predicate: Optional[str] = None,
+                     distance: Optional[float] = None, on: bool = True) -> bool:
         """The relation and the distance set in the band, turned on or off: those of the spatial filter of the panel,
-        saved as when they are set in its editor, the other settings as they were (several relations: the one chosen
-        alone). ``row_id`` ``""``: the one proposed, made first in the panel when it is turned on."""
+        saved as when they are set in its editor, the other settings as they were. Only what was set is written
+        (``predicate`` or ``distance`` None: as it was; a relation chosen alone replaces several). ``row_id`` ``""``:
+        the one proposed, made first in the panel when it is turned on. False when nothing was written."""
         panels = self._panels
         if self.is_busy() or panels._closed:
-            return
+            return False
         tab = panels.tab(module_id)
         if tab is None:
-            return
+            return False
         tab.flush()  # what its rows hold first, as « drop »
-        chosen = dict(geometric_predicates=[predicate], buffer_value=float(distance))
+        chosen = {} if predicate is None else dict(geometric_predicates=[predicate])
+        if distance is not None:
+            chosen["buffer_value"] = float(distance)
         if not row_id:
             proposed = self._proposals.get(module_id)
             if not on or proposed is None:
-                return
+                return False
+            settings_made = dict(geometric_predicates=[DEFAULT_RELATION], buffer_value=0.0)
+            settings_made.update(proposed.get("settings") or {}, **chosen)
             try:
-                modules, row = panels._prepared_widget(module_id, dict(proposed, settings=chosen))
+                modules, row = panels._prepared_widget(module_id, dict(proposed, settings=settings_made))
                 panels.save(model.with_row(modules, module_id, row, 0))  # first: it takes its targets over
             except (model.ModuleError, WidgetError) as exc:
                 tab.set_status(str(exc), error=True)
-                return
+                return False
             panels.refresh_status()
-            return
+            return True
         module = next((item for item in panels.modules() if item["id"] == module_id), None)
         row = next((item for item in (module or {}).get("rows", ()) if item.get("id") == row_id), None)
         if row is None or row.get("kind") != SPATIAL:
-            return
+            return False
         before = dict(row.get("settings") or {})
         after = dict(before, **chosen)
         if after == before and bool(row.get("on", True)) == on:
-            return
+            return False
         panels._row_changed(panels._generation, tab, dict(row, settings=after, on=on))
         panels.refresh_status()
+        return True
 
     # --- taken back -----------------------------------------------------------------------
 

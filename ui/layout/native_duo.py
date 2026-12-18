@@ -386,6 +386,7 @@ class NativeDuo(QObject):
         self.exported: Any = None  # the field of the layers to export
         self._strip_home: Any = None  # where the band is when it is not over the splitter
         self._busy = False
+        self._criteria_wanted = False  # the band of the panels to say again once a refresh is over
         self.cards = self.joined = False
         self._told: Any = None  # what EXPLORING was last told of ``cards``
         self._chosen_here = False  # the last choice of the user was made in EXPLORING
@@ -435,6 +436,14 @@ class NativeDuo(QObject):
                     logger.warning("EXPLORING and FILTERING: a part did not take its place", exc_info=True)
         finally:
             self._busy = False
+        if getattr(self, "_criteria_wanted", False):
+            self._criteria_wanted = False
+            view = getattr(self._sections, "view", None)
+            try:
+                if getattr(view, "update_criteria", None) is not None:
+                    view.update_criteria()
+            except RuntimeError:  # the dock went away
+                return
 
     # --- whose choice is on the map --------------------------------------------------------------
 
@@ -617,9 +626,9 @@ class NativeDuo(QObject):
             editor.sync()
             if extras is not None:
                 extras.schedule_strip()  # what it says is not the same on both sides
-            view = self._sections.view
-            if getattr(view, "update_criteria", None) is not None:
-                view.update_criteria()  # the band of the panels holds them, or no longer: it is seen at rest or not
+            # The band of the panels holds them, or no longer: it is seen at rest or not. Said once this refresh is
+            # over: what it moves asks for another refresh, that would be lost while this one runs
+            self._criteria_wanted = True
 
     def _place_export(self) -> None:
         """The layers to export, in the same field as the layers to filter."""

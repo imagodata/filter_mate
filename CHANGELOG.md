@@ -5,10 +5,14 @@ All notable changes to FilterMate will be documented in this file.
 ## [Unreleased]
 
 - In a duo of panels, the band has the relation and the distance of the spatial filter of the panel below on a line
-  of its own, set there as in its editor; its box « Relation » turns it on or off. Without one, once something is
-  chosen, the band proposes it: « Intersect », at 50 m (0 m around polygons), around what is kept in the panel above,
-  unchecked; checked, the spatial filter is made in the panel below with the relation and the distance set. A
-  distance given by an expression stays set in its editor.
+  of its own, set there as in its editor (only what is set is written: a distance changed keeps its relations);
+  its box « Relation » turns it on or off, and the line stays. Without one, once something is chosen, the band
+  proposes it: « Intersect », at 50 m (0 m around polygons), around what is kept in the panel above, unchecked;
+  checked, the spatial filter is made in the panel below with the relation and the distance set. A distance just
+  set is in the next Filter; refused (a filter running), the band says the filter as it is. A distance given by an
+  expression stays set in its editor.
+- In a row of tabs too narrow to name a panel beside EXPLORING, the button of the panels window gives it its place:
+  it is in the list then (« Open the panels in their window »), and back in the row once there is room.
 - A panel of widgets above FILTERING, in the place of EXPLORING: the relation (« Intersect » by default) and the
   distance of FILTERING are on a line of the band of the panels, as in the band of EXPLORING, and no longer at the
   foot of FILTERING. The band stays in view at rest then, with them.

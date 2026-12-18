@@ -38,9 +38,13 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 
-def _holds(row: Dict[str, Any]) -> bool:
-    """A spatial filter of the duo that is there (not proposed) and on."""
-    return bool(row.get("id")) and bool(row.get("on", True))
+def _there(row: Dict[str, Any]) -> bool:
+    """A spatial filter of the duo that is there, on or off (not proposed)."""
+    return bool(row.get("id"))
+
+
+def _on(row: Dict[str, Any]) -> bool:
+    return _there(row) and bool(row.get("on", True))
 
 
 def _words(text: str) -> str:
@@ -189,8 +193,9 @@ class CriteriaBand(QFrame):
         # Else, in a duo of panels, those of its spatial filter (``set_relation``): set here as in its editor
         self._relation: Any = None  # (panel, its spatial filter) shown
         self._relation_key: Any = None
-        self._on_relation: Optional[Callable[[str, str, str, float, bool], None]] = None
+        self._on_relation: Optional[Callable[..., Any]] = None
         self._filling = False
+        self._touched: set = set()  # what the user set since it was filled: only that is written
         self._own = QWidget(self._form)
         self._own.setObjectName("widget_criteria_relation")
         own = QHBoxLayout(self._own)
@@ -255,26 +260,27 @@ class CriteriaBand(QFrame):
         self._grown = self._take_height() or self._grown
 
     def holds_relation(self) -> bool:
-        """A relation and a distance that hold, those of FILTERING lent or those of the spatial filter of the duo turned
-        on: seen at rest too, they are there."""
-        return self._joined or (self._relation is not None and _holds(self._relation[1]))
+        """A relation and a distance that are there, those of FILTERING lent or those of the spatial filter of the duo,
+        on or off: seen at rest too (a proposed one is not)."""
+        return self._joined or (self._relation is not None and _there(self._relation[1]))
 
     def _lined(self) -> bool:
         """The line of the relation is shown: those of FILTERING, or of a spatial filter on, off or proposed."""
         return self._joined or not self._own.isHidden()
 
-    def set_relation(self, relation: Any, on_change: Optional[Callable[[str, str, str, float, bool], None]] = None,
-                     offer: bool = True) -> None:
+    def set_relation(self, relation: Any, on_change: Optional[Callable[..., Any]] = None, offer: bool = True) -> None:
         """``(panel, its spatial filter)`` whose relation and distance the band shows and sets, by
-        ``on_change(panel, row, relation, distance, on)``; None: none. Never while it holds those of FILTERING.
-        One off, or proposed (an id ``""``), only with ``offer``: when the band says a choice or a filter, never at
-        rest (hidden at rest, chosen by the user on 18/12/2026)."""
+        ``on_change(panel, row, relation, distance, on)`` (relation and distance None when the user did not set them;
+        False back: nothing was written, the band shows the filter as it is); None: none. Never while it holds those
+        of FILTERING. One proposed (an id ``""``) only with ``offer``: when the band says a choice or a filter, never
+        at rest (hidden at rest, chosen by the user on 18/12/2026)."""
         self._on_relation = on_change
-        if self._joined or relation is not None and not offer and not _holds(relation[1]):
+        if self._joined or relation is not None and not offer and not _there(relation[1]):
             relation = None
         found = (relation[1].get("settings") or {}) if relation is not None else {}
-        key = None if relation is None else (relation[0], relation[1].get("id"), _holds(relation[1]),
-                                             tuple(found.get("geometric_predicates") or ()), found.get("buffer_value"))
+        key = None if relation is None else (relation[0], relation[1].get("id"), _on(relation[1]),
+                                             tuple(found.get("geometric_predicates") or ()), found.get("buffer_value"),
+                                             relation[1].get("tip", ""))
         if key == self._relation_key:
             return
         self._relation_timer.stop()  # what was set for another one is not written to this one
@@ -306,16 +312,20 @@ class CriteriaBand(QFrame):
             self._predicate.setCurrentIndex(max(0, self._predicate.findData(chosen[0])))
             self._distance.setRange(-MAX_BUFFER, MAX_BUFFER)
             self._distance.setValue(float(found.get("buffer_value") or 0.0))
-            self._use.setChecked(_holds(row))
+            self._use.setChecked(_on(row))
         finally:
             self._filling = False
+        self._touched = set()
         tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
         for widget in (self._own, self._use, self._predicate):
             widget.setToolTip(tip)
 
     def _relation_changed(self, *_args: Any) -> None:
         """Written when it is on; off or proposed, kept here until it is checked."""
-        if not self._filling and self._relation is not None and self._use.isChecked():
+        if self._filling or self._relation is None:
+            return
+        self._touched.add("predicate" if self.sender() is self._predicate else "distance")
+        if self._use.isChecked():
             self._relation_timer.start()
 
     def _use_toggled(self, on: bool) -> None:
@@ -327,12 +337,25 @@ class CriteriaBand(QFrame):
         if self._use.isChecked():
             self._send(True)
 
+    def flush(self) -> None:
+        """What is set and not yet written (the arrows just let go), written now: before Filter."""
+        if self._relation_timer.isActive():
+            self._relation_timer.stop()
+            self._send(True)
+
     def _send(self, on: bool) -> None:
         relation, on_change = self._relation, self._on_relation
         if relation is None or on_change is None:
             return
-        on_change(relation[0], relation[1].get("id", ""), str(self._predicate.currentData() or DEFAULT_RELATION),
-                  float(self._distance.value()), on)
+        proposed = not _there(relation[1])  # made with what is shown
+        predicate = (str(self._predicate.currentData() or DEFAULT_RELATION)
+                     if proposed or "predicate" in self._touched else None)
+        distance = float(self._distance.value()) if proposed or "distance" in self._touched else None
+        written = on_change(relation[0], relation[1].get("id", ""), predicate, distance, on)
+        if written is False:  # refused (a filter running, the panel gone): the band says what the filter is
+            self._fill_relation(relation[1])
+        else:
+            self._relation_key = None  # filled again with what it is now, written or not
 
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
@@ -575,3 +598,4 @@ class CriteriaBand(QFrame):
         super().changeEvent(event)
         if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, "_fit_timer"):
             self._fit_timer.start()
+            self._grown = self._take_height() or self._grown  # the line of the relation too, in another font

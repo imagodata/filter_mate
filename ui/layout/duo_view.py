@@ -580,7 +580,7 @@ class DuoView(QObject):
         relation = getattr(self.criteria, "relation", None)  # of the spatial filter of the duo, set in the band
         if relation is not None and hasattr(self.band, "set_relation"):
             # Off or proposed (« intersect par défaut et buffer », asked on 18/12/2026): with a choice, never at rest
-            self.band.set_relation(relation(keys), self.criteria.set_relation, offer=offer)
+            self.band.set_relation(relation(keys, propose=offer), self.criteria.set_relation, offer=offer)
         shown = offer or bool(getattr(self.band, "holds_relation", lambda: False)())
         self.band.setVisible(shown)
         moved = self.band.say(said, figures, self.criteria.is_busy())
