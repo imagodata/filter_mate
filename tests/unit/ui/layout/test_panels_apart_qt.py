@@ -287,7 +287,7 @@ def test_the_chain_closed_on_two_panels_makes_them_a_duo(dock, linking):
 def test_the_chain_closed_on_a_panel_above_filtering_puts_it_in_the_place_of_exploring(dock, linking):
     dock.open(A)
     assert dock.shown() == (A, "filtering") and "“FILTERING”" in dock.view.chain.toolTip()
-    dock.view.pull(False)  # by the entry of the list
+    dock.view.pull(False)  # as the chain does once clicked
     dock.settle()
     assert linking.asked == [(A, "filtering")] and dock.shown() == (A, "filtering") and not dock.view.apart
     dock.open("exploring")

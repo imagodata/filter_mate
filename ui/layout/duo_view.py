@@ -75,6 +75,8 @@ class DuoView(QObject):
         from ..widgets.chain_button import ChainButton
         self.chain = ChainButton(sections._splitter, sections._dark)
         self.chain.clicked.connect(lambda _checked=False: self._on_chain())
+        # The entry of the list parts or joins the halves, never links: it needs no panel of the project to be there
+        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self.set_apart)
         self.upper_line, self.lower_line = HalfHeader(sections.top), HalfHeader(below)
         for line, fold in ((self.upper_line, self.fold_above), (self.lower_line, self.fold_below)):
             line.hide()
@@ -101,7 +103,6 @@ class DuoView(QObject):
         a duo of two panels (``on_link``)."""
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
-        self.row.set_chain(lambda: self.unchained if self._has_custom() else None, self.set_apart)
         self.row.set_history(self._show_history, lambda: self._project_history() is not None)
         self._say_window()
 
