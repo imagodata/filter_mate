@@ -16,7 +16,7 @@ import re
 import sys
 import warnings
 from urllib.parse import quote
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional, Tuple
 
 from qgis.core import (
@@ -1336,7 +1336,6 @@ def similar_objects_geometry(provider: QgsRasterDataProvider, selection: RasterS
     so the clicked objects keep theirs. Holes stay and outlines keep the staircase of the
     pixels on both sides (a courtyard, an inner ring, count in the area and the perimeter).
     """
-    from dataclasses import replace
     from .geometry_tools import compactness, union_geometries
     if selection.objects:
         # A pool and a roof keep their own colour, area and shape criteria. Reading
@@ -1454,7 +1453,6 @@ def layer_object_geometry(layer: QgsRasterLayer, selection: RasterSelection) -> 
         return virtual.dataProvider() if virtual is not None else None
 
     if selection.similar:
-        from dataclasses import replace
         plain = replace(selection, seeds=(), objects=(), similar=(), shape=False)
         virtual = selection_virtual_layer(layer, plain) if plain.mode is RasterSelectionMode.EXPRESSION and not selection.objects else None
         if plain.mode is RasterSelectionMode.EXPRESSION and not selection.objects and virtual is None:
@@ -1470,8 +1468,10 @@ def layer_object_geometry(layer: QgsRasterLayer, selection: RasterSelection) -> 
 # --- virtual rasters -------------------------------------------------------
 
 def _virtual_parameters(layer: QgsRasterLayer, formula: str, reference: str,
-                        source: Optional[str] = None, provider: Optional[str] = None):
-    """Virtual raster parameters reading ``source`` (default: the layer's current source).
+                        source: Optional[str] = None, provider: Optional[str] = None,
+                        beside: Tuple[Tuple[str, str], ...] = ()):
+    """Virtual raster parameters reading ``source`` (default: the layer's current source), and the files named in
+    ``beside`` as ``(reference, path)``.
 
     The input entry is filled BEFORE it is put in ``rInputLayers``: sip returns
     a copy of that list, so editing ``params.rInputLayers[0]`` afterwards does
@@ -1487,7 +1487,12 @@ def _virtual_parameters(layer: QgsRasterLayer, formula: str, reference: str,
     entry.name = reference
     entry.uri = source if source else layer.source()
     entry.provider = provider if provider else layer.providerType()
-    params.rInputLayers = [entry]
+    entries = [entry]
+    for name, path in beside:
+        other = QgsRasterDataProvider.VirtualRasterInputLayers()
+        other.name, other.uri, other.provider = name, path, 'gdal'
+        entries.append(other)
+    params.rInputLayers = entries
     return params
 
 
@@ -1516,12 +1521,19 @@ def raster_reference(layer: QgsRasterLayer) -> str:
 
 def selection_virtual_layer(layer: QgsRasterLayer, selection: RasterSelection,
                             source: Optional[str] = None, provider: Optional[str] = None) -> Optional[QgsRasterLayer]:
-    """Virtual raster equal to 1 where ``selection`` keeps the pixel, 0 elsewhere (main thread)."""
+    """Virtual raster equal to 1 where ``selection`` keeps the pixel, 0 elsewhere (main thread); its zones cut the
+    polygons made of it afterwards (``RasterSourceJob``)."""
     reference = raster_reference(layer)
-    formula = selection.to_calc_formula(reference)
+    formula = replace(selection, zones=()).to_calc_formula(reference)
     uri = _encode_virtual_uri(_virtual_parameters(layer, formula, reference, source, provider))
     virtual = QgsRasterLayer(uri, f"{layer.name()}_selection", 'virtualraster')
     return virtual if virtual.isValid() else None
+
+
+# What the raster calculator writes for a pixel without a value (a division by zero: a pixel left out). Up to QGIS 3.34
+# its virtual raster does not say so (read in 3.22, 3.28 and 3.34: hasNoDataValue() False, the pixels drawn in black and
+# counted in the statistics); 3.44 gives NaN. Declared on every version: a project goes from one to another.
+CALCULATOR_NODATA = -3.4028234663852886e+38
 
 
 def selection_virtual_uri(layer_source: str, layer_provider: str, layer: QgsRasterLayer, selection: RasterSelection,
@@ -1541,22 +1553,52 @@ def selection_virtual_uri(layer_source: str, layer_provider: str, layer: QgsRast
         nodata: Unused, kept for compatibility.
 
     Returns:
-        ``(uri, None)``: no NoData value to declare.
+        ``(uri, nodata)``: the value to declare as NoData on the layer (:func:`set_user_nodata`).
     """
-    reference = raster_reference(layer)
-    condition = selection.to_calc_formula(reference)
+    reference, beside, zone = raster_reference(layer), (), ''
+    if selection.zones:
+        from .zoned_selection import REFERENCE, zone_raster
+        zone = REFERENCE if reference != REFERENCE else REFERENCE + '_'
+        beside = ((zone, zone_raster(layer, selection.zones)),)
+    condition = selection.to_calc_formula(reference, zone)
     value = f'"{reference}@{selection.band}"'
     formula = f"{value} / ( {condition} )"
-    params = _virtual_parameters(layer, formula, reference, layer_source, layer_provider)
-    return _encode_virtual_uri(params), None
+    params = _virtual_parameters(layer, formula, reference, layer_source, layer_provider, beside)
+    return _encode_virtual_uri(params), CALCULATOR_NODATA
 
 
 def set_user_nodata(layer: QgsRasterLayer, nodata: Optional[float]) -> None:
-    """Declare (or clear) a user NoData value on band 1 of ``layer``."""
+    """Declare (or clear) a user NoData value on every band of ``layer``, and draw it as such."""
     from qgis.core import QgsRasterRange
     provider = layer.dataProvider()
     for band in range(1, layer.bandCount() + 1):
         provider.setUserNoDataValue(band, [QgsRasterRange(nodata, nodata)] if nodata is not None else [])
+    draw_calculator_nodata(layer, nodata == CALCULATOR_NODATA)
+
+
+_CALCULATOR_GAP = (-sys.float_info.max, CALCULATOR_NODATA * 0.999999)  # no pixel of a raster is down there
+
+
+def draw_calculator_nodata(layer: QgsRasterLayer, transparent: bool) -> None:
+    """The pixels a virtual raster leaves out are transparent, whatever the version of QGIS.
+
+    Up to 3.34 its provider ignores the NoData value declared on it: a filtered raster was black around the pixels
+    kept. The renderer makes that value transparent there, beside the transparent values of the user, and no more once
+    the raster is back on its own source.
+    """
+    from qgis.core import Qgis, QgsRasterTransparency
+    renderer = layer.renderer()
+    if renderer is None or not hasattr(renderer, 'setRasterTransparency'):
+        return
+    held = _transparency_to_list(renderer.rasterTransparency())
+    others = [item for item in held if not (item[0] == _CALCULATOR_GAP[0] and item[1] == _CALCULATOR_GAP[1])]
+    wanted = transparent and Qgis.QGIS_VERSION_INT < 34400
+    if wanted == (len(others) < len(held)):
+        return
+    pixels = [_transparent_pixel(*_CALCULATOR_GAP, True, True)] if wanted else []
+    transparency = QgsRasterTransparency()
+    transparency.setTransparentSingleValuePixelList(pixels + _pixels_from_list(others))
+    renderer.setRasterTransparency(transparency)
 
 
 # --- live preview of a selection (EXPLORING) -------------------------------

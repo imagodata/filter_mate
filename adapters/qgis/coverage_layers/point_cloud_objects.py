@@ -43,6 +43,16 @@ ground 97 s (22 s at 2 m). Tried and not adopted: cutting the object where the r
 height jumps by more than 1.25 m between two cells (``scripts/pc_object_height.py``):
 better on the set it was chosen on (IoU 0.54 to 0.73), worse on the other (0.79 to 0.63).
 
+Since 2026-12-16 the footprint of a class of a local file is counted by PDAL in cells of
+0.5 m (:mod:`point_cloud_cells`, with what was measured); what is said above of cells of 2 m
+then 1 m holds for the other clouds (remote, filtered, or a QGIS without PDAL).
+
+A click is read in cells of 0.5 m too, when its object holds in the first window
+(:func:`clicked_object`). Measured the same day on 60 blocks of BD TOPO of three LiDAR HD
+tiles (``scripts/pc_click_bench.py``, rule set before the run): median IoU 0.62 -> 0.66, no
+block loses more than 0.05, half gain more; 0.4 s -> 0.9 s a click, 3.2 s at most. On 18
+clicks in a forest 1.3 s -> 2.0 s, 5.5 s at most.
+
 The grid and window logic is plain numpy (:func:`object_window`,
 :func:`bin_points`, :func:`seed_cell`, :func:`grow_object`), testable without QGIS.
 """
@@ -59,6 +69,9 @@ logger = logging.getLogger(__name__)
 # Cell size in metres (in degrees or feet for a cloud in such a CRS, see point_cloud_footprint.layer_resolution):
 # also the level of detail read, the clicked objects and the similar ones alike (see the module docstring).
 OBJECT_RESOLUTION = 1.0
+# A clicked object is read in these cells first (metres), in the first window (OBJECT_WINDOW_START); one that leaves it
+# (a block of flats, a forest) is read in cells of OBJECT_RESOLUTION: see clicked_object.
+CLICK_RESOLUTION = 0.5
 # The footprint of a class is read in these cells first, and kept in them for a class denser than
 # FINE_CLASS_POINTS points there (about four times as many at 1 m: 200 000 points, some 10 to 15 s).
 COARSE_RESOLUTION = 2.0
@@ -263,6 +276,7 @@ class PointCloudObject:
     truncated: bool = False
     cell_size: float = 0.0
     message: str = ''
+    resolution: float = 0.0  # its cells in metres, as asked
 
 
 @dataclass
@@ -334,12 +348,31 @@ def object_footprint(layer, x: float, y: float, code: int, seed_radius: float = 
         logger.info(f"⏱ [FM5] point cloud object: no point of class {code} under the click "
                     f"({read['points']} points of the class read{', at the limit' if read['truncated'] else ''}, "
                     f"{elapsed:.2f} s)")
-        return PointCloudObject(QgsGeometry(), truncated=read['truncated'], cell_size=cell)
+        return PointCloudObject(QgsGeometry(), truncated=read['truncated'], cell_size=cell, resolution=float(resolution))
     geometry = mask_to_geometry(grid.region, grid.geotransform, crs.toWkt(), simplify_tolerance=cell * 0.5)
     truncated = grid.truncated or read['truncated']
     logger.info(f"⏱ [FM5] point cloud object: class {code}, {grid.points} points, window of "
                 f"{2 * grid.half / scale:.0f} m{', cut' if truncated else ''}, {elapsed:.2f} s")
-    return PointCloudObject(geometry, grid.points, truncated, cell)
+    return PointCloudObject(geometry, grid.points, truncated, cell, resolution=float(resolution))
+
+
+def clicked_object(layer, x: float, y: float, code: int, seed_radius: float = 0.0) -> PointCloudObject:
+    """:func:`object_footprint` of a click: in cells of 0.5 m when the object holds in the first window, else of 1 m.
+
+    The cells of 0.5 m read some three times as many points (every class, on the main thread): a window of 128 m
+    in them took up to 9 s in a forest. An object that leaves the window of 64 m, or is not found in it, or a cloud too
+    sparse for them (:func:`point_cloud_cells.dense_enough`), is read in cells of :data:`OBJECT_RESOLUTION` as before. ``resolution`` of the result says which.
+    """
+    from .point_cloud_cells import dense_enough
+    from .point_cloud_footprint import layer_resolution
+    start = OBJECT_WINDOW_START
+    if dense_enough(layer, layer_resolution(CLICK_RESOLUTION, layer.crs())):
+        found = object_footprint(layer, x, y, code, seed_radius=seed_radius, resolution=CLICK_RESOLUTION, limit=start)
+        if found.message or (found.points and not found.truncated):
+            return found
+        if found.points:
+            start = OBJECT_WINDOW_MAX  # it leaves the first window: not read again
+    return object_footprint(layer, x, y, code, seed_radius=seed_radius, start=start)
 
 
 # Points read around a click to tell its class on a private copy (the preview hides the others from the map).
@@ -422,6 +455,9 @@ def class_footprint(layer, code: int, base_subset: str = '', resolution: Optiona
     the class is light enough (:func:`footprint_resolution`) and that read stays under
     :data:`FINE_POINTS_LIMIT` points; ``resolution`` of the result says which.
 
+    A local file without a filter is counted by PDAL instead, every point of it, in cells of 0.5 m
+    (:func:`point_cloud_cells.class_footprint_by_pdal`), when QGIS came with PDAL.
+
     Raises:
         RuntimeError: The cloud cannot be read, or refused the class (the reason).
     """
@@ -429,6 +465,11 @@ def class_footprint(layer, code: int, base_subset: str = '', resolution: Optiona
     reason = _readable_reason(layer)
     if reason:
         raise RuntimeError(reason)
+    if resolution is None:
+        from .point_cloud_cells import class_footprint_by_pdal
+        counted = class_footprint_by_pdal(layer, code, base_subset)
+        if counted is not None:
+            return counted
     started = time.perf_counter()
     copy = open_point_cloud(layer.source(), f"{layer.name()}_objects", layer.providerType())
     subset = class_subset(code, base_subset)

@@ -43,6 +43,19 @@ class FakeDownloadTask:
         self.callback(self, success)
 
 
+class FakeDetectionTask:
+    """ClassDetectionTask: records what it is given, the tests drive its end."""
+
+    def __init__(self, source, provider_key, look, model, grid, code, unit, native, callback, existing=None, raster=None):
+        self.coarse = False
+        self.source, self.grid, self.code, self.native, self.callback, self.existing = source, grid, code, native, callback, existing
+        self.wkts, self.hidden_share, self.failed, self.tiles, self.error, self.stopped = [], 0.0, 0, 9, '', False
+        self.progressChanged = types.SimpleNamespace(connect=lambda slot: setattr(self, "progress", slot))
+
+    def cancel(self):
+        self.stopped = True
+
+
 class Host:
     def __init__(self):
         self._raster_panel = object()
@@ -68,6 +81,27 @@ def ctrl_module(monkeypatch):
     segmentation.model_directory = lambda: "/profile/filtermate/models/sam"
     segmentation.ModelDownloadTask = FakeDownloadTask
     monkeypatch.setitem(sys.modules, segmentation.__name__, segmentation)
+    detection = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.class_detection")
+    detection.missing_reason = lambda: ''
+    detection.panel_readiness = lambda: detection.readiness
+    detection.readiness = (True, 0)
+    detection.find_detector = lambda: "flair"
+    detection.model_directory = lambda: "/profile/filtermate/models/flair"
+    detection.ground_cell = lambda crs, bounds, context, metres: metres
+    detection.plan_grid = lambda bounds, cell: (bounds, cell)
+    detection.raster_cells = lambda grid, bounds: bounds
+    detection.class_labels = lambda: ["Building", "Greenhouse", "Swimming pool"]
+    monkeypatch.setitem(sys.modules, detection.__name__, detection)
+    sys.modules[f"{_PKG}.adapters.qgis.coverage_layers"].class_detection = detection
+    flair = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.flair_model")
+    flair.MODEL_FILE, flair.CELL_METRES = "flair.onnx", 0.2
+    monkeypatch.setitem(sys.modules, flair.__name__, flair)
+    sys.modules[f"{_PKG}.adapters.qgis.coverage_layers"].flair_model = flair
+    searches = types.ModuleType(f"{_PKG}.adapters.qgis.coverage_layers.class_detection_task")
+    searches.ClassDetectionTask = FakeDetectionTask
+    searches.DetectorDownloadTask = FakeDownloadTask
+    monkeypatch.setitem(sys.modules, searches.__name__, searches)
+    segmentation.raster_look = lambda layer, alpha=None: {"alpha": alpha}
     dependencies = types.ModuleType(f"{_PKG}.adapters.qgis.python_dependencies")
     dependencies.manual_command = lambda: "python -m pip install --upgrade --target /profile/py312 onnxruntime"
     monkeypatch.setitem(sys.modules, dependencies.__name__, dependencies)
@@ -81,7 +115,7 @@ def ctrl_module(monkeypatch):
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, module)
     spec.loader.exec_module(module)
-    module._segmentation_stub, module._added_tasks = segmentation, added
+    module._segmentation_stub, module._added_tasks, module._detection_stub = segmentation, added, detection
     return module
 
 
@@ -116,6 +150,43 @@ class TestMissingModel:
         ctrl_module._segmentation_stub.state = ModelState(True, False)
         controller.install_model()
         assert "being downloaded" in controller._missing_model_text()
+
+
+class TestInstallDetector:
+    def test_it_goes_to_its_own_folder_once(self, ctrl_module, controller):
+        ctrl_module._detection_stub.readiness = (False, 125)
+        controller.install_detector()
+        controller.install_detector()
+        assert len(ctrl_module._added_tasks) == 1 and controller.downloading_detector() and not controller.downloading()
+        assert FakeDownloadTask.made[0].directory == "/profile/filtermate/models/flair"
+        assert ("set_segmentation_status", "Downloading the FLAIR model… 0 %") in controller._host.calls
+        assert ("set_detection_readiness", False, 125, True) in controller._host.calls
+
+    def test_success_shows_the_search(self, ctrl_module, controller):
+        controller.install_detector()
+        FakeDownloadTask.made[0].progress_slots[0](42.7)
+        assert controller._host.calls[-1] == ("set_segmentation_status", "Downloading the FLAIR model… 42 %")
+        FakeDownloadTask.made[0].finish(True)
+        assert ("set_detection_readiness", True, 0, False) in controller._host.calls
+        assert "choose a class" in controller._host.calls[-1][1]
+
+    def test_a_failure_is_told_and_can_be_tried_again(self, ctrl_module, controller):
+        ctrl_module._detection_stub.readiness = (False, 125)
+        controller.install_detector()
+        FakeDownloadTask.made[0].finish(False, "disk full")
+        assert controller._host.calls[-1] == ("set_segmentation_status", "The model could not be downloaded: disk full")
+        assert ("set_detection_readiness", False, 125, False) in controller._host.calls
+        controller.install_detector()
+        assert len(ctrl_module._added_tasks) == 2
+
+    def test_the_dock_going_away_cancels_both_downloads(self, ctrl_module, controller):
+        controller.install_model()
+        controller.install_detector()
+        canceled = []
+        for task in FakeDownloadTask.made:
+            task.cancel = lambda: canceled.append(True)
+        controller.cancel_download()
+        assert canceled == [True, True] and not controller.downloading() and not controller.downloading_detector()
 
 
 class TestInstallModel:
@@ -315,6 +386,21 @@ class TestReuseOfTheEncodedWindow:
         assert done == ['encoded', 'reused']
 
 
+class TestTheMaskOfAClick:
+    @pytest.mark.parametrize('target, confirmed', [('object', True), ('similar_objects', False)])
+    def test_only_the_clicked_object_takes_the_mask_its_box_confirms(self, controller, target, confirmed):
+        """2026-12-16: the similar objects are drawn at the best score, their reference too."""
+        seen = []
+        session = types.SimpleNamespace(has_prompts=True, confirm_click=False, mask=None, points=[], labels=[], clear=lambda: None)
+        session.predict = lambda: seen.append(session.confirm_click)
+        controller._geometry = lambda _session: None
+        controller._host._raster_panel = types.SimpleNamespace(
+            pick_target=lambda: target, set_segment_status=lambda *args: None)
+        controller._status = lambda text: None
+        controller._predict(session)
+        assert seen == [confirmed]
+
+
 class TestVisibleExtent:
     def test_a_map_past_the_domain_of_the_crs_gives_the_layer_extent(self, controller):
         """2026-11-12: QgsCsException raised out of the callback of the encoding (a virtual method of C++)."""
@@ -434,3 +520,125 @@ class TestQueuedTasks:
             task.stopped = True
             assert task.run() is False
         assert opened == []
+
+
+class _Box:
+    def __init__(self, x_min, y_min, x_max, y_max):
+        self.sides = (x_min, y_min, x_max, y_max)
+
+    xMinimum = lambda self: self.sides[0]  # noqa: E731
+    yMinimum = lambda self: self.sides[1]  # noqa: E731
+    xMaximum = lambda self: self.sides[2]  # noqa: E731
+    yMaximum = lambda self: self.sides[3]  # noqa: E731
+    width = lambda self: self.sides[2] - self.sides[0]  # noqa: E731
+    height = lambda self: self.sides[3] - self.sides[1]  # noqa: E731
+    isEmpty = lambda self: self.width() <= 0 or self.height() <= 0  # noqa: E731
+
+    def intersect(self, other):
+        low, high = max, min
+        return _Box(low(self.sides[0], other.sides[0]), low(self.sides[1], other.sides[1]),
+                    high(self.sides[2], other.sides[2]), high(self.sides[3], other.sides[3]))
+
+
+class _DetectionPanel:
+    def __init__(self):
+        self._segments, self.running = ["OLD"], []
+
+    def set_detection_running(self, running):
+        self.running.append(running)
+
+    def index_of_segment(self, wkt):
+        return self._segments.index(wkt) if wkt in self._segments else -1
+
+    def add_segments(self, wkts):
+        self._segments.extend(wkts)
+        return len(wkts)
+
+    def remove_segment_wkts(self, wkts):
+        kept = [wkt for wkt in self._segments if wkt not in wkts]
+        removed, self._segments = len(self._segments) - len(kept), kept
+        return removed
+
+
+class TestObjectsOfAClass:
+    @pytest.fixture
+    def search(self, ctrl_module, controller, monkeypatch):
+        host = controller._host
+        host._raster_panel = _DetectionPanel()
+        crs = types.SimpleNamespace(isValid=lambda: True, isGeographic=lambda: False)
+        host._active_layer = types.SimpleNamespace(id=lambda: "R1", crs=lambda: crs, extent=lambda: _Box(0, 0, 5000, 5000))
+        controller.view = _Box(0, 0, 1000, 1000)
+        controller._visible_extent = lambda: controller.view
+        controller._window_source = lambda layer: ("ortho.tif", "gdal", 0.2, None)
+        controller.on_map = lambda: True
+        shown = []
+        controller._set_proposals = lambda proposals: (shown.append(list(proposals)),
+                                                       setattr(controller, "_proposals", list(proposals)))
+        monkeypatch.setattr(sys.modules["qgis.core"], "QgsProject", types.SimpleNamespace(
+            instance=lambda: types.SimpleNamespace(transformContext=lambda: None)), raising=False)
+        return controller, ctrl_module._added_tasks, shown
+
+    @staticmethod
+    def _told(controller):
+        return [call[1] for call in controller._host.calls if call[0] == "set_segmentation_status"][-1]
+
+    def test_the_objects_found_are_proposed_then_kept_and_removed_together(self, search):
+        controller, tasks, shown = search
+        controller.detect_class(2)
+        task = tasks[-1]
+        assert (task.source, task.code, task.native, task.existing) == ("ortho.tif", 2, 0.2, ["OLD"])
+        assert controller._host._raster_panel.running[-1] is True and "Swimming pool… 0 %" in self._told(controller)
+        task.wkts, task.hidden_share, task.failed = ["A", "B", "OLD"], 0.44, 1
+        task.callback(task, True)
+        assert shown[-1] == [("A", ""), ("B", "")] and controller._host._raster_panel.running[-1] is False
+        told = self._told(controller)
+        assert "2 objects proposed" in told and "44 % of the view is hidden" in told and "1 of 9 tiles" in told
+        controller.accept_proposals()
+        assert controller._host._raster_panel._segments == ["OLD", "A", "B"] and self._told(controller) == "2 objects kept"
+        controller.clear()
+        assert controller._host._raster_panel._segments == ["OLD"]
+
+    def test_escape_stops_it(self, search):
+        controller, tasks, shown = search
+        controller.detect_class(0)
+        task = tasks[-1]
+        controller.clear()
+        assert task.stopped and controller._host._raster_panel.running[-1] is False
+        task.wkts = ["A"]
+        before = len(shown)
+        task.callback(task, True)
+        assert len(shown) == before  # its answer comes too late
+
+    def test_a_view_too_large_or_off_the_raster(self, search):
+        controller, tasks, _shown = search
+        controller.view = _Box(0, 0, 3000, 2000)
+        controller.detect_class(0)
+        assert "6.0 km²" in self._told(controller) and tasks == []
+        controller.view = _Box(9000, 0, 9100, 100)
+        controller.detect_class(0)
+        assert "does not cross" in self._told(controller) and tasks == []
+
+    def test_a_failure_is_told(self, search):
+        controller, tasks, shown = search
+        controller.detect_class(0)
+        tasks[-1].error = "no memory"
+        tasks[-1].callback(tasks[-1], False)
+        assert "no memory" in self._told(controller) and controller._search is None
+        controller.detect_class(0)
+        tasks[-1].callback(tasks[-1], False)  # canceled from the task manager of QGIS
+        assert self._told(controller) == "Search stopped"
+
+    def test_too_many_objects_are_cut_and_told(self, search, ctrl_module, monkeypatch):
+        controller, tasks, shown = search
+        monkeypatch.setattr(ctrl_module, "MAX_PROPOSALS", 2)
+        controller.detect_class(0)
+        tasks[-1].wkts, tasks[-1].coarse = ["A", "B", "C"], True
+        tasks[-1].callback(tasks[-1], True)
+        assert shown[-1] == [("A", ""), ("B", "")]
+        assert "1 smaller ones are left out" in self._told(controller) and "plain blocks" in self._told(controller)
+
+    def test_without_the_model_its_file_and_folder_are_told(self, search, monkeypatch):
+        controller, tasks, _shown = search
+        monkeypatch.setattr(sys.modules[f"{_PKG}.adapters.qgis.coverage_layers.class_detection"], "find_detector", lambda: None)
+        controller.detect_class(0)
+        assert "flair.onnx" in self._told(controller) and "/models/flair" in self._told(controller) and tasks == []

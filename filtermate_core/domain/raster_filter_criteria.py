@@ -10,7 +10,7 @@ enabling true unit testing and clear separation of concerns.
 Phase 1: Value Sampling criteria and results.
 Future phases: Zonal Stats criteria, Histogram ranges, Band compositions.
 """
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
 import math
 from typing import Dict, Optional, Tuple
@@ -301,6 +301,9 @@ class RasterSelection:
         segments: WKT polygons (layer CRS) of the objects validated with the
             segmentation tool. The model is only used to draw them: a stored or
             replayed selection reads these polygons, whatever is installed.
+        zones: WKT polygons (layer CRS) drawn by the user: of the pixels the criterion
+            keeps, only those whose centre is inside every one of them. Unlike
+            ``segments`` they replace no criterion: « from 3 to 12 m, in this zone ».
     """
 
     band: int = 1
@@ -317,12 +320,14 @@ class RasterSelection:
     object_opening: int = 1
     fill_holes: bool = True
     segments: Tuple[str, ...] = ()
+    zones: Tuple[str, ...] = ()
 
     def __post_init__(self):
         if isinstance(self.object_opening, bool) or self.object_opening not in range(5):
             raise ValueError("object opening must be an integer from 0 to 4 pixels")
         object.__setattr__(self, "object_opening", int(self.object_opening))
         object.__setattr__(self, "segments", _segments_from(self.segments))
+        object.__setattr__(self, "zones", _segments_from(self.zones, "zone"))
         object.__setattr__(self, "similar", _similar_from(self.similar))
         if self.similar and not (self.seeds or self.objects):
             raise ValueError("similar objects need a clicked object (a seed)")
@@ -348,7 +353,7 @@ class RasterSelection:
     @property
     def is_empty(self) -> bool:
         """True when the selection keeps no constraint at all."""
-        if self.segments:
+        if self.segments or self.zones:
             return False
         if self.mode is RasterSelectionMode.RANGE:
             return self.minimum is None and self.maximum is None and not self.seeds
@@ -361,10 +366,10 @@ class RasterSelection:
 
         Raises:
             ValueError: For EXPRESSION, which needs the raster calculator, and for
-                segments, which are polygons and keep no pixel value.
+                segments and zones, which are polygons: a value does not say where it is.
         """
-        if self.segments:
-            raise ValueError("a selection of segments cannot be evaluated per value")
+        if self.segments or self.zones:
+            raise ValueError("a selection of segments or in a zone cannot be evaluated per value")
         if not math.isfinite(value):
             return False
         if self.mode is RasterSelectionMode.RANGE:
@@ -377,21 +382,29 @@ class RasterSelection:
             return int(round(value)) in self.classes
         raise ValueError("an expression selection cannot be evaluated per value")
 
-    def to_calc_formula(self, reference: str) -> str:
+    def to_calc_formula(self, reference: str, zone_reference: str = "") -> str:
         """Raster calculator formula, 1 where the pixel is selected and 0 elsewhere.
 
         Args:
             reference: Layer reference used in the virtual raster (``"mnt"``).
+            zone_reference: Layer reference of the raster that is 1 inside every zone.
 
         Returns:
             Formula such as ``("mnt@1" >= 200 AND "mnt@1" <= 260)``.
 
         Raises:
             ValueError: For a terrain derivative, which the raster calculator cannot compute,
-                and for segments: an unbounded range would read as "every pixel".
+                for segments: an unbounded range would read as "every pixel", and for zones
+                without the raster that says where they are.
         """
         if self.segments:
             raise ValueError("a selection of segments cannot be written as a raster calculator formula")
+        if self.zones:
+            if not zone_reference:
+                raise ValueError("the zones of a selection need a raster of their own in a raster calculator formula")
+            inside = f'("{zone_reference}@1" = 1)'
+            formula = replace(self, zones=()).to_calc_formula(reference)
+            return inside if formula == "1" else f"({formula} AND {inside})"
         if self.derivative.is_terrain:
             raise ValueError("a terrain derivative cannot be written as a raster calculator formula")
         ref = f'"{reference}@{self.band}"'
@@ -428,6 +441,8 @@ class RasterSelection:
                 text += " and in shape"
         elif self.seeds:
             text += f" · object(s) under {len(self.seeds)} click(s)"
+        if self.zones:
+            text += f" · in {len(self.zones)} zone(s)"
         return text
 
     def to_dict(self) -> Dict:
@@ -454,6 +469,8 @@ class RasterSelection:
             data["fill_holes"] = False
         if self.segments:
             data["segments"] = list(self.segments)
+        if self.zones:
+            data["zones"] = list(self.zones)
         return data
 
     @classmethod
@@ -473,6 +490,7 @@ class RasterSelection:
             object_opening=data.get("object_opening", 1),
             fill_holes=bool(data.get("fill_holes", True)),
             segments=data.get("segments") or (),
+            zones=data.get("zones") or (),
         )
 
 
@@ -519,8 +537,8 @@ def _seeds_from(value) -> Tuple[Tuple[float, float], ...]:
     return tuple(seeds)
 
 
-def _segments_from(value) -> Tuple[str, ...]:
-    """Segments as a tuple of non-empty WKT strings, in order, without duplicates.
+def _segments_from(value, what: str = "segment") -> Tuple[str, ...]:
+    """Segments, or zones, as a tuple of non-empty WKT strings, in order, without duplicates.
 
     Raises:
         ValueError: For anything else than a list of texts (a bare text included).
@@ -528,11 +546,11 @@ def _segments_from(value) -> Tuple[str, ...]:
     if not value:
         return ()
     if isinstance(value, (str, dict)) or not hasattr(value, '__iter__'):
-        raise ValueError(f"segments must be a list of WKT polygons, got {value!r}")
+        raise ValueError(f"{what}s must be a list of WKT polygons, got {value!r}")
     segments = []
     for item in value:
         if not isinstance(item, str) or not item.strip():
-            raise ValueError(f"a segment is a WKT polygon, got {item!r}")
+            raise ValueError(f"a {what} is a WKT polygon, got {item!r}")
         if item not in segments:
             segments.append(item)
     return tuple(segments)

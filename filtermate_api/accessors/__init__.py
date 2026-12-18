@@ -67,6 +67,7 @@ from .results import (
     SegmentResult,
     SelectionResult,
     SimilarResult,
+    DetectResult,
     StyleResult,
     ViewState,
 )
@@ -121,6 +122,7 @@ __all__ = [
     "SegmentResult",
     "SelectionResult",
     "SimilarResult",
+    "DetectResult",
     "StyleResult",
     "ViewState",
     "FilterMateAccessor",

@@ -10,6 +10,7 @@ from qgis.core import QgsField, QgsFields
 from qgis.PyQt.QtCore import QCoreApplication, QVariant
 
 from ...core.modules.errors import WidgetError
+from ...core.modules.cloud_cut import CLOUD_CUT, FIELD as CUT_FIELD
 from ...core.modules.widget_types import LAS, RANGE, VALUES
 from ..qgis.point_cloud_capability import is_point_cloud_layer as is_cloud
 from ..qgis.point_cloud_layer_adapter import (
@@ -40,7 +41,9 @@ def _listed(name):
 
 
 def names(layer, kind=""):
-    """The attributes of a cloud a widget of this kind can filter; X and Y are the map."""
+    """The attributes of a cloud a widget of this kind can filter; X and Y are the map. A section draws elevations."""
+    if kind == CLOUD_CUT:
+        return [CUT_FIELD]
     found = [name for name in _read_attribute_names(layer) if name not in attributes.NON_CONDITION_ATTRIBUTES]
     found.sort(key=lambda name: FIRST.index(name) if name in FIRST else len(FIRST))
     return [name for name in found if kind != VALUES or _listed(name)]
@@ -68,8 +71,10 @@ def kind_for(name):
     return VALUES if _listed(name) else RANGE
 
 
-def title(name):
+def title(name, kind=""):
     """The name of a widget of an attribute that is given none, in the words of EXPLORING."""
+    if kind == CLOUD_CUT:
+        return _tr("Section")
     if attributes.canonical_attribute_name(name) == attributes.CLASSIFICATION:
         return _tr("Classes")
     return QCoreApplication.translate("PointCloudExploringPanel", attributes.attribute_info(name).label)
@@ -92,6 +97,11 @@ def options(layer, kind, field):
     Raises:
         WidgetError: In the words of the user: another kind, no such attribute, statistics not read yet.
     """
+    if kind == CLOUD_CUT:
+        from .cloud_cuts import refusal as unreadable
+        if unreadable(layer):
+            raise WidgetError(unreadable(layer))
+        return {}
     if field not in names(layer):
         raise WidgetError(_tr("The point cloud “{0}” has no attribute “{1}” to filter.").format(layer.name(), field))
     if kind == VALUES and not _listed(field):
@@ -128,7 +138,7 @@ def points(layer, field):
 
 
 def refusal():
-    return _tr("A point cloud takes a range or a list of values: it has no features to count nor to draw.")
+    return _tr("A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.")
 
 
 def _unread(layer, field):

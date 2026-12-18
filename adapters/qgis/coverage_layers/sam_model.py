@@ -224,6 +224,12 @@ def choose_by_area(logits: Any, size: int, target_pixels: float) -> int:
     return best
 
 
+def stability(logits: Any) -> float:
+    """Cells of a mask well inside (logit over 1) over those inside or near the edge (over -1): 1 for a sharp edge."""
+    grid = np.asarray(logits)
+    return float((grid > 1.0).sum()) / max(1, int((grid > -1.0).sum()))
+
+
 class SamOnnxProvider:
     """Encoder and decoder of a quantized SAM 2.1 export (see ``core/ports/segmentation_port.py``)."""
 
@@ -293,6 +299,37 @@ class SamOnnxProvider:
         """The three masks SAM proposes for the prompts (a part, the object, a group, roughly) and their scores."""
         logits, scores = self._decode(embedding, points, labels, box)
         return [upsample(mask, self.input_size) > 0 for mask in logits], scores
+
+    def predict_click(self, embedding: Any, points: Sequence[Tuple[float, float]], labels: Sequence[int],
+                      part: Callable[[Any, float, float], Any]) -> Tuple[List[Any], List[float], int]:
+        """:meth:`predict_masks` for one click, and the index of the mask to show first.
+
+        The highest score is often a part of the object, or a group. Shown first: the mask with the highest
+        sum of its stability, of the IoU with the mask its own box gives back (same click, best score) and of
+        the score of that second pass. Measured 2026-12-16 on roofs drawn on the BD ORTHO, the rule chosen on
+        38 roofs and read once on 53 others (scripts/truth/README.md). Masks are compared at low resolution.
+
+        Args:
+            part: ``(mask, column, row) -> mask``: the part of a low resolution mask under the click, None without one.
+        """
+        logits, scores = self._decode(embedding, points, labels, None)
+        step = self.input_size / logits.shape[-1]
+        column, row = points[0][0] / step, points[0][1] / step
+        merits, found = [], False
+        for grid in logits:
+            held = part(grid > 0, column, row)
+            if held is None:
+                merits.append(-1.0)  # nothing of it under the click
+                continue
+            found = True
+            rows, cols = np.flatnonzero(held.any(axis=1)), np.flatnonzero(held.any(axis=0))
+            box = (cols[0] * step, rows[0] * step, (cols[-1] + 1) * step, (rows[-1] + 1) * step)
+            second, second_scores = self._decode(embedding, points, labels, box)
+            best = int(np.argmax(second_scores))
+            again = part(second[best] > 0, column, row)
+            same = 0.0 if again is None else float((held & again).sum()) / float((held | again).sum())
+            merits.append(stability(grid) + same + second_scores[best])
+        return [upsample(mask, self.input_size) > 0 for mask in logits], scores, int(np.argmax(merits if found else scores))
 
     def _decode(self, embedding: Any, points: Sequence[Tuple[float, float]], labels: Sequence[int],
                 box: Optional[Tuple[float, float, float, float]]) -> Tuple[Any, List[float]]:

@@ -2,18 +2,18 @@
 from qgis.core import QgsExpression, QgsFeatureRequest, QgsProject
 
 from ...core.agent.panel_options import LayerFacts, check_layer_changes
-from ...core.modules import kinds, model
+from ...core.modules import kinds, model, raster_filter
 from ...core.modules.choosers import CHOOSERS
 from ...core.modules.cross import MAX_CHOSEN
 from ...core.modules.errors import WidgetError
 from ...core.modules.pass_state import without_unapplied_picks
 from ...core.modules.spatial import CUSTOM, SETTING_KEYS
 from ...core.modules.widget_types import (
-    CATEGORIES, CLOUD_KINDS, COUNTS, PER, PICK_FIELD, PICK_INVALID, RANGE, SEGMENTS, left_pick, picked_rows,
-    side_by_side,
+    CATEGORIES, CLOUD_KINDS, CLOUD_ONLY, COUNTS, PER, PICK_FIELD, PICK_INVALID, PIXEL_KINDS, RANGE, SEGMENTS, left_pick,
+    picked_rows, side_by_side,
 )
 from ..agent.agent_widgets import _plain, quote_field, quote_value, summary_expressions, value_quoter
-from . import chooser_rows, cloud_rows
+from . import chooser_rows, cloud_rows, raster_rows
 from .store import layer_of
 
 try:
@@ -28,10 +28,17 @@ WEB_SERVICE_SOURCE = "A web service layer cannot be the source of a spatial filt
 
 def _layer(reference, project, kind=""):
     layer = layer_of(dict(kind=kind, layer_id=reference, layer_name=reference), project)
-    if layer is None and kind not in CLOUD_KINDS and layer_of(
-            dict(kind=RANGE, layer_id=reference, layer_name=reference), project) is not None:
-        raise WidgetError(cloud_rows.refusal())
+    if layer is None and kind not in CLOUD_KINDS:
+        other = layer_of(dict(kind=RANGE, layer_id=reference, layer_name=reference), project)
+        if raster_rows.is_raster(other):
+            raster_rows.options(other, kind, "")  # raises: why it takes no such widget
+        if other is not None and kind not in PIXEL_KINDS:
+            raise WidgetError(cloud_rows.refusal())
     if layer is None:
+        if kind in PIXEL_KINDS:
+            raise WidgetError(f"No unambiguous raster {reference!r} in the project: this widget reads pixels.")
+        if kind in CLOUD_ONLY:
+            raise WidgetError(f"No unambiguous point cloud {reference!r} in the project: this widget reads points.")
         raise WidgetError(f"No unambiguous vector layer {reference!r} in the project.")
     return layer
 
@@ -110,12 +117,16 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if tab is None:
         raise WidgetError("No such custom panel.")
     target = _layer(layer, project, kind)
-    cloud = cloud_rows.is_cloud(target)
+    cloud, raster = cloud_rows.is_cloud(target), raster_rows.is_raster(target)
     field = args.get("field") or ""
     if cloud:
         field = cloud_rows.spelled(target, field)
         definition, known = None, cloud_rows.options(target, kind, field)
-        title = title or cloud_rows.title(field)
+        title = title or cloud_rows.title(field, kind)
+    elif raster:
+        field = field or raster_filter.band_field(1)
+        definition, known = None, raster_rows.options(target, kind, field)
+        title = title or raster_rows.title(target, kind)
     else:
         # Match the dashboard's source policy before fields, extrema or distinct values can read a service.
         from ..public_api.introspection import _refuse_web_service
@@ -132,13 +143,13 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
         # reads the filter as SQL (PostGIS) refuses a quoted name that is not exactly its column.
         field = definition.name()
     if descriptor.role == kinds.FIELD:
-        if definition is None and not cloud:
+        if definition is None and not (cloud or raster):
             raise WidgetError("A filtering row needs a field.")
         if any(row.get("layer_id") == target.id() and row.get("field") == field
                and kinds.get(row.get("kind")) is not None and kinds.get(row["kind"]).role == kinds.FIELD
                for row in tab["rows"]):
             raise WidgetError(f"A row of this panel already filters {field!r} of this layer.")
-    if not cloud and kind in ("range", "stat") and (
+    if not (cloud or raster) and kind in ("range", "stat") and (
             kind == "range" or args.get("aggregate") not in (None, "") + COUNTS):
         if not (definition is not None and definition.isNumeric() or kind == "stat" and args.get("data_expression")):
             raise WidgetError("This row needs a numeric field.")
@@ -148,7 +159,7 @@ def create_row(modules, module_id, kind, layer="", title="", project=None, **arg
     if kind == "summary" and definition is not None and not args.get("data_expression"):
         from ..agent.agent_widgets import field_value_type
         options["value_type"] = field_value_type(target, field)  # a median of a text is refused
-    if cloud:
+    if cloud or raster:
         options.update(known)
     elif kind == "range":
         low, high = _plain(target.minimumValue(index)), _plain(target.maximumValue(index))

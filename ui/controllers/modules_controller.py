@@ -9,6 +9,7 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 from ...adapters.modules import store
 from ...core.modules import choosers, duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
+from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
 from ...core.modules.spatial import chooses
@@ -834,6 +835,10 @@ class ModulesController(QObject):
                 elif row["kind"] == "spatial" and old.get("key") == row["key"]:
                     # The same source and key: what the user chose, and what the layer selector keeps, stay.
                     row.update(chosen=model._copy(old.get("chosen", [])), by_layer=model._copy(old.get("by_layer", {})))
+                elif "quantity" in old:
+                    row["quantity"] = old["quantity"]  # the value or the slope: picked on the widget, not in the form
+                elif row["kind"] == CLOUD_CUT:
+                    row.update(at=old["at"], width=old["width"])  # where its handle is left
                 elif row["kind"] in choosers.CHOOSE_ONE and old.get("key") == row["key"]:
                     row.update({name: model._copy(old[name]) for name in ("chosen", "name") if name in old})
                 elif row["kind"] == choosers.PERIOD:

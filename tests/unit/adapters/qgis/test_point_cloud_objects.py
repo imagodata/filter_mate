@@ -321,6 +321,47 @@ class TestObjectFootprint:
         assert "indexed" in objects.object_footprint(layer, 0.0, 0.0, 6).message
 
 
+class TestClickedObject:
+    """In cells of 0.5 m in the first window (64 m), in cells of 1 m beyond."""
+
+    @pytest.fixture(autouse=True)
+    def dense(self, monkeypatch):
+        monkeypatch.setattr(fk.load("point_cloud_cells"), "dense_enough", lambda layer, cell: True)
+
+    @staticmethod
+    def _roof(side):
+        return [(x + 0.25, y + 0.25, 6) for x in np.arange(100, 100 + side, 0.5) for y in np.arange(100, 110, 0.5)]
+
+    def test_a_house_is_read_in_cells_of_half_a_metre(self, qgis_fakes):
+        found = objects.clicked_object(FakeLayer(self._roof(10)), 105.0, 105.0, 6)
+        assert (found.cell_size, found.resolution, found.truncated) == (0.5, 0.5, False)
+        assert len(qgis_fakes) == 1 and qgis_fakes[0][0].sum() == 20 * 20
+
+    def test_an_object_that_leaves_the_first_window_is_read_at_one_metre(self, qgis_fakes):
+        found = objects.clicked_object(FakeLayer(self._roof(50)), 105.0, 105.0, 6)
+        assert (found.cell_size, found.resolution, found.truncated) == (1.0, 1.0, False)
+        assert qgis_fakes[-1][0].sum() == 50 * 10
+
+    def test_the_search_radius_is_the_one_of_one_metre(self, qgis_fakes):
+        layer = FakeLayer(self._roof(10))
+        assert objects.clicked_object(layer, 94.5, 105.0, 6, seed_radius=8.0).resolution == 1.0  # 11 cells of 0.5 m away
+
+    def test_a_sparse_cloud_is_read_at_one_metre_at_once(self, qgis_fakes, monkeypatch):
+        monkeypatch.setattr(fk.load("point_cloud_cells"), "dense_enough", lambda layer, cell: False)
+        layer = FakeLayer(self._roof(10))
+        assert objects.clicked_object(layer, 105.0, 105.0, 6).resolution == 1.0 and len(qgis_fakes) == 1
+
+    def test_the_first_window_is_not_read_twice(self, qgis_fakes):
+        layer = FakeLayer(self._roof(50))
+        objects.clicked_object(layer, 105.0, 105.0, 6)
+        wide = FakeLayer(self._roof(50))
+        objects.object_footprint(wide, 105.0, 105.0, 6)
+        assert layer.provider.calls <= wide.provider.calls
+
+    def test_a_cloud_that_cannot_be_read_says_why(self, qgis_fakes):
+        assert "VPC" in objects.clicked_object(FakeLayer([], provider="vpc"), 0.0, 0.0, 6).message
+
+
 class Part:
     def __init__(self, area, filled=None, perimeter=None):
         self._area, self._filled = float(area), filled

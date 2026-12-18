@@ -55,6 +55,9 @@ SERVER_NAME = "filtermate"
 ADD_LAYER_TIMEOUT = 555.0
 # A local copy reads its service for STREAM_COPY.timeout_seconds at most (600 s by default), then writes its file.
 LOCAL_COPY_TIMEOUT = 720.0
+# detect_objects reads 3 km2 at most (detected_objects.MAX_AREA_KM2), 158 s each in the slowest measure, after the 30 s
+# wait for QGIS and before 60 s to draw the objects: 564.
+DETECT_TIMEOUT = 600.0
 
 INSTRUCTIONS = """\
 Drives FilterMate, the QGIS filtering plugin, through its local REST API. QGIS must be running with the API started.
@@ -65,7 +68,8 @@ apply_filter to filter, filter_state to see what is filtered now, export_layers 
 clear_filters to put layers back on their original source.
 Objects on a raster: map_context lists those the user drew in the dock (cross_filter uses them with \
 raster_selection dock_objects); segment_objects draws with SAM the objects that points or footprints point at, as a \
-new layer; similar_objects finds the objects that look like an example, as a new layer to check.
+new layer; similar_objects finds the objects that look like an example, as a new layer to check; detect_objects finds \
+the buildings, pools, greenhouses... of an orthophoto without an example.
 undo_filter / redo_filter are not idempotent: after one (also after an error or a timeout), read filter_state \
 before calling it again.
 
@@ -1228,6 +1232,30 @@ def build_server(client: FilterMateClient) -> Any:
         return await call("POST", "/objects/similar", _body(
             raster=raster, example_layer=example_layer, use_dock_object=use_dock_object, extent_wkt=extent_wkt,
             extent_crs=extent_crs, same_shape=same_shape, name=name))
+
+    @mcp.tool(annotations=_write("Find the objects of a class on an orthophoto", idempotent=False))
+    async def detect_objects(
+        raster: Annotated[str, Field(min_length=1, max_length=1000, description="An orthophoto of about 20 cm a pixel")],
+        classes: Annotated[List[Literal[
+            "building", "greenhouse", "swimming_pool", "impervious_surface", "pervious_surface", "bare_soil",
+            "water", "snow", "herbaceous_vegetation", "agricultural_land", "plowed_land", "vineyard",
+            "deciduous", "coniferous", "brushwood"]], Field(min_length=1, max_length=15)],
+        extent_wkt: Annotated[str, Field(max_length=100_000, description=(
+            "Area read, 3 km² at most (map_context's extent_wkt, its canvas_crs as extent_crs); empty: the map"))] = "",
+        extent_crs: Annotated[str, Field(max_length=64, description="Empty: the raster's")] = "",
+        min_area: Annotated[float, Field(ge=0, le=1_000_000, description="Least area in m² (pools: 8 at most)")] = 20.0,
+        name: Annotated[str, Field(max_length=200)] = "",
+    ) -> Dict[str, Any]:
+        """Find with FLAIR (IGN), on an orthophoto, every object of some classes of land cover, without an example, as a
+        new layer with class and area_m2. On French orthophotos two buildings in three are right and six in ten are found,
+        touching ones as one object: no census, the user checks. Cars, solar panels and single trees are no class.
+
+        Returns layer (null: nothing found), objects, by_class, area_km2, hidden_percent (a sensitive site, not read),
+        failed_tiles, coarse_image (true: unreliable) and seconds. 1 to 3 minutes a km², QGIS stays usable.
+        """
+        return await call("POST", "/objects/detect", _body(
+            raster=raster, classes=classes, extent_wkt=extent_wkt, extent_crs=extent_crs, min_area=min_area, name=name),
+            timeout=DETECT_TIMEOUT)
 
     @mcp.tool(annotations=ToolAnnotations(title="Add a layer", readOnlyHint=False, destructiveHint=False,
                                           idempotentHint=False, openWorldHint=True))

@@ -84,6 +84,7 @@ def plugin_modules(monkeypatch):
     kinds = types.SimpleNamespace(layer_kind_by_class=lambda layer: types.SimpleNamespace(value="raster"))
     modules = {"adapters.public_api.operations": operations, "core.domain.api_requests": operations,
                "adapters.public_api.introspection": MagicMock(), "adapters.public_api.drawn_objects": MagicMock(),
+               "adapters.public_api.detected_objects": MagicMock(),
                "adapters.qgis.point_cloud_capability": kinds}
     monkeypatch.setattr(qgis_accessor, "_plugin_module", lambda name: modules[name])
     return modules
@@ -334,3 +335,47 @@ class TestSimilarObjects:
         with pytest.raises(QGISBusy):
             _accessor({}).similar_objects("ortho", use_dock_object=True)
         module.similar_objects.assert_not_called()
+
+
+class TestDetectObjects:
+    def test_the_chat_tool(self, tmp_path):
+        tool = next(tool for tool in chat_tools() if tool.name == "detect_objects")
+        assert not tool.read_only and not tool.requires_confirmation
+        failed, answer = _run(InMemoryAccessor(layers=_layers()), tmp_path, "detect_objects", raster="ortho",
+                              classes=["building", "swimming_pool"])
+        assert not failed and answer["objects"] == 6 and set(answer["by_class"]) == {"building", "swimming_pool"}
+        for classes in (["car"], []):
+            failed, message = _run(InMemoryAccessor(layers=_layers()), tmp_path, "detect_objects", raster="ortho", classes=classes)
+            assert failed and "Invalid arguments" in message
+
+    def test_the_names_are_those_of_the_model(self):
+        import ast
+        import pathlib
+        from typing import get_args
+        from filtermate_api.server.routers.project import DetectableClass
+        source = pathlib.Path(__file__).resolve().parents[2] / "adapters" / "qgis" / "coverage_layers" / "flair_model.py"
+        classes = next(ast.literal_eval(node.value) for node in ast.parse(source.read_text(encoding="utf-8")).body
+                       if isinstance(node, ast.AnnAssign) and node.target.id == "CLASSES")
+        tool = next(tool for tool in chat_tools() if tool.name == "detect_objects")
+        names = tuple(classes[code] for code in sorted(classes))
+        assert get_args(DetectableClass) == names == tuple(tool.input_schema["properties"]["classes"]["items"]["enum"])
+
+    def test_the_accessor_calls_its_module_and_tells_a_refusal(self, plugin_modules):
+        module = plugin_modules["adapters.public_api.detected_objects"]
+        module.detect_objects.return_value = {"layer": None, "objects": 0, "by_class": {"water": {"count": 0, "area_m2": 0.0}}}
+        assert _accessor({}).detect_objects("ortho", ["water"]).objects == 0
+        assert module.detect_objects.call_args.args == ("ortho", ["water"])
+        module.detect_objects.side_effect = ValueError("the area is 9.0 km²")
+        with pytest.raises(FilterRejected, match="9.0 km²"):
+            _accessor({}).detect_objects("ortho", ["water"])
+
+    def test_the_wait_of_the_mcp_client_outlasts_the_largest_area(self):
+        import ast
+        import pathlib
+        root = pathlib.Path(__file__).resolve().parents[2]
+
+        def constant(path, name):
+            return next(node.value.value for node in ast.parse((root / path).read_text(encoding="utf-8")).body
+                        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == name)
+        slowest = 158 * constant("adapters/public_api/detected_objects.py", "MAX_AREA_KM2")  # s a km2, measured 2026-12-16
+        assert constant("filtermate_api/mcp/server.py", "DETECT_TIMEOUT") >= 30 + slowest + 60

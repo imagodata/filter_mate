@@ -7,19 +7,18 @@ from qgis.core import QgsProject
 from ...core.agent.widgets import conjuncts, recomposed
 try:
     from ...filtermate_core.domain.filter_state import CrossOperation
-    from ...filtermate_core.domain.layer_kind import LayerKind
 except ImportError:  # loaded outside the plugin package (unit tests)
     from filtermate_core.domain.filter_state import CrossOperation
-    from filtermate_core.domain.layer_kind import LayerKind
-from ...core.modules import model
+from ...core.modules import model, raster_filter
 from ...core.modules.apply_plan import settings
 from ...core.modules.cross import fingerprint
 from ...core.modules.pass_state import unfilter_subset
 from ...core.services.cross_filter_service import get_cross_filter_service
 from ..agent import agent_widgets
 from ..public_api import operations
+from ..qgis.point_cloud_capability import is_raster_layer
 from ..qgis.coverage_layers.snapshots import restore_snapshot, take_snapshot
-from ..qgis.point_cloud_capability import is_point_cloud_layer
+from . import layer_filter
 from .store import read_modules
 
 SLOW_KEPT = 100000
@@ -83,7 +82,7 @@ class RunReport:
 
 
 def snapshot(layer):
-    return take_snapshot(layer, LayerKind.POINT_CLOUD if is_point_cloud_layer(layer) else LayerKind.VECTOR)
+    return take_snapshot(layer, layer_filter.kind_of(layer))
 
 
 @lru_cache(maxsize=128)
@@ -106,6 +105,19 @@ def _parts(conditions):
     return tuple(part for condition in conditions or () for part in _cut(condition))
 
 
+def _recall(layer):
+    """A project opened again: the words the panels filtered a raster with. Its filter is one selection of pixels, where
+    the conditions of two panels are no longer told apart; they are when, together, they say that very selection."""
+    held = layer_filter.read(layer)
+    if not held or agent_widgets._WRITTEN.get(layer.id(), ("", None))[1] == held:
+        return
+    asked = dict.fromkeys(part for module in read_modules()
+                          for part in _parts((module.get("applied", {}).get(layer.id()) or {}).get("conditions")))
+    words = " AND ".join(f"({part})" for part in asked)
+    if asked and raster_filter.selection(words) == raster_filter.selection(held):
+        agent_widgets._WRITTEN[layer.id()] = (words, held)
+
+
 def _carried(layer, state):
     """Whether ``layer`` still holds what the panel left there: what its status line says.
 
@@ -114,8 +126,10 @@ def _carried(layer, state):
     another panel or the agent added since. A filter longer than ``STATUS_CUTS`` (a list of thousands of ids) is
     not cut at its ANDs to find them: that froze the dock at each tick. Their texts being in it is enough there.
     """
-    if fingerprint(layer.subsetString() or "") == state["print"]:
+    if fingerprint(layer_filter.read(layer)) == state["print"]:
         return True
+    if is_raster_layer(layer):
+        _recall(layer)
     if state.get("spatial"):
         return False
     own, text = _parts(state.get("conditions")), agent_widgets.filter_of(layer)
@@ -140,9 +154,9 @@ def state_of(module, project=None):
 
 def write(layer, expression):
     """Write a filter in the widgets' words, kept to read it back in them (agent_widgets.filter_of)."""
-    if expression != agent_widgets.filter_of(layer) and not layer.setSubsetString(expression):
-        raise Said(REFUSED_BY, layer.name())
-    agent_widgets._WRITTEN[layer.id()] = (expression, layer.subsetString() or "")
+    if expression != agent_widgets.filter_of(layer) and not layer_filter.put(layer, expression):
+        raise Said(layer_filter.why_refused(layer, expression) or REFUSED_BY, layer.name())
+    agent_widgets._WRITTEN[layer.id()] = (expression, layer_filter.read(layer))
 
 
 def charts_of(rows):
@@ -247,7 +261,7 @@ def unfilter(module, project=None, rows=None, picks=None, only=None, whole=()):
                 continue
             state = held[key]
             words = agent_widgets.filter_of(layer)
-            expression = unfilter_subset(layer.subsetString() or "", state, words)
+            expression = unfilter_subset(layer_filter.read(layer), state, words)
             if expression is None and not state.get("spatial"):
                 # Changed since (FILTERING, another panel, the agent added theirs): the conditions of the panel are
                 # its own wherever they still stand. It takes back those that do, and leaves the rest.

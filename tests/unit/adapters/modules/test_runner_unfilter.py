@@ -126,3 +126,21 @@ def test_unfilter_of_an_entry_of_5_1_5_still_recomposes(runner):
     old = {"S": {"print": fingerprint('"id" IN (1)'), "conditions": []}}
     cross = dict(kind="cross", targets=[{"layer_id": "S"}])
     assert runner.unfilter(module_with(old, [cross]), FakeProject(sparse)).error == "" and sparse.subset == ""
+
+
+def test_two_panels_on_a_raster_know_their_filter_after_the_project_is_opened_again(runner, monkeypatch):
+    """A raster holds one selection: what two panels asked is crossed in it, no longer their two texts."""
+    layer, held = FakeLayer("R", ""), '"@1" >= 5.0'
+    monkeypatch.setattr(runner, "is_raster_layer", lambda _layer: True)
+    monkeypatch.setattr(runner.layer_filter, "read", lambda _layer: held)
+    monkeypatch.setattr(runner.agent_widgets, "filter_of", lambda layer: next(
+        (asked for asked, answered in [runner.agent_widgets._WRITTEN.get(layer.id(), ("", ""))] if asked), held))
+    first = {"R": {"print": fingerprint('"@1" >= 3'), "conditions": ['"@1" >= 3'], "base": ""}}
+    second = {"R": {"print": fingerprint(held), "conditions": ['"@1" >= 5'], "base": '"@1" >= 3'}}
+    panels = [module_with(first), dict(module_with(second), id="m2")]
+    monkeypatch.setattr(runner, "read_modules", lambda: panels)
+    assert [runner.state_of(panel, FakeProject(layer)) for panel in panels] == ["applied", "applied"]
+    assert runner.agent_widgets._WRITTEN["R"] == ('("@1" >= 3) AND ("@1" >= 5)', held)
+    runner.agent_widgets._WRITTEN.clear()
+    monkeypatch.setattr(runner, "read_modules", lambda: panels[:1])  # another hand filtered it since
+    assert runner.state_of(panels[0], FakeProject(layer)) == "changed" and not runner.agent_widgets._WRITTEN

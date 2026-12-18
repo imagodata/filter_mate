@@ -9011,6 +9011,196 @@ Turn the MCP server on?</source>
         <source>“{0}” is a measure: a range filters it, not a list of values.</source>
         <translation>“{0}” เป็นค่าวัด: ใช้ช่วงค่ากรอง ไม่ใช่รายการค่า</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="195"/>
+        <source>1 point over {width} wide</source>
+        <translation>1 จุด ในความกว้าง {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="141"/>
+        <source>A point cloud takes a range, a list of values or a section: it has no features to count nor to draw.</source>
+        <translation>พอยต์คลาวด์รับช่วงค่า รายการค่า หรือหน้าตัด: ไม่มีฟีเจอร์ให้นับหรือวาด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="136"/>
+        <source>A raster takes a range or a list of classes: it has no features to count nor to draw.</source>
+        <translation>ราสเตอร์รับช่วงค่าหรือรายการคลาส: ไม่มีฟีเจอร์ให้นับหรือวาด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bar cut: {0}</source>
+        <translation>แท่งที่ถูกตัด: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/raster_figures.py" line="56"/>
+        <source>Bars cut: {0}</source>
+        <translation>แท่งที่ถูกตัด: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Highest</source>
+        <translation>สูงสุด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>In degrees</source>
+        <translation>เป็นองศา</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="87"/>
+        <source>Lowest</source>
+        <translation>ต่ำสุด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="165"/>
+        <source>Move the pointer over the map</source>
+        <translation>เลื่อนเคอร์เซอร์ไปบนแผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="157"/>
+        <source>No pixel is left.</source>
+        <translation>ไม่เหลือพิกเซลเลย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="190"/>
+        <source>No point over {width} wide</source>
+        <translation>ไม่มีจุดในความกว้าง {width}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="159"/>
+        <source>No value could be read in “{0}”.</source>
+        <translation>อ่านค่าใน “{0}” ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="130"/>
+        <source>North</source>
+        <translation>เหนือ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="126"/>
+        <source>Position of the section</source>
+        <translation>ตำแหน่งของหน้าตัด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="47"/>
+        <source>QGIS is still indexing “{0}”: its section comes once it is read.</source>
+        <translation>QGIS ยังกำลังสร้างดัชนีของ “{0}”: หน้าตัดจะแสดงเมื่ออ่านเสร็จ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="188"/>
+        <source>Reading the points…</source>
+        <translation>กำลังอ่านจุด…</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_rows.py" line="77"/>
+        <source>Section</source>
+        <translation>หน้าตัด</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="36"/>
+        <source>Section of the cloud, from west to east</source>
+        <translation>หน้าตัดของกลุ่มจุด จากตะวันตกไปตะวันออก</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Slope</source>
+        <translation>ความลาดชัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="132"/>
+        <source>South</source>
+        <translation>ใต้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="89"/>
+        <source>The file of “{0}” cannot be read.</source>
+        <translation>อ่านไฟล์ของ “{0}” ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="153"/>
+        <source>The legend of “{0}” has more than {1} classes: a range filters its values.</source>
+        <translation>คำอธิบายสัญลักษณ์ของ “{0}” มีคลาสมากกว่า {1} คลาส: ช่วงค่าจะกรองตามค่า</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="150"/>
+        <source>The legend of “{0}” names no classes: a range filters its values.</source>
+        <translation>คำอธิบายสัญลักษณ์ของ “{0}” ไม่ระบุชื่อคลาส: ช่วงค่าจะกรองตามค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="202"/>
+        <source>The points of this cloud could not be read.</source>
+        <translation>อ่านจุดของพอยต์คลาวด์นี้ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="144"/>
+        <source>The values of “{0}” are codes: the list of its classes gives their areas.</source>
+        <translation>ค่าของ “{0}” เป็นรหัส: รายการคลาสจะแสดงพื้นที่ของแต่ละคลาส</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="158"/>
+        <source>The whole raster: no zone is drawn.</source>
+        <translation>ทั้งราสเตอร์: ไม่มีการวาดโซน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="81"/>
+        <source>Value</source>
+        <translation>ค่า</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values</source>
+        <translation>ค่า</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="126"/>
+        <source>Values of the zone</source>
+        <translation>ค่าของโซน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="192"/>
+        <source>{count} points drawn, not all, over {width} wide</source>
+        <translation>วาด {count} จุด ไม่ครบทั้งหมด ในความกว้าง {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/cloud_cut_control.py" line="197"/>
+        <source>{count} points over {width} wide</source>
+        <translation>{count} จุด ในความกว้าง {width}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/zone_values_control.py" line="152"/>
+        <source>{share} from {value} up</source>
+        <translation>{share} ตั้งแต่ {value} ขึ้นไป</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="91"/>
+        <source>“{0}” has no coordinate system: give it one in QGIS to filter it.</source>
+        <translation>“{0}” ไม่มีระบบพิกัด: กำหนดระบบพิกัดใน QGIS ก่อนจึงจะกรองได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="141"/>
+        <source>“{0}” has one band, “@1”.</source>
+        <translation>“{0}” มีหนึ่งแบนด์ คือ “@1”</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="93"/>
+        <source>“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING filters this one.</source>
+        <translation>“{0}” มี {1} แบนด์: แผงกรองราสเตอร์ที่มีแบนด์เดียว (ความสูง หรือสิ่งปกคลุมดิน) EXPLORING กรองราสเตอร์นี้ได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="83"/>
+        <source>“{0}” is a picture drawn by a service: it has no value to filter.</source>
+        <translation>“{0}” เป็นภาพที่วาดโดยบริการ: ไม่มีค่าให้กรอง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="44"/>
+        <source>“{0}” is a virtual point cloud, read tile by tile: open one of its tiles for a section.</source>
+        <translation>“{0}” เป็นพอยต์คลาวด์เสมือนที่อ่านทีละไทล์: เปิดไทล์หนึ่งเพื่อดูหน้าตัด</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="85"/>
+        <source>“{0}” is read through the network: make a local copy of it to filter it in a panel.</source>
+        <translation>“{0}” ถูกอ่านผ่านเครือข่าย: สร้างสำเนาในเครื่องก่อนจึงจะกรองในแผงได้</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -9125,6 +9315,92 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/centroid_targets_sync.py" line="185"/>
         <source>Centroids apply to line and polygon targets: check one in the list of layers to filter</source>
         <translation>จุดศูนย์กลางใช้กับเป้าหมายเส้นและโพลิกอน: เลือกหนึ่งรายการในรายการเลเยอร์ที่จะกรอง</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetection</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="294"/>
+        <source>Building</source>
+        <translation>อาคาร</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="295"/>
+        <source>Greenhouse</source>
+        <translation>เรือนกระจก</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="296"/>
+        <source>Swimming pool</source>
+        <translation>สระว่ายน้ำ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="297"/>
+        <source>Impervious surface</source>
+        <translation>พื้นผิวที่น้ำซึมผ่านไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="298"/>
+        <source>Pervious surface</source>
+        <translation>พื้นผิวที่น้ำซึมผ่านได้</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="299"/>
+        <source>Bare soil</source>
+        <translation>ดินเปล่า</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="300"/>
+        <source>Water</source>
+        <translation>น้ำ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="301"/>
+        <source>Snow</source>
+        <translation>หิมะ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="302"/>
+        <source>Herbaceous vegetation</source>
+        <translation>พืชล้มลุก</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="303"/>
+        <source>Agricultural land</source>
+        <translation>ที่ดินเกษตรกรรม</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="304"/>
+        <source>Plowed land</source>
+        <translation>ที่ดินที่ไถแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="305"/>
+        <source>Vineyard</source>
+        <translation>ไร่องุ่น</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="306"/>
+        <source>Deciduous trees</source>
+        <translation>ต้นไม้ผลัดใบ</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="307"/>
+        <source>Coniferous trees</source>
+        <translation>ต้นสน</translation>
+    </message>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection.py" line="308"/>
+        <source>Brushwood</source>
+        <translation>ไม้พุ่ม</translation>
+    </message>
+</context>
+<context>
+    <name>ClassDetectionTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="47"/>
+        <source>FilterMate: finding the objects of a class</source>
+        <translation>FilterMate: กำลังค้นหาวัตถุของคลาสหนึ่ง</translation>
     </message>
 </context>
 <context>
@@ -10074,6 +10350,14 @@ Turn the MCP server on?</source>
     </message>
 </context>
 <context>
+    <name>DetectorDownloadTask</name>
+    <message>
+        <location filename="../adapters/qgis/coverage_layers/class_detection_task.py" line="19"/>
+        <source>FilterMate: downloading the FLAIR model</source>
+        <translation>FilterMate: กำลังดาวน์โหลดโมเดล FLAIR</translation>
+    </message>
+</context>
+<context>
     <name>DockChrome</name>
     <message>
         <location filename="../ui/layout/dock_chrome.py" line="288"/>
@@ -10619,6 +10903,26 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="957"/>
         <source>What looks like the pixel clicked, or the object under the click</source>
         <translation>สิ่งที่คล้ายพิกเซลที่คลิก หรือวัตถุใต้ตำแหน่งที่คลิก</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="320"/>
+        <source>Clear the zone</source>
+        <translation>ล้างโซน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="204"/>
+        <source>The pixels of a raster are not chosen on the map: the widgets of the panel filter them</source>
+        <translation>พิกเซลของราสเตอร์เลือกบนแผนที่ไม่ได้: วิดเจ็ตของแผงจะกรองให้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="432"/>
+        <source>The zone is beside {layers}.</source>
+        <translation>โซนอยู่ข้างเลเยอร์ {layers}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="452"/>
+        <source>Zone</source>
+        <translation>โซน</translation>
     </message>
 </context>
 <context>
@@ -15929,6 +16233,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <source>This panel is being edited: click Done first.</source>
         <translation>แผงนี้กำลังถูกแก้ไข: คลิก “เสร็จสิ้น” ก่อน</translation>
     </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="288"/>
+        <source>Share of the zone above</source>
+        <translation>สัดส่วนของโซนที่อยู่เหนือค่า</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="813"/>
+        <source>“{0}” is not a number.</source>
+        <translation>“{0}” ไม่ใช่ตัวเลข</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Values of the zone</source>
+        <translation>ค่าของโซน</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="241"/>
+        <source>Section</source>
+        <translation>หน้าตัด</translation>
+    </message>
 </context>
 <context>
     <name>OGRExpressionBuilder</name>
@@ -17698,6 +18022,381 @@ The raster is drawn as in the map, with its style. SAM is installed once from th
         <location filename="../processing/algorithms/ndvi_algorithm.py" line="77"/>
         <source>The selected band is missing from one of the inputs.</source>
         <translation>อินพุตหนึ่งรายการไม่มีแบนด์ที่เลือก</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="67"/>
+        <source>Orthophoto (about 20 cm a pixel)</source>
+        <translation>ภาพถ่ายออร์โท (ประมาณ 20 ซม. ต่อพิกเซล)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="68"/>
+        <source>Classes to find</source>
+        <translation>คลาสที่จะค้นหา</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="70"/>
+        <source>Area to read (the whole raster when empty)</source>
+        <translation>พื้นที่ที่จะอ่าน (ทั้งราสเตอร์เมื่อเว้นว่าง)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="72"/>
+        <source>Least area of an object, in m² (8 m² at most for the pools)</source>
+        <translation>พื้นที่ต่ำสุดของวัตถุ เป็น m² (สระว่ายน้ำไม่เกิน 8 m²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="75"/>
+        <source>Objects found</source>
+        <translation>วัตถุที่พบ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="77"/>
+        <source>Number of objects</source>
+        <translation>จำนวนวัตถุ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="78"/>
+        <source>Part of the area hidden under a mosaic (%)</source>
+        <translation>สัดส่วนของพื้นที่ที่ถูกซ่อนใต้โมเสก (%)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="79"/>
+        <source>Tiles that could not be read</source>
+        <translation>ไทล์ที่อ่านไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="80"/>
+        <source>Image of plain blocks (1) or not (0)</source>
+        <translation>ภาพเป็นบล็อกสีเรียบ (1) หรือไม่ (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="91"/>
+        <source>onnxruntime is not installed: choose Clicked object in the PIPETTE group of a raster in the FilterMate dock, and accept the installation</source>
+        <translation>ยังไม่ได้ติดตั้ง onnxruntime: เลือก วัตถุที่คลิก ในกลุ่ม PIPETTE ของราสเตอร์ในแผง FilterMate แล้วยอมรับการติดตั้ง</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="95"/>
+        <source>The FLAIR model is missing: put the file {0} in filtermate/models/{1} of the folder of the QGIS profiles</source>
+        <translation>ไม่พบโมเดล FLAIR: วางไฟล์ {0} ใน filtermate/models/{1} ของโฟลเดอร์โปรไฟล์ QGIS</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="163"/>
+        <source>The FLAIR model cannot be read</source>
+        <translation>อ่านโมเดล FLAIR ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="105"/>
+        <source>The area asked is off the raster</source>
+        <translation>พื้นที่ที่ขออยู่นอกราสเตอร์</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="121"/>
+        <source>(the reason is in the FilterMate log)</source>
+        <translation>(เหตุผลอยู่ในบันทึกของ FilterMate)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="125"/>
+        <source>The raster is in degrees: reproject it in metres first</source>
+        <translation>ราสเตอร์อยู่ในหน่วยองศา: ฉายใหม่เป็นเมตรก่อน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="127"/>
+        <source>The area is too large for one run (16 km² at most): give a smaller extent</source>
+        <translation>พื้นที่ใหญ่เกินกว่าจะรันครั้งเดียว (ไม่เกิน 16 km²): ระบุขอบเขตที่เล็กลง</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="136"/>
+        <source>No class to find</source>
+        <translation>ไม่มีคลาสที่จะค้นหา</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="145"/>
+        <source>This raster has pixels of {0:.1f} m: FLAIR was trained at 0.2 m, the objects will be poor</source>
+        <translation>ราสเตอร์นี้มีพิกเซลขนาด {0:.1f} m: FLAIR ฝึกที่ 0.2 m วัตถุที่ได้จะไม่ดี</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="147"/>
+        <source>{0} tile(s) to read</source>
+        <translation>{0} ไทล์ที่จะอ่าน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="167"/>
+        <source>Canceled: no object was drawn</source>
+        <translation>ยกเลิกแล้ว: ไม่มีการวาดวัตถุ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="170"/>
+        <source>No tile could be read</source>
+        <translation>ไม่มีไทล์ใดอ่านได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="172"/>
+        <source>{0} of {1} tile(s) could not be read, nothing was looked for there</source>
+        <translation>{0} จาก {1} ไทล์อ่านไม่ได้ จึงไม่ได้ค้นหาที่นั่น</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="175"/>
+        <source>{0:.0f} % of the area is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % ของพื้นที่ถูกซ่อนใต้โมเสก (พื้นที่อ่อนไหว): ไม่ได้ค้นหาที่นั่น</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="179"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>ภาพนี้ถูกวาดเป็นบล็อกสีเรียบ: พิกเซลใหญ่เกินไปสำหรับ FLAIR หรือพื้นที่ถูกซ่อน อย่าเชื่อถือวัตถุที่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="196"/>
+        <source>{0} object(s) found in {1:.0f} s</source>
+        <translation>พบ {0} วัตถุใน {1:.0f} วินาที</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="204"/>
+        <source>Find the buildings, pools or other classes of an orthophoto (FLAIR)</source>
+        <translation>ค้นหาอาคาร สระว่ายน้ำ หรือคลาสอื่นของภาพถ่ายออร์โท (FLAIR)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/class_detection_algorithm.py" line="207"/>
+        <source>FLAIR-HUB, a model of IGN (France), gives each pixel of an orthophoto one of 15 classes of land cover. The patches of the classes asked become polygons, with their class and their area.
+
+On three zones of 1 km² in France, two buildings found out of three were right, and six buildings out of ten were found. Trained on French orthophotos of 20 cm a pixel: elsewhere, or at another resolution, check the objects.
+
+The raster is drawn as in the map, in true colours. It runs on the CPU, 1 to 3 minutes a km², 16 km² at most. The sites IGN hides under a mosaic are left out.</source>
+        <translation>FLAIR-HUB โมเดลของ IGN (ฝรั่งเศส) กำหนดให้แต่ละพิกเซลของภาพถ่ายออร์โทเป็นหนึ่งใน 15 คลาสของสิ่งปกคลุมดิน หย่อมของคลาสที่ขอจะกลายเป็นรูปหลายเหลี่ยม พร้อมคลาสและพื้นที่ของมัน
+
+ใน 3 โซนขนาด 1 km² ในฝรั่งเศส อาคารที่พบถูกต้อง 2 ใน 3 และพบอาคารได้ 6 ใน 10 ฝึกด้วยภาพถ่ายออร์โทของฝรั่งเศสที่ 20 ซม. ต่อพิกเซล: ที่อื่นหรือที่ความละเอียดอื่น ควรตรวจสอบวัตถุ
+
+ราสเตอร์ถูกวาดเหมือนในแผนที่ ด้วยสีจริง ทำงานบน CPU ใช้เวลา 1 ถึง 3 นาทีต่อ km² ไม่เกิน 16 km² พื้นที่ที่ IGN ซ่อนไว้ใต้โมเสกจะถูกข้ามไป</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="90"/>
+        <source>Point cloud (a LAS, LAZ, COPC or EPT file)</source>
+        <translation>พอยต์คลาวด์ (ไฟล์ LAS, LAZ, COPC หรือ EPT)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Classes of the points</source>
+        <translation>คลาสของจุด</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Used when the file has them</source>
+        <translation>ใช้เมื่อไฟล์มีคลาส</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Those of the file only</source>
+        <translation>เฉพาะคลาสของไฟล์</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="92"/>
+        <source>Not used: found again by their shape</source>
+        <translation>ไม่ใช้: หาใหม่จากรูปร่าง</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="95"/>
+        <source>Area to read (the whole cloud when empty, 4 km² at most)</source>
+        <translation>พื้นที่ที่จะอ่าน (ทั้งพอยต์คลาวด์เมื่อเว้นว่าง ไม่เกิน 4 km²)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="97"/>
+        <source>Least area of a building, in m²</source>
+        <translation>พื้นที่ต่ำสุดของอาคาร เป็น m²</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="100"/>
+        <source>Least height of a tree, in metres</source>
+        <translation>ความสูงต่ำสุดของต้นไม้ เป็นเมตร</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="103"/>
+        <source>Terrain (altitude)</source>
+        <translation>ภูมิประเทศ (ระดับความสูง)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="104"/>
+        <source>Height above the terrain</source>
+        <translation>ความสูงเหนือภูมิประเทศ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Buildings</source>
+        <translation>อาคาร</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="106"/>
+        <source>Trees</source>
+        <translation>ต้นไม้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="109"/>
+        <source>Number of buildings</source>
+        <translation>จำนวนอาคาร</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="110"/>
+        <source>Number of trees</source>
+        <translation>จำนวนต้นไม้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="111"/>
+        <source>Ground read from the classes of the file (1) or not (0)</source>
+        <translation>พื้นดินอ่านจากคลาสของไฟล์ (1) หรือไม่ (0)</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="119"/>
+        <source>The point cloud cannot be read</source>
+        <translation>อ่านพอยต์คลาวด์ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="123"/>
+        <source>PDAL 2.4 or later is needed: it comes with QGIS on Windows and macOS, and is a package on Linux</source>
+        <translation>ต้องใช้ PDAL 2.4 ขึ้นไป: มาพร้อมกับ QGIS บน Windows และ macOS และเป็นแพ็กเกจบน Linux</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="126"/>
+        <source>The point cloud has no coordinate system: set the one of the layer first</source>
+        <translation>พอยต์คลาวด์ไม่มีระบบพิกัด: กำหนดระบบพิกัดของเลเยอร์ก่อน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="136"/>
+        <source>The coordinates of the point cloud must be in metres: reproject it first</source>
+        <translation>พิกัดของพอยต์คลาวด์ต้องเป็นหน่วยเมตร: ฉายใหม่ก่อน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="138"/>
+        <source>A metre of this projection is not one on the ground (Web Mercator is so): reproject the point cloud first</source>
+        <translation>หนึ่งเมตรของการฉายนี้ไม่เท่ากับหนึ่งเมตรบนพื้นดิน (Web Mercator เป็นเช่นนั้น): ฉายพอยต์คลาวด์ใหม่ก่อน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="144"/>
+        <source>The area asked is off the point cloud</source>
+        <translation>พื้นที่ที่ขออยู่นอกพอยต์คลาวด์</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="156"/>
+        <source>The area to read is empty</source>
+        <translation>พื้นที่ที่จะอ่านว่างเปล่า</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="157"/>
+        <source>The area is too large for one run (4 km² at most): give a smaller extent</source>
+        <translation>พื้นที่ใหญ่เกินกว่าจะรันครั้งเดียว (ไม่เกิน 4 km²): ระบุขอบเขตที่เล็กลง</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="158"/>
+        <source>Too many points to find the ground without classes (60 million at most): give a smaller extent</source>
+        <translation>จุดมากเกินกว่าจะหาพื้นดินโดยไม่มีคลาส (ไม่เกิน 60 ล้านจุด): ระบุขอบเขตที่เล็กลง</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="159"/>
+        <source>This point cloud cannot be read by PDAL: choose a LAS, LAZ, COPC or EPT file (COPC or EPT on a server), not a virtual point cloud</source>
+        <translation>PDAL อ่านพอยต์คลาวด์นี้ไม่ได้: เลือกไฟล์ LAS, LAZ, COPC หรือ EPT (COPC หรือ EPT บนเซิร์ฟเวอร์) ไม่ใช่พอยต์คลาวด์เสมือน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="161"/>
+        <source>No point of a laser pulse in this area: it is empty, or the cloud was made from photographs</source>
+        <translation>ไม่มีจุดของพัลส์เลเซอร์ในพื้นที่นี้: ว่างเปล่า หรือกลุ่มจุดถูกสร้างจากภาพถ่าย</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="162"/>
+        <source>No ground in this area: no point there has the ground class, or nothing low enough was found</source>
+        <translation>ไม่มีพื้นดินในพื้นที่นี้: ไม่มีจุดใดมีคลาสพื้นดิน หรือไม่พบสิ่งที่ต่ำพอ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="163"/>
+        <source>The point cloud could not be read</source>
+        <translation>อ่านพอยต์คลาวด์ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="170"/>
+        <source>Nothing to write: choose at least one output</source>
+        <translation>ไม่มีอะไรให้เขียน: เลือกเอาต์พุตอย่างน้อยหนึ่งรายการ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="172"/>
+        <source>The filter of the layer is not used: every point of the file is read</source>
+        <translation>ไม่ใช้ตัวกรองของเลเยอร์: อ่านทุกจุดของไฟล์</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Reading the points…</source>
+        <translation>กำลังอ่านจุด…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="174"/>
+        <source>Finding the ground without classes…</source>
+        <translation>กำลังหาพื้นดินโดยไม่มีคลาส…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the buildings…</source>
+        <translation>กำลังค้นหาอาคาร…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="175"/>
+        <source>Looking for the trees…</source>
+        <translation>กำลังค้นหาต้นไม้…</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="190"/>
+        <source>Canceled: nothing was written</source>
+        <translation>ยกเลิกแล้ว: ไม่ได้เขียนอะไร</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="201"/>
+        <source>A raster could not be written</source>
+        <translation>เขียนราสเตอร์ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="246"/>
+        <source>ground</source>
+        <translation>พื้นดิน</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="248"/>
+        <source>buildings</source>
+        <translation>อาคาร</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="250"/>
+        <source>trees</source>
+        <translation>ต้นไม้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="252"/>
+        <source>Found by their shape, without the classes of the file: {0}. Check them</source>
+        <translation>หาจากรูปร่าง โดยไม่ใช้คลาสของไฟล์: {0} ควรตรวจสอบ</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="255"/>
+        <source>No pulse came back twice in this area: its trees cannot be told from the rest</source>
+        <translation>ไม่มีพัลส์ใดสะท้อนกลับสองครั้งในพื้นที่นี้: แยกต้นไม้ออกจากส่วนอื่นไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="256"/>
+        <source>{0} points read, {1} building(s), {2} tree(s), in {3:.0f} s</source>
+        <translation>อ่าน {0} จุด {1} อาคาร {2} ต้นไม้ ใน {3:.0f} วินาที</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="263"/>
+        <source>Terrain, buildings and trees of a point cloud</source>
+        <translation>ภูมิประเทศ อาคาร และต้นไม้ของพอยต์คลาวด์</translation>
+    </message>
+    <message>
+        <location filename="../processing/algorithms/point_cloud_terrain_algorithm.py" line="269"/>
+        <source>From a LiDAR file: the altitude of the terrain and the height above it (rasters of 0.5 m), the outline of the buildings and the crown of each tree, with their height.
+
+The classes of the file are used when the area read has them. Without classes the ground, the roofs and the crowns are found by their shape, without a model.
+
+Checked on five tiles of 1 km² of LiDAR HD (IGN, France), against the terrain of IGN, the buildings of BD TOPO and the trees of Lyon. Without classes: terrain within 5 cm for half of the cells, but several metres off under some very large halls; six buildings found out of ten, eight out of ten of those found were right; nine trees out of ten in the streets of Lyon. Woods were not checked: crowns there merge more.
+
+PDAL reads the file outside QGIS: 10 to 30 s a km², and without classes up to 5.5 GB of memory. QGIS then takes 1 GB for 1 km², 3 GB for 4 km². A cloud made from photographs has no pulse to tell a tree from a roof.</source>
+        <translation>จากไฟล์ LiDAR: ระดับความสูงของภูมิประเทศและความสูงเหนือภูมิประเทศ (ราสเตอร์ 0.5 m) เส้นขอบของอาคาร และเรือนยอดของต้นไม้แต่ละต้น พร้อมความสูง
+
+ใช้คลาสของไฟล์เมื่อพื้นที่ที่อ่านมีคลาส หากไม่มีคลาส จะหาพื้นดิน หลังคา และเรือนยอดจากรูปร่าง โดยไม่ใช้โมเดล
+
+ตรวจสอบกับ LiDAR HD (IGN, ฝรั่งเศส) 5 ไทล์ขนาด 1 km² เทียบกับภูมิประเทศของ IGN อาคารของ BD TOPO และต้นไม้ของลียง เมื่อไม่มีคลาส: ภูมิประเทศคลาดเคลื่อนไม่เกิน 5 ซม. สำหรับครึ่งหนึ่งของเซลล์ แต่คลาดเคลื่อนหลายเมตรใต้ห้องโถงขนาดใหญ่มากบางแห่ง พบอาคาร 6 ใน 10 และที่พบถูกต้อง 8 ใน 10 ต้นไม้ 9 ใน 10 ในถนนของลียง ไม่ได้ตรวจสอบป่า: เรือนยอดที่นั่นรวมกันมากกว่า
+
+PDAL อ่านไฟล์นอก QGIS: 10 ถึง 30 วินาทีต่อ km² และเมื่อไม่มีคลาสใช้หน่วยความจำได้ถึง 5.5 GB จากนั้น QGIS ใช้ 1 GB สำหรับ 1 km² และ 3 GB สำหรับ 4 km² กลุ่มจุดที่สร้างจากภาพถ่ายไม่มีพัลส์ที่จะแยกต้นไม้จากหลังคา</translation>
     </message>
 </context>
 <context>
@@ -19675,6 +20374,50 @@ onnxruntime มาจาก PyPI ด้วย pip ส่วนโมเดลม
         <source>{0} sampled pixels</source>
         <translation>{0} พิกเซลตัวอย่าง</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1432"/>
+        <source>Class to find</source>
+        <translation>คลาสที่จะค้นหา</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1438"/>
+        <source>Kind of object FLAIR looks for, a model of IGN trained on French orthophotos of 20 cm a pixel</source>
+        <translation>ชนิดของวัตถุที่ FLAIR ค้นหา โมเดลของ IGN ที่ฝึกด้วยภาพถ่ายออร์โทของฝรั่งเศสที่ 20 ซม. ต่อพิกเซล</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1441"/>
+        <source>Find in the view</source>
+        <translation>ค้นหาในมุมมอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1443"/>
+        <source>Propose every object of this class in the visible map (3 km² at most, 1 to 3 minutes a km²); touching buildings come out as one object</source>
+        <translation>เสนอทุกวัตถุของคลาสนี้ในแผนที่ที่มองเห็น (ไม่เกิน 3 km² ใช้เวลา 1 ถึง 3 นาทีต่อ km²) อาคารที่ติดกันจะออกมาเป็นวัตถุเดียว</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="1454"/>
+        <source>Find every building, pool or other class of the visible map without a click, with a model of IGN downloaded once into your QGIS profile; it then runs locally, on the CPU</source>
+        <translation>ค้นหาทุกอาคาร สระว่ายน้ำ หรือคลาสอื่นในแผนที่ที่มองเห็นโดยไม่ต้องคลิก ด้วยโมเดลของ IGN ที่ดาวน์โหลดครั้งเดียวลงในโปรไฟล์ QGIS ของคุณ จากนั้นทำงานในเครื่อง บน CPU</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3162"/>
+        <source>Install FLAIR ({0} MB)…</source>
+        <translation>ติดตั้ง FLAIR ({0} MB)…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Find by class</source>
+        <translation>ค้นหาตามคลาส</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/coverage_panels/raster_exploring_panel.py" line="3171"/>
+        <source>Download the FLAIR-HUB model now (about {0} MB)?
+
+It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile. It then runs locally: nothing leaves your computer. Model of IGN (Etalab 2.0), trained on French orthophotos of 20 cm a pixel.</source>
+        <translation>ดาวน์โหลดโมเดล FLAIR-HUB ตอนนี้ (ประมาณ {0} MB) หรือไม่
+
+โมเดลมาจาก {1} ตรวจสอบด้วย SHA-256 และบันทึกลงในโปรไฟล์ QGIS ของคุณ จากนั้นทำงานในเครื่อง: ไม่มีสิ่งใดออกจากคอมพิวเตอร์ของคุณ โมเดลของ IGN (Etalab 2.0) ฝึกด้วยภาพถ่ายออร์โทของฝรั่งเศสที่ 20 ซม. ต่อพิกเซล</translation>
+    </message>
 </context>
 <context>
     <name>RasterMaterialization</name>
@@ -19787,6 +20530,11 @@ onnxruntime มาจาก PyPI ด้วย pip ส่วนโมเดลม
         <location filename="../adapters/qgis/coverage_layers/raster_statistics_task.py" line="83"/>
         <source>Raster sample failed; retry with a smaller visible extent.</source>
         <translation>การสุ่มตัวอย่างราสเตอร์ล้มเหลว ลองอีกครั้งด้วยขอบเขตที่มองเห็นที่เล็กลง</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/cloud_cuts.py" line="133"/>
+        <source>FilterMate: section of a point cloud</source>
+        <translation>FilterMate: หน้าตัดของพอยต์คลาวด์</translation>
     </message>
 </context>
 <context>
@@ -20479,6 +21227,86 @@ onnxruntime มาจาก PyPI ด้วย pip ส่วนโมเดลม
         <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
         <source>Granularity {0} of {1}: G for the next one</source>
         <translation>ระดับความละเอียด {0} จาก {1}: กด G เพื่อไปต่อ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="488"/>
+        <source>Downloading the FLAIR model… {0} %</source>
+        <translation>กำลังดาวน์โหลดโมเดล FLAIR… {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="496"/>
+        <source>FLAIR model installed: choose a class, then Find in the view</source>
+        <translation>ติดตั้งโมเดล FLAIR แล้ว: เลือกคลาส แล้วคลิก ค้นหาในมุมมอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="727"/>
+        <source>The FLAIR model is missing: put the file {0} in the folder {1}</source>
+        <translation>ไม่พบโมเดล FLAIR: วางไฟล์ {0} ในโฟลเดอร์ {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="732"/>
+        <source>This raster is in degrees: reproject it in metres first</source>
+        <translation>ราสเตอร์นี้อยู่ในหน่วยองศา: ฉายใหม่เป็นเมตรก่อน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="737"/>
+        <source>The visible map does not cross this raster</source>
+        <translation>แผนที่ที่มองเห็นไม่ตัดกับราสเตอร์นี้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="743"/>
+        <source>The view shows {0:.1f} km² of this raster, {1:.0f} km² at most are read: zoom in</source>
+        <translation>มุมมองแสดง {0:.1f} km² ของราสเตอร์นี้ อ่านได้ไม่เกิน {1:.0f} km²: ซูมเข้า</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="752"/>
+        <source>This raster cannot be read</source>
+        <translation>อ่านราสเตอร์นี้ไม่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="770"/>
+        <source>Looking in the view for: {0}… {1} % (Escape stops it)</source>
+        <translation>กำลังค้นหาในมุมมอง: {0}… {1} % (กด Escape เพื่อหยุด)</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="784"/>
+        <source>The objects could not be looked for: {0}</source>
+        <translation>ค้นหาวัตถุไม่ได้: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: {1} objects proposed: click one to keep it, right click to reject it, Enter keeps them all, Escape rejects them all</source>
+        <translation>{0}: เสนอ {1} วัตถุ: คลิกวัตถุเพื่อเก็บไว้ คลิกขวาเพื่อปฏิเสธ Enter เก็บทั้งหมด Escape ปฏิเสธทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="791"/>
+        <source>{0}: no new object found in the view</source>
+        <translation>{0}: ไม่พบวัตถุใหม่ในมุมมอง</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="795"/>
+        <source>{0} smaller ones are left out: zoom in, or use the Processing algorithm</source>
+        <translation>ละเว้นวัตถุที่เล็กกว่า {0}: ซูมเข้า หรือใช้อัลกอริทึมการประมวลผล</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="797"/>
+        <source>This image is drawn in plain blocks: its pixels are too large for FLAIR, or the site is hidden. Do not rely on the objects</source>
+        <translation>ภาพนี้ถูกวาดเป็นบล็อกสีเรียบ: พิกเซลใหญ่เกินไปสำหรับ FLAIR หรือพื้นที่ถูกซ่อน อย่าเชื่อถือวัตถุที่ได้</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="800"/>
+        <source>{0:.0f} % of the view is hidden under a mosaic (a sensitive site): nothing was looked for there</source>
+        <translation>{0:.0f} % ของมุมมองถูกซ่อนใต้โมเสก (พื้นที่อ่อนไหว): ไม่ได้ค้นหาที่นั่น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="803"/>
+        <source>{0} of {1} tiles could not be read</source>
+        <translation>อ่านไม่ได้ {0} จาก {1} ไทล์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/segmentation_controller.py" line="928"/>
+        <source>{0} objects kept</source>
+        <translation>เก็บไว้ {0} วัตถุ</translation>
     </message>
 </context>
 <context>
