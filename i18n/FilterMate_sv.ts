@@ -10500,6 +10500,16 @@ Slå på MCP-servern?</translation>
         <translation>Den övre och den nedre panelen väljs var för sig. Klicka för att öppna dem tillsammans.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klicka för att länka ”{above}” och ”{below}”: de öppnas sedan tillsammans.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>”{title}” öppnas ensam. Klicka för att välja panelen i den andra halvan.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Öppna den övre och den nedre panelen tillsammans</translation>
@@ -16210,6 +16220,11 @@ Se till att PostgreSQL-tabellen har en PRIMARY KEY definierad.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Ingen annan panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Inte länkad: ”{panel}” skulle förlora sin zon, som ”{mate}” läser.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

@@ -10500,6 +10500,16 @@ Hidupkan pelayan MCP?</translation>
         <translation>Panel atas dan bawah dipilih secara berasingan. Klik untuk membukanya bersama.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>Klik untuk memautkan “{above}” dan “{below}”: kedua-duanya akan dibuka bersama.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” dibuka bersendirian. Klik untuk memilih panel bagi separuh yang satu lagi.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Buka panel atas dan bawah bersama</translation>
@@ -16210,6 +16220,11 @@ Pastikan jadual PostgreSQL mempunyai PRIMARY KEY yang ditakrifkan.</translation>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Tiada panel lain</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Tidak dipautkan: “{panel}” akan kehilangan zonnya, yang dibaca oleh “{mate}”.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

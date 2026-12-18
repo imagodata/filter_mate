@@ -10500,6 +10500,16 @@ Turn the MCP server on?</source>
         <translation>แผงบนและแผงล่างเลือกแยกกัน คลิกเพื่อเปิดพร้อมกัน</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>คลิกเพื่อเชื่อม “{above}” กับ “{below}”: จากนี้จะเปิดพร้อมกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>“{title}” เปิดแผงเดียว คลิกเพื่อเลือกแผงของอีกครึ่งหนึ่ง</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>เปิดแผงบนและแผงล่างพร้อมกัน</translation>
@@ -16210,6 +16220,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>ไม่มีแผงอื่น</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>ไม่ได้เชื่อม: “{panel}” จะเสียโซนของตน ซึ่ง “{mate}” อ่านอยู่</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

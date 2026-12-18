@@ -10500,6 +10500,16 @@ MCP サーバーをオンにしますか?</translation>
         <translation>上下のパネルは別々に選びます。クリックすると同時に開きます。</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>クリックすると「{above}」と「{below}」をリンクします。以後は同時に開きます。</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>「{title}」は単独で開きます。クリックすると、もう半分のパネルを選べます。</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>上下のパネルを同時に開く</translation>
@@ -16210,6 +16220,11 @@ PostgreSQLテーブルにPRIMARY KEYが定義されていることを確認し�
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>他のパネルなし</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>リンクしませんでした。「{panel}」は「{mate}」が読み取るゾーンを失うことになります。</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>

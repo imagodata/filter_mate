@@ -10500,6 +10500,16 @@ I-on ang MCP server?</translation>
         <translation>Hiwalay na pinipili ang itaas at ibabang panel. I-click para buksan silang magkasama.</translation>
     </message>
     <message>
+        <location filename="../ui/layout/duo_view.py" line="378"/>
+        <source>Click to link “{above}” and “{below}”: they will open together.</source>
+        <translation>I-click para i-link ang “{above}” at “{below}”: sabay na silang bubukas.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/duo_view.py" line="384"/>
+        <source>“{title}” opens alone. Click to choose the panel of the other half.</source>
+        <translation>Mag-isang bumubukas ang “{title}”. I-click para piliin ang panel ng kabilang kalahati.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/duo_tabs.py" line="353"/>
         <source>Open the upper and the lower panels together</source>
         <translation>Buksan nang sabay ang itaas at ibabang panel</translation>
@@ -16210,6 +16220,11 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../ui/controllers/modules_controller.py" line="984"/>
         <source>No other panel</source>
         <translation>Walang ibang panel</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1276"/>
+        <source>Not linked: “{panel}” would lose its zone, which “{mate}” reads.</source>
+        <translation>Hindi na-link: mawawala sa “{panel}” ang zone nito, na binabasa ng “{mate}”.</translation>
     </message>
     <message>
         <location filename="../ui/controllers/modules_controller.py" line="989"/>
