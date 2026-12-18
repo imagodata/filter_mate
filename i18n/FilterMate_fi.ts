@@ -13449,6 +13449,14 @@ Kohteita: {2:,}</translation>
         <source>enabled</source>
         <translation>käytössä</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Kumottu: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Tehty uudelleen: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Varmista, etta PostgreSQL-taululla on PRIMARY KEY maaritettyna.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Tätä paneelia muokataan: napsauta ensin ”Valmis”.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Lisää paneeleja</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>paneelien suodattimet</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>ei valintaa</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Kumottu: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Tehty uudelleen: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime tulee PyPI:stä pipillä, malli osoitteesta huggingface.co/{1}, ja j
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Valitse</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Lukuina</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Vertaa kokonaisuuteen</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kortti</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Tulokset</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (keskiarvo)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} per {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Avaimet {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Avain {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Ei avainta: etäisyyden mukaan</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Arvattu yhteys: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Arvatut yhteydet: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Ei yhteyttä toiseen tasoon</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, {} duossa</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} säilytettyjen kohteiden ympärillä tasossa {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kortit</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} lähellä</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>valinta</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>luvut</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>vertailu</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kortti</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>tulokset</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>etäisyys</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Näitä paneeleja ei voitu lisätä: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Tämä projekti käyttää uudempaa mukautettua paneelimuotoa.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Odota suodatuksen päättymistä.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Paneeleja järjestellään uudelleen.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Ehdota minulle paneeliduoja tähän projektiin: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Lisää tämä yhteys projektiin</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Jos ruutua ei ole valittu, duo pysyy omalla tasollaan.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Lisää duoja</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Takaisin paneeleihin</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Lisää</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Jotain muuta?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Rakenna käsin</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Kysy agentilta</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Luetaan projektin tasoja…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Luettu projektin yhteyksistä. Ylhäällä se, mitä valitset; alhaalla se, mikä suodattaa.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Ei ehdotettavia duoja: tämän projektin tasoilla ei ole kenttää, jonka mukaan valita tai suodattaa, tai niiden duot ovat jo olemassa.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Kansio: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Kaikki suodatetut tasot ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Poista suodatus: {names}</translation>
     </message>
 </context>
 <context>

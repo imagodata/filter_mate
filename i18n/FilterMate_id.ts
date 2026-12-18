@@ -13449,6 +13449,14 @@ Fitur: {2:,}</translation>
         <source>enabled</source>
         <translation>diaktifkan</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Dibatalkan: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Diulang: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Pastikan tabel PostgreSQL memiliki PRIMARY KEY yang didefinisikan.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Panel ini sedang disunting: klik “Selesai” terlebih dahulu.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Tambah panel</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>filter panel</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>tidak ada pilihan</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Dibatalkan: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Diulang: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime berasal dari PyPI dengan pip, model dari huggingface.co/{1}, dan set
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Pilih</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Dalam angka</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Bandingkan dengan keseluruhan</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kartu</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Hasil</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (rata-rata)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} per {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Kunci {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Kunci {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Tanpa kunci: berdasarkan jarak</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Tautan terkaan: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Tautan terkaan: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Tidak ada tautan ke layer lain</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, dalam {} duo</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} di sekitar yang dipertahankan di {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kartu</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} di dekatnya</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>pilihan</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>angka</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>perbandingan</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kartu</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>hasil</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>jarak</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Panel ini tidak dapat ditambahkan: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Proyek ini memakai format panel kustom yang lebih baru.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Tunggu hingga penyaringan selesai.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Panel sedang ditata ulang.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Tawarkan saya duo panel untuk proyek ini: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Tambahkan tautan ini ke proyek</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Jika tidak dicentang, duo tetap pada layernya sendiri.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Tambah duo</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Kembali ke panel</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Tambah</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Ada yang lain?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Susun secara manual</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Tanyakan ke agen</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Membaca layer proyek…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Dibaca dari tautan proyek. Di atas yang Anda pilih; di bawah yang memfilter.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Tidak ada duo yang bisa ditawarkan: layer proyek ini tidak punya kolom untuk memilih maupun memfilter, atau duonya sudah ada.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Folder: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Semua layer yang difilter ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Hapus filter: {names}</translation>
     </message>
 </context>
 <context>

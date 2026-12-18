@@ -13449,6 +13449,14 @@ Objekter: {2:,}</translation>
         <source>enabled</source>
         <translation>aktiveret</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Fortrudt: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Gjort igen: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Soerg for at PostgreSQL-tabellen har en PRIMARY KEY defineret.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Dette panel redigeres: klik først på »Færdig«.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Tilføj paneler</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>panelernes filtre</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>intet valg</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Fortrudt: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Gjort igen: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime kommer fra PyPI med pip, modellen fra huggingface.co/{1}, og hver fi
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Vælg</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>I tal</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Mod helheden</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Objektkort</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Resultater</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (gennemsnit)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} pr. {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Nøgler {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Nøgle {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Ingen nøgle: efter afstand</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Gættet forbindelse: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Gættede forbindelser: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Ingen forbindelse til et andet lag</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, i {} duoer</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} omkring det, der er beholdt i {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: objektkort</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} i nærheden</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>valg</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>tal</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>sammenligning</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>objektkort</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>resultater</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>afstand</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Disse paneler kunne ikke tilføjes: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dette projekt bruger et nyere format til brugerdefinerede paneler.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Vent, til filtreringen er færdig.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Panelerne bliver omarrangeret.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Foreslå duoer af paneler til dette projekt: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Føj denne forbindelse til projektet</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Hvis feltet ikke er markeret, holder duoen sig til sit eget lag.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Tilføj duoer</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Tilbage til panelerne</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Tilføj</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Noget andet?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Byg en i hånden</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Spørg agenten</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Læser projektets lag…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Læst ud fra projektets forbindelser. Øverst det, du vælger; nederst det, der filtrerer.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Ingen duoer at foreslå: projektets lag har intet felt at vælge eller filtrere med, eller deres duoer findes allerede.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Mappe: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Alle filtrerede lag ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Fjern filter: {names}</translation>
     </message>
 </context>
 <context>

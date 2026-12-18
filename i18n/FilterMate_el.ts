@@ -13449,6 +13449,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>ενεργοποιημένο</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Αναιρέθηκε: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Επαναλήφθηκε: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Αυτός ο πίνακας είναι σε επεξεργασία: πατήστε πρώτα «Τέλος».</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Προσθήκη πλαισίων</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>φίλτρα των πλαισίων</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>καμία επιλογή</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Αναιρέθηκε: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Επαναλήφθηκε: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime comes from PyPI with pip, the model from huggingface.co/{1}, each fi
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Επιλογή</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Σε αριθμούς</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Σε σύγκριση με το σύνολο</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Καρτέλα</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Αποτελέσματα</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (μέσος όρος)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} ανά {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Κλειδιά {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Κλειδί {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Χωρίς κλειδί: με βάση την απόσταση</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Εικαζόμενη σύνδεση: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Εικαζόμενες συνδέσεις: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Καμία σύνδεση με άλλο επίπεδο</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, σε {} ντουέτα</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} γύρω από ό,τι διατηρείται στο {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: καρτέλες</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} κοντά</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>επιλογή</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>αριθμοί</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>σύγκριση</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>καρτέλα</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>αποτελέσματα</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>απόσταση</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Δεν ήταν δυνατή η προσθήκη αυτών των πλαισίων: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Αυτό το έργο χρησιμοποιεί νεότερη μορφή προσαρμοσμένων πλαισίων.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Περιμένετε να ολοκληρωθεί το φιλτράρισμα.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Τα πλαίσια αναδιατάσσονται.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Πρότεινέ μου ντουέτα πλαισίων για αυτό το έργο: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Προσθήκη αυτής της σύνδεσης στο έργο</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Αν δεν είναι επιλεγμένο, το ντουέτο μένει στο δικό του επίπεδο.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Προσθήκη ντουέτων</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Πίσω στα πλαίσια</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Προσθήκη</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Κάτι άλλο;</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Δημιουργία με το χέρι</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Ρωτήστε τον πράκτορα</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Ανάγνωση των επιπέδων του έργου…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Διαβάστηκαν από τις συνδέσεις του έργου. Πάνω, αυτό που επιλέγετε· κάτω, αυτό που φιλτράρει.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Κανένα ντουέτο προς πρόταση: τα επίπεδα αυτού του έργου δεν έχουν πεδίο για επιλογή ή φιλτράρισμα, ή τα ντουέτα τους υπάρχουν ήδη.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Όλα τα φιλτραρισμένα επίπεδα ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Αφαίρεση φίλτρου: {names}</translation>
     </message>
 </context>
 <context>

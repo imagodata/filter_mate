@@ -13449,6 +13449,14 @@ Mga feature: {2:,}</translation>
         <source>enabled</source>
         <translation>naka-enable</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Binawi: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Ginawang muli: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Siguraduhin na ang PostgreSQL table ay may nakatakdang PRIMARY KEY.</translation
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Ine-edit ang panel na ito: i-click muna ang “Tapos”.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Magdagdag ng mga panel</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>mga filter ng mga panel</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>walang napili</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Binawi: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Ginawang muli: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ Ang onnxruntime ay galing sa PyPI gamit ang pip, ang modelo ay mula sa huggingfa
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Pumili</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Sa mga numero</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Ihambing sa kabuuan</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kard</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Mga resulta</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (average)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} bawat {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Mga susi {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Susi {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Walang susi: ayon sa distansya</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Hinulaang link: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Mga hinulaang link: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Walang link sa ibang layer</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, sa {} duo</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} sa paligid ng itinira sa {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: mga kard</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} sa malapit</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>pagpili</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>mga numero</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>paghahambing</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kard</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>mga resulta</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>distansya</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Hindi maidagdag ang mga panel na ito: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Gumagamit ang proyektong ito ng mas bagong format ng custom na panel.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Hintaying matapos ang pag-filter.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Inaayos muli ang mga panel.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Mag-alok sa akin ng mga duo ng panel para sa proyektong ito: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Idagdag ang link na ito sa proyekto</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Kapag walang tsek, mananatili ang duo sa sarili nitong layer.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Magdagdag ng mga duo</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Bumalik sa mga panel</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Idagdag</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>May iba pa?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Buuin nang mano-mano</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Itanong sa agent</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Binabasa ang mga layer ng proyekto…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Binasa mula sa mga link ng proyekto. Sa itaas, ang pinipili mo; sa ibaba, ang nagfi-filter.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Walang maiaalok na duo: walang field ang mga layer ng proyektong ito na mapagpipilian o pang-filter, o nariyan na ang kanilang mga duo.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Folder: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Lahat ng na-filter na layer ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Alisin ang filter: {names}</translation>
     </message>
 </context>
 <context>

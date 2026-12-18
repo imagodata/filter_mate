@@ -13449,6 +13449,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>включено</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Отменено: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Повторено: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Този панел се редактира: първо щракнете „Готово“.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Добавяне на панели</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>филтри на панелите</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>няма избор</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Отменено: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Повторено: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime идва от PyPI чрез pip, моделът от huggingface.co/
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Избор</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>В числа</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Спрямо цялото</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Карточка</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Резултати</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (средно)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} на {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Ключове {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Ключ {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Няма ключ: по разстояние</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Предполагаема връзка: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Предполагаеми връзки: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Няма връзка с друг слой</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, в {} дуета</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} около запазеното в {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: карточки</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} наблизо</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>избор</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>числа</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>сравнение</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>карточка</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>резултати</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>разстояние</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Тези панели не можаха да бъдат добавени: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Този проект използва по-нов формат на персонализирани панели.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Изчакайте филтрирането да приключи.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Панелите се пренареждат.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Предложи ми дуети от панели за този проект: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Добави тази връзка към проекта</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Когато не е отметнато, дуетът остава на собствения си слой.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Добавяне на дуети</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Назад към панелите</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Добави</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Нещо друго?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Направи един ръчно</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Попитай агента</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Четене на слоевете на проекта…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Прочетени от връзките на проекта. Горе е онова, което избирате; долу е онова, което филтрира.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Няма дует за предлагане: слоевете на този проект нямат поле за избор или за филтриране, или дуетите им вече съществуват.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Всички филтрирани слоеве ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Премахване на филтъра: {names}</translation>
     </message>
 </context>
 <context>

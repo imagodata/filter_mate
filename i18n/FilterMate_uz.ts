@@ -13449,6 +13449,14 @@ Obyektlar: {2:,}</translation>
         <source>enabled</source>
         <translation>yoqilgan</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Bekor qilindi: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Qayta bajarildi: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ PostgreSQL jadvalida PRIMARY KEY belgilanganligiga ishonch hosil qiling.</transl
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Bu panel tahrirlanmoqda: avval “Tayyor” tugmasini bosing.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Panellar qoʻshish</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>panellar filtrlari</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>tanlov yoʻq</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Bekor qilindi: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Qayta bajarildi: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime PyPI'dan pip orqali olinadi, model huggingface.co/{1} manzilidan, ha
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Tanlash</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Raqamlarda</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Butun bilan solishtirish</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kartochka</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Natijalar</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (oʻrtacha)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{}, {} boʻyicha</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Kalitlar {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Kalit {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Kalit yoʻq: masofa boʻyicha</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Taxminiy bogʻlanish: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Taxminiy bogʻlanishlar: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Boshqa qatlam bilan bogʻlanish yoʻq</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, {} ta juftlikda</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{}, {} ichida saqlanganlar atrofida</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kartochkalar</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>Yaqindagi {}</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>tanlov</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>raqamlar</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>solishtirish</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kartochka</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>natijalar</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>masofa</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Bu panellarni qoʻshib boʻlmadi: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Bu loyiha maxsus panellarning yangiroq formatidan foydalanadi.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Filtrlash tugashini kuting.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Panellar qayta joylashtirilmoqda.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Bu loyiha uchun panel juftliklarini taklif qiling: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Bu bogʻlanishni loyihaga qoʻshish</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Belgi olib tashlansa, juftlik oʻz qatlamida qoladi.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Juftliklar qoʻshish</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Panellarga qaytish</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Qoʻshish</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Yana nimadir?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Qoʻlda yigʻish</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Agentdan soʻrash</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Loyiha qatlamlari oʻqilmoqda…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Loyihaning bogʻlanishlaridan oʻqildi. Tepada tanlaganingiz, pastda filtrlovchi.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Taklif qiladigan juftlik yoʻq: bu loyiha qatlamlarida tanlash yoki filtrlash uchun maydon yoʻq yoki ularning juftliklari allaqachon mavjud.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Papka: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Barcha filtrlangan qatlamlar ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Filtrni olib tashlash: {names}</translation>
     </message>
 </context>
 <context>

@@ -13449,6 +13449,14 @@ Loại: {1}
         <source>enabled</source>
         <translation>đã bật</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Đã hoàn tác: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Đã làm lại: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Dam bao bang PostgreSQL co PRIMARY KEY duoc dinh nghia.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Bảng này đang được chỉnh sửa: hãy nhấp “Hoàn tất” trước.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Thêm bảng</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>bộ lọc của các bảng</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>không có lựa chọn</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Đã hoàn tác: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Đã làm lại: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime đến từ PyPI qua pip, mô hình từ huggingface.co/{1}, mỗi t
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Chọn</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Dạng số</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>So với toàn bộ</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Thẻ</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Kết quả</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (trung bình)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} trên mỗi {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Khóa {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Khóa {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Không có khóa: theo khoảng cách</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Liên kết suy đoán: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Các liên kết suy đoán: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Không có liên kết với lớp khác</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, trong {} cặp</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} xung quanh những gì được giữ lại trong {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: các thẻ</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} lân cận</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>lựa chọn</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>con số</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>so sánh</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>thẻ</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>kết quả</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>khoảng cách</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Không thể thêm các bảng này: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Dự án này dùng định dạng bảng tùy chỉnh mới hơn.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Hãy chờ lọc xong.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Các bảng đang được sắp xếp lại.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Đề xuất cho tôi các cặp bảng cho dự án này: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Thêm liên kết này vào dự án</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Khi bỏ chọn, cặp chỉ dùng lớp của chính nó.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Thêm cặp</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Quay lại các bảng</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Thêm</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Còn gì khác không?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Tự dựng thủ công</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Hỏi tác tử</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Đang đọc các lớp của dự án…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Đọc từ các liên kết của dự án. Phía trên là thứ bạn chọn; phía dưới là thứ lọc.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Không có cặp nào để đề xuất: các lớp của dự án này không có trường để chọn hay lọc, hoặc các cặp của chúng đã có sẵn.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Thư mục: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Tất cả lớp đã lọc ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Bỏ lọc: {names}</translation>
     </message>
 </context>
 <context>

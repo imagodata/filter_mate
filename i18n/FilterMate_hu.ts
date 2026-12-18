@@ -13449,6 +13449,14 @@ Elemek: {2:,}</translation>
         <source>enabled</source>
         <translation>engedélyezve</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Visszavonva: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Újra végrehajtva: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Győződjön meg róla, hogy a PostgreSQL tábla rendelkezik definiált PRIMARY 
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Ez a panel szerkesztés alatt áll: először kattintson a „Kész” gombra.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Panelek hozzáadása</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>a panelek szűrői</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>nincs választás</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Visszavonva: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Újra végrehajtva: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ Az onnxruntime a PyPI-ről érkezik pip-pel, a modell a huggingface.co/{1} címr
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Választás</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>Számokban</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Összevetés az egésszel</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Adatlap</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Találatok</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (átlag)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} {} szerint</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Kulcsok {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Kulcs {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Nincs kulcs: távolság alapján</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Feltételezett kapcsolat: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Feltételezett kapcsolatok: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Nincs kapcsolat másik réteggel</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, {} duóban</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} a(z) {} rétegben megtartottak körül</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: adatlapok</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} a közelben</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>választás</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>számok</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>összevetés</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>adatlap</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>találatok</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>távolság</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Ezeket a paneleket nem sikerült hozzáadni: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Ez a projekt egy újabb egyéni panelformátumot használ.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Várja meg, amíg a szűrés befejeződik.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>A panelek átrendezése folyamatban van.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Ajánlj panelduókat ehhez a projekthez: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Kapcsolat hozzáadása a projekthez</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Ha nincs bejelölve, a duó a saját rétegén marad.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Duók hozzáadása</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Vissza a panelekhez</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Hozzáadás</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Valami más?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Összeállítás kézzel</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Kérdezd az ügynököt</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>A projekt rétegeinek beolvasása…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>A projekt kapcsolataiból kiolvasva. Fent amit választasz, lent ami szűr.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Nincs javasolható duó: a projekt rétegein nincs olyan mező, amely alapján választani vagy szűrni lehetne, vagy a duóik már megvannak.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Mappa: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Az összes szűrt réteg ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Szűrés megszüntetése: {names}</translation>
     </message>
 </context>
 <context>

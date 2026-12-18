@@ -13449,6 +13449,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>सक्षम</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>पूर्ववत किया: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>फिर से किया: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>यह पैनल संपादित किया जा रहा है: पहले “पूर्ण” पर क्लिक करें।</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>पैनल जोड़ें</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>पैनलों के फ़िल्टर</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>कोई चयन नहीं</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>पूर्ववत किया: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>फिर से किया: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime, pip के साथ PyPI से आता है, मॉडल hug
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>चुनें</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>आँकड़ों में</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>पूरे से तुलना करें</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>कार्ड</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>परिणाम</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (औसत)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} प्रति {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>कुंजियाँ {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>कुंजी {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>कोई कुंजी नहीं: दूरी के आधार पर</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>अनुमानित संबंध: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>अनुमानित संबंध: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>किसी अन्य परत से कोई संबंध नहीं</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, {} जोड़ियों में</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} उसके आसपास जो {} में रखा गया है</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: कार्ड</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} आसपास</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>चयन</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>आँकड़े</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>तुलना</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>कार्ड</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>परिणाम</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>दूरी</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>ये पैनल जोड़े नहीं जा सके: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>यह प्रोजेक्ट पैनलों के नए कस्टम प्रारूप का उपयोग करता है।</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>फ़िल्टरिंग पूरी होने तक प्रतीक्षा करें।</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>पैनलों को नए सिरे से व्यवस्थित किया जा रहा है।</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>इस प्रोजेक्ट के लिए मुझे पैनलों की जोड़ियाँ सुझाएँ: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>इस संबंध को प्रोजेक्ट में जोड़ें</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>अनचेक होने पर जोड़ी अपनी ही परत तक सीमित रहती है।</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>जोड़ियाँ जोड़ें</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>पैनलों पर वापस जाएँ</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>जोड़ें</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>कुछ और?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>हाथ से बनाएँ</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>एजेंट से पूछें</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>प्रोजेक्ट की परतें पढ़ी जा रही हैं…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>प्रोजेक्ट के संबंधों से पढ़ा गया। ऊपर वह जो आप चुनते हैं; नीचे वह जो फ़िल्टर करता है।</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>सुझाने के लिए कोई जोड़ी नहीं: इस प्रोजेक्ट की परतों में न चुनने के लिए कोई फ़ील्ड है, न फ़िल्टर करने के लिए, या उनकी जोड़ियाँ पहले से मौजूद हैं।</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>सभी फ़िल्टर की गई परतें ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>फ़िल्टर हटाएँ: {names}</translation>
     </message>
 </context>
 <context>

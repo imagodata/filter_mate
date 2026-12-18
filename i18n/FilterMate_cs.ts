@@ -13448,6 +13448,14 @@ Prvky: {2:,}</translation>
         <source>enabled</source>
         <translation>zapnuto</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Vráceno zpět: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Provedeno znovu: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15631,6 +15639,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>Tento panel se upravuje: nejprve klikněte na „Hotovo“.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Přidat panely</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>filtry panelů</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>žádný výběr</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Vráceno zpět: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Provedeno znovu: {}</translation>
     </message>
 </context>
 <context>
@@ -19534,6 +19562,165 @@ onnxruntime pochází z PyPI přes pip, model z huggingface.co/{1}, každý soub
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Vybrat</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>V číslech</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>Ve srovnání s celkem</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Karta</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Výsledky</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (průměr)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} na {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Klíče {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Klíč {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Žádný klíč: podle vzdálenosti</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Odhadnutá vazba: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Odhadnuté vazby: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Žádná vazba na jinou vrstvu</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, počet dvojic: {}</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} kolem toho, co zůstalo v {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: karty</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} poblíž</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>výběr</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>čísla</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>srovnání</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>karta</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>výsledky</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>vzdálenost</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Tyto panely se nepodařilo přidat: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Tento projekt používá novější formát vlastních panelů.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Počkejte, až filtrování skončí.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Panely se právě přeskupují.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Navrhni mi dvojice panelů pro tento projekt: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Přidat tuto vazbu do projektu</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Když není zaškrtnuto, dvojice zůstane u své vlastní vrstvy.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Přidat dvojice</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Zpět na panely</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Přidat</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Něco jiného?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Sestavit ručně</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Zeptat se agenta</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Čtení vrstev projektu…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Načteno z vazeb projektu. Nahoře to, co vybíráte; dole to, co filtruje.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Není co nabídnout: vrstvy tohoto projektu nemají pole, podle něhož by se dalo vybírat nebo filtrovat, nebo jejich dvojice už existují.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21819,6 +22006,10 @@ Složka: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Všechny filtrované vrstvy ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Zrušit filtr: {names}</translation>
     </message>
 </context>
 <context>

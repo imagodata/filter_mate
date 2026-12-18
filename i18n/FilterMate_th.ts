@@ -13449,6 +13449,14 @@ Features: {2:,}</source>
         <source>enabled</source>
         <translation>เปิดใช้งาน</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>ยกเลิกแล้ว: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>ทำซ้ำแล้ว: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>แผงนี้กำลังถูกแก้ไข: คลิก “เสร็จสิ้น” ก่อน</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>เพิ่มแผง</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>ตัวกรองของแผง</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>ไม่มีตัวเลือก</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>ยกเลิกแล้ว: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>ทำซ้ำแล้ว: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime มาจาก PyPI ด้วย pip ส่วนโมเดลม
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>เลือก</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>เป็นตัวเลข</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>เทียบกับทั้งหมด</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>การ์ด</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>ผลลัพธ์</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (ค่าเฉลี่ย)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} ต่อ {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>คีย์ {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>คีย์ {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>ไม่มีคีย์: ใช้ระยะทาง</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>ความเชื่อมโยงที่คาดเดา: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>ความเชื่อมโยงที่คาดเดา: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>ไม่มีความเชื่อมโยงกับเลเยอร์อื่น</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{} ใน {} ดูโอ</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} รอบสิ่งที่เก็บไว้ใน {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: การ์ด</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} ที่อยู่ใกล้เคียง</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>ตัวเลือก</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>ตัวเลข</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>การเปรียบเทียบ</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>การ์ด</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>ผลลัพธ์</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>ระยะทาง</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>เพิ่มแผงเหล่านี้ไม่ได้: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>โปรเจกต์นี้ใช้รูปแบบแผงกำหนดเองที่ใหม่กว่า</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>รอให้การกรองเสร็จก่อน</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>กำลังจัดเรียงแผงใหม่</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>เสนอดูโอของแผงสำหรับโปรเจกต์นี้: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>เพิ่มความเชื่อมโยงนี้ลงในโปรเจกต์</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>เมื่อไม่ได้ติ๊ก ดูโอจะใช้เฉพาะเลเยอร์ของตัวเอง</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>เพิ่มดูโอ</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>กลับไปที่แผง</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>เพิ่ม</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>อย่างอื่นอีกไหม?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>สร้างเองด้วยมือ</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>ถามเอเจนต์</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>กำลังอ่านเลเยอร์ของโปรเจกต์…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>อ่านจากความเชื่อมโยงของโปรเจกต์ ด้านบนคือสิ่งที่คุณเลือก ด้านล่างคือสิ่งที่กรอง</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>ไม่มีดูโอที่จะเสนอ: เลเยอร์ของโปรเจกต์นี้ไม่มีฟิลด์ให้เลือกหรือกรอง หรือมีดูโอเหล่านั้นอยู่แล้ว</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Folder: {6}</source>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>เลเยอร์ที่กรองทั้งหมด ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>ล้างตัวกรอง: {names}</translation>
     </message>
 </context>
 <context>

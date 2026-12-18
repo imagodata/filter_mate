@@ -13449,6 +13449,14 @@ Objektov: {2:,}</translation>
         <source>enabled</source>
         <translation>omogočeno</translation>
     </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Razveljavljeno: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Znova uveljavljeno: {}</translation>
+    </message>
 </context>
 <context>
     <name>FilterMateDockWidgetBase</name>
@@ -15638,6 +15646,26 @@ Prepričajte se, da ima tabela PostgreSQL definiran PRIMARY KEY.</translation>
         <location filename="../../ui/controllers/modules_controller.py" line="1"/>
         <source>This panel is being edited: click Done first.</source>
         <translation>To ploščo urejate: najprej kliknite »Končano«.</translation>
+    </message>
+    <message>
+        <source>Add panels</source>
+        <translation>Dodaj plošče</translation>
+    </message>
+    <message>
+        <source>filters of the panels</source>
+        <translation>filtri plošč</translation>
+    </message>
+    <message>
+        <source>no choice</source>
+        <translation>brez izbire</translation>
+    </message>
+    <message>
+        <source>Undone: {}</source>
+        <translation>Razveljavljeno: {}</translation>
+    </message>
+    <message>
+        <source>Done again: {}</source>
+        <translation>Znova uveljavljeno: {}</translation>
     </message>
 </context>
 <context>
@@ -19541,6 +19569,165 @@ onnxruntime pride iz PyPI s pip, model iz huggingface.co/{1}, vsaka datoteka je 
     </message>
 </context>
 <context>
+    <name>ReadyDuos</name>
+    <message>
+        <source>Choose</source>
+        <translation>Izberi</translation>
+    </message>
+    <message>
+        <source>In figures</source>
+        <translation>V številkah</translation>
+    </message>
+    <message>
+        <source>Against the whole</source>
+        <translation>V primerjavi s celoto</translation>
+    </message>
+    <message>
+        <source>Card</source>
+        <translation>Kartica</translation>
+    </message>
+    <message>
+        <source>Results</source>
+        <translation>Rezultati</translation>
+    </message>
+    <message>
+        <source>{} (average)</source>
+        <translation>{} (povprečje)</translation>
+    </message>
+    <message>
+        <source>{} per {}</source>
+        <translation>{} na {}</translation>
+    </message>
+    <message>
+        <source>Keys {}</source>
+        <translation>Ključi {}</translation>
+    </message>
+    <message>
+        <source>Key {}</source>
+        <translation>Ključ {}</translation>
+    </message>
+    <message>
+        <source>No key: by the distance</source>
+        <translation>Brez ključa: po razdalji</translation>
+    </message>
+    <message>
+        <source>Guessed link: {}</source>
+        <translation>Ugibana povezava: {}</translation>
+    </message>
+    <message>
+        <source>Guessed links: {}</source>
+        <translation>Ugibane povezave: {}</translation>
+    </message>
+    <message>
+        <source>No link with another layer</source>
+        <translation>Brez povezave z drugim slojem</translation>
+    </message>
+    <message>
+        <source>{}, in {} duos</source>
+        <translation>{}, število dvojic: {}</translation>
+    </message>
+    <message>
+        <source>{} around what is kept in {}</source>
+        <translation>{} okoli tistega, kar je ohranjeno v {}</translation>
+    </message>
+    <message>
+        <source>{}: cards</source>
+        <translation>{}: kartice</translation>
+    </message>
+    <message>
+        <source>{} nearby</source>
+        <translation>{} v bližini</translation>
+    </message>
+    <message>
+        <source>choice</source>
+        <translation>izbira</translation>
+    </message>
+    <message>
+        <source>figures</source>
+        <translation>številke</translation>
+    </message>
+    <message>
+        <source>comparison</source>
+        <translation>primerjava</translation>
+    </message>
+    <message>
+        <source>card</source>
+        <translation>kartica</translation>
+    </message>
+    <message>
+        <source>results</source>
+        <translation>rezultati</translation>
+    </message>
+    <message>
+        <source>distance</source>
+        <translation>razdalja</translation>
+    </message>
+    <message>
+        <source>These panels could not be added: {}</source>
+        <translation>Teh plošč ni bilo mogoče dodati: {}</translation>
+    </message>
+    <message>
+        <source>This project uses a newer custom panel format.</source>
+        <translation>Ta projekt uporablja novejšo obliko plošč po meri.</translation>
+    </message>
+    <message>
+        <source>Wait for filtering to finish.</source>
+        <translation>Počakajte, da se filtriranje konča.</translation>
+    </message>
+    <message>
+        <source>The panels are being rearranged.</source>
+        <translation>Plošče se prerazporejajo.</translation>
+    </message>
+    <message>
+        <source>Offer me duos of panels for this project: </source>
+        <translation>Predlagaj mi dvojice plošč za ta projekt: </translation>
+    </message>
+    <message>
+        <source>Add this link to the project</source>
+        <translation>Dodaj to povezavo v projekt</translation>
+    </message>
+    <message>
+        <source>Unticked, the duo keeps to its own layer.</source>
+        <translation>Če polje ni označeno, dvojica ostane pri svojem sloju.</translation>
+    </message>
+    <message>
+        <source>Add duos</source>
+        <translation>Dodaj dvojice</translation>
+    </message>
+    <message>
+        <source>Back to the panels</source>
+        <translation>Nazaj na plošče</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Dodaj</translation>
+    </message>
+    <message>
+        <source>Something else?</source>
+        <translation>Še kaj?</translation>
+    </message>
+    <message>
+        <source>Build one by hand</source>
+        <translation>Sestavi ročno</translation>
+    </message>
+    <message>
+        <source>Ask the agent</source>
+        <translation>Vprašaj agenta</translation>
+    </message>
+    <message>
+        <source>Reading the layers of the project…</source>
+        <translation>Branje slojev projekta…</translation>
+    </message>
+    <message>
+        <source>Read in the links of the project. Above, what you choose; below, what filters.</source>
+        <translation>Prebrano iz povezav projekta. Zgoraj tisto, kar izbereš; spodaj tisto, kar filtrira.</translation>
+    </message>
+    <message>
+        <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
+        <translation>Ni dvojic za predlog: sloji tega projekta nimajo polja za izbiro ali filtriranje ali pa njihove dvojice že obstajajo.</translation>
+    </message>
+</context>
+<context>
     <name>RecommendationDialog</name>
     <message>
         <location filename="../ui/dialogs/optimization_dialog.py" line="508"/>
@@ -21826,6 +22013,10 @@ Mapa: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Vsi filtrirani sloji ({count})</translation>
+    </message>
+    <message>
+        <source>Unfilter: {names}</source>
+        <translation>Odstrani filter: {names}</translation>
     </message>
 </context>
 <context>
