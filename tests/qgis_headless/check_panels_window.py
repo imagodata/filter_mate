@@ -27,6 +27,9 @@ three custom panels (the filters, a count, a pie):
   same controls; a choice in the rail updates a tile and a figure; the Filter of the banner applies that panel and
   no other; a layout session shows columns, its end zones; a widget added, removed, moved, a split and a panel
   deleted; columns kept with the project; 1600, 900 and 600 px wide; back to the dock with every row in its place;
+- its map, hidden until « Map » shows it: between the rail and the tiles, the visible layers of the project on the
+  view of QGIS, drawn filtered as the panels filter; a view of its own, then « Same view as QGIS »; kept with the
+  project; in columns; 1280, 900, 760 and 600 px wide; let go when the window closes and when the plugin unloads;
 - the plugin unloaded with the window open leaves nothing behind; loaded again (as at the next start of QGIS), the
   window comes back with its panels.
 
@@ -45,7 +48,7 @@ from qgis.core import (
 )
 from qgis.PyQt import sip
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QPointF, QRect, QSettings, Qt, QTimer
-from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QMouseEvent
+from qgis.PyQt.QtGui import QCloseEvent, QGuiApplication, QImage, QMouseEvent, QWheelEvent
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QMenu, QWidget
 import qgis.utils
@@ -479,11 +482,16 @@ def main():
     # --- zones ------------------------------------------------------------------------------------------------------
     zones_checks(locals())
 
+    # --- its map ----------------------------------------------------------------------------------------------------
+    map_checks(locals())
+
     # --- closed, then unloaded ------------------------------------------------------------------------------------
     holder = window()
     holder.activateWindow()
     QApplication.sendEvent(holder.windowHandle(), QCloseEvent())  # its close button: the window system asks
     settle(800)
+    check("closed, the window lets the canvas of its map go", holder.window_map.canvas is None
+          and not map_canvases(), map_canvases())
     check("closed, the window gives every panel back to the dock", not panels.windowed()
           and all(dock.isAncestorOf(panels._page(key)) for key in keys), panels.windowed())
     check("at their places", [name for name, _on in toolbox_order()] == [name for name, _on in dock_order]
@@ -494,9 +502,12 @@ def main():
     settle(800)
     require("the window is open again before the plugin unloads", window() is not None and window().isVisible()
             and len(panels.windowed()) == 3)
+    check("opened again, its map is made again", until(lambda: window().window_map.canvas is not None
+                                                       and window().window_map.canvas.isVisible(), 10))
     widgets = [panels._page(key) for key in keys] + [window()]
     qgis.utils.unloadPlugin("filter_mate")
     settle(1500)
+    check("unloaded, no canvas of the map is left", not map_canvases(), map_canvases())
     orphans = [widget for widget in QApplication.topLevelWidgets() if not sip.isdeleted(widget)
                and (widget.objectName() == WINDOW or widget in widgets[:-1])]
     check("unloaded, no window and no page is left on its own", not orphans, [w.objectName() for w in orphans])
@@ -512,6 +523,8 @@ def main():
     check("loaded again, the window holds its panels again",
           until(lambda: again._panels_window is not None and again._panels_window.isVisible()
                 and set(again.windowed()) == set(keys), 20), again.windowed())
+    check("and its map, shown", until(lambda: again._panels_window.map_shown
+                                      and again._panels_window.window_map.canvas is not None, 10))
     qgis.utils.unloadPlugin("filter_mate")
     settle(1500)
     check("unloaded again, no window is left", not [widget for widget in QApplication.topLevelWidgets()
@@ -724,6 +737,190 @@ def zones_checks(scope):
         (view[0].objectName(), view[0].isHidden()) for view in m_tab._views.values()])
     modules.delete(mixed)
     settle(1000)
+
+
+def map_canvases():
+    """The canvases of the map of the window still alive."""
+    return [widget for widget in QApplication.allWidgets()
+            if not sip.isdeleted(widget) and widget.objectName() == "mapCanvas_panels_window"]
+
+
+def map_checks(scope):
+    """The map of the window: hidden until asked, between the rail and the tiles, the visible layers of the project
+    on the view of QGIS, drawn filtered; a view of its own, then that of QGIS again; kept with the project; in
+    columns; 1280, 900, 760 and 600 px wide. Left shown, for the window closed and the plugin unloaded after."""
+    import numpy
+    names = ("project", "project_path", "panels", "window", "saved_window", "tick", "filters", "done", "shot")
+    project, project_path, panels, window, saved_window, tick, filters, done, shot = (scope[name] for name in names)
+    main_canvas = qgis.utils.iface.mapCanvas()
+    until(done, 30)
+    layer = project.mapLayersByName("places")[0]  # the one of the project opened last
+    hidden = QgsVectorLayer("Point?crs=EPSG:2154&field=id:integer", "hidden", "memory")
+    project.addMapLayer(hidden)
+    project.layerTreeRoot().findLayer(hidden.id()).setItemVisibilityChecked(False)
+    until(done, 30)
+    holder = window()
+    holder.setGeometry(QRect(0, 0, 1280, 720))
+    settle(800)
+    window_map, zones = holder.window_map, holder.zones
+    check("the map of the window is hidden until asked, « Map » in the banner of the dashboard",
+          not holder.map_shown and window_map.isHidden() and window_map.canvas is None
+          and holder.map_button.isVisible() and not holder.map_button.isChecked()
+          and "map" not in (saved_window() or {}), (holder.map_shown, saved_window()))
+    main_canvas.setExtent(layer.extent().buffered(12))
+    main_canvas.refresh()
+    settle(600)
+
+    def same(extent, of):
+        """``extent`` shows the whole of ``of``, around the same centre, fitted to another size."""
+        slack = max(of.width(), of.height()) * 0.02
+        return (abs(extent.center().x() - of.center().x()) <= slack
+                and abs(extent.center().y() - of.center().y()) <= slack
+                and extent.width() >= of.width() - slack and extent.height() >= of.height() - slack
+                and min(extent.width() / of.width(), extent.height() / of.height()) <= 1.05)
+
+    def x_of(widget):
+        return widget.mapTo(holder, QPoint(0, 0)).x()
+
+    project.setDirty(False)
+    QTest.mouseClick(holder.map_button, Qt.MouseButton.LeftButton)
+    require("« Map » shows it, its canvas made", until(lambda: window_map.canvas is not None
+                                                      and window_map.canvas.isVisible(), 10)
+            and holder.map_shown and holder.map_button.isChecked())
+    canvas = window_map.canvas
+    refreshed = []
+    canvas.mapCanvasRefreshed.connect(lambda: refreshed.append(True))
+
+    def painted():
+        """The pixels of the map of the window that are not its background, once it has drawn."""
+        drawn = len(refreshed)
+        canvas.refresh()
+        until(lambda: len(refreshed) > drawn and not canvas.isDrawing(), 20)
+        settle(200)
+        image = canvas.grab().toImage().convertToFormat(QImage.Format.Format_RGB32)
+        bits = image.constBits()
+        bits.setsize(image.sizeInBytes())
+        rows = numpy.frombuffer(bits, numpy.uint8).reshape(image.height(), image.bytesPerLine())
+        pixels = rows[:, :image.width() * 4].reshape(image.height(), image.width(), 4)[:, :, :3]
+        color = canvas.canvasColor()  # B, G, R in memory
+        return int(numpy.count_nonzero((pixels != (color.blue(), color.green(), color.red())).any(axis=2)))
+
+    check("in zones, between the rail and the tiles, beside them", zones.active
+          and window_map.parentWidget() is zones.right and zones.right.orientation() == Qt.Orientation.Horizontal
+          and x_of(zones.rail_area) < x_of(window_map) < x_of(zones.tiles_area),
+          (x_of(zones.rail_area), x_of(window_map), x_of(zones.tiles_area)))
+    tree = sorted(one.id() for one in project.layerTreeRoot().checkedLayers())
+    check("it holds the visible layers of the project", until(
+        lambda: sorted(one.id() for one in canvas.layers()) == tree, 10) and hidden.id() not in tree,
+        ([one.name() for one in canvas.layers()], tree))
+    check("it opens on the view of QGIS, in its CRS", until(lambda: same(canvas.extent(), main_canvas.extent()), 10)
+          and canvas.mapSettings().destinationCrs() == main_canvas.mapSettings().destinationCrs(),
+          (canvas.extent().toString(), main_canvas.extent().toString()))
+    check("QGIS does not take it for one of its map views", canvas not in qgis.utils.iface.mapCanvases())
+    check("showing it is no change of the project to save", not project.isDirty())
+
+    tick(filters, "Types", ("cafe",), True)
+    tick(filters, "Types", ("bar", "museum", "atm"), False)
+    until(lambda: done() and "cafe" in layer.subsetString() and "bar" not in layer.subsetString(), 30)
+    few, few_pixels = layer.featureCount(), painted()
+    tick(filters, "Types", ("bar", "museum", "atm"), True)
+    until(lambda: done() and layer.featureCount() > few, 30)
+    many, many_pixels = layer.featureCount(), painted()
+    check("a panel filters: the map of the window draws fewer features", few < many and 0 < few_pixels < many_pixels,
+          (few, few_pixels, many, many_pixels, layer.subsetString()))
+    shot("20_map_zones_1280.png")
+
+    seen = main_canvas.extent()
+    mine = canvas.extent()
+    middle = QPointF(canvas.viewport().rect().center())
+    QApplication.sendEvent(canvas.viewport(), QWheelEvent(
+        middle, QPointF(canvas.viewport().mapToGlobal(middle.toPoint())), QPoint(0, 0), QPoint(0, -120),
+        Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
+    check("the wheel zooms it out, the map of QGIS stays",
+          until(lambda: canvas.extent().width() > mine.width() * 1.2, 5) and main_canvas.extent() == seen,
+          (canvas.extent().toString(), mine.toString(), main_canvas.extent().toString()))
+    mine = canvas.extent()
+    main_canvas.zoomByFactor(0.5)
+    settle(400)
+    check("the map of QGIS zoomed in, it keeps its own view", canvas.extent() == mine,
+          (canvas.extent().toString(), mine.toString()))
+    QTest.mouseClick(window_map.same_view_button, Qt.MouseButton.LeftButton)
+    check("« Same view as QGIS » takes that view again", until(lambda: same(canvas.extent(), main_canvas.extent()), 5),
+          (canvas.extent().toString(), main_canvas.extent().toString()))
+    holder.show_tab("relations")
+    settle(300)
+    check("over the map of the relations, « Map » is not in the banner and the map draws nothing",
+          holder.map_button.isHidden() and canvas.isFrozen())
+    holder.show_tab("dashboard")
+    settle(300)
+    check("back on the dashboard, both again", holder.map_button.isVisible() and not canvas.isFrozen())
+    project.removeMapLayer(hidden.id())
+    settle(400)
+    check("a layer removed from the project, it draws on", window_map.canvas is canvas
+          and sorted(one.id() for one in canvas.layers()) == tree)
+
+    # Its width from its handle, kept with the project: not a step of the layout.
+    project.setDirty(False)
+    zones.right.moveSplitter(zones.right.width() - zones.right.handleWidth() - 360, 1)  # the tiles 360 px wide
+    settle(600)
+    width = window_map.width()
+    check("its handle sets its width, kept with the window", holder.map_state() == {"shown": True, "width": width}
+          and abs(zones.tiles_area.width() - 360) <= 2 and not project.isDirty(), (holder.map_state(), width))
+    require("the project is saved with the map shown", project.write(project_path))
+    written = QgsProject()
+    written.read(project_path)
+    in_file = json.loads(written.readEntry("FilterMate", "ui_layout")[0] or "{}").get("window", {})
+    check("the file says the map shown, its width", in_file.get("map") == {"shown": True, "width": width}, in_file)
+    project.clear()
+    settle(1500)
+    check("another project: the window closes, the canvas of its map let go", window_map.canvas is None
+          and not map_canvases(), map_canvases())
+    require("the project opens again", project.read(project_path))
+    until(lambda: window() is not None and window().isVisible() and len(panels.windowed()) == 3, 20)
+    settle(1500)
+    holder = window()
+    holder.setGeometry(QRect(0, 0, 1280, 720))
+    settle(1000)
+    window_map, zones = holder.window_map, holder.zones
+    canvas = window_map.canvas
+    check("read again: the map shown, as wide, on the view of QGIS", holder.map_shown and canvas is not None
+          and canvas.isVisible() and window_map.width() == width
+          and until(lambda: same(canvas.extent(), main_canvas.extent()), 10),
+          (holder.map_state(), window_map.width(), canvas and canvas.extent().toString()))
+
+    # Columns, then narrower and narrower.
+    holder.layout_buttons["columns"].click()
+    settle(800)
+    check("in columns, at their right, the columns as many", window_map.parentWidget() is holder.columns_area
+          and window_map.isVisible() and x_of(window_map) > x_of(holder.columns_scroll)
+          and len(holder.sizes()) == 3 and window_map.width() == width, (holder.sizes(), window_map.width()))
+    shot("21_map_columns.png")
+    holder.layout_buttons["zones"].click()
+    settle(800)
+    shapes = {}
+    for wide in (900, 760, 600):
+        holder.resize(wide, 720)
+        settle(800)
+        zones.refresh_banner()
+        settle(200)
+        notes = [note.text() for note in holder.notes.findChildren(type(holder.heading), "label_panels_window_note")]
+        shapes[wide] = ("columns" if not zones.active else "beside" if zones.right.orientation()
+                        == Qt.Orientation.Horizontal else "over", window_map.isVisible(),
+                        "Map hidden: the window is too narrow" in notes)
+        shot(f"2{2 + (900, 760, 600).index(wide)}_map_{wide}.png")
+    check("900 px: beside the tiles; 760 px: over them; 600 px: columns, the map hidden and the banner says why",
+          shapes == {900: ("beside", True, False), 760: ("over", True, False), 600: ("columns", False, True)}, shapes)
+    holder.resize(1280, 720)
+    settle(800)
+    check("wide again, beside the tiles", zones.active and window_map.isVisible()
+          and zones.right.orientation() == Qt.Orientation.Horizontal)
+    full = window_map.width()
+    holder.full_button.click()
+    check("full screen, the map takes what the window gains", until(lambda: holder.isFullScreen(), 5)
+          and until(lambda: window_map.width() > full, 5), (window_map.width(), full))
+    holder.full_button.click()
+    until(lambda: not holder.isFullScreen(), 5)
+    settle(600)
 
 
 def relations_checks(scope):

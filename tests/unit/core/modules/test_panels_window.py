@@ -256,3 +256,71 @@ def test_a_huge_or_negative_number_of_pixels_is_no_setting_and_never_raises():
              "window": {"members": ["module_m1"], "sizes": [400], "zones": {"rail": huge}}}
     parsed, _version = layout.parse(layout.dumps(state))
     assert "zones" not in parsed["window"]
+
+
+# --- the map ------------------------------------------------------------------------------------------------------
+
+def test_the_map_goes_beside_the_tiles_when_both_fit_at_their_narrowest_else_over_them():
+    least = rules.MAP_LEAST + rules.TILE_WIDTH
+    assert rules.map_beside(least, tiles=True) and rules.map_beside(1400, tiles=True)
+    assert not rules.map_beside(least - 1, tiles=True)  # over the tiles: never under the narrowest of either
+    assert rules.map_beside(10, tiles=False)  # no tile: beside the rail, whatever the width
+
+
+def test_at_900_px_the_map_is_beside_the_tiles_and_at_700_over_them():
+    """The rail at its automatic width (260), the two handles of 12 px: what the window has at the right of it."""
+    assert rules.map_beside(900 - 4 - 260 - 12 - 12, tiles=True)
+    assert not rules.map_beside(rules.ZONES_FROM - 4 - 260 - 12 - 12, tiles=True)
+
+
+def test_beside_the_columns_the_map_needs_room_for_a_column_else_it_hides():
+    assert rules.map_beside_columns(rules.MAP_LEAST + rules.COLUMN_WIDTH)
+    assert not rules.map_beside_columns(rules.MAP_LEAST + rules.COLUMN_WIDTH - 1)
+    assert rules.map_beside_columns(900 - 4 - 6) and not rules.map_beside_columns(600 - 4 - 6)
+
+
+def test_the_map_takes_what_the_tiles_leave_or_the_width_the_user_gave_it():
+    room = 1000
+    assert rules.map_split(room, None, room - rules.MAP_TILES, rules.TILE_WIDTH) == (680, 320)
+    assert rules.map_split(room, 500, room - rules.MAP_TILES, rules.TILE_WIDTH) == (500, 500)
+    # never so wide that the tiles are narrower than a column, never narrower than MAP_LEAST
+    assert rules.map_split(room, 900, 0, rules.TILE_WIDTH) == (room - rules.TILE_WIDTH, rules.TILE_WIDTH)
+    assert rules.map_split(room, 100, 0, rules.TILE_WIDTH) == (rules.MAP_LEAST, room - rules.MAP_LEAST)
+    # beside the columns: half the room while the user has not set its width
+    assert rules.map_split(890, None, round(890 * rules.MAP_SHARE), rules.COLUMN_WIDTH) == (445, 445)
+
+
+def test_a_room_too_narrow_for_both_goes_to_the_map_and_nothing_is_negative():
+    assert rules.map_split(300, None, 0, rules.TILE_WIDTH) == (rules.MAP_LEAST, 300 - rules.MAP_LEAST)
+    assert rules.map_split(100, 400, 0, rules.TILE_WIDTH) == (100, 0)
+    assert rules.map_split(-50, None, -50, rules.TILE_WIDTH) == (0, 0)
+
+
+def test_the_map_is_read_hidden_unless_the_layout_says_it_is_shown():
+    assert rules.clean_map(None) == {} and rules.clean_map("shown") == {}
+    assert rules.clean_map({"shown": True, "width": 640}) == {"shown": True, "width": 640}
+    assert rules.clean_map({"shown": False, "width": 640}) == {"width": 640}  # its width for the next time
+    assert rules.clean_map({"shown": "true", "width": "640"}) == {}  # not a boolean, not a number
+    assert rules.clean_map({"shown": 1, "width": True}) == {}
+    assert rules.clean_map({"shown": True, "width": 10 ** 400}) == {"shown": True}
+    assert rules.clean_map({"shown": True, "width": -3}) == {"shown": True}
+
+
+def test_the_layout_of_the_project_keeps_the_map_of_the_window():
+    window = {"members": ["module_m1"], "sizes": [400], "map": {"shown": True, "width": 640}}
+    parsed, _version = layout.parse(layout.dumps(_state(window)))
+    assert parsed["window"]["map"] == {"shown": True, "width": 640}
+    hidden = layout.clean(_state({"members": ["module_m1"]}))["window"]
+    assert "map" not in hidden  # a project of before the map: hidden
+    assert "map" not in layout.clean(_state({"members": [], "map": {"shown": "yes"}}))["window"]
+    assert "map" not in layout.clean(_state({"members": [], "map": [True, 640]}))["window"]
+
+
+def test_a_reader_of_before_drops_what_it_does_not_know_of_the_window_without_failing():
+    """The way a version of before the map reads the layout of a project of after it: a key of the window it does not
+    know is left out, nothing else changes (this version reads a key of a later one the same way)."""
+    window = {"members": ["module_m1"], "sizes": [400], "geometry": [0, 0, 900, 600], "layout": "columns",
+              "map": {"shown": True}, "later": {"anything": [1, 2]}}
+    parsed, version = layout.parse(json.dumps(dict(_state(window), version=layout.VERSION)))
+    assert version == layout.VERSION and "later" not in parsed["window"]
+    assert parsed["window"]["layout"] == "columns" and parsed["window"]["map"] == {"shown": True}

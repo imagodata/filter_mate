@@ -8,6 +8,7 @@ import pytest
 
 from .test_module_tab_qt import (BINDING, PKG, QtCore, QtGui, QtWidgets, controller_module,  # noqa: F401
                                  kinds, model, registry, real_qt, tab_module)
+from .test_panels_window_qt import fake_map
 
 pytestmark = pytest.mark.unit
 KEYS = ("module_m1", "module_m2", "module_m3")
@@ -397,12 +398,14 @@ def test_the_banner_says_the_line_of_a_panel_the_zones_do_not_show(zoned):
 def test_a_note_without_room_is_cut_with_an_ellipsis_and_the_urgent_one_the_least(zoned):
     modules = zoned.modules
     modules.states = {"m1": dict(auto=True), "m2": dict(auto=True), "m3": dict(pending=True)}
+    for button in zoned.window.action_buttons.values():
+        button.setText("")  # icons in QGIS, not words: the room they leave is about what « Map » takes
     zoned.window.resize(1600, 700)
     zoned.zones.refresh_banner()
     _flush()
     assert all(note.shown_text() == note.text() for note in _notes(zoned))
     zoned.tabs["m1"].set_status("Filter applied on a great many layers of the project, one after the other")
-    zoned.window.resize(1180, 700)  # its buttons have words here, not icons: little is left
+    zoned.window.resize(1180, 700)  # little is left
     zoned.zones.refresh_banner()
     _flush()
     urgent, *others = _notes(zoned)
@@ -934,3 +937,74 @@ def test_a_panel_that_leaves_is_no_longer_waiting_for_filter(zoned):
         _app().processEvents()
         QtCore.QThread.msleep(10)
     assert modules.runs == [("m1", "filter")]
+
+
+# --- its map -------------------------------------------------------------------------------------------------------
+
+def _left(zones, widget):
+    return widget.mapTo(zones, QtCore.QPoint(0, 0)).x()
+
+
+def test_the_map_goes_between_the_rail_and_the_tiles_and_takes_what_the_window_gains(zoned):
+    zones, window = zoned.zones, zoned.window
+    for button in window.action_buttons.values():
+        button.setText("")  # the icons of the buttons of the dock in QGIS: the window can be 600 px wide
+    made, _let_go = fake_map(window)
+    window.set_map_shown(True)
+    _flush()
+    window_map, right = window.window_map, zones.right
+    assert zones.active and window_map.parentWidget() is right and window_map.isVisible() and len(made) == 1
+    assert right.orientation() == QtCore.Qt.Orientation.Horizontal
+    assert _left(zones, zones.rail_area) < _left(zones, window_map) < _left(zones, zones.tiles_area)
+    assert abs(zones.tiles_area.width() - 320) <= 1 and zones._grid_columns[1] == 1  # a column of tiles beside it
+    assert window.columns_area.indexOf(window_map) == -1
+    width = window_map.width()
+    window.resize(1600, 900)
+    _flush()
+    assert window_map.width() > width and abs(zones.tiles_area.width() - 320) <= 1
+    window.resize(780, 700)  # zones still, too narrow for the rail, the map and the tiles side by side
+    _flush()
+    assert zones.active and right.orientation() == QtCore.Qt.Orientation.Vertical and window_map.isVisible()
+    assert window_map.y() < zones.tiles_area.y() and not window.map_squeezed  # over the tiles, never hidden
+    window.resize(1300, 700)
+    _flush()
+    assert right.orientation() == QtCore.Qt.Orientation.Horizontal
+    assert _left(zones, window_map) < _left(zones, zones.tiles_area)
+    window.resize(600, 600)  # columns: the map goes with them, and hides there as they have no room for it
+    _flush()
+    assert not zones.active and window_map.parentWidget() is window.columns_area and window_map.isHidden()
+    window.resize(1300, 700)
+    _flush()
+    assert zones.active and window_map.parentWidget() is right and window_map.isVisible() and len(made) == 1
+    window.set_map_shown(False)
+    _flush()
+    assert window_map.isHidden() and zones.tiles_area.minimumWidth() == 0
+
+
+def test_the_map_keeps_the_width_its_handle_gave_it_until_the_layout_is_reset(zoned):
+    zones, window = zoned.zones, zoned.window
+    fake_map(window)
+    said = []
+    window.map_chosen.connect(lambda: said.append(True))
+    window.set_map_shown(True)
+    _flush()
+    right, window_map = zones.right, window.window_map
+    right.moveSplitter(400, 1)  # the user drags the handle between the map and the tiles
+    _flush()
+    assert window_map.width() == 400 and window.map_width == 400 and said
+    assert window.adjustments == {}  # not a step of the arrangement: the width of the window, as its place
+    window.resize(1600, 900)
+    _flush()
+    assert window_map.width() == 400  # the tiles take what the window gains
+    right.moveSplitter(right.width(), 1)  # never so wide that the tiles are narrower than a tile
+    _flush()
+    assert zones.tiles_area.width() >= 280
+    window.more_button.click()
+    menu = window.more_button.findChild(QtWidgets.QMenu, "menu_panels_window_more")
+    reset = next(action for action in menu.actions() if action.objectName() == "action_panels_window_reset_layout")
+    assert reset.isEnabled()  # the width of the map alone is a layout to reset
+    reset.trigger()
+    menu.close()
+    _flush()
+    assert window.map_width is None and window.map_state() == {"shown": True}
+    assert abs(zones.tiles_area.width() - 320) <= 1
