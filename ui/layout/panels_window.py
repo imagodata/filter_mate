@@ -1107,7 +1107,9 @@ class PanelsWindow(QWidget):
     def widen_block(self, block: _Block, step: int) -> None:
         """``block`` wider or narrower by ``step`` pixels, as the user set it from then on."""
         widths = dict(self.adjustments.get("widths", {}))
-        widths[block.name] = block_width(max(block.width(), block.minimumSizeHint().width()) + step)
+        # From the width it was given (what is shown may be a few pixels less): steps never drift
+        base = max(widths.get(block.name) or block.width(), block.minimumSizeHint().width())
+        widths[block.name] = block_width(base + step)
         self.set_adjustments(dict(self.adjustments, widths=widths), by_user=True)
 
     def automatic_width(self, block: _Block) -> None:

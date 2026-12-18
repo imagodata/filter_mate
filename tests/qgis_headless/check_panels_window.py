@@ -1292,7 +1292,7 @@ def blocks_checks(scope):
         settle(300)
     check("« Wider » twice: 80 px wider, kept", abs(blocks[1].width() - (narrow + 80)) <= 2
           and (panels._window_memory.get("zones") or {}).get("widths", {}).get(blocks[1].name) == narrow + 80,
-          (narrow, blocks[1].width(), holder.adjustments))
+          (narrow, blocks[1].width(), holder.adjustments, splitter_said(holder)))
     head = blocks[2].header
     start = QPoint(20, head.height() // 2)
     target = head.mapFrom(holder.splitter, QPoint(blocks[0].geometry().left() + 10, 5))
@@ -1583,6 +1583,15 @@ def review_checks(scope):
         del holder.bring_forward
 
 
+def splitter_said(holder):
+    """What the splitter of the blocks has: its width, its least, its sizes, its handles, the room of its view."""
+    splitter = holder.splitter
+    return (splitter.width(), splitter.contentsRect().width(), splitter.minimumWidth(), splitter.sizes(),
+            [splitter.handle(index).width() for index in range(1, splitter.count())], splitter.handleWidth(),
+            holder.columns_scroll.viewport().width(), [splitter.widget(index).minimumSizeHint().width()
+                                                        for index in range(splitter.count())])
+
+
 def adjust_checks(scope):
     """A tile wider and higher, the tiles of a half in another order, a block wider: kept, saved, read again, reset."""
     project, project_path, modules, panels, window, row_id, mixed, shot = (scope[name] for name in (
@@ -1616,7 +1625,7 @@ def adjust_checks(scope):
           and order.index(bars) == tiles.index(bars) + 1, (tiles, order))
     check(f"the keys on its title made the block {steps * 40} px wider", abs(block.width() - grown) <= 2
           and holder.adjustments.get("widths", {}).get(m_key) == grown,
-          (automatic, block.width(), holder.adjustments.get("widths")))
+          (automatic, block.width(), holder.adjustments.get("widths"), splitter_said(holder)))
     check("the tile spans two columns, as high as set, its chart larger",
           grid.getItemPosition(grid.indexOf(frame))[3] == 2 and frame.height() >= 336 and chart.offered > 0,
           (grid.getItemPosition(grid.indexOf(frame)), frame.height(), chart.offered, zones._halves[m_key].columns))
