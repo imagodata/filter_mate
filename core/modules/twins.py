@@ -204,6 +204,9 @@ def _chooses(row: Dict[str, Any]) -> bool:
 
 
 def row_name(row: Dict[str, Any]) -> str:
+    """A widget as the user knows it: its title; a choice made on the map (no widget shows it) by its layer."""
+    if kinds.hidden(row.get("kind")):
+        return str(row.get("layer_name") or row.get("kind") or "")
     return str(row.get("title") or row.get("field") or row.get("layer_name") or row.get("kind") or "")
 
 
