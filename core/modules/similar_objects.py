@@ -3,8 +3,9 @@
 16/12/2026), found by SAM 2.1, which scores how much each looks like it, or by their colour, which does not; independent
 of QGIS and Qt.
 
-A search shows what it found, nearest to the clicked object first, and Undo leaves it (``SHOWN``). The user then keeps or
-rejects each object, and sets the least likeness of those shown: these are the choices of the card, steps of Undo.
+A search shows what it found, the most alike first, and Undo leaves it (``SHOWN``). The user then keeps or rejects each
+object, and sets the least likeness of those shown: these are the choices of the card. It filters nothing: they take no
+step of Undo of their own.
 An object is rejected by its print (:func:`print_of`), so that a choice of an earlier step never falls on another object.
 """
 from __future__ import annotations
@@ -48,7 +49,7 @@ def likeness_of(value: Any) -> int:
     return int(min(MOST, max(LEAST, stepped)))
 
 
-def _found(value: Any) -> List[Dict[str, Any]]:
+def _found(value: Any, limit: int = MAX_FOUND) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     for entry in value if isinstance(value, (list, tuple)) else ():
         if not isinstance(entry, dict) or not _text(entry.get("wkt")):
@@ -56,7 +57,7 @@ def _found(value: Any) -> List[Dict[str, Any]]:
         area, score = _number(entry.get("area")), _number(entry.get("score"))
         found.append({"wkt": entry["wkt"], "area": area if area is None or area >= 0 else None,
                       "score": score if score is None or -1.0 <= score <= 1.0 else None})
-        if len(found) >= MAX_FOUND:
+        if len(found) >= limit:
             break
     return found
 
@@ -99,9 +100,10 @@ def kept(row: Dict[str, Any]) -> List[Dict[str, Any]]:
 def searched(row: Dict[str, Any], reference: str, found: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
     """``row`` holding what a search from the object ``reference`` (WKT) found: by score, best first, then in the
     order of the search (nearest first). A rejection of an object found again stays."""
-    ranked = sorted(enumerate(_found(list(found)[:MAX_FOUND * 4])),
+    ranked = sorted(enumerate(_found(list(found)[:MAX_FOUND * 4], MAX_FOUND * 4)),
                     key=lambda pair: (pair[1]["score"] is None, -(pair[1]["score"] or 0.0), pair[0]))
-    return clean_similar_objects(dict(row, found=[item for _index, item in ranked], searched_from=_text(reference)), row)
+    best = [item for _index, item in ranked[:MAX_FOUND]]  # ranked before cut: the most alike are never left out
+    return clean_similar_objects(dict(row, found=best, searched_from=_text(reference)), row)
 
 
 def toggled(row: Dict[str, Any], index: int) -> Dict[str, Any]:

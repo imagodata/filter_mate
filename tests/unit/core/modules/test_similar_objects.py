@@ -68,7 +68,14 @@ def test_what_is_stored_wrong_is_left_out():
     assert cleared(searched(make_similar_objects(BASE), ROOF, FOUND))["found"] == []
 
 
-def test_a_search_shows_only_the_choices_of_the_card_are_steps_of_undo():
+def test_the_most_alike_are_kept_when_a_search_finds_more_than_the_card_holds():
+    many = [dict(wkt=square(10 * index), score=0.61) for index in range(MAX_FOUND + 6)] + [dict(wkt=ROOF, score=0.95)]
+    held = searched(make_similar_objects(BASE), ROOF, many)  # nearest first: the most alike comes last
+    assert len(held["found"]) == MAX_FOUND and held["found"][0] == dict(wkt=ROOF, area=None, score=0.95)
+    assert [item["score"] for _index, item in shown(held)] == [0.95]
+
+
+def test_a_search_shows_only_and_what_the_user_changes_are_the_choices_of_the_card():
     assert kinds.shows_only(SIMILAR_OBJECTS) and kinds.get(SIMILAR_OBJECTS).condition is None
     assert not kinds.filters(SIMILAR_OBJECTS)
     assert SIMILAR_OBJECTS in widget_types.PICTURE_KINDS and SIMILAR_OBJECTS in widget_types.NO_FEATURES

@@ -1093,12 +1093,16 @@ class PanelActions(QObject):
             try:
                 task = raster_alike.start(raster, reference, at, visible, self._visible_side(raster), sam,
                                           self._alike_found)
-            except (RuntimeError, ValueError):  # the raster cannot be read again, or has no size of a pixel
+            except Exception:  # noqa: BLE001 - the raster cannot be read again, has no size of a pixel, or its provider
                 logger.warning(f"SAM could not look for similar objects in '{raster.name()}'", exc_info=True)
                 return QCoreApplication.translate("SegmentationController", "This raster cannot be segmented")
             task.cards, task.reference, task.raster_id = cards, reference, raster.id()
             self._alike[module_id] = task
             self._running.append(task)
+            # What was found from another object goes: the cards never show the like of one the map no longer shows
+            self._alike_rows(cards, raster.id(), lambda row: row if row.get("searched_from") == reference
+                             else similar_objects.cleared(row))
+            self.refresh()
             self._panels.tab(module_id).set_status(_tr("Looking for similar objects in the map…"))
             return ""
         try:
@@ -1106,7 +1110,7 @@ class PanelActions(QObject):
         except Exception:  # noqa: BLE001 - what the provider of the raster raises: none found, and QGIS goes on
             logger.warning(f"No similar object was looked for in '{raster.name()}'", exc_info=True)
             found = []
-        self._found_alike(cards, reference, found)
+        self._found_alike(cards, raster.id(), reference, found)
         return ""
 
     def _alike_found(self, task: Any, result: bool) -> None:
@@ -1131,22 +1135,29 @@ class PanelActions(QObject):
                         "SegmentationController", "The segmentation of this area failed: {0}").format(
                         getattr(task, "failure", "") or "?"), True)
                 return
-            self._found_alike(task.cards, task.reference, getattr(task, "found", []))
+            self._found_alike(task.cards, task.raster_id, task.reference, getattr(task, "found", []))
         except RuntimeError:  # a panel on its way out
             logger.debug("The similar objects found were not shown", exc_info=True)
 
-    def _found_alike(self, cards: List[Tuple[str, str]], reference: str, found: List[dict]) -> None:
-        """What a search from ``reference`` found goes to the « Similar objects » ``cards`` (their panel, their row)."""
+    def _alike_rows(self, cards: List[Tuple[str, str]], raster_id: str, change: Any) -> None:
+        """``change(row)`` saved for each of the « Similar objects » ``cards`` (their panel, their row) that still reads
+        the raster ``raster_id``: not for one gone, nor for another widget that took its id, nor for a card edited to
+        read another photo meanwhile."""
         panels = self._panels
         for owner, row_id in cards:
             tab = panels.tab(owner)
             row = next((item for item in tab.widgets() if item.get("id") == row_id), None) if tab is not None else None
-            if row is None:
-                continue  # its card went while the objects were looked for
-            changed = similar_objects.searched(row, reference, found)
+            if row is None or row.get("kind") != SIMILAR_OBJECTS or row.get("layer_id") != raster_id:
+                continue
+            changed = change(row)
             if changed != row:
                 panels._row_changed(panels._generation, tab, changed)
-        soon = getattr(panels._driver, "figures_soon", None)
+
+    def _found_alike(self, cards: List[Tuple[str, str]], raster_id: str, reference: str, found: List[dict]) -> None:
+        """What a search from ``reference`` in the raster ``raster_id`` found goes to the « Similar objects » ``cards``
+        (their panel, their row)."""
+        self._alike_rows(cards, raster_id, lambda row: similar_objects.searched(row, reference, found))
+        soon = getattr(self._panels._driver, "figures_soon", None)
         if callable(soon):
             soon()  # their pictures, drawn in the background
         self.refresh()

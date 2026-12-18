@@ -1928,3 +1928,49 @@ def test_the_objects_kept_are_written_with_the_one_clicked(alike, monkeypatch):
     alike.drawer.clicked.emit(point(4.0, 5.0))
     alike.actions.act("m1", "layer", False)
     assert made == [("O", [("Polygon ((0 0, 2 0, 2 2, 0 0))", 2.0), (LIKE[0]["wkt"], 2.0)], "Ortho, objects outlined")]
+
+
+def replaced(world, row):
+    """The row of the same id replaced by ``row``, as an edit or the agent would save it."""
+    import copy
+    modules = copy.deepcopy(world.ctrl.modules())
+    for module in modules:
+        module["rows"] = [dict(row) if item["id"] == row["id"] else item for item in module["rows"]]
+    world.ctrl.save(modules)
+
+
+def test_a_search_goes_only_to_a_card_that_still_reads_its_photo(alike):
+    alike.sam = "SAM 2.1"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    alike.started[-1].done(alike.started[-1], True)
+    search = alike.searches[-1]
+    replaced(alike, dict(alike_of(alike), layer_id="Q", layer_name="Other"))  # edited to read another photo
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["found"] == [] and alike_of(alike)["layer_id"] == "Q"
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))
+    replaced(alike, dict(alike_of(alike), layer_id="O", layer_name="Ortho"))
+    alike.actions.act("m1", "alike", False)
+    search = alike.searches[-1]
+    other = dict(card_of(alike), id="m1.w21")  # the card removed, and its id taken by another widget
+    replaced(alike, other)
+    search.found = LIKE
+    search.done(search, True)
+    assert alike_of(alike)["kind"] == "clicked_object" and "found" not in alike_of(alike)
+
+
+def test_a_search_with_sam_from_another_object_takes_away_what_the_one_before_found(alike):
+    alike.actions.act("m1", "object", True)
+    alike.drawer.clicked.emit(point(4.0, 5.0))  # by its colour: found at once
+    assert len(alike_of(alike)["found"]) == 2
+    alike.sam = "SAM 2.1"
+    alike.drawer.clicked.emit(point(6.0, 7.0))
+    alike.text = ("Polygon ((0 0, 3 0, 3 3, 0 0))", 4.5)
+    alike.started[-1].done(alike.started[-1], True)
+    assert len(alike.searches) == 1 and alike_of(alike)["found"] == [] and alike_of(alike)["searched_from"] == ""
+    assert not [entry for entry in alike.drawer.objects if len(entry) == 3]  # no pink left on the map
+    search = alike.searches[-1]
+    alike.actions.act("m1", "alike", False)  # the same object looked for again: nothing to take away
+    assert alike.searches[-1] is not search and alike_of(alike)["searched_from"] == ""

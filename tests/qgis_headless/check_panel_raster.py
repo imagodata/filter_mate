@@ -453,7 +453,8 @@ def main():
     check("heights take a range and the values of a zone", offered(height) == (["range", "zone_values"], ["@1"]),
           offered(height))
     check("a land cover a range or its classes", offered(cover) == (["range", "values"], ["@1"]), offered(cover))
-    check("a photo the object clicked, and no band", offered(photo) == (["clicked_object"], [])
+    check("a photo the object clicked first, the objects like it, and no band",
+          offered(photo) == (["clicked_object", "objects_alike"], [])
           and form.kind.currentData() == "clicked_object" and form.is_valid(), (offered(photo), form.is_valid()))
     from filter_mate.adapters.modules import raster_rows
 
