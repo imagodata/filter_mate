@@ -494,5 +494,9 @@ def test_the_relation_of_a_duo_is_the_one_of_the_spatial_filter_of_its_lower_pan
                                                                          "buffer_value": 40.0}
     criteria.set_relation("m2", "m2.w1", "Intersect", 15.0)  # what it holds: nothing written
     assert len(written) == 1
+    criteria.set_relation("m2", "m2.w1", "Touch", 40, on=False)  # turned off in the band
+    assert len(written) == 2 and written[1][2]["on"] is False and written[1][2]["settings"]["buffer_value"] == 40.0
     spatial["settings"]["buffer_value_expression"] = '"width" * 2'
     assert criteria.relation([key("m2")]) is None, "a distance by an expression is set in its editor"
+    criteria.set_relation("m2", "", "Intersect", 20.0)  # nothing proposed to it: nothing made
+    assert len(written) == 2

@@ -16,7 +16,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import (
-    QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
+    QCheckBox, QComboBox, QDoubleSpinBox, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton, QSizePolicy, QToolButton, QVBoxLayout,
     QWidget, QWidgetAction,
 )
 
@@ -36,6 +36,11 @@ RELATION_DELAY = 400  # ms: the relation or the distance written once the arrows
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
+
+
+def _holds(row: Dict[str, Any]) -> bool:
+    """A spatial filter of the duo that is there (not proposed) and on."""
+    return bool(row.get("id")) and bool(row.get("on", True))
 
 
 def _words(text: str) -> str:
@@ -184,7 +189,7 @@ class CriteriaBand(QFrame):
         # Else, in a duo of panels, those of its spatial filter (``set_relation``): set here as in its editor
         self._relation: Any = None  # (panel, its spatial filter) shown
         self._relation_key: Any = None
-        self._on_relation: Optional[Callable[[str, str, str, float], None]] = None
+        self._on_relation: Optional[Callable[[str, str, str, float, bool], None]] = None
         self._filling = False
         self._own = QWidget(self._form)
         self._own.setObjectName("widget_criteria_relation")
@@ -199,12 +204,16 @@ class CriteriaBand(QFrame):
         self._distance.setDecimals(2)
         self._distance.setSuffix(" m")
         self._distance.setFixedWidth(DISTANCE_FIELD)
-        for text, field, stretch in ((_tr("Relation"), self._predicate, 1), (_tr("at"), self._distance, 0)):
-            label = QLabel(text, self._own)
-            label.setObjectName("label_band_form")
-            label.setBuddy(field)
-            own.addWidget(label)
-            own.addWidget(field, stretch)
+        # Checked: the spatial filter is on; unchecked, it is off, or proposed and made once checked
+        self._use = QCheckBox(_tr("Relation"), self._own)
+        self._use.setObjectName("checkBox_criteria_relation")
+        own.addWidget(self._use)
+        own.addWidget(self._predicate, 1)
+        label = QLabel(_tr("at"), self._own)
+        label.setObjectName("label_band_form")
+        label.setBuddy(self._distance)
+        own.addWidget(label)
+        own.addWidget(self._distance)
         self._own.hide()
         form.addWidget(self._own)
         self._relation_timer = QTimer(self)  # one saving for the arrows held, the number typed
@@ -213,6 +222,7 @@ class CriteriaBand(QFrame):
         self._relation_timer.timeout.connect(self._send_relation)
         self._predicate.currentIndexChanged.connect(self._relation_changed)
         self._distance.valueChanged.connect(self._relation_changed)
+        self._use.toggled.connect(self._use_toggled)
         self._form.hide()
         column.addWidget(self._form)
         self._fit_timer = QTimer(self)
@@ -237,7 +247,7 @@ class CriteriaBand(QFrame):
             self._relation_timer.stop()
             self._relation = self._relation_key = None
             self._own.hide()
-        self._form.setVisible(self.holds_relation())
+        self._form.setVisible(self._lined())
         self._grown = self._take_height() or self._grown
 
     def fit(self) -> None:
@@ -245,18 +255,25 @@ class CriteriaBand(QFrame):
         self._grown = self._take_height() or self._grown
 
     def holds_relation(self) -> bool:
-        """A relation and a distance on its line, those of FILTERING lent or those of the spatial filter of the duo:
-        seen at rest too, they are there."""
+        """A relation and a distance that hold, those of FILTERING lent or those of the spatial filter of the duo turned
+        on: seen at rest too, they are there."""
+        return self._joined or (self._relation is not None and _holds(self._relation[1]))
+
+    def _lined(self) -> bool:
+        """The line of the relation is shown: those of FILTERING, or of a spatial filter on, off or proposed."""
         return self._joined or not self._own.isHidden()
 
-    def set_relation(self, relation: Any, on_change: Optional[Callable[[str, str, str, float], None]] = None) -> None:
+    def set_relation(self, relation: Any, on_change: Optional[Callable[[str, str, str, float, bool], None]] = None,
+                     offer: bool = True) -> None:
         """``(panel, its spatial filter)`` whose relation and distance the band shows and sets, by
-        ``on_change(panel, row, relation, distance)``; None: none. Never while it holds those of FILTERING."""
+        ``on_change(panel, row, relation, distance, on)``; None: none. Never while it holds those of FILTERING.
+        One off, or proposed (an id ``""``), only with ``offer``: when the band says a choice or a filter, never at
+        rest (hidden at rest, chosen by the user on 18/12/2026)."""
         self._on_relation = on_change
-        if self._joined:
+        if self._joined or relation is not None and not offer and not _holds(relation[1]):
             relation = None
         found = (relation[1].get("settings") or {}) if relation is not None else {}
-        key = None if relation is None else (relation[0], relation[1].get("id"),
+        key = None if relation is None else (relation[0], relation[1].get("id"), _holds(relation[1]),
                                              tuple(found.get("geometric_predicates") or ()), found.get("buffer_value"))
         if key == self._relation_key:
             return
@@ -265,7 +282,7 @@ class CriteriaBand(QFrame):
         if relation is not None:
             self._fill_relation(relation[1])
         self._own.setVisible(relation is not None)
-        self._form.setVisible(self.holds_relation())
+        self._form.setVisible(self._lined())
         self._grown = self._take_height() or self._grown
 
     def _fill_relation(self, row: Dict[str, Any]) -> None:
@@ -289,22 +306,33 @@ class CriteriaBand(QFrame):
             self._predicate.setCurrentIndex(max(0, self._predicate.findData(chosen[0])))
             self._distance.setRange(-MAX_BUFFER, MAX_BUFFER)
             self._distance.setValue(float(found.get("buffer_value") or 0.0))
+            self._use.setChecked(_holds(row))
         finally:
             self._filling = False
-        tip = summary_text(row) if summary_text is not None else ""
-        self._own.setToolTip(tip)
-        self._predicate.setToolTip(tip)
+        tip = row.get("tip") or (summary_text(row) if summary_text is not None and row.get("id") else "")
+        for widget in (self._own, self._use, self._predicate):
+            widget.setToolTip(tip)
 
     def _relation_changed(self, *_args: Any) -> None:
-        if not self._filling and self._relation is not None:
+        """Written when it is on; off or proposed, kept here until it is checked."""
+        if not self._filling and self._relation is not None and self._use.isChecked():
             self._relation_timer.start()
 
+    def _use_toggled(self, on: bool) -> None:
+        if not self._filling and self._relation is not None:
+            self._relation_timer.stop()
+            self._send(on)
+
     def _send_relation(self) -> None:
+        if self._use.isChecked():
+            self._send(True)
+
+    def _send(self, on: bool) -> None:
         relation, on_change = self._relation, self._on_relation
         if relation is None or on_change is None:
             return
         on_change(relation[0], relation[1].get("id", ""), str(self._predicate.currentData() or DEFAULT_RELATION),
-                  float(self._distance.value()))
+                  float(self._distance.value()), on)
 
     def criteria(self) -> List[Tuple[str, str, str]]:
         return [item[:3] for item in self._said[0]] if self._said is not None else []
@@ -474,7 +502,7 @@ class CriteriaBand(QFrame):
         margins, spacing = self.layout().contentsMargins(), self.layout().spacing()
         height = max(HEIGHT, margins.top() + self._clear.sizeHint().height() + spacing
                      + self.figures.fontMetrics().height() + margins.bottom())
-        if self.holds_relation():
+        if self._lined():
             height += spacing + self._form.sizeHint().height()
         if height == self.maximumHeight():
             return False
