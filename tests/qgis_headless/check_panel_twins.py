@@ -10,9 +10,11 @@ What it holds:
 - once the second duo is made, both upper panels say at their top « Two “Aménités” panels at the top. Merge them? »,
   that « Quality » would then open alone, with Keep both and Merge;
 - the filters made before the merge: the one of the panel kept stays on its layer, the one of the panel merged away
-  is taken off, as its deletion takes it off; the widget comes with its choice, and Filter applies it in the panel kept;
+  is taken off, as its deletion takes it off; the widgets come with their choices, the bar a chart filtered by too,
+  and Filter applies them in the panel kept;
 - Merge leaves one « Aménités » with the widgets of both, says what it did with « Undo », which gives back the two
-  panels, their duos and the filter of the trees;
+  panels, their duos and the filter of the trees; while a layer it puts back is edited, or a filtering runs, Undo
+  says why and stays, and takes the merge back once it can;
 - the menu of a panel says « Merge with “Aménités” (duo with “Quality”) » while its twin stands;
 - Keep both is kept in the project: two panels « Notes » kept apart are not offered again once the project is read
   again; the entry of their menu stays.
@@ -186,6 +188,16 @@ def main():
         until(lambda: idle() and not modules.working(), 30)
         settle(700)
 
+    def bar(module_id, title, value):
+        """The bar ``value`` of the chart ``title`` of ``module_id`` clicked."""
+        row = next(row for row in modules.tab(module_id).widgets() if row["title"] == title)
+        chart = modules.tab(module_id).control(row["id"]).chart
+        require(f"the bars of {title}", until(lambda: any(item["value"] == value for item in chart.bars), 10),
+                chart.bars)
+        index = next(index for index, item in enumerate(chart.bars) if item["value"] == value)
+        QTest.mouseClick(chart, Qt.MouseButton.LeftButton, pos=chart.bar_rects()[index].center().toPoint())
+        settle(1200)
+
     def low(module_id, layer, value):
         """The lower bound of the range of ``module_id`` on ``layer``."""
         module = next(module for module in held() if module["id"] == module_id)
@@ -209,6 +221,7 @@ def main():
         ids[name] = modules.create(name, place=place, mate=mate, widget=made)
         settle(500)
     kept, gone = ids["Aménités"], ids["Aménités "]
+    modules.save_widget(gone, dict(kind="chart", layer=trees.id(), field="type", shape="bars", title="Kinds"))
     settle(800)
     if view.apart:
         view.set_apart(False)
@@ -224,6 +237,11 @@ def main():
     press_filter()
     require("each duo filtered its layer", shops.featureCount() == 36 and trees.featureCount() == 9,
             (shops.subsetString(), trees.subsetString()))
+    bar(gone, "Kinds", "ash")  # the trees of stars 45 to 48
+    press_filter()
+    picked = next(row for module in held() if module["id"] == gone for row in module["rows"] if row["kind"] == "chart")
+    require("a bar clicked filters too", trees.featureCount() == 4 and bool(picked.get("applied_pick")),
+            (trees.subsetString(), picked.get("applied_pick")))
 
     asked = " ".join((tr("PanelTwins", "Two “{title}” panels at the top. Merge them?").format(title="Aménités"),
                       tr("PanelTwins", "“{panel}” would then open alone.").format(panel="Quality")))
@@ -258,14 +276,17 @@ def main():
     merged = next((module for module in after if module["id"] == kept), None)
     check("one « Aménités » left, the older one, with the widgets of both",
           titles() == ["Aménités", "Quality", "Types"] and merged is not None
-          and [(row["layer_id"], row["field"]) for row in merged["rows"]] == [(shops.id(), "stars"),
-                                                                              (trees.id(), "stars")], titles())
+          and [(row["layer_id"], row["field"]) for row in merged["rows"]] == [
+              (shops.id(), "stars"), (trees.id(), "stars"), (trees.id(), "type")], titles())
+    check("the chart keeps the bar its panel filtered by", merged is not None and [
+        row.get("applied_pick") for row in merged["rows"] if row["kind"] == "chart"] == [picked["applied_pick"]],
+          merged and merged["rows"])
     check("its duo stays, the mate of the other opens alone", model.duos(after) == {kept: ids["Types"]}, after)
     check("the filter of the panel kept stays, the one of the panel merged away is taken off",
           shops.featureCount() == 36 and trees.subsetString() == "", (shops.subsetString(), trees.subsetString()))
     check("no note any more", modules.twins.note(kept) is None and modules.twins.note(gone) is None)
     line = shown_line(modules.tab(kept)) if modules.tab(kept) is not None else None
-    done = " ".join((tr("PanelTwins", "Merged: {added} widget(s) added.").format(added=1),
+    done = " ".join((tr("PanelTwins", "Merged: {added} widget(s) added.").format(added=2),
                      tr("PanelTwins", "The filter of the other panel was taken off the layers: Filter applies it "
                                       "here."),
                      tr("PanelTwins", "“{panel}” opens alone now.").format(panel="Quality")))
@@ -273,12 +294,29 @@ def main():
           and line.text() == done and line.button.text() == tr("UndoLine", "Undo")
           and shown()[0] == model.section_key(kept), (line.text() if line is not None else None, shown()))
     shot("03_merged.png")
+    # Undo while the trees, whose filter it puts back, are edited: said, and « Undo » stays
+    from filter_mate.adapters.modules import runner
+    trees.startEditing()
+    QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
+    settle(600)
+    check("Undo while a layer it puts back is edited says why, and stays", line.offers() and line.button.isVisible()
+          and line.text() == modules._words(runner.EDITS_FIRST) and len(held()) == 3, (line.text(), titles()))
+    trees.rollBack()
+    working = modules.working
+    modules.working = lambda: True  # what the bar reads while a filtering runs
+    QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
+    settle(600)
+    check("Undo while a filtering runs says why, and stays", line.offers() and line.button.isVisible()
+          and line.text() == tr("Modules", "Wait for filtering to finish.") and len(held()) == 3,
+          (line.text(), titles()))
+    shot("03b_undo_waits.png")
+    modules.working = working
     QTest.mouseClick(line.button, Qt.MouseButton.LeftButton)
     settle(900)
     check("Undo gives back both panels and their duos", titles() == ["Aménités", "Aménités ".strip(), "Quality",
                                                                      "Types"]
           and model.duos(held()) == {kept: ids["Types"], gone: ids["Quality"]}, (titles(), model.duos(held())))
-    check("and the filter of the trees", trees.featureCount() == 9 and shops.featureCount() == 36,
+    check("and the filter of the trees, its bar with it", trees.featureCount() == 4 and shops.featureCount() == 36,
           (shops.subsetString(), trees.subsetString()))
     check("twins again, they say it again", until(lambda: modules.twins.note(kept) is not None, 5))
     shot("04_undone.png")
@@ -290,11 +328,11 @@ def main():
     settle(900)
     require("merged from the menu", titles() == ["Aménités", "Quality", "Types"], titles())
     press_filter()
-    check("Filter in the panel kept applies the choice that came with the widget, and keeps its own",
-          shops.featureCount() == 36 and trees.featureCount() == 9, (shops.subsetString(), trees.subsetString()))
-    low(kept, trees, 45)
+    check("Filter in the panel kept applies the choices that came with the widgets, the bar too, and keeps its own",
+          shops.featureCount() == 36 and trees.featureCount() == 4, (shops.subsetString(), trees.subsetString()))
+    low(kept, trees, 46)
     press_filter()
-    check("and a choice made after the merge filters too", trees.featureCount() == 4, trees.subsetString())
+    check("and a choice made after the merge filters too", trees.featureCount() == 3, trees.subsetString())
     shot("05_merged_and_filtered.png")
 
     # --- Keep both, kept in the project -----------------------------------------------------------------------------
