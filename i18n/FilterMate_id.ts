@@ -9316,6 +9316,41 @@ Aktifkan server MCP?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Tidak ada yang semirip ini: turunkan kemiripan.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Fitur dalam jarak {0} m dari objek yang dipertahankan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Pertahankan dalam jarak {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Pertahankan yang berdekatan: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Pertahankan yang berdekatan</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Fitur {0} di dekat objek yang dipertahankan dan objek yang diklik dipilih: Filter mempertahankannya</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Widget dari layer fitur dalam duo ini: fitur di dekat objek yang dipertahankan dipilih di sana</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Aktifkan server MCP?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Seperti semua panel untuk layernya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Tidak ada {layers} dalam jarak {0} m dari objek yang dipertahankan.</translation>
     </message>
 </context>
 <context>

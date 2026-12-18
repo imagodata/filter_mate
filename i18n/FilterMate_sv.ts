@@ -9316,6 +9316,41 @@ Slå på MCP-servern?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Inget är så likt: sänk likheten.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Objekten inom {0} m från de behållna objekten</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Behåll inom {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Behåll närliggande objekt: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Behåll närliggande objekt</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Objekten i {0} nära de behållna objekten och det klickade objektet är valda: Filtrera behåller dem</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>En widget för ett objektlager i detta par av paneler: objekten nära de behållna väljs där</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Slå på MCP-servern?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Som för alla paneler för dess lager</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Inget i {layers} ligger inom {0} m från de behållna objekten.</translation>
     </message>
 </context>
 <context>

@@ -9316,6 +9316,41 @@ MCP サーバーをオンにしますか?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>これほど似たものはありません。類似度を下げてください。</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>残したオブジェクトから {0} m 以内の地物</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>{0} m 以内を残す: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>近くの地物を残す: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>近くの地物を残す</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>残したオブジェクトとクリックしたオブジェクトに近い {0} の地物が選択されます: フィルタがそれらを残します</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>このデュオ内の地物レイヤーのウィジェット: 残したオブジェクトに近い地物がそこで選択されます</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ MCP サーバーをオンにしますか?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>そのレイヤ種別のすべてのパネルと同じ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>{layers} のうち、残したオブジェクトから {0} m 以内のものはありません。</translation>
     </message>
 </context>
 <context>

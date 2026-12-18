@@ -9316,6 +9316,41 @@ MCP sunucusu açılsın mı?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Hiçbiri bu kadar benzer değil: benzerliği düşürün.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Tutulan nesnelerin {0} m çevresindeki detaylar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>{0} m içinde olanları tut: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Yakındaki detayları tut: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Yakındaki detayları tut</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>{0} katmanlarının, tutulan nesnelere ve tıklanan nesneye yakın detayları seçildi: Filtrele bunları tutar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Bu ikilideki bir detay katmanının widget'ı: tutulan nesnelere yakın olanlar orada seçilir</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ MCP sunucusu açılsın mı?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Katmanlarının tüm panelleri gibi</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>{layers} içinde tutulan nesnelerin {0} m çevresinde hiçbir şey yok.</translation>
     </message>
 </context>
 <context>

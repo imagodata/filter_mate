@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 from typing import Any, List, Optional, Tuple
 
-from qgis.core import QgsFeatureRequest, QgsGeometry, QgsVectorLayer
+from qgis.core import QgsExpression, QgsFeatureRequest, QgsGeometry, QgsVectorLayer
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QObject, Qt, QTimer
 from qgis.PyQt.QtGui import QColor
 from qgis.PyQt.QtWidgets import QMenu
@@ -52,6 +52,7 @@ logger = logging.getLogger("FilterMate.Modules")
 
 HAND_MS = 200  # after a click on the map, the time a tool of QGIS takes to select: it does in the same event
 FOLLOW_MS = 250  # a list ticked twice moves the map once
+NEAR_WAIT_MS = 300  # « Keep nearby » waits for the operation under way to end, looking again this often
 MOST_WRITTEN = 100000  # features written to a layer in memory at once: more would hold QGIS for long
 ZONE_TOOLS = ("actionSelectPolygon", "actionSelectFreehand", "actionSelectRadius")
 OWN = ""  # no action of QGIS: a tool of FilterMate, that draws a zone or gives the point clicked
@@ -106,6 +107,8 @@ class PanelActions(QObject):
         self._alike: dict = {}  # id of a panel -> the task in which SAM looks for the objects like it for its duo
         self._running: List[Any] = []  # every task started, until its callback runs (``_release``)
         self._keeping = ""  # the panel a zone is being made the choice of (``_keep_drawn``)
+        self._quiet = False  # « Keep nearby » selects what it chose itself: no selection by hand (``near``)
+        self._near_said: dict = {}  # panel -> what « Keep nearby » said there last (``near``)
         self._cloud_copy: Any = None  # (what it copies, a copy of a cloud under its filter of before the panels)
         self._asked = 0  # the clicks and zones made: one made while a cloud is read takes the place of its object
         self._kind_choice: Optional[dict] = None  # the buttons hidden for each kind of layer, read once
@@ -455,6 +458,7 @@ class PanelActions(QObject):
         elif clouds:  # its points are those of its class: a duo without a list of the classes of the cloud has none
             margin.say(OBJECT, _tr("Choose the points of an object: {layer}").format(layer=listed) if listed
                        else self._unlisted(clouds), bool(listed), held and self._tool[1] == OBJECT)
+        self._near_layers(pictures, layers)
         if alike:
             known = self._names(layer for layer in alike if self._reference(module["id"], layer)[0])
             margin.say(ALIKE, _tr("Look for similar objects in the map: {layer}").format(layer=known) if known
@@ -765,6 +769,8 @@ class PanelActions(QObject):
         return model.section_key(module_id) if module_id else None
 
     def _selected(self, layer_id: str) -> None:
+        if self._quiet:  # « Keep nearby » shows what it chose: it chose it itself, read without the filters
+            return
         module_id = self._choosing(layer_id)
         if not module_id:
             return
@@ -775,21 +781,34 @@ class PanelActions(QObject):
         except Exception:  # a slot of the driver: what is selected stays, as a selection
             logger.warning("What was selected on the map is not a choice of the panel", exc_info=True)
 
-    def choose(self, module_id: str, layer: QgsVectorLayer) -> None:
-        """What is selected in ``layer`` is what the duo of ``module_id`` chooses there."""
+    def choose(self, module_id: str, layer: QgsVectorLayer,
+               found: Optional[Tuple[QgsVectorLayer, List[int]]] = None) -> Optional[List[Any]]:
+        """What is selected in ``layer`` is what the duo of ``module_id`` chooses there.
+
+        Args:
+            found: ``(where they are read, ids of features there)``, chosen instead of the selection, and selected in
+                ``layer`` where it shows them: those « Keep nearby » found in a copy of ``layer`` without the filters
+                of the panels (``near``).
+
+        Returns:
+            The keys chosen; None for more than a choice holds (said in the panel).
+        """
         panels = self._panels
         owner, row = self._start_of(module_id, layer)
         if row is None:
             owner, row = self._kept(module_id, layer)
         most = MAX_CHOSEN if row["kind"] == SPATIAL else MAX_KEYS
-        count = layer.selectedFeatureCount()
+        count = layer.selectedFeatureCount() if found is None else len(found[1])
         if count > most:
             panels.tab(module_id).set_status(
                 _tr("{count} features selected: a choice holds {most} at most.").format(count=count, most=most), True)
-            return
-        keys = self._keys(layer, row["key"] if row["kind"] == SPATIAL else row["field"])
+            return None
+        field = row["key"] if row["kind"] == SPATIAL else row["field"]
+        keys = self._keys(layer, field) if found is None else self._keys(found[0], field, found[1])
+        if found is not None:
+            self._show_found(layer, found, field, keys)
         if keys == row.get("chosen"):
-            return
+            return keys
         changed = dict(row, chosen=keys)
         if row["kind"] == SPATIAL and row.get("mode") == SINGLE and len(keys) > 1:
             changed["mode"] = MULTIPLE
@@ -797,6 +816,21 @@ class PanelActions(QObject):
             panels.save(model.with_row(panels.modules(), owner, row))  # without a choice: nothing waits for Filter yet
         panels._row_changed(panels._generation, panels.tab(owner), changed)
         panels.refresh_status()
+        return keys
+
+    @staticmethod
+    def _show_found(layer: QgsVectorLayer, found: Tuple[QgsVectorLayer, List[int]], field: str, keys: List[Any]) -> None:
+        """The features ``found`` chose selected in ``layer``, those its filter shows: by their ids when they were read
+        in it, else by their keys (the ids of a copy may be others)."""
+        reader, ids = found
+        if reader is layer or not keys:
+            layer.selectByIds(ids if keys else [])
+            return
+        expression = "{} IN ({})".format(QgsExpression.quotedColumnRef(field),
+                                         ", ".join(QgsExpression.quotedValue(key) for key in keys))
+        request = QgsFeatureRequest().setFilterExpression(expression).setSubsetOfAttributes([field], layer.fields())
+        request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
+        layer.selectByIds([feature.id() for feature in layer.getFeatures(request)])
 
     # --- the pipette, and the place of a section ----------------------------------------
 
@@ -1328,6 +1362,119 @@ class PanelActions(QObject):
             soon()  # their pictures, drawn in the background
         self.refresh()
 
+    def _near_layers(self, pictures: List[Tuple[str, Any, Any]], layers: List[QgsVectorLayer]) -> None:
+        """Each « Similar objects » of the duo says in its box « Keep nearby » the layers of features it chooses in."""
+        names = [layer.name() for layer in layers]
+        for owner, row, _raster in pictures:
+            tab = self._panels.tab(owner) if row.get("kind") == SIMILAR_OBJECTS else None
+            try:
+                control = tab.control(row["id"]) if tab is not None else None
+            except KeyError:  # its card is being made again
+                continue
+            if hasattr(control, "set_near_layers"):
+                control.set_near_layers(names)
+
+    def near_soon(self, module_id: str, cleared: bool = False) -> None:
+        """``near`` once the change of the card is saved and drawn, and once no operation runs: a change made during
+        one is saved when it is over (``ModulesController._row_changed``), and ``near`` saves the choice of another
+        row."""
+        def later() -> None:
+            try:
+                if getattr(self._panels, "_feedback", None) is not None:
+                    QTimer.singleShot(NEAR_WAIT_MS, later)
+                    return
+                self.near(module_id, cleared)
+            except Exception:  # noqa: BLE001 - a call of a timer: what is chosen stays as it was
+                logger.warning("The features near the objects kept were not chosen", exc_info=True)
+        QTimer.singleShot(0, later)
+
+    def near(self, module_id: str, cleared: bool = False) -> None:
+        """« Keep nearby » of the « Similar objects » of the duo of ``module_id``: the features of its layers of
+        features within its distance of the objects kept, and of the one clicked, are selected on the map and are
+        what the duo chooses there (``choose``), as with a zone drawn. Each layer is read without the filters of the
+        panels: the choice Filter applied would else be all it could find again. One that refuses leaves the others
+        chosen. Nothing is chosen, nor taken back, before an object is clicked.
+
+        Args:
+            cleared: The box was unticked, or its card went: what it chose goes.
+        """
+        from ...adapters.modules.near_features import within
+        panels = self._panels
+        tab = panels.tab(module_id)
+        if panels._closed or panels._loading or tab is None or self._edited(module_id):
+            return
+        cards = [(row, raster) for _owner, row, raster in self.pictures(module_id)
+                 if row.get("kind") == SIMILAR_OBJECTS and row.get("near")]
+        distance = max((row["near"] for row, _raster in cards), default=0)
+        if not distance and not cleared:
+            return
+        objects = {}  # raster id -> (its CRS, the objects: WKT in that CRS)
+        for row, raster in cards:
+            held = objects.setdefault(raster.id(), (raster.crs(), []))[1]
+            reference = self._reference(module_id, raster)[0]  # the one clicked is one of them
+            held.extend(wkt for wkt in [reference] + [item["wkt"] for item in similar_objects.kept(row)]
+                        if wkt and wkt not in held)
+        if distance and not any(wkts for _crs, wkts in objects.values()):
+            return  # no object clicked yet: what is chosen stays
+        before, context, none, refused = self._begin_gesture(), panels._project.transformContext(), [], []
+        # What it selects is the choice of this duo: its charts keep their picks (``_claims``), but it is not taken
+        # as a selection by hand (``_selected``)
+        self._keeping, self._quiet = module_id, True
+        try:
+            for layer in self.layers(module_id):
+                try:
+                    reader = self._unfiltered(layer)
+                    ids = sorted({fid for crs, wkts in objects.values()
+                                  for fid in within(reader, wkts, crs, distance, context)}) if distance else []
+                    keys = self.choose(self._chooser(module_id, layer), layer, (reader, ids))
+                    if distance and keys == []:
+                        none.append(layer.name())
+                except (model.ModuleError, ValueError) as exc:  # this one refused: the others are chosen
+                    refused.append(str(exc))
+                except Exception:  # noqa: BLE001 - QgsCsException, a layer on its way out: the others are chosen
+                    logger.warning("The features of %s near the objects kept were not chosen", layer.id(),
+                                   exc_info=True)
+        finally:
+            self._keeping, self._quiet = "", False
+        self._one_step(module_id, before)
+        said = self._near_said.pop(module_id, None)
+        if refused:
+            tab.set_status(refused[0], True)
+        elif none:
+            text = _tr("Nothing of {layers} is within {0} m of the objects kept.").format(
+                distance, layers=", ".join(none))
+            tab.set_status(text)
+            self._near_said[module_id] = text
+        elif said is not None and tab.status()[0] == said:  # what it said before, no longer true; not what others said
+            tab.set_status("")
+        self.refresh()
+
+    def _chooser(self, module_id: str, layer: QgsVectorLayer) -> str:
+        """The panel of the duo of ``module_id`` that holds the choice on the map of ``layer``: the one that has one,
+        else the upper one, where the tools of the margin make theirs (``_kept``): never two in a duo."""
+        tabs = self._tabs(module_id)
+        for tab in tabs:
+            if any(row.get("kind") == MAP_CHOICE and row.get("layer_id") == layer.id() for row in tab.choices()):
+                return tab.module_id()
+        places = {module["id"]: module.get("place") for module in self._panels.modules()}
+        return next((tab.module_id() for tab in tabs if places.get(tab.module_id()) == "top"), module_id)
+
+    def _unfiltered(self, layer: QgsVectorLayer) -> QgsVectorLayer:
+        """Where « Keep nearby » reads ``layer``: the layer, or a copy of it under the filter it had before the panels
+        while one of theirs is in its place (``_before_panels``), as a cloud is read (``_cloud_reader``). A layer in
+        memory is read as it is: a copy of it would have no features."""
+        current = layer.subsetString() or ""
+        base = self._before_panels(layer, current)
+        if base == current or layer.providerType() == "memory":
+            return layer
+        options = QgsVectorLayer.LayerOptions(self._panels._project.transformContext())
+        options.loadDefaultStyle = False
+        copy = QgsVectorLayer(layer.source(), layer.name(), layer.providerType(), options)
+        if not copy.isValid() or not copy.setSubsetString(base):
+            logger.warning("%s is read as filtered: its copy refused the filter it had before the panels", layer.id())
+            return layer
+        return copy
+
     def _outlined(self, task: Any, result: bool) -> None:
         """SAM saw the object clicked for a duo, or none: the zone of the duo, or why not. Not for a click no longer
         awaited: another click since, a zone drawn or cleared, its panels or its project gone."""
@@ -1587,13 +1734,17 @@ class PanelActions(QObject):
         return module_id, kinds.get(MAP_CHOICE).make(base)
 
     @staticmethod
-    def _keys(layer: QgsVectorLayer, field: str) -> List[Any]:
+    def _keys(layer: QgsVectorLayer, field: str, ids: Optional[List[int]] = None) -> List[Any]:
+        """The keys in ``field`` of the features selected in ``layer``, or of those of ``ids``."""
         from ...adapters.agent.agent_widgets import _plain
         index = layer.fields().lookupField(field)
         if index < 0:
             raise ValueError(_tr("{layer} has no field that tells its features apart: what is selected there cannot "
                                  "filter.").format(layer=layer.name()))
-        request = QgsFeatureRequest().setFilterFids(layer.selectedFeatureIds()).setSubsetOfAttributes([index])
+        chosen = layer.selectedFeatureIds() if ids is None else ids
+        if not chosen:
+            return []
+        request = QgsFeatureRequest().setFilterFids(chosen).setSubsetOfAttributes([index])
         request.setFlags(QgsFeatureRequest.Flag.NoGeometry)
         keys = [_plain(feature.attribute(index)) for feature in layer.getFeatures(request)]
         if None in keys:  # left out, Filter would hide a feature the user chose

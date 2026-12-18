@@ -9316,6 +9316,41 @@ MCP सर्वर चालू करें?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>कोई भी इतना समान नहीं है: समानता घटाएँ।</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>संरक्षित ऑब्जेक्ट से {0} m के भीतर के फ़ीचर</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>{0} m के भीतर के रखें: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>पास के फ़ीचर रखें: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>पास के फ़ीचर रखें</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>{0} के जो फ़ीचर रखे गए ऑब्जेक्ट और क्लिक किए गए ऑब्जेक्ट के पास हैं, चुने गए हैं: फ़िल्टर उन्हें रखता है</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>इस जोड़ी में फ़ीचर परत का एक विजेट: रखे गए ऑब्जेक्ट के पास के फ़ीचर वहाँ चुने जाते हैं</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ MCP सर्वर चालू करें?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>अपनी परतों के सभी पैनलों की तरह</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>{layers} में से कुछ भी रखे गए ऑब्जेक्ट से {0} m के भीतर नहीं है।</translation>
     </message>
 </context>
 <context>

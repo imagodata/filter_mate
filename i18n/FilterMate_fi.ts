@@ -9316,6 +9316,41 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Mikään ei ole yhtä samankaltainen: laske samankaltaisuutta.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Kohteet alle {0} m:n päässä säilytetyistä objekteista</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Säilytä alle {0} m:n päässä: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Säilytä läheiset kohteet: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Säilytä läheiset kohteet</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Tason {0} kohteet, jotka ovat lähellä säilytettyjä objekteja ja napsautettua objektia, on valittu: Suodata säilyttää ne</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Kohdetason vimpain tässä duossa: säilytettyjen objektien lähellä olevat kohteet valitaan siellä</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Kuten kaikissa sen tasojen paneeleissa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Mikään kohde tasosta {layers} ei ole alle {0} m:n päässä säilytetyistä objekteista.</translation>
     </message>
 </context>
 <context>

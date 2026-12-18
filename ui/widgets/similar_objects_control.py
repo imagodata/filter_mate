@@ -1,18 +1,22 @@
 # -*- coding: utf-8 -*-
 """« Similar objects »: the objects of an orthophoto like the one clicked, in squares of the picture around each, kept or
-rejected with a click, and the least likeness of those shown (the duo « Objets » of the mockup of 16/12/2026). The host
-draws the pictures (``WidgetsDriver._show_alike``)."""
+rejected with a click, and the least likeness of those shown (the duo « Objets » of the mockup of 16/12/2026). « Keep
+nearby » chooses the features of the duo within 10, 25 or 50 m of them. The host draws the pictures
+(``WidgetsDriver._show_alike``); the margin says which layers of features the duo reads (``set_near_layers``)."""
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
 from qgis.PyQt.QtCore import QRectF, QSize, Qt
 from qgis.PyQt.QtGui import QColor, QFont, QImage, QPainter, QPen
-from qgis.PyQt.QtWidgets import QAbstractButton, QGridLayout, QHBoxLayout, QLabel, QSlider, QWidget
+from qgis.PyQt.QtWidgets import QAbstractButton, QCheckBox, QGridLayout, QHBoxLayout, QLabel, QSlider, QWidget
 
-from ...core.modules.similar_objects import LEAST, MOST, STEP, print_of, rejected, shown, toggled, with_likeness
+from ...core.modules.similar_objects import (
+    LEAST, MOST, NEAR, NEAR_FIRST, STEP, print_of, rejected, shown, toggled, with_likeness, with_near,
+)
 from .raster_controls import area_words
 from .row_controls import RowControl, _tr
+from .segments import Segments
 
 COLUMNS, SHOWN_AT_MOST = 4, 12  # the grid of the mockup: three lines of four
 
@@ -118,8 +122,37 @@ class SimilarObjectsControl(RowControl):
         self.counts.setObjectName("label_similar_counts")
         self.counts.setTextFormat(Qt.TextFormat.PlainText)
         column.addWidget(self.counts)
+        self._near_layers: List[str] = []  # the layers of features of the duo (``set_near_layers``)
+        self.near_box = QCheckBox("", self)
+        self.near_box.setObjectName("checkBox_similar_near")
+        self.near_box.clicked.connect(self._keep_near)
+        column.addWidget(self.near_box)
+        self.near = Segments(tuple((str(metres), _tr("{0} m").format(metres),
+                                    _tr("The features within {0} m of the objects kept").format(metres))
+                                   for metres in NEAR), self)
+        self.near.setObjectName("frame_similar_near")
+        self.near.chosen.connect(self._near_chosen)
+        column.addWidget(self.near)
         self._selection_note(column)
         self._draw()
+
+    def set_near_layers(self, names: List[str]) -> None:
+        """The layers of features of the duo: « Keep nearby » chooses there."""
+        if list(names) != self._near_layers:
+            self._near_layers = list(names)
+            self._draw()
+
+    def _keep_near(self, on: bool) -> None:
+        self.widget = with_near(self.widget, NEAR_FIRST if on else 0)
+        self._draw()
+        self._emit()
+
+    def _near_chosen(self, key: str) -> None:
+        if int(key) == self.widget.get("near"):
+            return
+        self.widget = with_near(self.widget, int(key))
+        self._draw()
+        self._emit()
 
     def _slide(self, value: int) -> None:
         stepped = LEAST + STEP * round((value - LEAST) / STEP)
@@ -188,6 +221,18 @@ class SimilarObjectsControl(RowControl):
         if len(listed) > SHOWN_AT_MOST:
             self.counts.setText(self.counts.text() + " · " + _tr("Not shown: {0}").format(len(listed) - SHOWN_AT_MOST))
         self.counts.setVisible(bool(listed))
+        near, layers = int(row.get("near") or 0), ", ".join(self._near_layers)
+        self.near_box.setChecked(bool(near))
+        self.near_box.setEnabled(bool(layers) or bool(near))  # ticked, it can always be unticked
+        self.near_box.setText(_tr("Keep within {0} m: {1}").format(near, layers) if near and layers
+                              else _tr("Keep nearby: {0}").format(layers) if layers else _tr("Keep nearby"))
+        self.near_box.setToolTip(
+            _tr("The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them").format(
+                layers) if layers else
+            _tr("A widget of a layer of features in this duo: those near the objects kept are chosen there"))
+        self.near.setVisible(bool(near))
+        if near:
+            self.near.set_current(str(near))
         if not row.get("searched_from"):
             note = _tr("Click an object with “Outline an object”, in the margin: the objects like it are looked for "
                        "in the map.")

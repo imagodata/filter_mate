@@ -9316,6 +9316,41 @@ MCP serveri yoqilsinmi?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Hech biri bunchalik o'xshash emas: o'xshashlikni kamaytiring.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Saqlangan obyektlardan {0} m ichidagi obyektlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>{0} m ichidagilarni saqlash: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Yaqin obyektlarni saqlash: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Yaqin obyektlarni saqlash</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>{0} obyektlaridan saqlangan va bosilgan obyektlarga yaqinlari tanlandi: Filtr ularni saqlaydi</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Ushbu juftlikdagi obyektlar qatlami vidjeti: saqlangan obyektlarga yaqinlari shu yerda tanlanadi</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ MCP serveri yoqilsinmi?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Qatlamlari uchun barcha panellardagidek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>{layers} ichida saqlangan obyektlardan {0} m ichida hech narsa yo'q.</translation>
     </message>
 </context>
 <context>

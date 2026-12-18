@@ -9316,6 +9316,41 @@ Turn the MCP server on?</source>
         <source>None is this alike: lower the likeness.</source>
         <translation>لا يبلغ أي كائن هذا التشابه: خفّض التشابه.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>المعالم التي تبعد أقل من {0} m عن الكائنات المحتفظ بها</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>أبقِ ما يبعد أقل من {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>أبقِ المعالم القريبة: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>أبقِ المعالم القريبة</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>تُحدَّد معالم {0} القريبة من الكائنات المحتفظ بها ومن الكائن المنقور عليه: تصفية تُبقيها</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>ودجت لطبقة معالم في هذا الثنائي: تُحدَّد فيه المعالم القريبة من الكائنات المحتفظ بها</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>كما في جميع لوحات طبقاتها</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>لا شيء من {layers} يبعد أقل من {0} m عن الكائنات المحتفظ بها.</translation>
     </message>
 </context>
 <context>

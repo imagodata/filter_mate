@@ -9316,6 +9316,41 @@ Turn the MCP server on?</source>
         <source>None is this alike: lower the likeness.</source>
         <translation>ከዚህ ተመሳሳይነት ያለው የለም፦ ተመሳሳይነቱን ይቀንሱ።</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>ከተያዙት ነገሮች በ{0} m ውስጥ ያሉ ባህሪያት</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>በ{0} m ውስጥ ያለውን አስቀር፦ {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>ቅርብ ያሉ ባህሪያትን አስቀር፦ {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>ቅርብ ያሉ ባህሪያትን አስቀር</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>የ{0} ባህሪያት ከተያዙት ነገሮችና ከተጫነው ነገር አጠገብ ያሉት ተመርጠዋል፦ አጣራ ያስቀራቸዋል</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>በዚህ ዱኦ ውስጥ የባህሪያት ንብርብር ዊጅት፦ ከተያዙት ነገሮች አጠገብ ያሉት እዚያ ይመረጣሉ</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>እንደ የንብርብሮቹ ሁሉም ፓነሎች</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>ከተያዙት ነገሮች በ{0} m ውስጥ ከ{layers} ምንም የለም።</translation>
     </message>
 </context>
 <context>

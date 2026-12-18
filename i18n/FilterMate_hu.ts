@@ -9316,6 +9316,41 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>None is this alike: lower the likeness.</source>
         <translation>Egyik sem ennyire hasonló: csökkentse a hasonlóságot.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>A megtartott objektumoktól {0} m-en belüli elemek</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Megtartás {0} m-en belül: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Közeli elemek megtartása: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Közeli elemek megtartása</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>A(z) {0} megtartott és a rákattintott objektumhoz közeli elemei ki vannak választva: a Szűrés megtartja őket</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Egy elemréteg vezérlője ebben a duóban: a megtartott objektumokhoz közeli elemek ott lesznek kiválasztva</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Mint a hozzá tartozó rétegek összes panelje</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>A(z) {layers} egyik eleme sincs {0} m-en belül a megtartott objektumoktól.</translation>
     </message>
 </context>
 <context>

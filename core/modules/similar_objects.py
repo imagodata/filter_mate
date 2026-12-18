@@ -5,7 +5,8 @@ of QGIS and Qt.
 
 A search shows what it found, the most alike first, and Undo leaves it (``SHOWN``). The user then keeps or rejects each
 object, and sets the least likeness of those shown: these are the choices of the card. It filters nothing: they take no
-step of Undo of their own.
+step of Undo of their own. « Keep nearby » (``near``, in metres) chooses the features of the layers of its duo near the
+objects kept, as a choice made on the map (``map_choice``): that one Filter applies, and Undo takes back.
 An object is rejected by its print (:func:`print_of`), so that a choice of an earlier step never falls on another object.
 """
 from __future__ import annotations
@@ -22,8 +23,10 @@ LEAST, MOST, STEP = 60, 92, 2  # the slider of the mockup, in percent
 LIKENESS = 68
 MAX_FOUND = 24  # objects kept from a search: their pictures are drawn, and they are written in the project
 FIELD = ""  # no band: it reads the picture as it is drawn
+NEAR = (10, 25, 50)  # « Keep nearby », the distances of the mockup in metres; 0 keeps none
+NEAR_FIRST = 25  # what the box of the card sets (the mockup of 16/12/2026)
 SHOWN = ("found", "searched_from")  # what a search changes: nothing that Undo takes back
-CHOICES = ("likeness", "rejected")  # what the user changes on the card
+CHOICES = ("likeness", "rejected", "near")  # what the user changes on the card
 
 
 def _number(value: Any) -> Optional[float]:
@@ -49,6 +52,12 @@ def likeness_of(value: Any) -> int:
     return int(min(MOST, max(LEAST, stepped)))
 
 
+def near_of(value: Any) -> int:
+    """``value`` as « Keep nearby » holds it: one of :data:`NEAR`, else 0 (none)."""
+    number = _number(value)
+    return int(number) if number is not None and number in NEAR else 0
+
+
 def _found(value: Any, limit: int = MAX_FOUND) -> List[Dict[str, Any]]:
     found: List[Dict[str, Any]] = []
     for entry in value if isinstance(value, (list, tuple)) else ():
@@ -62,8 +71,8 @@ def _found(value: Any, limit: int = MAX_FOUND) -> List[Dict[str, Any]]:
     return found
 
 
-def make_similar_objects(entry: Dict[str, Any], *, likeness: Any = LIKENESS, **_args: Any) -> Dict[str, Any]:
-    return clean_similar_objects(dict(entry, likeness=likeness), entry)
+def make_similar_objects(entry: Dict[str, Any], *, likeness: Any = LIKENESS, near: Any = 0, **_args: Any) -> Dict[str, Any]:
+    return clean_similar_objects(dict(entry, likeness=likeness, near=near), entry)
 
 
 def clean_similar_objects(stored: Dict[str, Any], entry: Dict[str, Any]) -> Dict[str, Any]:
@@ -73,12 +82,13 @@ def clean_similar_objects(stored: Dict[str, Any], entry: Dict[str, Any]) -> Dict
     rejected = sorted({value for value in rejected if isinstance(value, str) and value in prints}) \
         if isinstance(rejected, (list, tuple)) else []
     return dict(entry, field=FIELD, likeness=likeness_of(stored.get("likeness")), found=found,
-                rejected=rejected, searched_from=_text(stored.get("searched_from")))  # a search that found none too
+                rejected=rejected, searched_from=_text(stored.get("searched_from")),  # a search that found none too
+                near=near_of(stored.get("near")))
 
 
 def summary_similar_objects(row: Dict[str, Any], _share_values: bool) -> Dict[str, Any]:
     return {"likeness": row["likeness"], "found": len(row["found"]), "kept": len(kept(row)),
-            "scored": any(item["score"] is not None for item in row["found"])}
+            "scored": any(item["score"] is not None for item in row["found"]), "near": row.get("near", 0)}
 
 
 def shown(row: Dict[str, Any]) -> List[Tuple[int, Dict[str, Any]]]:
@@ -118,6 +128,23 @@ def toggled(row: Dict[str, Any], index: int) -> Dict[str, Any]:
 
 def with_likeness(row: Dict[str, Any], value: Any) -> Dict[str, Any]:
     return clean_similar_objects(dict(row, likeness=value), row)
+
+
+def with_near(row: Dict[str, Any], value: Any) -> Dict[str, Any]:
+    """``row`` keeping the features within ``value`` metres of its objects (0: none)."""
+    return clean_similar_objects(dict(row, near=value), row)
+
+
+def near_moved(before: Optional[Dict[str, Any]], after: Dict[str, Any]) -> bool:
+    """Whether what « Keep nearby » chooses changes from ``before`` to ``after``: its distance, or, while it keeps
+    some, the objects kept or the one clicked they were looked for from (another click, even with nothing like it)."""
+    if before is None:
+        return bool(after.get("near"))
+    if before.get("near", 0) != after.get("near", 0):
+        return True
+    return bool(after.get("near")) and (
+        [item["wkt"] for item in kept(before)] != [item["wkt"] for item in kept(after)]
+        or before.get("searched_from", "") != after.get("searched_from", ""))
 
 
 def cleared(row: Dict[str, Any]) -> Dict[str, Any]:

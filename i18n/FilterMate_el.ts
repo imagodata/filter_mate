@@ -9316,6 +9316,41 @@ Turn the MCP server on?</source>
         <source>None is this alike: lower the likeness.</source>
         <translation>Κανένα δεν είναι τόσο παρόμοιο: μειώστε την ομοιότητα.</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="130"/>
+        <source>{0} m</source>
+        <translation>{0} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="131"/>
+        <source>The features within {0} m of the objects kept</source>
+        <translation>Οι οντότητες σε απόσταση έως {0} m από τα διατηρημένα αντικείμενα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="227"/>
+        <source>Keep within {0} m: {1}</source>
+        <translation>Κράτα ό,τι είναι σε απόσταση έως {0} m: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby: {0}</source>
+        <translation>Κράτα τις κοντινές οντότητες: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="228"/>
+        <source>Keep nearby</source>
+        <translation>Κράτα τις κοντινές οντότητες</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="230"/>
+        <source>The features of {0} near the objects kept and the one clicked are chosen: Filter keeps them</source>
+        <translation>Οι οντότητες του {0} κοντά στα διατηρημένα αντικείμενα και στο αντικείμενο που πατήθηκε είναι επιλεγμένες: το Φίλτρο τις κρατά</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="232"/>
+        <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
+        <translation>Ένα γραφικό στοιχείο ενός επιπέδου οντοτήτων σε αυτό το ντουέτο: εκεί επιλέγονται οι οντότητες κοντά στα διατηρημένα αντικείμενα</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11338,6 +11373,11 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="617"/>
         <source>As for every panel of its layers</source>
         <translation>Όπως σε όλα τα πάνελ των επιπέδων του</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1222"/>
+        <source>Nothing of {layers} is within {0} m of the objects kept.</source>
+        <translation>Τίποτα από {layers} δεν απέχει έως {0} m από τα διατηρημένα αντικείμενα.</translation>
     </message>
 </context>
 <context>
