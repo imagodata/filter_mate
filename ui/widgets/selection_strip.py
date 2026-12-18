@@ -23,12 +23,14 @@ The texts are built by pure functions of this module (testable without Qt);
 translates the texts and refreshes it.
 """
 import math
+import time
 from decimal import Decimal
 from typing import Callable, Optional, Sequence, Tuple
 
 try:
-    from qgis.PyQt.QtCore import QCoreApplication, QSize, Qt, pyqtSignal
-    from qgis.PyQt.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+    from qgis.PyQt.QtCore import QCoreApplication, QEvent, QSize, Qt, pyqtSignal
+    from qgis.PyQt.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout,
+                                     QWidget)
     QT_AVAILABLE = True
 except ImportError:  # pragma: no cover - unit tests without Qt
     QT_AVAILABLE = False
@@ -45,6 +47,8 @@ STATE_PROPERTY = 'fm_state'  # '' | 'rest' | 'chosen' | 'kept', read by mockup.q
 SIGN = 16  # px, as the sign of the band of the panels
 CHIP_NAME = 'pushButton_selection_strip_chip'
 CHIP_MOST = 150  # px: a feature named longer is elided
+CHIPS_MADE = 20  # labels made at most: the band never shows more; the others are counted
+TIP_LINES = 20  # names said in the tooltip of « +N », then « … »
 EDGE = 3  # px the edge on the left adds to the border of 1 px: the text does not move from one look to another
 KIND_PROPERTY = 'fm_kind'  # 'vector' | 'raster' | 'point_cloud', read by mockup.qss
 
@@ -317,6 +321,8 @@ if QT_AVAILABLE:
             self._joined, self._is_folded, self._full_caption = False, False, ""
             self._role, self._look = "", None
             self._chip_names: Tuple[str, ...] = ()
+            self._chip_keys: tuple = ()
+            self._quiet_until = 0.0  # a second click of a double click is not a second cross
             self._chips: list = []
             column = QVBoxLayout(self)
             column.setContentsMargins(0, 0, 0, 0)
@@ -399,7 +405,7 @@ if QT_AVAILABLE:
             alignment = Qt.AlignmentFlag.AlignLeft if joined else Qt.AlignmentFlag.AlignRight
             self._value.setAlignment(alignment | Qt.AlignmentFlag.AlignVCenter)
             self.setProperty('fm_joined', 'true' if joined else 'false')
-            for widget in (self, self._caption, self._arrow, self._value):
+            for widget in (self, self._caption, self._arrow, self._value, self._more):
                 widget.style().unpolish(widget)
                 widget.style().polish(widget)
             self._fold.setVisible(joined)
@@ -483,19 +489,21 @@ if QT_AVAILABLE:
             """The labels shown, in their order."""
             return [chip for chip in self._chips if not chip.isHidden()]
 
-        def set_chips(self, names: Sequence[str]) -> None:
-            """A label with a cross for each feature of ``names``, in place of their names; none: the names said."""
-            names = tuple(str(name) for name in names)
-            if names == self._chip_names:
+        def set_chips(self, names: Sequence[str], keys: Sequence = ()) -> None:
+            """A label with a cross for each feature of ``names``, in place of their names; none: the names said.
+            ``keys``: what each one is (a feature id), given back by :meth:`chip_key` when its cross is clicked."""
+            names = tuple(str(name) for name in names) if self._joined else ()
+            keys = tuple(keys) if len(tuple(keys)) == len(names) else ()
+            if (names, keys) == (self._chip_names, self._chip_keys):
                 return
-            self._chip_names = names
+            self._chip_names, self._chip_keys = names, keys
             box = self._chips_box.layout()
             for chip in self._chips:
                 box.removeWidget(chip)
                 chip.hide()
                 chip.deleteLater()
             self._chips = []
-            for index, name in enumerate(names):
+            for index, name in enumerate(names[:CHIPS_MADE]):
                 chip = QPushButton(self._chips_box)
                 chip.setObjectName(CHIP_NAME)
                 chip.setProperty('fm_criterion', 'true')
@@ -504,16 +512,32 @@ if QT_AVAILABLE:
                 tip = QCoreApplication.translate('DockChrome', "Take back: {criterion}").format(criterion=name)
                 chip.setToolTip(tip)
                 chip.setAccessibleName(tip)
-                chip.clicked.connect(lambda _checked=False, at=index: self.dropped.emit(at))
+                chip.clicked.connect(lambda _checked=False, at=index: self._on_chip(at))
                 box.insertWidget(index, chip)
                 self._chips.append(chip)
+            previous = self._chips_box  # the keyboard goes as the eye: the labels, the link, the fold
+            for widget in self._chips + [self._link, self._fold]:
+                QWidget.setTabOrder(previous, widget)
+                previous = widget
             self._caption.setVisible(not names)
             self._chips_box.setVisible(bool(names))
             self._say()
 
+        def chip_key(self, index: int):
+            """The key given with the label at ``index`` (:meth:`set_chips`), None without one."""
+            return self._chip_keys[index] if 0 <= index < len(self._chip_keys) else None
+
+        def _on_chip(self, index: int) -> None:
+            now = time.monotonic()
+            if now < self._quiet_until:  # the label under the pointer may be the next one already
+                return
+            self._quiet_until = now + QApplication.doubleClickInterval() / 1000
+            self.dropped.emit(index)
+
         def _fit_chips(self, room: int) -> None:
             """As many labels as ``room`` holds, in their order; the others counted, named in the tooltip."""
             gap = self._chips_box.layout().spacing()
+            self._more.ensurePolished()
             left = []
             for index, chip in enumerate(self._chips):
                 chip.ensurePolished()
@@ -521,19 +545,21 @@ if QT_AVAILABLE:
                 text = str(chip.property('fm_text'))
                 frame = metrics.horizontalAdvance("  ×") + 20
                 width = min(CHIP_MOST, metrics.horizontalAdvance(text) + 2 + frame)
-                kept = 0 if index == len(self._chips) - 1 else metrics.horizontalAdvance("+99") + gap
+                after = len(self._chip_names) - 1 - index  # counted if this label is the last one shown
+                kept = self._more.fontMetrics().horizontalAdvance(f"+{after}") + gap if after else 0
                 if left or (width > room - kept and index):
                     left.append(text)
                     chip.hide()
                     continue
-                width = max(40, min(width, room - kept))
+                width = min(width, max(frame + metrics.horizontalAdvance("Mm…"), room - kept))  # a name begun
                 shown = metrics.elidedText(text, Qt.TextElideMode.ElideRight, width - frame)
                 chip.setText(shown.replace("&", "&&") + "  ×")  # a lone & would make a shortcut and vanish
                 chip.setFixedWidth(width)
                 chip.show()
                 room -= width + gap
+            left += self._chip_names[len(self._chips):]  # never made: no room for them anyway
             self._more.setText(f"+{len(left)}" if left else "")
-            self._more.setToolTip("\n".join(left))
+            self._more.setToolTip("\n".join(left[:TIP_LINES] + (["…"] if len(left) > TIP_LINES else [])))
             self._more.setVisible(bool(left))
 
         def link(self):
@@ -597,8 +623,8 @@ if QT_AVAILABLE:
                 margins = layout.contentsMargins()
                 beside = sum(part.sizeHint().width() + layout.spacing() for part in (self._sign, self._link)
                              if not part.isHidden())
-                room = (self.width() - margins.left() - margins.right() - 24 - 3 * layout.spacing()
-                        - self._arrow.sizeHint().width() - kept - beside)
+                arrow = 0 if self._arrow.isHidden() else self._arrow.sizeHint().width() + layout.spacing()
+                room = self.width() - margins.left() - margins.right() - 24 - 2 * layout.spacing() - arrow - kept - beside
                 if self._chips:
                     self._fit_chips(max(60, room))
                 caption = self._caption.fontMetrics().elidedText(caption, Qt.TextElideMode.ElideRight, max(60, room))
@@ -608,6 +634,11 @@ if QT_AVAILABLE:
             super().resizeEvent(event)
             if self._joined:
                 self._say()
+
+        def changeEvent(self, event) -> None:  # noqa: N802 - Qt override
+            super().changeEvent(event)
+            if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and getattr(self, '_joined', False):
+                self._say()  # the labels measured again in their new font
 
         def caption(self) -> str:
             return self._full_caption

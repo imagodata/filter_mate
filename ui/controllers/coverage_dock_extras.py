@@ -972,14 +972,18 @@ class CoverageDockExtras(QObject):
         strip.set_state(state)
         from ..layout.native_duo import TAKEN_BACK
         strip.set_link('unfilter' if filtered else 'clear' if chosen and group in TAKEN_BACK else '')
-        strip.set_chips(names if group in TAKEN_BACK else ())  # each feature with its cross
+        keys = getattr(self, '_chosen_keys', ())
+        named = group in TAKEN_BACK and len(keys) == len(names) and all(str(name).strip() for name in names)
+        strip.set_chips(names if named else (), keys if named else ())  # each feature with its cross; a NULL name: said
+        self._chips_group = group
         return state
 
     def _on_strip_chip(self, index: int) -> None:
-        """The cross of the label of a feature: that one is taken back (``NativeDuo.drop_feature``)."""
-        native = self._native()
-        if native is not None:
-            native.drop_feature(index)
+        """The cross of the label of a feature: that one is taken back (``NativeDuo.drop_feature``), the one the label
+        showed, whatever the list became since."""
+        native, strip = self._native(), self._strip
+        if native is not None and strip is not None:
+            native.drop_feature(getattr(self, '_chips_group', ''), strip.chip_key(index))
             self.schedule_strip()
 
     def _on_strip_link(self, role: str) -> None:
@@ -1032,12 +1036,16 @@ class CoverageDockExtras(QObject):
         count, has_expression = self._vector_selection_count(layer.id(), group)
         exploring = (getattr(dw, 'widgets', None) or {}).get('EXPLORING', {})
         names, expression = [], ''
+        self._chosen_keys = ()  # the feature ids of ``names``, in their order: what the labels of the band take back
         if count and group == 'single_selection':
             from qgis.PyQt.QtWidgets import QComboBox
             box = exploring['SINGLE_SELECTION_FEATURES']['WIDGET'].findChild(QComboBox)
             names = [box.currentText() if box is not None else '1']
+            self._chosen_keys = (None,) if box is not None else ()
         elif count and group == 'multiple_selection':
-            names = [str(item[0]) for item in exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []]
+            items = exploring['MULTIPLE_SELECTION_FEATURES']['WIDGET'].checkedItems() or []
+            names = [str(item[0]) for item in items]
+            self._chosen_keys = tuple(item[1] for item in items)
         elif has_expression:
             try:
                 from ...filtermate_core.domain.expression_kind import is_filter_expression

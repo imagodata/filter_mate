@@ -17,6 +17,11 @@ def settled():
         _APP.processEvents()
 
 
+def module_of(strip):
+    """The module the strip was made from (the fixture may have loaded it again)."""
+    return importlib.import_module(type(strip).__module__)
+
+
 @pytest.fixture
 def strip(monkeypatch):
     drawn = []
@@ -119,7 +124,63 @@ def test_the_features_chosen_are_labels_with_a_cross(strip):
     assert not strip._chips and not strip._caption.isHidden() and strip._chips_box.isHidden()
 
 
+def test_the_room_kept_for_the_others_is_their_count_not_more(strip):
+    """A short name stays whole when the line holds it and « +1 »: the room kept is the count said, not « +99 »."""
+    strip.set_content("vector", "Centre, Port", "27 matching")
+    strip.set_chips(["Centre", "Port"])
+    chip = strip._chips[0]
+    chip.ensurePolished()
+    metrics = chip.fontMetrics()
+    whole = metrics.horizontalAdvance("Centre") + 2 + metrics.horizontalAdvance("  ×") + 20
+    strip._more.ensurePolished()
+    gap = strip._chips_box.layout().spacing()
+    strip._fit_chips(whole + strip._more.fontMetrics().horizontalAdvance("+1") + gap)
+    assert chip.text() == "Centre  ×" and strip._more.text() == "+1"
+
+
+def test_a_label_gives_back_its_key_and_a_double_click_is_one_cross(strip, monkeypatch):
+    dropped = []
+    strip.dropped.connect(dropped.append)
+    strip.resize(420, 40)
+    strip.set_content("vector", "Centre, Port", "27 matching")
+    strip.set_chips(["Centre", "Port"], [11, 12])
+    settled()
+    assert [strip.chip_key(0), strip.chip_key(1), strip.chip_key(5)] == [11, 12, None]
+    clock = [100.0]
+    monkeypatch.setattr(module_of(strip).time, "monotonic", lambda: clock[0])
+    strip.chips()[0].click()
+    strip.chips()[0].click()  # the second click of a double click: the next label may be under the pointer
+    clock[0] += 5
+    strip.chips()[1].click()
+    assert dropped == [0, 1]
+    strip.set_chips(["Centre", "Port"], [11])  # keys that do not match the names: none
+    assert strip.chip_key(0) is None
+
+
+def test_a_long_choice_makes_the_labels_the_band_can_show_and_counts_the_others(strip):
+    strip.resize(420, 40)
+    strip.set_content("vector", "", "27 matching")
+    names = [f"Rue {index}" for index in range(300)]
+    strip.set_chips(names)
+    settled()
+    assert len(strip._chips) == module_of(strip).CHIPS_MADE
+    shown = strip.chips()
+    assert strip._more.text() == f"+{300 - len(shown)}"
+    lines = strip._more.toolTip().split("\n")
+    assert len(lines) == module_of(strip).TIP_LINES + 1 and lines[-1] == "…"
+
+
+def test_the_keyboard_goes_through_the_labels_then_the_link(strip):
+    strip.set_content("vector", "Centre, Port", "27 matching")
+    strip.set_link("clear")
+    strip.set_chips(["Centre", "Port"])
+    first, second = strip._chips
+    assert first.nextInFocusChain() is second and second.nextInFocusChain() is strip.link()
+
+
 def test_alone_at_the_foot_of_exploring_no_label(strip):
     strip.set_chips(["Centre"])
     strip.set_joined(False)
+    assert not strip._chips and not strip._caption.isHidden()
+    strip.set_chips(["Centre"])  # asked while alone: still none
     assert not strip._chips and not strip._caption.isHidden()

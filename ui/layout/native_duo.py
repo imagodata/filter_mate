@@ -880,21 +880,22 @@ class NativeDuo(QObject):
         except (RuntimeError, TypeError, OverflowError):  # the list went away meanwhile
             logger.debug("The choice of EXPLORING was not taken back", exc_info=True)
 
-    def drop_feature(self, index: int) -> None:
+    def drop_feature(self, group: str, fid) -> None:
         """The cross of the label of a feature in the band: that one is not chosen any more, the others stay.
-        ``index``: its place among the features checked, in the order the list gives them (``checkedItems``)."""
-        group = getattr(self._dock, "current_exploring_groupbox", "") or ""
+        ``group`` and ``fid``: those of the label when it was shown; nothing when EXPLORING chooses otherwise now."""
+        if group != (getattr(self._dock, "current_exploring_groupbox", "") or ""):
+            return
         if group == "single_selection":
             self.take_back()
             return
         picker = getattr(self._dock, SEVERAL, None)
-        if group != "multiple_selection" or picker is None:
+        if group != "multiple_selection" or picker is None or fid is None:
             return
         try:
-            rows = picker.checkedItems() or []
-            if 0 <= index < len(rows):
+            checked = {row[1] for row in picker.checkedItems() or []}
+            if fid in checked:
                 self.choice.used.emit()
-                picker.uncheck_feature(rows[index][1])
+                picker.uncheck_feature(fid)
         except (AttributeError, IndexError, RuntimeError, TypeError):  # the list went away or was read again
             logger.debug("A feature of EXPLORING was not taken back", exc_info=True)
 

@@ -2669,6 +2669,9 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             item.setData(6, self.font_by_state[state][0])
             item.setData(9, QBrush(self.font_by_state[state][1]))
             item.setData(4, "True" if in_layer else "False")
+            stored = list_widget.getSelectedFeaturesList() or []  # read back by « Several » and the sync of the map
+            list_widget.setSelectedFeaturesList([entry for entry in stored if not (
+                isinstance(entry, (list, tuple)) and len(entry) > 1 and entry[1] == fid)])
             self._emit_checked_items_update(force_emit=True)  # an explicit gesture of the user, as deselect_all
             return True
         return False

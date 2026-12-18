@@ -338,6 +338,8 @@ def steps(dock, layers, click, shot, view):
     check("each feature a label, their number said by them", [chip.property("fm_text") for chip in strip._chips]
           == ["Centre", "Port"] and strip.chips() and "feature" not in strip.value(),
           ([chip.text() for chip in strip.chips()], strip.value()))
+    check("a short name stays whole beside the count of the others", bool(strip.chips())
+          and strip.chips()[0].text().startswith("Centre"), [chip.text() for chip in strip.chips()])
     shot("06_several.png")
     first = strip.chips()[0] if strip.chips() else None
     if first is not None:
