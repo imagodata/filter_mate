@@ -5,6 +5,7 @@ A field widget writes its condition into the filter of its layer; a spatial filt
 panel, and puts every layer back when a step fails.
 """
 import logging
+from types import MappingProxyType
 from typing import Callable, Mapping, Optional, Sequence
 
 from ...core.agent.widgets import conjuncts, recomposed
@@ -32,7 +33,9 @@ logger = logging.getLogger("FilterMate.Modules")
 
 GONE = "Its layer is no longer in the project."
 CHANGED = "Changed since, left as is."
+# Why a layer linked to those of the choices does not follow them
 TOO_MANY_KEYS = "Too many linked features to write in its filter."
+LINKED_EDITED = "It is being edited."
 # The errors of a pass, translated where they are shown (ModulesController._words).
 CANCELED = "Canceled."
 LAYERS_CHANGED = "The project layers changed during filtering."
@@ -115,16 +118,16 @@ class PanelPass:
             Undo hands back); ``module["rows"]`` when not given.
         links: What its choices ask of the layers linked to theirs (``ui/controllers/panel_facets.py``), as the
             conditions of its widgets: applied after them, and taken back with them.
-        unlinked: The names of the linked layers left as they are: too many keys to write in their filter.
+        unlinked: ``{name: TOO_MANY_KEYS or LINKED_EDITED}`` of the linked layers left as they are.
     """
 
     def __init__(self, module: dict, *, project, launch: Callable, environment: Callable[[], Mapping],
                  on_done: Callable, order: Optional[Sequence[str]] = None, rows_before: Optional[Sequence] = None,
-                 links: Sequence[FieldStep] = (), unlinked: Sequence[str] = ()):
+                 links: Sequence[FieldStep] = (), unlinked: Mapping[str, str] = MappingProxyType({})):
         self._module, self._project, self._launch = module, project, launch
         self._environment, self._on_done, self._order = environment, on_done, order
         self._rows_before = rows_before
-        self._links, self._unlinked = tuple(links), tuple(unlinked)
+        self._links, self._unlinked = tuple(links), dict(unlinked)
         self.stages = {}  # row id -> the subset its source had just before its step
         self.replaced = {}  # row id -> the names of the layers where a later spatial filter replaced its filter
         self._holders = {}  # layer id -> the rows whose filter the layer holds from this pass so far, in order
@@ -156,7 +159,7 @@ class PanelPass:
         self._steps = steps(prepared, agent_widgets.quote_field, agent_widgets.quote_value, order=self._order,
                             quote_value_for_layer=lambda key: agent_widgets.value_quoter(project.mapLayer(key)))
         self._steps += tuple(step for step in self._links if project.mapLayer(step.layer_id) is not None)
-        report.skipped.update(dict.fromkeys(self._unlinked, TOO_MANY_KEYS))
+        report.skipped.update(self._unlinked)
         touched = []
         for step in self._steps:
             if isinstance(step, FieldStep):

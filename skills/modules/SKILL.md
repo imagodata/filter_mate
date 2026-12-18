@@ -3,7 +3,7 @@ name: modules
 title: Create custom panels and their widgets
 description: Panels, sliders, values, numbers, charts
 metadata:
-  version: 7
+  version: 8
   plugin_min: 5.1.5
   audience: chat
   tools: propose_panels, create_module, set_module, remove_module, create_widget, remove_widget, split_module, apply_filter, describe_layer, field_values, layer_statistics
@@ -37,13 +37,24 @@ adjust a panel made from the card, use the tools below; Create is undone like a 
    is the top) places it, else it goes last.
 3. Start from the question: the key field first; three or four widgets answer most requests, in this order:
    - a stat with count first (the features shown, kept up to date); a sum or a mean of the key number next to it
-     when the user follows one;
+     when the user follows one. aggregate share is the part of some values of field (options.among: the values),
+     per the count for each feature of another layer (options.per: that layer); options.look compare sets the
+     choice against the whole layer. Figures of the same options.card stand side by side;
    - a chart of the field that matters most: shape bars, columns or pie for the eight most frequent values plus
      others, histogram for ten numeric bins. Scope selection follows the QGIS selection, extent the map extent,
      layer the whole filtered layer (stats too). data_expression gives QGIS values instead of a field,
      label_expression the label shown; a histogram keeps numeric class boundaries with labels from another field;
    - a range on the key numeric field (two bounds over a histogram of that field);
    - values on a field with few values (50 at most).
+   - pick: one thing chosen in a list, with a search (a district, then a place). key defaults to the unique key of
+     the layer, or to the values of the field when they are few. Two picks of the same options.card, the widest
+     first, are one cascade: a district chosen, the list under it keeps the places of it;
+   - period: two dates on a field of dates, with shortcuts (30 days, 12 months);
+   - record: the card of the feature chosen. field is its title; options.fields the fields it shows,
+     options.subtitle a field or an expression, options.related {layer, fields, field, among} what it tells of a
+     linked layer. It follows the pick and the results of its layer;
+   - results: the features left, one line each, a click chooses one. options.fields (3 columns), options.related
+     {layer, title} their count in a linked layer, options.sort (title, related or a field), descending, lines;
    - cross: a list of the features of layer that filters targets (vector layers). display is a field or a QGIS
      expression for its labels. predicates (Intersect by default) and buffer (metres around the chosen features)
      say which features of the targets are kept. centroid_targets, among targets, are tested by their point on
@@ -73,6 +84,9 @@ mean_length minority majority; dates count distinct missing min max range. Witho
 At most 12 widgets per panel; one widget that filters a field of a layer per panel. Make at most three panels unless
 asked for more, and prefer two short panels that open together (duo) to a long one. Vector layers only; numeric
 fields for range and for a stat other than count.
+related, per and the cascade need a link: a relation of the project, or a field with the same values in both layers.
+duo filtering puts a panel of the upper stack in the place of EXPLORING: what is chosen in it selects, and FILTERING
+below filters from it, other layers too, with a predicate and a buffer. Offer it for "filter from this chart".
 set_module renames a panel, moves it (place), changes its icon, its layout or auto. remove_widget takes the scoped id of a
 widget (m1.w1). remove_module also takes back the filters the panel still holds. A panel of more widgets than a
 dock shows (about six) becomes several with split_module, when the user asks. What you create or change is undone

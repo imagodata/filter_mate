@@ -452,13 +452,15 @@ class DuoView(QObject):
         return self.on and self._open_keys()[0] == AGENT
 
     def _say_criteria(self, listed: List[rules.Tab], found: Dict[str, list]) -> bool:
-        """The band says the criteria of the duo. True when it came, went or took another height."""
+        """The band says the criteria of the duo, then those of the other panels: they share one choice, and what is
+        chosen in a tab filters in all of them. True when it came, went or took another height."""
         keys = self._said_by_band(listed) if self.criteria is not None else []
         hidden = self.band.isHidden()
         self.band.setVisible(bool(keys))
         if not keys:
             return not hidden
-        said = [(key, criterion.row_id, criterion.text) for key in keys for criterion in found.get(key, ())]
+        said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
+                for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
         return self.band.say(said, self.criteria.figures(keys), self.criteria.is_busy()) or hidden
 
     def update_criteria(self) -> None:

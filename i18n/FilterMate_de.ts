@@ -81,6 +81,16 @@
         <source>Choose the filters to remove: {}</source>
         <translation>Zu entfernende Filter auswählen: {}</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="42"/>
+        <source>Filter the panels {}</source>
+        <translation>Bedienfelder {} filtern</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="59"/>
+        <source>Right-click to choose other layers</source>
+        <translation>Rechtsklick, um andere Layer zu wählen</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8382,6 +8392,101 @@ MCP-Server einschalten?</translation>
         <translation>Alle</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>30 days</source>
+        <translation>30 Tage</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>12 months</source>
+        <translation>12 Monate</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="32"/>
+        <source>This year</source>
+        <translation>Dieses Jahr</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="145"/>
+        <source>{n} before {date}</source>
+        <translation>{n} vor dem {date}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="208"/>
+        <source>First day</source>
+        <translation>Erster Tag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="209"/>
+        <source>Last day</source>
+        <translation>Letzter Tag</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="210"/>
+        <source>until</source>
+        <translation>bis</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/period_control.py" line="227"/>
+        <source>No date in this field.</source>
+        <translation>Kein Datum in diesem Feld.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>Yes</source>
+        <translation>Ja</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="28"/>
+        <source>No</source>
+        <translation>Nein</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Previous</source>
+        <translation>Vorheriges</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="49"/>
+        <source>Next</source>
+        <translation>Weiter</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="114"/>
+        <source>All ({})</source>
+        <translation>Alle ({})</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/pick_control.py" line="140"/>
+        <source>Type a name</source>
+        <translation>Namen eingeben</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="109"/>
+        <source>No feature is left.</source>
+        <translation>Kein Objekt übrig.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/results_control.py" line="207"/>
+        <source>and {} more</source>
+        <translation>und {} weitere</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>of {}</source>
+        <translation>von {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/row_controls.py" line="1472"/>
+        <source>all: {}</source>
+        <translation>alle: {}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/widgets_driver.py" line="711"/>
+        <source>This layer has too many features to list them.</source>
+        <translation>Dieser Layer hat zu viele Objekte, um sie aufzulisten.</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/agent_widgets_strip.py" line="33"/>
         <source>Count</source>
         <translation>Anzahl</translation>
@@ -10054,6 +10159,61 @@ MCP-Server einschalten?</translation>
         <location filename="../ui/layout/main_action.py" line="2"/>
         <source>Filter</source>
         <translation>Filtern</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="50"/>
+        <source>Take back every choice of the panels</source>
+        <translation>Jede Auswahl der Bedienfelder zurücknehmen</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="109"/>
+        <source>Take back: {criterion} (chosen in « {panel} »)</source>
+        <translation>Zurücknehmen: {criterion} (gewählt in „{panel}“)</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="351"/>
+        <source>{layer}: {before} shown now, {after} after Filter</source>
+        <translation>{layer}: {before} jetzt angezeigt, {after} nach Filtern</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="356"/>
+        <source>and {n} more</source>
+        <translation>und {n} weitere</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="645"/>
+        <source>No filter is set yet: keeps everything but this choice.</source>
+        <translation>Noch kein Filter gesetzt: behält alles außer dieser Auswahl.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="646"/>
+        <source>No filter is set yet: keeps this choice.</source>
+        <translation>Noch kein Filter gesetzt: behält diese Auswahl.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="648"/>
+        <source>Keeps what passes one or the other. The lists of EXPLORING offer what the filter hides too.</source>
+        <translation>Behält, was den einen oder den anderen passiert. Die Listen von EXPLORING bieten auch an, was der Filter ausblendet.</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/native_filtering.py" line="653"/>
+        <source>The source layer and the others are combined in two ways. Choose a word to combine them alike.</source>
+        <translation>Der Quell-Layer und die anderen werden auf zwei Arten kombiniert. Wählen Sie ein Wort, um sie gleich zu kombinieren.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="38"/>
+        <source>The upper and the lower panels open together. Click to choose each one separately.</source>
+        <translation>Das obere und das untere Bedienfeld öffnen sich zusammen. Klicken, um jedes einzeln zu wählen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/chain_button.py" line="39"/>
+        <source>The upper and the lower panels are chosen separately. Click to open them together.</source>
+        <translation>Das obere und das untere Bedienfeld werden getrennt gewählt. Klicken, um sie zusammen zu öffnen.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="353"/>
+        <source>Open the upper and the lower panels together</source>
+        <translation>Oberes und unteres Bedienfeld zusammen öffnen</translation>
     </message>
     <message>
         <location filename="../ui/layout/main_action.py" line="5"/>
@@ -15228,6 +15388,136 @@ Stellen Sie sicher, dass die PostgreSQL-Tabelle einen PRIMARY KEY definiert hat.
         <location filename="../ui/dialogs/module_editor.py" line="121"/>
         <source>Select a layer</source>
         <translation>Layer auswählen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Choice in a list</source>
+        <translation>Auswahl in einer Liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Period</source>
+        <translation>Zeitraum</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Feature card</source>
+        <translation>Objektdetails</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="27"/>
+        <source>Results</source>
+        <translation>Ergebnisse</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Share of some values</source>
+        <translation>Anteil bestimmter Werte</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="28"/>
+        <source>Number for each feature of another layer</source>
+        <translation>Anzahl für jedes Objekt eines anderen Layers</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="117"/>
+        <source>Values counted</source>
+        <translation>Gezählte Werte</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="120"/>
+        <source>Fields shown</source>
+        <translation>Angezeigte Felder</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="125"/>
+        <source>Fields of the linked layer</source>
+        <translation>Felder des verknüpften Layers</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="129"/>
+        <source>The greatest first</source>
+        <translation>Größte zuerst</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="138"/>
+        <source>Alone in its card</source>
+        <translation>Allein in seinem Rahmen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="139"/>
+        <source>Widgets that follow one another with the same card name stand in one card</source>
+        <translation>Aufeinanderfolgende Widgets mit demselben Rahmennamen stehen in einem Rahmen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="184"/>
+        <source>For each feature of</source>
+        <translation>Für jedes Objekt von</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Shown as</source>
+        <translation>Angezeigt als</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="185"/>
+        <source>Subtitle</source>
+        <translation>Untertitel</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="186"/>
+        <source>Linked layer</source>
+        <translation>Verknüpfter Layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Sorted by</source>
+        <translation>Sortiert nach</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="187"/>
+        <source>Lines</source>
+        <translation>Zeilen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="188"/>
+        <source>Card</source>
+        <translation>Rahmen</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>A figure</source>
+        <translation>Eine Zahl</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="285"/>
+        <source>Compared with the whole layer</source>
+        <translation>Verglichen mit dem ganzen Layer</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>A list</source>
+        <translation>Eine Liste</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="288"/>
+        <source>Side by side, for two or three values</source>
+        <translation>Nebeneinander, für zwei oder drei Werte</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/chooser_fields.py" line="343"/>
+        <source>None</source>
+        <translation>Keine</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1643"/>
+        <source>Too many linked features to filter these layers with the others: {names}</source>
+        <translation>Zu viele verknüpfte Objekte, um diese Layer mit den anderen zu filtern: {names}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1644"/>
+        <source>Not filtered with the others, being edited: {names}</source>
+        <translation>Nicht mit den anderen gefiltert, da in Bearbeitung: {names}</translation>
     </message>
     <message>
         <location filename="../ui/dialogs/module_editor.py" line="115"/>
@@ -21826,6 +22116,11 @@ Ordner: {6}</translation>
         <location filename="../ui/controllers/unfilter_menu_controller.py" line="268"/>
         <source>All filtered layers ({count})</source>
         <translation>Alle gefilterten Layer ({count})</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/unfilter_menu_controller.py" line="364"/>
+        <source>{layer} (active layer)</source>
+        <translation>{layer} (aktiver Layer)</translation>
     </message>
 </context>
 <context>

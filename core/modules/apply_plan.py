@@ -92,7 +92,7 @@ def plan(module, quote_field, quote_value):
                 tuple(spatial))
 
 
-_DISPLAY_ONLY = ("id", "title", "icon", "layer_name", "display", "on", "collapsed", "show_title")
+_DISPLAY_ONLY = ("id", "title", "icon", "layer_name", "display", "on", "collapsed", "show_title", "card")
 
 
 def _criteria(rows):

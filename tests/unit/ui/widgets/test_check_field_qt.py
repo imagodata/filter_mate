@@ -308,3 +308,28 @@ def test_a_selection_of_exploring_is_drawn_and_not_announced(before, wanted, dra
     layer = _Layer(*before)
     modes.select_quietly(layer, wanted)
     assert layer.ids == set(wanted) and layer.drawn == drawn and layer.heard == []
+
+
+def test_what_filter_would_leave_is_said_for_each_layer():
+    card = QtWidgets.QWidget()  # never shown: the lines must not open a window of their own
+    outcomes = native_filtering.Outcomes(card)
+    assert outcomes.isHidden()
+    outcomes.show_lines([("Quartiers", 6, 1), ("Arbres", 12345, 12)])
+    assert outcomes.said() == [("Quartiers", "6 → 1"), ("Arbres", "12 345 → 12")] and not outcomes.isHidden()
+    many = [(f"Couche {rank}", 10, rank) for rank in range(6)]
+    outcomes.show_lines(many)
+    assert [name for name, _figure in outcomes.said()] == ["Couche 0", "Couche 1", "Couche 2"]
+    assert not outcomes.more.isHidden() and outcomes.more.toolTip().splitlines() == [
+        "Couche 3: 10 → 3", "Couche 4: 10 → 4", "Couche 5: 10 → 5"]
+    outcomes.show_lines(many[:4])  # as many as there is room for: nothing is left to count
+    assert len(outcomes.said()) == 4 and outcomes.more.isHidden()
+    outcomes.show_lines([])
+    assert outcomes.isHidden() and outcomes.said() == []
+
+
+def test_a_word_says_what_it_does_to_the_filter_there_is():
+    phrase = native_filtering.FilteringCards.phrase
+    assert phrase("refine", filtered=False) == phrase("replace", filtered=False) != phrase("replace")
+    assert phrase("exclude", filtered=False) != phrase("refine", filtered=False)
+    assert phrase("add", offers=True) != phrase("add")
+    assert "two ways" in phrase("") and phrase("", filtered=False) == phrase("")

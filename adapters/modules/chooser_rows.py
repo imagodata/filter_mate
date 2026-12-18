@@ -7,13 +7,17 @@ from typing import Any, Callable, Dict, Iterable, List, Mapping
 
 from qgis.core import QgsExpression
 
-from ...core.modules.choosers import CHOOSE_ONE, MAX_AMONG, PERIOD, PICK, RECORD, FieldWords
+from ...core.modules.choosers import (
+    CHOOSE_ONE, LEAST_LINES, MAX_AMONG, MOST_LINES, PERIOD, PICK, RECORD, RELATED, RESULTS, TITLE, FieldWords,
+)
 from ...core.modules.errors import WidgetError
 from ..agent.agent_widgets import quote_field
 from . import links
 
 # QVariant (Qt 5) and QMetaType (Qt 6) numbers of a date, and of a date and time.
 DAY_TYPES = (14, 16)
+MOMENT_TYPES = (15, 16)  # a time, a date and time: each file writes them its own way, no list of values finds them
+SORTS = {"title": TITLE, "related": RELATED, TITLE: TITLE, RELATED: RELATED}
 FIRST_FIELDS = 5  # of a card made without saying which ones
 
 
@@ -59,8 +63,9 @@ def _related(asked: Any, layer: Any, resolve: Callable[[str], Any], project: Any
     if not isinstance(asked, Mapping):
         raise WidgetError("related takes the linked layer, its fields to show, and the field and values to count.")
     other = resolve(str(asked.get("layer") or asked.get("layer_id") or ""))
-    if not any(link.parent == layer.id() and link.child == other.id()
-               for link in links.between([layer, other], project)):
+    # ``held``: the widget had it already (its form says so): it keeps it while the relation is away
+    if not asked.get("held") and not any(link.parent == layer.id() and link.child == other.id()
+                                         for link in links.between([layer, other], project)):
         raise WidgetError(f"Nothing links {other.name()!r} to {layer.name()!r}: add a relation to the project first.")
     found = dict(layer_id=other.id(), layer_name=other.name(), fields=_spelled(other, asked.get("fields") or ()))
     if asked.get("field"):
@@ -87,7 +92,7 @@ def options(kind: str, layer: Any, field: str, args: Mapping[str, Any], resolve:
         if not holds_days(layer.fields().at(index)):
             raise WidgetError("A period needs a field of dates.")
         return {}
-    found: Dict[str, Any] = {name: args[name] for name in ("sort", "descending", "lines") if name in args}
+    found: Dict[str, Any] = _order(layer, args) if kind == RESULTS else {}
     if kind in CHOOSE_ONE:
         found["key"] = _key(kind, layer, index, args.get("key") or "")
     if kind == PICK:
@@ -109,17 +114,46 @@ def options(kind: str, layer: Any, field: str, args: Mapping[str, Any], resolve:
     return found
 
 
+def _order(layer: Any, args: Mapping[str, Any]) -> Dict[str, Any]:
+    """How the results are sorted and how many lines they show, as asked: nothing is guessed from a value of another
+    kind (« false » is not no)."""
+    found: Dict[str, Any] = {}
+    sort = args.get("sort")
+    if sort:
+        # A field shown, were it named « title »; else the names of the features, or what is linked to them
+        shown = args.get("fields") or ()
+        found["sort"] = _spelled(layer, [sort])[0] if sort in shown or sort not in SORTS else SORTS[sort]
+    if args.get("descending") is not None:
+        if not isinstance(args["descending"], bool):
+            raise WidgetError("descending is true or false.")
+        found["descending"] = args["descending"]
+    if args.get("lines") is not None:
+        lines = args["lines"]
+        if isinstance(lines, bool) or not isinstance(lines, int) or not LEAST_LINES <= lines <= MOST_LINES:
+            raise WidgetError(f"lines is a whole number from {LEAST_LINES} to {MOST_LINES}.")
+        found["lines"] = lines
+    return found
+
+
 def _key(kind: str, layer: Any, index: int, asked: str) -> str:
     """The key a widget chooses by: the one asked for, the values of the field when they are few, the unique key."""
-    from ..qgis.source_capability_probe import stable_key_for_layer
+    from ..qgis.source_capability_probe import key_field_is_unique, stable_key_for_layer
+    fields = layer.fields()
+    name = fields.at(index).name()
     if asked:
-        return _spelled(layer, [asked])[0]
-    name = layer.fields().at(index).name()
-    if kind == PICK and _few_values(layer, index):
+        key = _spelled(layer, [asked])[0]
+        if _type(fields.at(fields.lookupField(key))) in MOMENT_TYPES:
+            raise WidgetError(f"{key!r} holds a time: a list cannot choose by it. Take a period for its days.")
+        # By the value of its own field, a list chooses every feature that has it; any other key names one feature
+        if (kind != PICK or key != name) and key_field_is_unique(layer, key) is False:
+            raise WidgetError(f"Several features of {layer.name()} have the same {key!r}: it cannot tell one of them.")
+        return key
+    by_value = _type(fields.at(index)) not in MOMENT_TYPES
+    if kind == PICK and by_value and _few_values(layer, index):
         return name
     key = stable_key_for_layer(layer)
     if key.is_field:
         return key.name
-    if kind == PICK:
+    if kind == PICK and by_value:
         return name
     raise WidgetError(f"{layer.name()} has no unique key field: its features cannot be chosen one by one.")

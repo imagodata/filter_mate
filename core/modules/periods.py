@@ -46,14 +46,19 @@ def _shifted(day: date, months: int) -> date:
     return date(year, month + 1, 28)
 
 
-def bounds(preset: str, today: date) -> Tuple[Optional[str], Optional[str]]:
-    """The first and the last day of a period; none for the whole field."""
+def today() -> date:
+    return date.today()
+
+
+def bounds(preset: str, day: date) -> Tuple[Optional[str], Optional[str]]:
+    """The first and the last day of a period that ends on ``day``: 30 days with that one, twelve months from the day
+    after the same day of last year. None for the whole field."""
     if preset == DAYS:
-        return (today - timedelta(days=30)).isoformat(), today.isoformat()
+        return (day - timedelta(days=29)).isoformat(), day.isoformat()
     if preset == MONTHS:
-        return _shifted(today, -12).isoformat(), today.isoformat()
+        return (_shifted(day, -12) + timedelta(days=1)).isoformat(), day.isoformat()
     if preset == YEAR:
-        return date(today.year, 1, 1).isoformat(), date(today.year, 12, 31).isoformat()
+        return date(day.year, 1, 1).isoformat(), date(day.year, 12, 31).isoformat()
     return None, None
 
 

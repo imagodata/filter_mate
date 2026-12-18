@@ -442,7 +442,8 @@ def main():
     offered(vector)
     enabled = [form.kind.itemData(n) for n in range(form.kind.count()) if form.kind.model().item(n).isEnabled()]
     check("back on a vector layer, every widget of features is offered",
-          enabled == ["range", "values", "spatial", "stat", "summary", "chart"], enabled)
+          enabled == ["range", "values", "pick", "period", "record", "results", "spatial", "stat", "summary",
+                      "chart"], enabled)
     form.close()
     form.deleteLater()
 

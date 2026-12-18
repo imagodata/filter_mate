@@ -22,10 +22,19 @@ MOST_SETS = 30
 
 
 def _link(relation) -> List[Link]:
-    """The link of a relation of one pair of fields; a key of several fields is followed by none of them alone."""
-    pairs = relation.fieldPairs() if relation.isValid() else {}
-    return [Link(relation.referencedLayerId(), parent, relation.referencingLayerId(), child)
-            for child, parent in pairs.items()] if len(pairs) == 1 else []
+    """The link of a relation of one pair of fields. A key of several fields is followed by none of them alone; a
+    relation made for a polymorphic one only holds for some of its features, and a date is not written as a key."""
+    if not relation.isValid() or getattr(relation, "polymorphicRelationId", str)():
+        return []
+    pairs = relation.fieldPairs()
+    if len(pairs) != 1:
+        return []
+    (child, parent), = pairs.items()
+    for layer, name in ((relation.referencedLayer(), parent), (relation.referencingLayer(), child)):
+        index = layer.fields().lookupField(name)
+        if index < 0 or layer.fields().at(index).isDateOrTime():
+            return []
+    return [Link(relation.referencedLayerId(), parent, relation.referencingLayerId(), child)]
 
 
 def declared(project=None) -> List[Link]:

@@ -103,7 +103,8 @@ def test_the_choices_select_what_they_leave_in_every_layer(env, read_together, m
     monkeypatch.setattr(chart_selection, "select_ids", lambda layer, _expression="", *, ids=(): calls.append(
         (layer.id(), sorted(ids))) or True)
     read_together.facets.reading = Reading(chosen={"L": frozenset((3, 1)), "V": frozenset((7,))})
-    read_together.driver._layers["V"] = types.SimpleNamespace(id=lambda: "V", selectedFeatureIds=lambda: [])
+    read_together.driver._layers["V"] = types.SimpleNamespace(
+        id=lambda: "V", selectedFeatureIds=lambda: [], selectedFeatureCount=lambda: 0)
     env.layer.selectedFeatureIds = lambda: []
     read_together.driver._select_choices("module_m1", env.layer, "L")
     assert calls == [("L", [1, 3]), ("V", [7])]
@@ -121,3 +122,26 @@ def test_two_states_of_the_data_of_a_layer_are_told_apart(env, read_together):
 def test_another_project_forgets_the_layers_read(env, read_together):
     read_together.driver._project_reset()
     read_together.facets.forget.assert_called()
+
+
+def test_the_layer_a_widget_tells_the_linked_features_of_is_watched(env, read_together):
+    """A card tells the visits of a place: a visit added changes what it says, as a place edited does. The layer a
+    figure is counted by is watched as well."""
+    driver, host = read_together.driver, read_together.host
+    visits = types.SimpleNamespace(id=lambda: "V", subsetString=lambda: "", **{
+        name: support.Signal() for name in driver.CHANGES + ("subsetStringChanged", "selectionChanged")})
+    env.project.layers["V"] = visits
+    host.rows.append(dict(id="k", kind="record", layer_id="L", layer_name="layer", field="t", key="id", fields=[],
+                          title="", related=dict(layer_id="V", layer_name="visits", fields=[])))
+    driver.refresh("module_m1")
+    assert set(driver._layers) == {"L", "V"}
+    before = driver.stamp("V")
+    visits.featureAdded.emit(1)
+    assert driver.stamp("V") != before
+    host.rows[-1] = dict(id="p", kind="stat", layer_id="L", layer_name="layer", aggregate="per", title="",
+                         per=dict(layer_id="V", layer_name="visits"))
+    driver.refresh("module_m1")
+    assert set(driver._layers) == {"L", "V"}
+    host.rows.pop()
+    driver.refresh("module_m1")
+    assert set(driver._layers) == {"L"}

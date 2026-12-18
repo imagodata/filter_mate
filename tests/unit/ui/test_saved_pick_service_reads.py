@@ -44,6 +44,8 @@ def _method(path, name, **namespace):
     def import_capability(module, globals=None, locals=None, fromlist=(), level=0):
         if module.endswith('source_capability_probe'):
             return SimpleNamespace(counts_cheaply=lambda layer: False)
+        if module.endswith('whole_choices'):
+            return SimpleNamespace(choice_layer=lambda dock, layer: layer)
         return original_import(module, globals, locals, fromlist, level)
 
     namespace.update({'__builtins__': dict(vars(builtins), __import__=import_capability), 'logger': MagicMock(),

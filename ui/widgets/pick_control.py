@@ -19,21 +19,24 @@ MOST_OPTIONS = 20_000
 MOST_NAME_WIDTH = 110  # px of the names at the left of the lists of a card
 
 
-def said(value: Any) -> str:
-    """A value as a list or a card shows it."""
+def said(value: Any, name: bool = False) -> str:
+    """A value as a list or a card shows it. A whole number that names a feature (a code, a year) is written as it is;
+    elsewhere its thousands stand apart from five figures on, « 2026 » and « 12 000 »."""
     if value is None or value == "":
         return "—"
     if isinstance(value, bool):
         return _tr("Yes") if value else _tr("No")
+    if isinstance(value, int) and (name or abs(value) < 10_000):
+        return str(value)
     return number_text(value) if isinstance(value, (int, float)) else str(value)
 
 
-def said_field(value: Any, date: bool = False) -> str:
+def said_field(value: Any, date: bool = False, name: bool = False) -> str:
     """``said``, a day in the order of the language of QGIS."""
     if date and isinstance(value, str):
         from .period_control import said_day
         return said_day(value)
-    return said(value)
+    return said(value, name)
 
 
 def step_button(parent: QWidget, forward: bool) -> QPushButton:
@@ -85,7 +88,7 @@ class PickControl(RowControl):
 
     def set_options(self, options: Sequence[Tuple[Any, Any]]) -> None:
         """``[(key, name)]``, in their order."""
-        options = [(key, said(name if name is not None else key)) for key, name in options[:MOST_OPTIONS]]
+        options = [(key, said(name if name is not None else key, True)) for key, name in options[:MOST_OPTIONS]]
         if self._read and options == self.options:
             return
         self.options, self._read = options, True
@@ -112,7 +115,7 @@ class PickControl(RowControl):
         names = [name for _key, name in self.options]
         index = self._index()
         if index < 0:  # chosen, and left out by another choice since: it is still said
-            self.options = [(self._chosen(), said(self.widget.get("name") or self._chosen()))] + self.options
+            self.options = [(self._chosen(), said(self.widget.get("name") or self._chosen(), True))] + self.options
             names, index = [self.options[0][1]] + names, 1
         self._texts.setStringList([every] + names)
         self._typed(len(self.options) > TYPED_FROM)

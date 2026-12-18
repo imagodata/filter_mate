@@ -1150,7 +1150,9 @@
      "sum",
      "mean",
      "min",
-     "max"
+     "max",
+     "share",
+     "per"
     ],
     "type": "string"
    },
@@ -1187,7 +1189,13 @@
      "stat",
      "chart",
      "summary",
-     "cross"
+     "cross",
+     "pick",
+     "period",
+     "record",
+     "results",
+     "zone_values",
+     "cloud_cut"
     ],
     "type": "string"
    },
@@ -1203,6 +1211,9 @@
    "module": {
     "maxLength": 24,
     "type": "string"
+   },
+   "options": {
+    "type": "object"
    },
    "position": {
     "maximum": 11,

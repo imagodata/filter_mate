@@ -147,12 +147,12 @@ class Facets:
         self._column = column
         self._above = ancestors(self.links, subject)
         self._order = from_the_top(self.layers, self.links)
-        self._made: Dict[FrozenSet[str], Tuple[Dict[str, Optional[Ids]], Dict[str, Optional[Ids]]]] = {}
+        self._made: Dict[FrozenSet[str], _Crossed] = {}
 
     def kept(self, layer_id: str, without: Iterable[str] = ()) -> Optional[Ids]:
         """The features of a layer that every choice leaves, but those of the widgets ``without``; None for all of
         them: nothing is asked of this layer."""
-        return self._result(without)[1].get(layer_id)
+        return self._result(without).kept.get(layer_id)
 
     def left(self, layer_id: str, without: Iterable[str] = ()) -> Ids:
         """``kept``, the features of the layer themselves when nothing is asked of it."""
@@ -161,7 +161,7 @@ class Facets:
 
     def restricted(self) -> Dict[str, Ids]:
         """``{layer: the features kept}`` of the layers something is asked of, the highest first."""
-        kept = self._result(())[1]
+        kept = self._result(()).kept
         return {layer: kept[layer] for layer in self._order if kept[layer] is not None}
 
     def follows(self, without: Iterable[str] = ()) -> List[Follow]:
@@ -169,14 +169,13 @@ class Facets:
         under them; the keys of the visits chosen, on the places. Not for the choices of the widgets ``without``.
 
         Each value is written as the layer it filters holds it, and none when every feature of it stays."""
-        up, kept = self._result(without)
-        found = []
+        made, found = self._result(without), []
         for link in self.links:
-            if link.parent not in self._above and up[link.child] is not None:
-                found.append((link.parent, link.parent_field, self._keys(link.child, link.child_field, up[link.child])))
-            if kept[link.parent] is not None:
-                found.append((link.child, link.child_field, self._keys(link.parent, link.parent_field,
-                                                                       kept[link.parent])))
+            for layer_id, field, ids, other, key in (
+                    (link.parent, link.parent_field, made.risen.get(link), link.child, link.child_field),
+                    (link.child, link.child_field, made.asked.get(link), link.parent, link.parent_field)):
+                if ids is not None:
+                    found.append((layer_id, field, self._keys(other, key, ids)))
         follows = []
         for layer_id, field, keys in found:
             column = self._column(layer_id, field)
@@ -189,33 +188,57 @@ class Facets:
         column = self._column(layer_id, field)
         return _in_order({_as_key(column.get(feature)) for feature in ids} - {None})
 
-    def _result(self, without: Iterable[str]) -> Tuple[Dict[str, Optional[Ids]], Dict[str, Optional[Ids]]]:
+    def _result(self, without: Iterable[str]) -> "_Crossed":
         rows = {criterion.row_id for criterion in self.criteria}
         out = frozenset(row for row in without if row in rows)
         if out not in self._made:
             self._made[out] = self._cross(out)
         return self._made[out]
 
-    def _cross(self, out: FrozenSet[str]) -> Tuple[Dict[str, Optional[Ids]], Dict[str, Optional[Ids]]]:
-        """``(what is asked of each layer by itself and by those under it, the same with those above it)``."""
-        up: Dict[str, Optional[Ids]] = {layer: None for layer in self.layers}
+    def _cross(self, out: FrozenSet[str]) -> "_Crossed":
+        own: Dict[str, Optional[Ids]] = {layer: None for layer in self.layers}
         for criterion in self.criteria:
             if criterion.row_id not in out:
-                up[criterion.layer_id] = _both(up[criterion.layer_id], criterion.ids)
+                own[criterion.layer_id] = _both(own[criterion.layer_id], criterion.ids)
+        up, risen, given = dict(own), {}, {}
         for layer in reversed(self._order):
             for link in self.links:
                 if link.parent != layer or layer in self._above or up[link.child] is None:
                     continue
-                values = self._keys(link.child, link.child_field, up[link.child])
-                up[layer] = _both(up[layer], holding(self._column(layer, link.parent_field), values))
-        kept = dict(up)
+                risen[link] = up[link.child]
+                given[link] = frozenset(holding(self._column(layer, link.parent_field), self._keys(
+                    link.child, link.child_field, up[link.child])))
+                up[layer] = _both(up[layer], given[link])
+        down: Dict[str, Optional[Ids]] = {layer: None for layer in self.layers}
+        asked = {}
         for layer in self._order:
             for link in self.links:
-                if link.child != layer or kept[link.parent] is None:
+                if link.child != layer:
                     continue
-                values = self._keys(link.parent, link.parent_field, kept[link.parent])
-                kept[layer] = _both(kept[layer], holding(self._column(layer, link.child_field), values))
-        return up, kept
+                # Not what this very layer asked of its parent: its features chosen satisfy it, those without a parent too
+                parts = [own[link.parent], down[link.parent]] + [
+                    ids for other, ids in given.items() if other.parent == link.parent and other != link]
+                parts = [ids for ids in parts if ids is not None]
+                if parts:
+                    asked[link] = frozenset.intersection(*parts)
+                    down[layer] = _both(down[layer], holding(self._column(layer, link.child_field), self._keys(
+                        link.parent, link.parent_field, asked[link])))
+        kept = {layer: up[layer] if down[layer] is None else _both(up[layer], down[layer]) for layer in self.layers}
+        return _Crossed(kept, risen, asked)
+
+
+class _Crossed(NamedTuple):
+    """What the choices ask.
+
+    Attributes:
+        kept: The features of each layer they leave; None for all of them.
+        risen: For each link, the features of the child whose parents are kept.
+        asked: For each link, the features of the parent whose children are kept.
+    """
+
+    kept: Dict[str, Optional[Ids]]
+    risen: Dict[Link, Ids]
+    asked: Dict[Link, Ids]
 
 
 def _both(one: Optional[Ids], other: Iterable[int]) -> Ids:

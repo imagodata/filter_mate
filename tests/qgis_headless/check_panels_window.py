@@ -193,6 +193,12 @@ def main():
 
     def tick(module_id, title, values, checked):
         listed = control(module_id, title)
+        if hasattr(listed, "choices"):  # two or three values side by side: a click keeps one of them, or all
+            kept = [str(index) for index, value in enumerate(listed.widget["values"]) if value not in values]
+            assert len(kept) == 1, kept
+            QTest.mouseClick(listed.choices.button("all" if checked else kept[0]), Qt.MouseButton.LeftButton)
+            listed.flush()
+            return
         state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked
         for index in range(listed.values.count()):
             item = listed.values.item(index)

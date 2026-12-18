@@ -145,6 +145,13 @@ SOURCES = \
     ../ui/widgets/agent_speech.py \
     ../ui/widgets/agent_thread.py \
     ../ui/widgets/row_controls.py \
+    ../ui/dialogs/chooser_fields.py \
+    ../ui/widgets/compare_control.py \
+    ../ui/widgets/pick_control.py \
+    ../ui/widgets/period_control.py \
+    ../ui/widgets/record_control.py \
+    ../ui/widgets/results_control.py \
+    ../ui/widgets/segments_control.py \
     ../ui/widgets/checkable_menu.py \
     ../ui/widgets/selection_strip.py \
     ../ui/widgets/export_band.py \

@@ -84,7 +84,7 @@ def test_the_fibre_project_gets_zones_a_shared_field_and_an_exploration():
     assert explore.title == "Explore Bâtiments"
     assert [(row["kind"], row["field"]) for row in explore.rows] == [
         ("stat", ""), ("chart", "type"), ("range", "nb_logements")]
-    assert all(p.auto is True for p in found.proposals)
+    assert not any(p.auto for p in found.proposals), "a choice selects, Filter filters"
     for proposal in found.proposals:
         module = survives_the_model(proposal)
         assert module["title"] == proposal.title and len(module["rows"]) == len(proposal.rows)
@@ -257,7 +257,7 @@ def test_a_range_whose_bounds_round_to_one_number_is_not_proposed():
 
 
 def test_the_auto_wish_reaches_a_model_that_knows_it(monkeypatch):
-    proposal = propose(fibre()).proposals[0]
+    proposal = replace(propose(fibre()).proposals[0], auto=True)
     made = model.make_module
     asked = []
 

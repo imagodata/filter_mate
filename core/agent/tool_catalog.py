@@ -15,12 +15,12 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 if __package__ == "agent":  # standalone evaluation scripts put core/ on sys.path, without QGIS
     from modules import kinds as widget_kinds
     from modules import model as module_model
-    from modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
+    from modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, PANEL_AGGREGATES, SUMMARY_SCOPES
     from modules.cross import PREDICATES
 else:
     from ..modules import kinds as widget_kinds
     from ..modules import model as module_model
-    from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, SUMMARY_SCOPES
+    from ..modules.widget_types import CHART_FORMATS, MAX_WIDGET_EXPRESSION, PANEL_AGGREGATES, SUMMARY_SCOPES
     from ..modules.cross import PREDICATES
 from .code_checks import KINDS as CODE_KINDS, MAX_CODE, NAME_PATTERN as CODE_NAME_PATTERN
 from .processing_policy import MAX_PROPOSAL_STEPS, SERVICE_AREA_REQUEST_SCHEMA
@@ -633,33 +633,35 @@ CHAT_ONLY = (
     ToolSpec(
         name=CREATE_WIDGET, title="Make a widget for the user",
         description=("Save one widget in a custom panel: module, else the open one, else a new one. "
-                     "Range, values filter; cross filters targets on Filter. Returns widget, module."),
+                     "A choice in it selects, Filter filters. Returns widget, module."),
         input_schema={"type": "object", "properties": {
             # A spatial filter is made as "cross" until the agent sets its choice and settings (PR 7).
             "kind": {"type": "string", "enum": [name for name in widget_kinds.names()
                                                  if name != widget_kinds.SPATIAL]},
             "module": {"type": "string", "maxLength": 24, "description": "Panel id (m1) or title"},
-            "display": {"type": "string", "maxLength": 1000, "description": "cross: label field or expression"},
+            "display": {"type": "string", "maxLength": 1000, "description": "cross: label"},
             "targets": {"type": "array", "minItems": 1, "maxItems": 50, "description": "cross: layers to filter",
                         "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "centroid_targets": {"type": "array", "maxItems": 50,
-                                 "description": "cross: targets tested by their centroid",
+                                 "description": "cross",
                                  "items": {"type": "string", "minLength": 1, "maxLength": 1000}},
             "predicates": {"type": "array", "minItems": 1, "maxItems": len(PREDICATES),
                            "description": "cross; default Intersect",
                            "items": {"type": "string", "enum": list(PREDICATES)}},
             "buffer": {"type": "number", "minimum": 0, "maximum": 1000000, "description": "cross: metres"},
             "position": {"type": "integer", "minimum": 0, "maximum": 11,
-                         "description": "In its panel, 0 the top; default last"},
-            "layer": {"type": "string", "minLength": 1, "maxLength": 1000,
-                      "description": "Vector or point cloud layer"},
+                         "description": "0 the top; default last"},
+            # No words on the layer: a vector, a raster or a point cloud, and a refusal says what a kind takes.
+            "layer": {"type": "string", "minLength": 1, "maxLength": 1000},
             "field": {"type": "string", "maxLength": 200, "description": "Numeric for range, histogram, stat but count"},
-            "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS value for chart or stat"},
-            "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "QGIS chart label"},
-            "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "Chart format"},
-            "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "Chart or stat data scope"},
-            "aggregate": {"type": "string", "enum": ["count", "sum", "mean", "min", "max"], "default": "count",
+            "data_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart, stat: QGIS value"},
+            "label_expression": {"type": "string", "maxLength": MAX_WIDGET_EXPRESSION, "description": "chart"},
+            "shape": {"type": "string", "enum": list(CHART_FORMATS), "description": "chart"},
+            "scope": {"type": "string", "enum": list(SUMMARY_SCOPES), "description": "chart, stat"},
+            "aggregate": {"type": "string", "enum": list(PANEL_AGGREGATES), "default": "count",
                           "description": "stat"},
+            # What the other kinds take (modules_tools.WIDGET_OPTIONS): the skill says it, and so does a refusal.
+            "options": {"type": "object", "description": "see skill modules"},
             # summary: its keys are in the skill modules, and a key refused is answered with those of the field (the
             # enum would weigh 260 characters more than a tool may, test_tool_weight.py).
             "statistics": {"type": "array", "items": {"type": "string"}},
@@ -688,7 +690,8 @@ CHAT_ONLY = (
             "auto": {"type": "boolean", "default": False,
                      "description": "false: a choice selects on the map, Filter filters; true: it filters at once"},
             "duo": {"type": "string", "maxLength": 24,
-                    "description": "panel of the other place that opens with it (m1)"}},
+                    "description": "panel of the other place that opens with it (m1); filtering: FILTERING below, "
+                                   "it filters from what is chosen here"}},
             "required": ["title"], "additionalProperties": False}, chat_only=True),
     ToolSpec(
         name=SET_MODULE, title="Change a custom panel",
@@ -702,7 +705,7 @@ CHAT_ONLY = (
             "layout": {"type": "string", "enum": list(module_model.LAYOUTS)},
             "auto": {"type": "boolean"},
             "duo": {"type": "string", "maxLength": 24,
-                    "description": "panel of the other place that opens with it; \"\" for none"},
+                    "description": "panel of the other place that opens with it, or filtering; \"\" for none"},
             "position": {"type": "integer", "minimum": 0, "maximum": module_model.MAX_MODULES - 1}},
             "required": ["module_id"], "additionalProperties": False}, chat_only=True),
     ToolSpec(

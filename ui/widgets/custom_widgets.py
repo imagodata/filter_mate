@@ -959,6 +959,8 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
     filteringCheckedItemList = pyqtSignal()
     populationFinished = pyqtSignal()
 
+    reads = None  # reads(layer): the layer to read its rows from (ui/controllers/whole_choices.py)
+
     def __init__(self, config_data, parent=None):
         QWidget.__init__(self, parent)
 
@@ -1559,7 +1561,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         # 6 s each during one layer change).
         _t0 = time.perf_counter()
         try:
-            subset_signature = self.layer.subsetString() or ''
+            subset_signature = (self.layer.subsetString() or '', self._read_layer() is not self.layer)
         except (RuntimeError, AttributeError):
             subset_signature = ''
         signature = (
@@ -1631,7 +1633,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
 
         features_data = []
         scanned = 0
-        for feature in safe_iterate_features(self.layer, request):
+        for feature in safe_iterate_features(self._read_layer(), request):
             scanned += 1
             if fetch_limit > 0 and scanned > fetch_limit:
                 break
@@ -1705,8 +1707,12 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             pass
 
         # Populate list widget
+        hidden = self._hidden_rows(list_widget, features_data)
         for display_value, fid in features_data:
-            self._add_row_item(list_widget, display_value, fid, fid in checked_fid_set)
+            item = self._add_row_item(list_widget, display_value, fid, fid in checked_fid_set)
+            if fid in hidden:
+                item.setData(4, "False")
+                self._style_row(item)
 
         list_widget.setFeaturesList(features_data)
         list_widget.setTotalFeaturesListCount(len(features_data))
@@ -1747,6 +1753,37 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
         restored_count = len([fid for fid in saved_checked_fids if fid in checked_fid_set]) if saved_checked_fids else 0
         logger.debug(f"Populated {len(features_data)} features (restored {restored_count} checked), visible={list_widget.isVisible()}")
         self.populationFinished.emit()
+
+    def _read_layer(self):
+        """The layer the rows are read from: ``self.layer``, or a copy of it without its filter
+        (ui/controllers/whole_choices.py)."""
+        return self.reads(self.layer) if self.reads is not None else self.layer
+
+    def _hidden_rows(self, list_widget, rows):
+        """The identifiers of ``rows`` the filter of the layer hides: none, but when a copy without it was read."""
+        if not rows or self._read_layer() is self.layer:
+            return set()
+        from ...adapters.qgis.whole_layer import among
+        identifier = self._identifier_field_of_layer(list_widget.getIdentifierFieldName())
+        listed, shown = [row[1] for row in rows], set()
+        index = self.layer.fields().indexOf(identifier) if identifier else -1
+        for start in range(0, len(listed), 500):
+            part = listed[start:start + 500]
+            request = self._build_identifier_lookup_request(identifier, part, self._identifier_is_numeric()) \
+                if identifier else among(part)
+            for feature in safe_iterate_features(self.layer, request):
+                shown.add(str(feature.attribute(index) if index >= 0 else feature.id()))
+        return {fid for fid in listed if str(fid) not in shown}
+
+    def read_again(self):
+        """The rows read again, after what they are read from changed; a row ticked that is no longer offered is no
+        longer chosen, and that is announced."""
+        if not is_layer_valid(self.layer) or self.layer.id() not in self.list_widgets:
+            return
+        before = {str(fid) for fid in self.getCheckedFeatureIds()}
+        self._populate_features_sync(self.list_widgets[self.layer.id()].getDisplayExpression(), preserve_checked=True)
+        if before != {str(fid) for fid in self.getCheckedFeatureIds()}:
+            self._emit_checked_items_update(force_emit=True)
 
     def _population_loading(self, loading):
         """Show loading feedback without replacing the last successful list."""
@@ -2046,7 +2083,7 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             for start in range(0, len(values), chunk_size):
                 chunk = values[start:start + chunk_size]
                 request = self._build_identifier_lookup_request(identifier_field, chunk, identifier_numeric)
-                for feature in safe_iterate_features(self.layer, request):
+                for feature in safe_iterate_features(self._read_layer(), request):
                     try:
                         rows.append(self._row_from_feature(feature, identifier_field, expression, expr, context))
                     except Exception as e:
@@ -2316,8 +2353,13 @@ class QgsCheckableComboBoxFeaturesListPickerWidget(QWidget):
             # Every visible row was read through the current subset in the population task.
             return True
         try:
-            request = self._build_identifier_lookup_request(
-                self._identifier_field_of_layer(identifier_field_name), [id_value], self._identifier_is_numeric())
+            identifier = self._identifier_field_of_layer(identifier_field_name)
+            if identifier:
+                request = self._build_identifier_lookup_request(identifier, [id_value], self._identifier_is_numeric())
+            else:
+                # Without a key the row is its feature id: asked by id, OGR answers a feature its filter hides too
+                from ...adapters.qgis.whole_layer import among
+                request = among([int(id_value)])
             request.setLimit(1)
             try:
                 filter_expression = request.filterExpression()

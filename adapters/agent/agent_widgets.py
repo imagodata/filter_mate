@@ -50,7 +50,21 @@ def value_quoter(layer) -> Callable[[Any], str]:
         from filtermate_core.filter.pk_formatter import sql_string_literal
     if layer is None or classify_layer(layer).subset_is_qgis_expression:
         return quote_value
-    return lambda value: sql_string_literal(value) if isinstance(value, str) else quote_value(value)
+
+    def quoted(value: Any) -> str:
+        if isinstance(value, str):
+            return sql_string_literal(value)
+        return str(int(value)) if isinstance(value, bool) and _ogr_sql(layer) else quote_value(value)
+    return quoted
+
+
+def _ogr_sql(layer) -> bool:
+    """Whether the filter of ``layer`` is read by the SQL of OGR, which knows neither TRUE nor FALSE (a Shapefile, a
+    GeoJSON): a GeoPackage and a database do."""
+    try:
+        return layer.providerType() == "ogr" and (layer.storageType() or "").upper() not in ("GPKG", "SQLITE")
+    except (AttributeError, RuntimeError):
+        return False
 
 
 def widget_layer(widget: Dict[str, Any]):

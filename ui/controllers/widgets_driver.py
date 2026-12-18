@@ -72,6 +72,7 @@ class WidgetsDriver(QObject):
         self.claims = None  # layer id -> the host the user is choosing for on the map, None for none (PanelActions)
         self.facets = None  # what the choices of the panels leave (PanelFacets); None: each widget reads its layer
         self._epochs, self._epoch = {}, 0  # layer id -> when it was first seen here: an id may come back, reloaded
+        self.shares = lambda host_id: False  # a panel: what is chosen in one counts in all of them
         self._mates = {}  # host id -> the host it makes a duo with: their choices select together (``set_mates``)
         self._waiting = set()
         self._closed = False
@@ -89,6 +90,10 @@ class WidgetsDriver(QObject):
         self._selection_timer.timeout.connect(self.refresh_stats)
         self._rasters = self._pointer = self._cuts = None
         self._cut_lines = {}  # (host id, row id) -> (the line of its section, the id of its cloud, half its width)
+        self._others_timer = QTimer(self)
+        self._others_timer.setSingleShot(True)
+        self._others_timer.setInterval(0)
+        self._others_timer.timeout.connect(self._select_others)
         iface = getattr(dock, "iface", None)
         self._canvas = iface.mapCanvas() if iface is not None else None
         self._canvas_slots = []
@@ -163,8 +168,9 @@ class WidgetsDriver(QObject):
                 self._data_changes.get(layer_id, 0))
 
     def _together(self, host_id):
-        """``host_id`` and the host it makes a duo with, when it is there."""
-        return [name for name in (host_id, self._mates.get(host_id)) if name in self._hosts]
+        """``host_id``, the host it makes a duo with, then the others that share their choices with it."""
+        others = [name for name in self._hosts if self.shares(name)] if self.shares(host_id) else []
+        return [name for name in dict.fromkeys((host_id, self._mates.get(host_id), *others)) if name in self._hosts]
 
     def _picks_changed(self, host_id, row_id):
         """A bar was clicked in a chart of a host: its choices select on the layer of the chart."""
@@ -201,8 +207,9 @@ class WidgetsDriver(QObject):
                 # The figures follow the choice, whether it selects something new or not
                 self._selection_timer.start(150)
                 if reading.covers(layer_id):
-                    self._select_left(host_id, reading, None if own else layer_id)
-                    return
+                    self._select_left(host_id, reading, layer_id, own)
+                    if not too_many(layer):
+                        return
         try:
             chosen, charts, asked, pointed = [], [], [], []
             for name in self._together(host_id):
@@ -240,24 +247,28 @@ class WidgetsDriver(QObject):
         except (RuntimeError, AttributeError, TypeError, ValueError):
             logger.debug("Choices could not be selected", exc_info=True)
 
-    def _select_left(self, host_id, reading, clicked=None):
+    def _select_left(self, host_id, reading, chosen_in, own=False):
         """Select what the choices that wait for Filter leave, in each layer read with those of ``host_id``: the places
         chosen, and the visits of those places.
 
         Args:
-            clicked: The layer of the chart just clicked: without a choice left there, its selection goes whoever made
-                it. Elsewhere, only a selection the panels made is taken back.
+            chosen_in: The layer of the widget just used: what it asks takes the place of any selection there. In the
+                others, one made by hand stays.
+            own: Without a choice left in ``chosen_in``, its selection goes only when the panels made it.
         """
         from ...adapters.modules import chart_selection
         from ...adapters.modules.choice_selection import too_many
         for layer_id in reading.layers:
             layer = self._layers.get(layer_id)
-            if layer is None:
+            if layer is None or too_many(layer):
                 continue
             try:
-                ids = None if too_many(layer) else reading.chosen(layer_id)
+                ids = reading.chosen(layer_id)
                 ours = self._selected_by(layer, self._together(host_id))
-                if ids is None and not ours and layer_id != clicked or ours and ids == self._last_selected[layer_id][1]:
+                if ours and ids == self._last_selected[layer_id][1]:
+                    continue
+                if not ours and (layer_id != chosen_in and (ids is None or layer.selectedFeatureCount())
+                                 or ids is None and own):
                     continue
                 self._select_chart(layer, "", host_id, partial(chart_selection.select_ids, ids=ids or ()))
             except (RuntimeError, AttributeError, TypeError, ValueError):
@@ -269,12 +280,23 @@ class WidgetsDriver(QObject):
         return last is not None and last[0] in hosts and self._same_selection(layer, last[1])
 
     def drop_selection(self, host_id):
-        """The choices of a host were taken back at once (« Reset all »): so is the selection they made."""
+        """The choices of a host were taken back at once (« Reset all »), or go with it: so is the selection they made.
+        What the other panels still choose is selected again, once the panels are as they will be."""
         from ...adapters.modules import chart_selection
         for layer_id in list(self._last_selected):
             layer = self._layers.get(layer_id)
             if layer is not None and self._selected_by(layer, self._together(host_id)):
                 self._select_chart(layer, "", host_id, chart_selection.select)
+                self._others_timer.start()
+
+    def _select_others(self):
+        host_id = next((name for name in self._hosts if self.shares(name)), None)
+        if self._closed or host_id is None or self.facets is None:
+            return
+        self.facets.turn()
+        reading = self.facets.of(host_id)
+        if reading is not None:
+            self._select_left(host_id, reading, None)
 
     @staticmethod
     def _selected_ids(layer):
@@ -291,7 +313,7 @@ class WidgetsDriver(QObject):
 
     def _clear_picks(self, layer_id, origin=None, *, scope=None):
         options = {} if scope is None else {"scope": scope}
-        kept = (origin, self._mates.get(origin))  # the two panels of a duo choose together
+        kept = {origin, *(self._together(origin) if origin is not None else ())}  # they choose together
         for key, host in list(self._hosts.items()):
             clear = getattr(host, "clear_picks", None)
             if key not in kept and callable(clear):
@@ -395,6 +417,11 @@ class WidgetsDriver(QObject):
                     layer = agent_widgets.widget_layer(row)
                     if layer is not None:
                         wanted[layer.id()] = layer
+                # The layer it counts by, or tells the linked features of: its figures change with that one too
+                other = (row.get("per") or row.get("related") or {}).get("layer_id")
+                layer = agent_widgets.widget_layer({"layer_id": other}) if other else None
+                if layer is not None:
+                    wanted.setdefault(layer.id(), layer)
         for layer_id, layer in list(self._layers.items()):
             if wanted.get(layer_id) is not layer:
                 self._disconnect(self._layer_slots.pop(layer_id))
@@ -469,6 +496,7 @@ class WidgetsDriver(QObject):
             self._stat_timer.stop()
             self._color_timer.stop()
             self._selection_timer.stop()
+            self._others_timer.stop()
 
     def _layers_changed(self, *_args):
         if self._pointer is not None:
@@ -565,7 +593,10 @@ class WidgetsDriver(QObject):
                 if row["kind"] in choosers.CHOOSERS:
                     self._show_chooser(host, row, reading)
                 elif reading is not None and reading.counts(row):
-                    self._show_left(host_id, host, row, reading, selections)
+                    try:
+                        self._show_left(host_id, host, row, reading, selections)
+                    except (AttributeError, IndexError, KeyError, RuntimeError, TypeError, ValueError):
+                        logger.warning("The figures of a widget were not shown", exc_info=True)  # the others are
                 elif row["kind"] in (STAT, CHART):
                     scope = row.get("scope", SELECTION)
                     extent = (agent_widgets.canvas_extent(agent_widgets.widget_layer(row), self._canvas)
@@ -1188,6 +1219,7 @@ class WidgetsDriver(QObject):
         self._stat_timer.stop()
         self._color_timer.stop()
         self._selection_timer.stop()
+        self._others_timer.stop()
         self._bars_shown.clear()
         self._readings.clear()
         self._opened.clear()

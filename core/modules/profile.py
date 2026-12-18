@@ -124,15 +124,15 @@ class ProjectProfile:
 @dataclass(frozen=True)
 class Proposal:
     """A panel to offer. ``rows``: ``{kind, layer_id, layer_name, field, title, options}``, ``options`` being the
-    arguments of the constructor of the kind (``kinds.get(kind).make``). ``auto``: the wish that the panel applies
-    itself when its choices change, for a version of the model that knows the option. ``title_said`` and
+    arguments of the constructor of the kind (``kinds.get(kind).make``). ``auto``: the panel filters by itself
+    when a choice changes; a choice only selects otherwise, and Filter filters (asked on 17/12/2026). ``title_said`` and
     ``reason_said``: ``(message, *values)`` of ``title`` and ``reason``."""
 
     kind: str
     title: str
     reason: str
     rows: Tuple[Dict[str, Any], ...]
-    auto: bool = True
+    auto: bool = False
     title_said: Tuple[Any, ...] = ()
     reason_said: Tuple[Any, ...] = ()
 

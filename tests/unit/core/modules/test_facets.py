@@ -51,9 +51,21 @@ def test_a_choice_on_the_places_leaves_the_districts_alone():
 
 def test_a_choice_on_the_visits_keeps_the_places_that_have_one():
     found = facets(("w3", "v", {100, 103, 105}))
-    assert found.kept("l") == {10, 13} and found.kept("v") == {100, 103}  # 105 is the visit of no place
+    assert found.kept("l") == {10, 13} and found.kept("v") == {100, 103, 105}  # the visit of no place is chosen too
     assert found.kept("q") is None
-    assert found.follows() == [Follow("l", "id", (10, 13)), Follow("v", "lieu_id", (10, 13))]
+    assert found.follows() == [Follow("l", "id", (10, 13))]  # the visits have their own filter already
+
+
+def test_the_layers_under_one_place_follow_what_the_others_ask():
+    """Two layers under the places: what is chosen in one reaches the other through the places, and not itself."""
+    columns = {**COLUMNS, ("p", "lieu_id"): {200: 10, 201: 11, 202: 13, 203: None}}
+    layers = dict(LAYERS, p=frozenset({200, 201, 202, 203}))
+    links = LINKS + (Link("l", "id", "p", "lieu_id"),)
+    found = Facets(layers, links, lambda layer, field: columns[layer, field],
+                   [Criterion("w3", "v", frozenset({100, 103, 105})), Criterion("w4", "p", frozenset({200, 201}))], "l")
+    assert found.kept("l") == {10} and found.kept("v") == {100} and found.kept("p") == {200}
+    assert found.kept("v", without=["w4"]) == {100, 103, 105} and found.kept("p", without=["w4"]) == {200, 202}
+    assert found.follows(["w4"]) == [Follow("l", "id", (10, 13)), Follow("p", "lieu_id", (10, 13))]
 
 
 def test_the_choices_above_and_under_the_subject_are_crossed():

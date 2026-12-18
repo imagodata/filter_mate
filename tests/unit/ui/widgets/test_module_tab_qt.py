@@ -92,7 +92,7 @@ def real_qt(monkeypatch):
     for name, value in (("QtCore", QtCore), ("QtGui", QtGui), ("QtWidgets", QtWidgets)):
         monkeypatch.setitem(sys.modules, "qgis.PyQt." + name, value)
     monkeypatch.setattr(sys.modules["qgis.gui"], "QgsFieldExpressionWidget", _FieldPicker)
-    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFieldProxyModel", types.SimpleNamespace(Numeric=1, AllTypes=2))
+    monkeypatch.setattr(sys.modules["qgis.core"], "QgsFieldProxyModel", types.SimpleNamespace(Numeric=1, AllTypes=2, Date=4))
     yield
     _APP.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
     _APP.processEvents()
@@ -2128,6 +2128,9 @@ def test_widget_editor_filters_numeric_fields_and_retains_spatial_target_choices
 
         def isNumeric(self):
             return self._numeric
+
+        def type(self):
+            return 6 if self._numeric else 10  # a number, a text
 
     class Layer:
         def __init__(self, name):

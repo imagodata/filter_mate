@@ -3,10 +3,9 @@
 16/12/2026)."""
 from __future__ import annotations
 
-from datetime import date
 from typing import Any, Dict, List, Mapping, Optional
 
-from qgis.PyQt.QtCore import QDate, QLocale, QRectF, QSize, Qt, pyqtSignal
+from qgis.PyQt.QtCore import QDate, QEvent, QLocale, QRectF, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QFontMetrics, QPainter
 from qgis.PyQt.QtWidgets import QDateEdit, QHBoxLayout, QLabel, QSizePolicy, QToolTip, QWidget
 
@@ -151,27 +150,44 @@ class DateBars(QWidget):
 
 
 class DayEdit(QDateEdit):
-    """A day: the first or the last one of the field while none is chosen."""
+    """A day: the first or the last one of the field while none is chosen, « — » when the field is not read."""
+
+    NONE = QDate(100, 1, 1)  # the first day Qt takes: it stands for no day, and is shown as « — »
 
     def __init__(self, parent: Optional[QWidget] = None) -> None:
         super().__init__(parent)
         self.setCalendarPopup(True)
         shape = QLocale().dateFormat(QLocale.FormatType.ShortFormat)
         self.setDisplayFormat(shape if "yyyy" in shape else shape.replace("yy", "yyyy"))
+        self.setMinimumDate(self.NONE)  # 1752 otherwise: an older day would be shown as that one, and filtered by it
+        self.setSpecialValueText("—")
         self.setKeyboardTracking(False)
         self.setFixedHeight(30)
         self.setMinimumWidth(0)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self.show_day(None)
+        calendar = self.calendarWidget()
+        if calendar is not None:
+            calendar.installEventFilter(self)
 
-    def day(self) -> str:
-        return self.date().toString(Qt.DateFormat.ISODate)
+    def day(self) -> Optional[str]:
+        """The day shown; None for none."""
+        return None if self.date() == self.NONE else self.date().toString(Qt.DateFormat.ISODate)
 
     def show_day(self, text: Optional[str]) -> None:
         day = QDate.fromString(text or "", Qt.DateFormat.ISODate)
-        if day.isValid() and day != self.date():
+        day = day if day.isValid() and day > self.NONE else self.NONE
+        if day != self.date():
             self.blockSignals(True)
             self.setDate(day)
             self.blockSignals(False)
+
+    def eventFilter(self, watched: Any, event: Any) -> bool:  # noqa: N802 - Qt name
+        """Its calendar opens on this month while no day is shown, not on the year 100."""
+        if event.type() == QEvent.Type.Show and self.date() == self.NONE:
+            today = QDate.currentDate()
+            QTimer.singleShot(0, lambda: watched.setCurrentPage(today.year(), today.month()))
+        return super().eventFilter(watched, event)
 
 
 class PeriodControl(RowControl):
@@ -200,8 +216,8 @@ class PeriodControl(RowControl):
         self._selection_note(column)
         self.presets.chosen.connect(self._preset)
         self.bars_view.clicked.connect(self._bar)
-        self.first.dateChanged.connect(lambda _day: self._typed())
-        self.last.dateChanged.connect(lambda _day: self._typed())
+        self.first.dateChanged.connect(lambda _day: self._typed(self.first))
+        self.last.dateChanged.connect(lambda _day: self._typed(self.last))
         self._show()
 
     def set_dates(self, dates: Any) -> None:
@@ -257,7 +273,7 @@ class PeriodControl(RowControl):
         self._emit()
 
     def _preset(self, key: str) -> None:
-        self._choose(*periods.bounds(key, date.today()), key if key != EVERY else "")
+        self._choose(*periods.bounds(key, periods.today()), key if key != EVERY else "")
 
     def _bar(self, index: int) -> None:
         """The days of a bar; clicked again, every day."""
@@ -266,12 +282,17 @@ class PeriodControl(RowControl):
         taken = (self.widget.get("low"), self.widget.get("high")) == (low, high)
         self._choose(*((None, None) if taken else (low, high)))
 
-    def _typed(self) -> None:
-        """A day typed or picked: at the first or the last one of the field, that end stays open."""
-        spans, low, high = self.bars_view.spans, self.first.day(), self.last.day()
-        if spans is not None:
-            low = None if low == spans.first and not self.widget.get("low") else low
-            high = None if high == spans.last and not self.widget.get("high") else high
+    def _typed(self, box: DayEdit) -> None:
+        """A day typed or picked in ``box``; the other end stays as it was chosen, open when it was not. At the first
+        or the last day of the field, an end that was open stays open."""
+        spans, row = self.bars_view.spans, self.widget
+        low, high = row.get("low"), row.get("high")
+        if box is self.first:
+            low = box.day()
+            low = None if spans is not None and low == spans.first and not row.get("low") else low
+        else:
+            high = box.day()
+            high = None if spans is not None and high == spans.last and not row.get("high") else high
         if low and high and low > high:
             low, high = high, low
         self._choose(low, high)

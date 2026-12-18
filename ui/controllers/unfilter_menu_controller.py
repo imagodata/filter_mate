@@ -46,6 +46,12 @@ def _operations():
     return operations
 
 
+def _before_run_key() -> str:
+    """Where the parameters of a run carry what each layer held before it (UndoRedoHandler.push_filter_to_history)."""
+    from ...adapters.undo_redo_handler import BEFORE_RUN
+    return BEFORE_RUN
+
+
 def _turn_checkpoint():
     from ...adapters.agent.turn_checkpoint import TurnCheckpoint
     return TurnCheckpoint
@@ -246,13 +252,15 @@ class UnfilterMenuController(QObject):
         try:
             rows = self._rows()
             self.filtered = bool(rows)
+            nothing = _tr("No active filter")
             if active_module_id(self._dock) is not None:
                 self._dock._fm_modules.update_actions()
                 if not self._dock_enabled:
                     button.setEnabled(False)
+                elif button.isEnabled() and button.toolTip() == nothing and self._original_tip is not None:
+                    button.setToolTip(self._original_tip)  # the panel has something to give back: not « no filter »
                 return
             button.setEnabled(bool(rows) and self._dock_enabled)
-            nothing = _tr("No active filter")
             shown = button.toolTip()
             if not rows and shown != nothing:
                 self._original_tip = shown
@@ -392,6 +400,37 @@ class UnfilterMenuController(QObject):
         """What the custom panels served wrote on these layers, taken back by them; the ids of those they held."""
         return set(self._dock._fm_modules.release(layer_ids, whole, panels)) if self._served(panels) else set()
 
+    def _app(self):
+        """The app is ``filter_mate_app`` (the initializer of the plugin), ``app`` on the former path."""
+        return getattr(self._dock, "filter_mate_app", None) or getattr(self._dock, "app", None)
+
+    def _held_by_filtering(self, layer_ids: Sequence[str]):
+        """(the layer FILTERING works on, the filter it holds) when it is one of these and the dock keeps its
+        history; None otherwise: the steps of Undo and Redo are about that layer."""
+        layer = getattr(self._dock, "current_layer", None)
+        try:
+            if (layer is None or layer.id() not in layer_ids
+                    or layer.id() not in (getattr(self._dock, "PROJECT_LAYERS", None) or {})):
+                return None
+            subset = layer.subsetString() or ""
+        except (RuntimeError, AttributeError):  # removed since, or no vector layer
+            return None
+        return (layer, subset) if subset else None
+
+    def _record(self, layer, subset: str) -> None:
+        """An Unfilter of the layer FILTERING works on is a step Undo takes back, as the one of the historical task
+        (H6, 08/12/2026): without it, Undo went back before the filter and emptied the other layers with it."""
+        app = self._app()
+        push = getattr(app, "_push_filter_to_history", None)
+        if not callable(push):
+            return
+        try:
+            parameters = {"task": {"layers": [], "history_label": "Unfilter", _before_run_key(): {layer.id(): subset}}}
+            push(layer, parameters, layer.featureCount(), layer.providerType(), 1)
+            app.update_undo_redo_buttons()
+        except Exception:  # the layer is unfiltered: the history is a help
+            logger.warning("Unfilter not recorded in the history", exc_info=True)
+
     def _unfilter(self, layer_ids: Sequence[str], panels=None, whole: bool = False) -> None:
         """Put these layers back on their source with no filter, and say which ones changed. A layer a custom panel
         served filters is given back by the panel, that says it: its own conditions, or with ``whole`` all of them."""
@@ -406,11 +445,14 @@ class UnfilterMenuController(QObject):
             if not layer_ids:
                 self._schedule_refresh()
                 return
+            held = self._held_by_filtering(layer_ids)
             report = operations.clear_filters(layer_ids)
         except Exception:  # a message and the log, not the Python error dialog of QGIS
             logger.warning("Unfilter failed", exc_info=True)
             _say("warning", _tr("Unfilter failed: see the FilterMate log"))
             return
+        if held is not None and held[0].id() in report.done:
+            self._record(*held)
         if report.done:
             _say("success", _tr("Unfiltered: {names}").format(names=", ".join(report.done.values())))
         elif getattr(report, "error", ""):  # refused (a task started since the check above), or the layers went

@@ -860,8 +860,9 @@ def s_unfilter_off_check():
     boxes = [action for action in menu.actions() if action.isCheckable()]
     check('FILTERING off, two layers filtered: the menu lists both, with "All filtered layers (2)", "&" shown as is',
           len(rows) == 2 and len(boxes) == 2 and 'All filtered layers (2)' in texts
-          and {box.text() for box in boxes} == {'zones', 'zones && b'}
-          and {box.iconText() for box in boxes} == {'zones', 'zones & b'}, f"rows={len(rows)} texts={texts}")
+          and {box.text().replace(' (active layer)', '') for box in boxes} == {'zones', 'zones && b'}
+          and {box.iconText().replace(' (active layer)', '') for box in boxes} == {'zones', 'zones & b'},
+          f"rows={len(rows)} texts={texts}")
     menu.deleteLater()
     for name in ('zones', 'zones & b'):  # the project as the next steps expect it
         layer(name).setSubsetString('')
