@@ -11014,6 +11014,16 @@ MCP sunucusu açılsın mı?</translation>
         <source>The object clicked in {layers} is too large: draw a zone.</source>
         <translation>{layers} içinde tıklanan nesne çok büyük: bir bölge çizin.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Bir nesnenin noktalarını seç: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Bir binaya tıklayın: noktaları seçilir.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

@@ -11014,6 +11014,16 @@ Vols activar el servidor MCP?</translation>
         <source>The object clicked in {layers} is too large: draw a zone.</source>
         <translation>L'objecte clicat a {layers} és massa gran: dibuixa una zona.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Tria els punts d'un objecte: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Feu clic en un edifici: se'n trien els punts.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>

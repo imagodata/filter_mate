@@ -11014,6 +11014,16 @@ Bật máy chủ MCP?</translation>
         <source>The object clicked in {layers} is too large: draw a zone.</source>
         <translation>Đối tượng được nhấp trong {layers} quá lớn: hãy vẽ một vùng.</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="324"/>
+        <source>Choose the points of an object: {layer}</source>
+        <translation>Chọn các điểm của một đối tượng: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="594"/>
+        <source>Click a building: its points are chosen.</source>
+        <translation>Nhấp vào một công trình: các điểm của nó được chọn.</translation>
+    </message>
 </context>
 <context>
     <name>ExploringController</name>
