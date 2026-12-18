@@ -495,6 +495,7 @@ class AgentChatController(QObject):
         self.panel.provider_forgotten.connect(self._on_provider_forgotten)
         self.panel.settings_tab_requested.connect(lambda tab: self.open_settings(tab=tab))
         self.panel.setup_requested.connect(self.start_setup)
+        self.panel.panels_requested.connect(self.build_by_hand)
         self.panel.tour_requested.connect(self.show_tour)
         self.panel.feedback_requested.connect(self._open_feedback)
         self.panel.shown.connect(self._on_panel_shown)
@@ -692,6 +693,7 @@ class AgentChatController(QObject):
         self.panel.set_ready(values.ready, "" if self._header_label is not None else destination,
                              local=runs_on_this_computer(getattr(values, "preset", ""), getattr(values, "base_url", ""),
                                                          getattr(values, "model", "")))
+        self.panel.set_by_hand(self._panels() is not None)
         self.panel.set_effort_options(effort_levels(values.preset, values.model) if values.ready else (),
                                       read_effort(values))
         if hasattr(self.panel, 'cloud_action'):
@@ -1510,6 +1512,28 @@ class AgentChatController(QObject):
         if card is not None and not card.done:
             card.finish(True)
         self._wizard.start()  # cards of choices: no model, nothing sent
+        return True
+
+    def _panels(self):
+        """The panels of the dock when it builds them (« + »), else None: a chat alone, a dock closing."""
+        controller = getattr(self._parent_widget, "_fm_modules", None)
+        return controller if callable(getattr(controller, "add_panels", None)) else None
+
+    def build_by_hand(self) -> bool:
+        """« Build a duo by hand » of the welcome: the page of « + », as its button of the dock opens it (the duos
+        read in the project, or the dialog of a panel in a dock without tabs). Nothing is sent, no model is needed.
+        True when it opened."""
+        controller = self._panels()
+        if controller is None:
+            return False
+        ready = getattr(controller, "ready", None)
+        try:
+            if ready is not None and ready.showing():
+                return True  # there already: « + » pressed again would close it
+            controller.add_panels()
+        except Exception:  # noqa: BLE001 - a page that does not open is no failure of the agent
+            logger.exception("Agent: the page of the panels did not open from the welcome")
+            return False
         return True
 
     def show_tour(self) -> bool:

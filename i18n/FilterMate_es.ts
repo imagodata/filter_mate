@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>Clic derecho para elegir otras capas</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>Estos paneles filtran en cada elección: nada espera a Filtrar.</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ Turn the MCP server on?</source>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Sin el agente, FilterMate filtra, explora y exporta como antes, y usted monta sus paneles a mano.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Montar un dúo a mano</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -9205,6 +9220,101 @@ Turn the MCP server on?</source>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Un ráster admite un rango, una lista de clases o los valores de una zona: no tiene entidades que contar ni dibujar.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Objeto seleccionado con el clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>SAM 2.1 delinea el siguiente objeto en el que se haga clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Color</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>El color delinea el siguiente objeto en el que se haga clic: los píxeles parecidos al seleccionado, a su alrededor</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>SAM 2.1 no está instalado: instálelo en EXPLORING, el color delinea los objetos</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Haga clic en un objeto del mapa con «Delinear un objeto», en el margen.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Similares</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Similitud</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Similitud mínima</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>El color no mide la similitud: se muestra todo lo que ha encontrado</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Conservado</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Rechazado</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>{0} % similar</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Conservados: {0}, rechazados: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>No mostrados: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Haga clic en un objeto con «Delinear un objeto», en el margen: se buscan sus similares en el mapa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Ningún objeto similar en el mapa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Ninguno es tan similar: baje la similitud.</translation>
     </message>
 </context>
 <context>
@@ -10475,6 +10585,46 @@ Turn the MCP server on?</source>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} por «{panel}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 capa</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} capas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Las demás capas contadas</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Quitar el filtro de esta capa</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>{count} conservados</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>Deshacer la elección de entidades en EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>Quitar el filtro de la capa de origen y de las capas que filtrar</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Quitar filtro</translation>
@@ -11068,6 +11218,56 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Elegir los puntos de un objeto: estos paneles no tienen lista de las clases de {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Delinear un objeto: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Haga clic en un objeto: se delinea en su tarjeta.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>El objeto en el que hizo clic en {layers} es demasiado grande para delinearlo.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, objetos delineados</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>Historial del proyecto…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>Devolver los paneles al panel acoplado</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>Abrir los paneles en su ventana: el dashboard y las relaciones</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Buscar los objetos similares en el mapa: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Buscar los objetos similares: primero delinee un objeto con el botón de arriba</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Buscando los objetos similares en el mapa…</translation>
     </message>
 </context>
 <context>
@@ -16430,6 +16630,76 @@ Asegúrese de que la tabla PostgreSQL tenga un PRIMARY KEY definido.</translatio
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Corte</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Objeto seleccionado con el clic</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>Filtrar directamente</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>Termine primero la edición del panel.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>Cada elección en «{panel}» y «{mate}» filtra al instante, sin el botón Filtrar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>Cada elección en «{panel}» filtra al instante, sin el botón Filtrar.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>Interseca</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>Contiene</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>Es disjunto</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>Es igual</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>Toca</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>Se superpone</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>Está dentro de</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>Cruza</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Objetos similares</translation>
     </message>
 </context>
 <context>
@@ -23363,6 +23633,16 @@ Carpeta: {6}</translation>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>No se pudo restaurar el filtro: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>Filtro: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>Filtro global: {0} capas</translation>
     </message>
 </context>
 <context>

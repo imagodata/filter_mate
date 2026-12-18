@@ -91,6 +91,11 @@
         <source>Right-click to choose other layers</source>
         <translation>Δεξί κλικ για επιλογή άλλων επιπέδων</translation>
     </message>
+    <message>
+        <location filename="../ui/controllers/action_tips.py" line="56"/>
+        <source>These panels filter at each choice: nothing waits for Filter.</source>
+        <translation>Αυτά τα πάνελ φιλτράρουν σε κάθε επιλογή: τίποτα δεν περιμένει το Φίλτρο.</translation>
+    </message>
 </context>
 <context>
     <name>AgentAreaChip</name>
@@ -8358,6 +8363,16 @@ Turn the MCP server on?</source>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Χωρίς τον πράκτορα, το FilterMate φιλτράρει, εξερευνά και εξάγει όπως πριν, και φτιάχνετε τα πάνελ σας με το χέρι.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Δημιουργία ντουέτου με το χέρι</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>
@@ -9205,6 +9220,101 @@ Turn the MCP server on?</source>
         <location filename="../adapters/modules/raster_rows.py" line="157"/>
         <source>A raster takes a range, a list of classes or the values of a zone: it has no features to count nor to draw.</source>
         <translation>Ένα ράστερ δέχεται εύρος, λίστα κλάσεων ή τις τιμές μιας ζώνης: δεν έχει οντότητες για μέτρηση ή σχεδίαση.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="154"/>
+        <source>Clicked object</source>
+        <translation>Αντικείμενο του κλικ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="67"/>
+        <source>SAM 2.1 outlines the next object clicked</source>
+        <translation>Το SAM 2.1 σχεδιάζει το περίγραμμα του επόμενου αντικειμένου στο οποίο θα κάνετε κλικ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>Colour</source>
+        <translation>Χρώμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="68"/>
+        <source>The colour outlines the next object clicked: the pixels like the one clicked, around it</source>
+        <translation>Το χρώμα σχεδιάζει το περίγραμμα του επόμενου αντικειμένου στο οποίο θα κάνετε κλικ: τα εικονοστοιχεία που μοιάζουν με αυτό του κλικ, γύρω του</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="115"/>
+        <source>SAM 2.1 is not installed: install it in EXPLORING, the colour outlines the objects</source>
+        <translation>Το SAM 2.1 δεν είναι εγκατεστημένο: εγκαταστήστε το στο EXPLORING, το χρώμα σχεδιάζει τα περιγράμματα των αντικειμένων</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/clicked_object_control.py" line="120"/>
+        <source>Click an object on the map with “Outline an object”, in the margin.</source>
+        <translation>Κάντε κλικ σε ένα αντικείμενο του χάρτη με το «Σχεδίαση περιγράμματος αντικειμένου», στο περιθώριο.</translation>
+    </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>Παρόμοια</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>Ομοιότητα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>Ελάχιστη ομοιότητα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0} %</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>Το χρώμα δεν μετρά την ομοιότητα: εμφανίζονται όλα όσα βρέθηκαν</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>Διατηρήθηκε</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>Απορρίφθηκε</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>{0} % παρόμοιο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>Διατηρούνται: {0}, απορρίφθηκαν: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>Δεν εμφανίζονται: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>Κάντε κλικ σε ένα αντικείμενο με «Σχεδίαση περιγράμματος αντικειμένου», στο περιθώριο: τα παρόμοιά του αναζητούνται στον χάρτη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>Κανένα παρόμοιο αντικείμενο στον χάρτη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>Κανένα δεν είναι τόσο παρόμοιο: μειώστε την ομοιότητα.</translation>
     </message>
 </context>
 <context>
@@ -10475,6 +10585,46 @@ Turn the MCP server on?</source>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} από «{panel}»</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ 1 layer</source>
+        <translation>+ 1 επίπεδο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="55"/>
+        <source>+ {count} layers</source>
+        <translation>+ {count} επίπεδα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="157"/>
+        <source>The other layers counted</source>
+        <translation>Τα άλλα επίπεδα που μετρήθηκαν</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/criteria_band.py" line="251"/>
+        <source>Remove the filter of this layer</source>
+        <translation>Αφαίρεση του φίλτρου αυτού του επιπέδου</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/target_counts.py" line="492"/>
+        <source>{count} kept</source>
+        <translation>Διατηρούνται {count}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="478"/>
+        <source>Take back the features chosen in EXPLORING</source>
+        <translation>Αναίρεση των οντοτήτων που επιλέχθηκαν στο EXPLORING</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/selection_strip.py" line="475"/>
+        <source>Remove the filter of the source layer and of the layers to filter</source>
+        <translation>Κατάργηση του φίλτρου του επιπέδου προέλευσης και των επιπέδων προς φιλτράρισμα</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Κατάργηση φίλτρου</translation>
@@ -11068,6 +11218,56 @@ Turn the MCP server on?</source>
         <location filename="../ui/controllers/panel_actions.py" line="819"/>
         <source>Choose the points of an object: these panels have no list of the classes of {layer}</source>
         <translation>Επιλογή των σημείων ενός αντικειμένου: αυτά τα πάνελ δεν έχουν λίστα με τις κλάσεις του {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="364"/>
+        <source>Outline an object: {layer}</source>
+        <translation>Σχεδίαση περιγράμματος αντικειμένου: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="641"/>
+        <source>Click an object: it is outlined in its card.</source>
+        <translation>Κάντε κλικ σε ένα αντικείμενο: το περίγραμμά του σχεδιάζεται στην κάρτα του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="941"/>
+        <source>The object clicked in {layers} is too large to be outlined.</source>
+        <translation>Το αντικείμενο στο οποίο κάνατε κλικ στα {layers} είναι πολύ μεγάλο για να σχεδιαστεί το περίγραμμά του.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1295"/>
+        <source>{layer}, objects outlined</source>
+        <translation>{layer}, αντικείμενα με περίγραμμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="550"/>
+        <source>Project history…</source>
+        <translation>Ιστορικό του έργου…</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="187"/>
+        <source>Bring the panels back to the dock</source>
+        <translation>Επαναφορά των πάνελ στο dock</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/duo_tabs.py" line="188"/>
+        <source>Open the panels in their window: the dashboard and the relations</source>
+        <translation>Άνοιγμα των πάνελ στο παράθυρό τους: ο πίνακας ελέγχου και οι σχέσεις</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>Αναζήτηση παρόμοιων αντικειμένων στον χάρτη: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>Αναζήτηση παρόμοιων αντικειμένων: σχεδιάστε πρώτα το περίγραμμα ενός αντικειμένου με το κουμπί από πάνω</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>Αναζήτηση παρόμοιων αντικειμένων στον χάρτη…</translation>
     </message>
 </context>
 <context>
@@ -16430,6 +16630,76 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/dialogs/module_editor.py" line="241"/>
         <source>Section</source>
         <translation>Τομή</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="243"/>
+        <source>Clicked object</source>
+        <translation>Αντικείμενο του κλικ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1416"/>
+        <source>Filter directly</source>
+        <translation>Άμεσο φιλτράρισμα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1363"/>
+        <source>Finish editing the panel first.</source>
+        <translation>Ολοκληρώστε πρώτα την επεξεργασία του πάνελ.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1425"/>
+        <source>Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.</source>
+        <translation>Κάθε επιλογή στα πάνελ «{panel}» και «{mate}» φιλτράρει αμέσως, χωρίς το κουμπί Φίλτρο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/modules_controller.py" line="1427"/>
+        <source>Each choice in “{panel}” filters at once, without the Filter button.</source>
+        <translation>Κάθε επιλογή στο πάνελ «{panel}» φιλτράρει αμέσως, χωρίς το κουμπί Φίλτρο.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Intersect</source>
+        <translation>Τέμνει</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Contain</source>
+        <translation>Περιέχει</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Disjoint</source>
+        <translation>Ασύνδετο</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="86"/>
+        <source>Equal</source>
+        <translation>Ισούται</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Touch</source>
+        <translation>Αγγίζει</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Overlap</source>
+        <translation>Επικαλύπτει</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Are within</source>
+        <translation>Βρίσκεται εντός</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/spatial_row.py" line="87"/>
+        <source>Cross</source>
+        <translation>Διασταυρώνεται</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>Παρόμοια αντικείμενα</translation>
     </message>
 </context>
 <context>
@@ -23363,6 +23633,16 @@ Folder: {6}</source>
         <location filename="../adapters/undo_redo_handler.py" line="67"/>
         <source>Could not restore the filter: {0}</source>
         <translation>Δεν ήταν δυνατή η αποκατάσταση του φίλτρου: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="940"/>
+        <source>Filter: {0}</source>
+        <translation>Φίλτρο: {0}</translation>
+    </message>
+    <message>
+        <location filename="../adapters/undo_redo_handler.py" line="975"/>
+        <source>Global filter: {0} layers</source>
+        <translation>Καθολικό φίλτρο: {0} επίπεδα</translation>
     </message>
 </context>
 <context>

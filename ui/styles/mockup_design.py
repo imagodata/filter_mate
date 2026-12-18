@@ -136,6 +136,7 @@ ICON_BODIES: Dict[str, str] = {
              '5.7 5.7l1-1"/>',
     'unchain': '<path d="M12 17.7l-1 1a4 4 0 0 1-5.7-5.7l3-3"/><path d="M12 6.3l1-1a4 4 0 0 1 5.7 5.7l-3 3"/>',
     'list': '<path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/>',
+    'window': '<path d="M3 5h18v14H3zM3 9h18M9 9v10"/>',  # the panels window, at the end of the row of tabs
     # What a layer holds, beside its name in the card of a widget
     'layer_polygon': '<path d="M5 6l12-2 3 12-11 4z"/>',
     'layer_line': '<path d="M3 18l6-9 6 5 6-9"/>',
@@ -151,6 +152,7 @@ ICON_BODIES: Dict[str, str] = {
     'drop': '<path d="M14 4l6 6M12 6l6 6M15 9l-8.5 8.5L3 21l1-4.5L12.5 8"/>',
     'draw_zone': '<path d="M4 7l7-3 9 5-2 10-11 1z"/>',
     'outline_object': '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/>',
+    'find_alike': '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM17 14v6M14 17h6"/>',
     'cut_place': '<path d="M3 19h18M5 19v-6l4-4 4 4v6M17 19V9M14.5 11a2.5 3.5 0 1 0 5 0 2.5 3.5 0 1 0-5 0"/>',
     'layer_add': '<path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M19 17v5M16.5 19.5h5"/>',
     'half_above': '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 12h16M8 8h8"/>',

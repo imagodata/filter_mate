@@ -9,10 +9,12 @@ from qgis.PyQt.QtWidgets import QApplication, QHBoxLayout, QLabel, QLineEdit, QM
 from ...adapters.modules import store
 from ...core.modules import choosers, duos, model, split
 from ...core.modules.apply_plan import last_spatial, settings
+from ...core.modules.clicked_object import CLICKED_OBJECT, SHOWN as OBJECT_SHOWN
+from ...core.modules.similar_objects import CHOICES as ALIKE_CHOICES, SHOWN as ALIKE_SHOWN, SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.criteria import criteria
 from ...core.modules.errors import WidgetError
-from ...core.modules.spatial import chooses
+from ...core.modules.spatial import chooses, takes_over
 from ...core.modules.widget_types import pick_criterion, pick_refusal
 from ..layout.section_registry import REGISTRY, Section
 from ..layout.action_context import MODULE_ACTIONS, take_module_action
@@ -128,7 +130,8 @@ class ModulesController(QObject):
             self._view.set_panels(criteria, self.create_button, self.link)
             band = getattr(self._view, "band", None)
             if callable(getattr(band, "set_unfilter", None)):  # replaces the one of a controller gone: no signal left
-                band.set_unfilter(lambda: criteria.unfilter(self._view.said()))
+                band.set_unfilter(lambda: criteria.unfilter(self._view.said()),
+                                  lambda layer_id: criteria.unfilter_layer(self._view.said(), layer_id))
         self.reload()
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(500)
@@ -387,11 +390,36 @@ class ModulesController(QObject):
                 # (HistoryController.focus): on while they have it to take
                 steps[side] = takes if where == "agent" else takes or steps[side]
         return dict(filter=not busy and any(self.can_filter(held[name]) and self._tabs[name].is_valid()
-                                            for name in names),
+                                            and self._has_to_filter(held[name]) for name in names),
                     undo=not busy and steps[0], redo=not busy and steps[1],
                     unfilter=not busy and (any(held[name].get("applied") for name in names)
                                            or getattr(getattr(self._dock, "_unfilter_menu", None), "filtered", False)
                                            is True))
+
+    def _has_to_filter(self, module):
+        """Whether Filter has something to do for ``module``: always in a panel that waits for it; in one that filters
+        at each choice (« Filter directly »), only while a choice waits (held as slow, refused, or made before the
+        option was ticked) or while its layers lost its filter. The mockup has no Filter there: « rien à valider »."""
+        if not module.get("auto") or self._duos._waits(module):
+            return True
+        # Its layers no longer hold what it left on them (FILTERING, the agent, a spatial filter of the other panel
+        # took it off): Filter gives it back, as it always did (``DuoActions._filter``).
+        from ...adapters.modules import runner
+        return runner.state_of(module, self._project) == "changed"
+
+    def direct_idle(self):
+        """Whether Filter is off because the panels that have the bar filter at each choice and none waits: what its
+        tooltip then says (ui/controllers/action_tips.py)."""
+        module_id = self.active_id()
+        if self._closed or self._loading or module_id is None:
+            return False
+        modules = self.modules()
+        held = {item["id"]: item for item in modules}
+        if module_id not in held:
+            return False
+        names = [name for name in self._duos.acting(module_id, modules) if name in held and name in self._tabs
+                 and self.can_filter(held[name])]
+        return bool(names) and not any(self._has_to_filter(held[name]) for name in names)
 
     def panel_state(self, module_id):
         """What the banner of the panels window says of a panel and offers for it (ui/layout/panels_zones.py), named:
@@ -886,6 +914,11 @@ class ModulesController(QObject):
             row.update(id=old["id"], on=old.get("on", True), icon=chosen or row.get("icon"))
             if old.get("collapsed") is True:
                 row["collapsed"] = True  # the fold of a group is not a setting of the form: it stays
+            if old["kind"] == row["kind"] == CLICKED_OBJECT:  # what outlines is chosen on the card; its object stays
+                row.update({name: old[name] for name in OBJECT_SHOWN  # with its photo
+                            if name in old and (name == "engine" or old["layer_id"] == row["layer_id"])})
+            if old["kind"] == row["kind"] == SIMILAR_OBJECTS and old["layer_id"] == row["layer_id"]:
+                row.update({name: old[name] for name in ALIKE_SHOWN + ALIKE_CHOICES if name in old})  # its search stays
             if (old["kind"], old["layer_id"], old["field"]) == (row["kind"], row["layer_id"], row["field"]):
                 if row["kind"] in ("range", "values"):
                     row = refreshed_domain(old, row)
@@ -1110,8 +1143,9 @@ class ModulesController(QObject):
         from ...adapters.modules import runner
         from ...adapters.public_api import operations
         # What PanelPass.start and run_native_filter refuse too (an operation of the API, a server filter prepared)
-        # and between the two passes of a duo, that one of another panel would part
-        if (self._feedback is not None or self._duos.running or self._filtering_busy()
+        # and between the two passes of a duo, that one of another panel would part; nor while a click on the map is
+        # heard, the loop of Qt turning (a remote cloud read): the pass would write the filter of the cloud read
+        if (self._feedback is not None or self._duos.running or self._margin.reading or self._filtering_busy()
                 or operations.busy_reason()):
             self._auto_timer.start(AUTO_RETRY_MS)
             return
@@ -1342,6 +1376,107 @@ class ModulesController(QObject):
             run()
         except (model.ModuleError, WidgetError) as exc:
             tab.set_status(str(exc), error=True)
+
+    # --- « Filter directly », in the options of a panel -----------------------------------------------------------
+
+    def direct(self, module_id):
+        """``(the panels « Filter directly » sets from module_id, whether it is on)``. The panels: it and the one the
+        project says it opens with, the two of a duo working on one choice. On: each choice filters by itself
+        (``auto``) in all of them."""
+        modules = self.modules()
+        held = {module["id"]: module for module in modules}
+        names = [name for name in (module_id, model.mate(modules, module_id)) if name in held]
+        return names, bool(names) and all(held[name].get("auto") for name in names)
+
+    def _direct_refusal(self, names):
+        """Why « Filter directly » cannot change now for the panels ``names``, "" when it can."""
+        if not store.writable():
+            return _tr("This project uses a newer custom panel format.")
+        if self.working():
+            return _tr("Wait for filtering to finish.")
+        held = {module["id"]: module for module in self.modules()}
+        hosts = {self._widget_host(name, row["id"]) for name in names for row in held[name]["rows"]}
+        if any(self._panel_editing(host) for host in hosts | {model.section_key(name) for name in names}):
+            # A value changed in a layout session is never applied by itself, at its end either (``_resume_auto``)
+            return _tr("Finish editing the panel first.")
+        return ""
+
+    def can_set_direct(self, module_id):
+        names, _on = self.direct(module_id)
+        return bool(names) and not self._direct_refusal(names)
+
+    def set_direct(self, module_id, on):
+        """« Filter directly » ticked or not in the options of a panel (the mockup of 2026-12-16): from now on each
+        choice in it and in the panel it opens with filters by itself, without the Filter button; unticked, a choice
+        selects on the map again and waits for Filter.
+
+        Ticked while choices wait, they are filtered now, in one step of Undo: the panels say what their layers hold,
+        as after each choice from then on. Unticked, the layers keep the filter they have. It is the « Apply
+        automatically » of the bar of a layout session, for the two panels at once and without a session.
+
+        Raises:
+            ModuleError: While a panel works or is edited, or in a project that cannot be written.
+        """
+        names, _was = self.direct(module_id)
+        if not names or self._closed or self._loading:
+            return
+        refusal = self._direct_refusal(names)
+        if refusal:
+            raise model.ModuleError(refusal)
+        self._flush_tabs()
+        modules = self.modules()
+        for name in names:
+            modules = model.changed_module(modules, name, auto=bool(on))
+        self.save(modules)
+        for name in names:
+            if on:
+                self._driver.drop_selection(model.section_key(name))  # its choices filter, they select no more
+            else:
+                self._slow.pop(name, None)  # Filter is clicked again as before: no word of its own
+                self._auto.pop(name, None)  # a pass that waited its turn: its choice waits for Filter now
+        if on:
+            held = {module["id"]: module for module in self.modules()}
+            waiting = [name for name in names if self._tabs.get(name) is not None and self._duos._waits(held[name])]
+            # A spatial filter takes its targets over: first, the conditions of the other panel are added to it, as
+            # Filter of the bar orders them (``DuoActions._filter``); last, it would take them off without a word.
+            waiting.sort(key=lambda name: not takes_over(held[name]["rows"]))
+            # The passes of one click: one step for Undo (``DuoActions.asked``), that of a pass already waiting
+            lot = next((self._auto[name] for name in waiting if self._auto.get(name) is not None), None)
+            if lot is None and len(waiting) > 1:
+                lot = {}
+            for name in waiting:
+                self._tries.pop(name, None)
+                self._auto.pop(name, None)  # asked again, in this order
+                self._auto[name] = lot
+            if waiting:
+                self._auto_timer.start(0)
+        else:
+            self._driver.reselect()  # what waits for Filter again is selected on the map again
+        self.refresh_status()
+        self.update_actions()
+
+    def fill_direct(self, menu, module_id):
+        """« Filter directly » in ``menu``, the options of the panel ``module_id``: ticked when it is on for it and
+        for the panel it opens with; greyed, with the reason as its tooltip, while it cannot change."""
+        names, on = self.direct(module_id)
+        if not names:
+            return None
+        action = menu.addAction(_tr("Filter directly"))
+        action.setObjectName("action_panel_direct")
+        action.setCheckable(True)
+        action.setChecked(on)
+        refusal = self._direct_refusal(names)
+        action.setEnabled(not refusal)
+        held = {module["id"]: module["title"] for module in self.modules()}
+        both = len(names) > 1
+        action.setToolTip(refusal or (
+            _tr("Each choice in “{panel}” and “{mate}” filters at once, without the Filter button.").format(
+                panel=held[names[0]], mate=held[names[1]]) if both else
+            _tr("Each choice in “{panel}” filters at once, without the Filter button.").format(panel=held[names[0]])))
+        menu.setToolTipsVisible(True)
+        action.triggered.connect(lambda checked=False: self._ask_mate(module_id,
+                                                                     lambda: self.set_direct(module_id, checked)))
+        return action
 
     def can_move_section(self, key):
         return (not self._closed and not self._loading and self._feedback is None and store.writable()

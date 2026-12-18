@@ -17,7 +17,9 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QVariant, pyqtSignal
 
 from ...core.modules import raster_filter
 from ...core.modules.errors import WidgetError
-from ...core.modules.widget_types import MAX_VALUES, PIXELS, RANGE, VALUES, ZONE_VALUES
+from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
+from ...core.modules.widget_types import MAX_VALUES, PICTURE_KINDS, PIXELS, RANGE, VALUES, ZONE_VALUES
 from ..qgis.point_cloud_capability import is_raster_layer as is_raster
 
 try:
@@ -95,8 +97,9 @@ def _bands_of(layer: Any) -> Tuple[int, bool]:
     return layer.bandCount(), kind == "Byte" or "Int" in kind and not kind.startswith("C")
 
 
-def refusal(layer: Any) -> str:
-    """Why no widget filters ``layer``, in the words of the user; "" when one can."""
+def refusal(layer: Any, kind: str = "") -> str:
+    """Why no widget filters ``layer``, in the words of the user; "" when one can. A widget that reads a picture
+    (``PICTURE_KINDS``: an orthophoto) takes one of several bands."""
     from ..qgis.coverage_layers.raster_materialization import raster_reads_remotely
     source, provider = base_of(layer)
     capability = classify(provider, source, is_raster=True)
@@ -110,7 +113,7 @@ def refusal(layer: Any) -> str:
         return _tr("The file of “{0}” cannot be read.").format(layer.name())
     if not layer.crs().isValid():  # QGIS makes no virtual raster without one
         return _tr("“{0}” has no coordinate system: give it one in QGIS to filter it.").format(layer.name())
-    if count != 1:
+    if count != 1 and kind not in PICTURE_KINDS:
         return _tr("“{0}” has {1} bands: a panel filters a raster of one band (heights, a land cover). EXPLORING "
                    "filters this one.").format(layer.name(), count)
     return ""
@@ -124,8 +127,9 @@ def classes(layer: Any) -> List[Tuple[int, str, str]]:
 
 def names(layer: Any, kind: str = "") -> List[str]:
     """The band of ``layer`` a widget of this kind can read, named as its conditions name it."""
-    if refusal(layer) or kind == VALUES and not classes(layer) or kind == ZONE_VALUES and classes(layer):
-        return []
+    if kind in PICTURE_KINDS or refusal(layer) or kind == VALUES and not classes(layer) \
+            or kind == ZONE_VALUES and classes(layer):
+        return []  # a picture is read as it is drawn: no band of it
     return [raster_filter.band_field(1)]
 
 
@@ -138,12 +142,19 @@ def fields(layer: Any, kind: str = "") -> QgsFields:
 
 
 def kind_for(layer: Any) -> str:
-    """The widget that suits ``layer``: the list of the classes of its legend, else a range."""
+    """The widget that suits ``layer``: the list of the classes of its legend, else a range; the object clicked in an
+    orthophoto."""
+    if refusal(layer) and not refusal(layer, CLICKED_OBJECT):
+        return CLICKED_OBJECT
     return VALUES if classes(layer) else RANGE
 
 
 def title(layer: Any, kind: str) -> str:
     """The name of a widget that is given none."""
+    if kind == CLICKED_OBJECT:
+        return _tr("Clicked object")
+    if kind == SIMILAR_OBJECTS:
+        return _tr("Similar objects")
     return _tr("Classes") if kind == VALUES else _tr("Values of the zone") if kind == ZONE_VALUES else _tr("Values")
 
 
@@ -153,12 +164,15 @@ def options(layer: Any, kind: str, field: str) -> Dict[str, Any]:
     Raises:
         WidgetError: In the words of the user: another kind, a raster no widget filters, no value in it.
     """
-    if kind not in (RANGE, VALUES, ZONE_VALUES):
+    # A raster of one band is filtered by its values: the clicked object is of a photo, of several (as the form offers)
+    if kind not in (RANGE, VALUES, ZONE_VALUES) + PICTURE_KINDS or kind in PICTURE_KINDS and not refusal(layer):
         raise WidgetError(_tr("A raster takes a range, a list of classes or the values of a zone: it has no features "
                               "to count nor to draw."))
-    refused = refusal(layer)
+    refused = refusal(layer, kind)
     if refused:
         raise WidgetError(refused)
+    if kind in PICTURE_KINDS:
+        return {}
     if raster_filter.band_of(field or raster_filter.band_field(1)) != 1:
         raise WidgetError(_tr("“{0}” has one band, “@1”.").format(layer.name()))
     if kind == ZONE_VALUES:

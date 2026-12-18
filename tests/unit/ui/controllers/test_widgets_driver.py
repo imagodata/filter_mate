@@ -484,3 +484,111 @@ def test_the_choice_of_a_raster_is_the_one_of_the_panels_of_its_duo(env):
     assert chosen is not None and not chosen.is_empty and len(chosen.zones) == 1
     assert driver.raster_choice("module_m2", raster) is None
     driver.teardown()
+
+
+def test_the_picture_of_a_clicked_object_is_drawn_once_in_the_background(env, monkeypatch):
+    package = types.ModuleType(PKG + ".adapters.modules")
+    package.__path__ = [str(ROOT / "adapters" / "modules")]
+    drawing = types.ModuleType(PKG + ".adapters.modules.raster_object")
+    asked, ready, jobs = [], [], []
+    drawing.ready = lambda: ready.append(1) or False
+    drawing.picture_key = lambda layer, wkt, side: (layer.id(), wkt, side)
+    drawing.draw_picture = lambda layer, wkt, side, done: asked.append((wkt, side, done)) or jobs.append(Mock()) or jobs[-1]
+    package.raster_object = drawing
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    monkeypatch.setitem(sys.modules, drawing.__name__, drawing)
+    driver, shown = env.driver, []
+    from core.modules import kinds
+    row = kinds.get("clicked_object").make(dict(id="m1.w1", kind="clicked_object", layer_id="L",
+                                                layer_name="Photo", title="", field=""))
+    host = Host("module", [dict(row, object_wkt="Polygon ((0 0, 1 0, 1 1, 0 0))"), dict(row, id="w2")])
+    host.show_read = lambda row_id, method, value: shown.append((row_id, method, value))
+    driver.add_host(host)
+    driver.refresh_stats()
+    assert ready == [1]  # once a turn, for all the cards
+    assert [(wkt, side) for wkt, side, _done in asked] == [("Polygon ((0 0, 1 0, 1 1, 0 0))", driver.PICTURE)]
+    assert (row["id"], "set_picture", None) in shown and ("w2", "set_picture", None) in shown
+    driver.refresh_stats()
+    assert len(asked) == 1  # being drawn: not asked again
+    image = object()
+    asked[0][2](image)
+    shown.clear()
+    driver.refresh_stats()
+    assert (row["id"], "set_picture", image) in shown and len(asked) == 1
+    host.rows[0]["object_wkt"] = "Polygon ((5 5, 6 5, 6 6, 5 5))"
+    driver.refresh_stats()
+    asked[1][2](None)  # it cannot be drawn: kept so, not asked at each turn
+    shown.clear()
+    driver.refresh_stats()
+    assert len(asked) == 2 and (row["id"], "set_picture", None) in shown
+    assert (row["id"], "set_picture", image) not in shown
+    late = asked[1][2]
+    driver._forget_pictures()  # another project
+    late(image)
+    assert driver._pictures == {} and all(job.cancelWithoutBlocking.called for job in jobs)
+    driver.refresh_stats()  # the same project read again: its picture is asked again at once
+    assert len(asked) == 3 and asked[2][0] == "Polygon ((5 5, 6 5, 6 6, 5 5))"
+
+
+def picture_env(env, monkeypatch, cards):
+    """The driver with ``cards`` clicked objects in view; the fake drawing; a style that can change."""
+    package = types.ModuleType(PKG + ".adapters.modules")
+    package.__path__ = [str(ROOT / "adapters" / "modules")]
+    drawing = types.ModuleType(PKG + ".adapters.modules.raster_object")
+    asked, style = [], [1]
+    drawing.ready = lambda: False
+    drawing.picture_key = lambda layer, wkt, side: (layer.id(), wkt, style[0])
+    drawing.draw_picture = lambda layer, wkt, side, done: asked.append((wkt, done)) or Mock()
+    package.raster_object = drawing
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    monkeypatch.setitem(sys.modules, drawing.__name__, drawing)
+    from core.modules import kinds
+    rows = [kinds.get("clicked_object").make(dict(id=f"m1.w{index}", kind="clicked_object", layer_id="L",
+                                                  layer_name="Photo", title="", field=""))
+            for index in range(cards)]
+    host, shown = Host("module", [dict(row, object_wkt=f"Point ({index} 0)") for index, row in enumerate(rows)]), []
+    host.show_read = lambda row_id, method, value: shown.append((row_id, method, value))
+    env.driver.add_host(host)
+    return asked, style, shown
+
+
+def test_a_picture_drawn_again_for_another_style_keeps_the_one_before_until_then(env, monkeypatch):
+    asked, style, shown = picture_env(env, monkeypatch, 1)
+    env.driver.refresh_stats()
+    image = object()
+    asked[0][1](image)
+    style[0] = 2  # the stretch of the photo, written again by the map
+    shown.clear()
+    env.driver.refresh_stats()
+    assert len(asked) == 2 and ("m1.w0", "set_picture", image) in shown  # no blank while it is drawn
+
+
+def test_the_pictures_in_view_all_stay_beyond_those_kept(env, monkeypatch):
+    env.driver.PICTURES = 2
+    asked, _style, _shown = picture_env(env, monkeypatch, 3)
+    env.driver.refresh_stats()
+    for _wkt, done in list(asked):
+        done(object())
+    env.driver.refresh_stats()
+    env.driver.refresh_stats()
+    assert len(asked) == 3 and len(env.driver._pictures) == 3  # not drawn again and again
+
+
+def test_the_pictures_of_the_objects_alike_are_asked_for_those_shown_only(env, monkeypatch):
+    asked, _style, _shown = picture_env(env, monkeypatch, 0)
+    from core.modules import kinds
+    from core.modules.similar_objects import print_of, searched
+    found = [dict(wkt=f"Point ({index} 1)", area=4.0, score=0.9 - index / 10) for index in range(4)]
+    row = searched(kinds.get("objects_alike").make(dict(id="m1.w9", kind="objects_alike", layer_id="L",
+                                                        layer_name="Photo", title="", field="")), "Point (0 0)", found)
+    host, shown = Host("alike", [row]), []
+    host.show_read = lambda row_id, method, value: shown.append((row_id, method, value))
+    env.driver.add_host(host)
+    env.driver.refresh_stats()
+    assert [wkt for wkt, _done in asked] == ["Point (0 1)", "Point (1 1)", "Point (2 1)"]  # 60 % is less than 68 %
+    image = object()
+    asked[0][1](image)
+    shown.clear()
+    env.driver.refresh_stats()
+    assert shown == [("m1.w9", "set_pictures", {print_of("Point (0 1)"): image, print_of("Point (1 1)"): None,
+                                                print_of("Point (2 1)"): None})]

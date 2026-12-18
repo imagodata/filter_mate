@@ -22,8 +22,8 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict, List, Optional, Tuple
 
-from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings
-from qgis.PyQt.QtWidgets import QSizePolicy, QVBoxLayout, QWidget
+from qgis.PyQt.QtCore import QCoreApplication, QObject, QSettings, Qt
+from qgis.PyQt.QtWidgets import QApplication, QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules import tabs as rules
 from ...core.modules.duos import AGENT, EXPLORING, FILTERING
@@ -100,6 +100,26 @@ class DuoView(QObject):
         self.criteria, self.on_link = criteria, link
         self.row.set_creator(create_button)
         self.row.set_chain(lambda: not self.unchained if self._has_custom() else None, self.pull)
+        self.row.set_history(self._show_history, lambda: self._project_history() is not None)
+        self._say_window()
+
+    def _say_window(self) -> None:
+        """The button of the panels window, at the end of the row: there while the project has panels of widgets,
+        pressed while they are in the window."""
+        panels = getattr(self._sections._dock, "_fm_panels", None)
+        holds = getattr(panels, "window_holds_all", None)
+        self.row.set_window(holds() if callable(holds) else None, getattr(panels, "toggle_window", None))
+
+    def _show_history(self) -> None:
+        """« Project history… » of the list: the steps of the panels and of the dock, where a right click on Undo
+        shows them, over the bar."""
+        controller = self._project_history()
+        if controller is not None:
+            controller.open()
+
+    def _project_history(self) -> Any:
+        history = getattr(self._sections._dock, "_history_controller", None)
+        return history() if callable(history) else None
 
     # --- what it shows ------------------------------------------------------------------
 
@@ -443,6 +463,7 @@ class DuoView(QObject):
         self._tell_halves()
 
     def _refreshed(self, top: Optional[str], bottom: Optional[str]) -> None:
+        self._say_window()
         if self.chain.wanted:  # what shows is known now: the tab opened, the panel of each half
             self.chain.say(*self._chain_says())
         label = getattr(self._sections, "_agent_trailer", None)
@@ -529,8 +550,9 @@ class DuoView(QObject):
         return [key for key in (tab.top, tab.bottom) if key and self._sections._is_custom(key)] if tab else []
 
     def said(self) -> List[str]:
-        """The panels whose choices the band says: their own line under their rows does not say it again."""
-        return self._said_by_band(self.listed()) if self.on and not self.band.isHidden() else []
+        """The panels whose choices the band says: their own line under their rows does not say it again. Those of a
+        band hidden at rest too: it comes back with their first choice."""
+        return self._said_by_band(self.listed()) if self.on and self.criteria is not None else []
 
     def served(self) -> List[str]:
         """The custom panels of the duo, one folded or both under AGENT included: the bar filters by their criteria,
@@ -545,12 +567,18 @@ class DuoView(QObject):
         chosen in a tab filters in all of them. True when it came, went or took another height."""
         keys = self._said_by_band(listed) if self.criteria is not None else []
         hidden = self.band.isHidden()
-        self.band.setVisible(bool(keys))
         if not keys:
+            self.band.setVisible(False)
             return not hidden
         said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
                 for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
-        return self.band.say(said, self.criteria.figures(keys), self.criteria.is_busy()) or hidden
+        figures = self.criteria.figures(keys)
+        # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
+        # the same: what it holds is never that of before
+        shown = bool(said) or bool(getattr(figures, "filtered", False))
+        self.band.setVisible(shown)
+        moved = self.band.say(said, figures, self.criteria.is_busy())
+        return hidden == shown or shown and moved  # it came, went, or took another height
 
     def update_criteria(self) -> None:
         """A choice, a filter or a selection changed: the numbers of the tabs and the band are said again."""
@@ -592,15 +620,18 @@ class DuoView(QObject):
 
     def choose(self, key: str) -> None:
         """A click on a button of the row. On the one of AGENT, EXPORTING or CONFIGURATION while it is open, the
-        panels come back; on the open tab, both its halves are open again."""
+        panels come back; on the open tab, both its halves are open again. Under the page of « + » nothing is shown
+        open (its button is not checked): a click shows what it names, the page closes (18/12/2026: AGENT clicked
+        after « Build a duo by hand » brought the panels)."""
         sections, (top, bottom) = self._sections, self._open_keys()
+        covered = bool(getattr(self.row, "_creating", False))
         if key == AGENT:
-            if top == AGENT:
+            if top == AGENT and not covered:
                 self._back()
             else:
                 sections.open_top(AGENT, by_user=True)
         elif key in rules.ALONE:
-            if bottom == key and top != AGENT:
+            if bottom == key and top != AGENT and not covered:
                 self._back()
             else:
                 sections.open_section(key, by_user=True)
@@ -610,6 +641,34 @@ class DuoView(QObject):
             self._choose_apart(key)
         else:
             self.open_tab(key)
+
+    def step(self, forth: bool) -> bool:
+        """The next button of the row opens (``forth``), or the one before, round the row: Ctrl+PgDown and Ctrl+PgUp
+        of the dock (18/12/2026: changing tab took the mouse). AGENT and EXPORTING are of that walk, as they are of
+        the row; a tab the row has no room for too. With each half chosen separately, it is the walk of the half the
+        keyboard is in. False when there is no other one to open."""
+        row = self.row
+        if self.apart and self.lower_row.isVisible():
+            focus, below = QApplication.focusWidget(), self.lower_row.parentWidget()
+            if focus is not None and below is not None and (focus is below or below.isAncestorOf(focus)):
+                row = self.lower_row
+        keys = row.walk()
+        if not self.on or not row.isVisible() or len(keys) < 2:
+            return False
+        current = row.current()
+        if current in keys:
+            key = keys[(keys.index(current) + (1 if forth else -1)) % len(keys)]
+        else:
+            key = keys[0 if forth else -1]
+        if key == current:
+            return False
+        self.choose(key)
+        # The page that had the focus is hidden: Qt hands it to the next widget of the window, which may be the map
+        # or the other half. The keys stay those of the dock, and of the half walked: the next step too.
+        focus, home = QApplication.focusWidget(), row.parentWidget() if row is self.lower_row else self._sections._dock
+        if focus is None or not focus.isVisible() or home is None or not (focus is home or home.isAncestorOf(focus)):
+            row.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        return True
 
     def open_tab(self, key: str) -> bool:
         """Both halves of a tab, whatever was open; the first tab when this one has gone. Chosen separately, a panel

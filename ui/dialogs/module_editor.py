@@ -14,6 +14,8 @@ from ...core.domain.api_requests import PREDICATES
 from ...core.modules import kinds, model
 from ...core.modules.choosers import PERIOD
 from ...core.modules.spatial import CUSTOM, DEFAULT_SETTINGS, MAX_EXPRESSION, MAX_SEGMENTS, MULTIPLE, SINGLE
+from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT
 from ...core.modules.widget_types import (
     COUNTS, HISTOGRAM, MAX_WIDGET_EXPRESSION, NO_FEATURES, NUMBER, PER, SELECTION, SUMMARY, SUMMARY_DEFAULTS,
@@ -24,6 +26,7 @@ from ...adapters.agent.agent_widgets import field_value_type
 from ...adapters.modules import chooser_rows, coverage_rows, store
 from ..widgets.checkable_menu import CheckableMenu
 from ..widgets.row_controls import chart_formats, statistic_names, summary_scopes
+from ..widgets.spatial_row import predicate_word
 from .chooser_fields import AGGREGATES, KINDS, ChooserFields
 
 try:
@@ -238,7 +241,8 @@ class WidgetEditor(_Editor):
         self.kind = QComboBox(self)
         for name, title in (("range", "Numeric range"), ("values", "Values"), *KINDS, ("spatial", "Spatial filter"),
                             ("stat", "Statistic"), (SUMMARY, "Statistics"), ("chart", "Chart"),
-                            (ZONE_VALUES, "Values of the zone"), (CLOUD_CUT, "Section")):
+                            (ZONE_VALUES, "Values of the zone"), (CLOUD_CUT, "Section"),
+                            (CLICKED_OBJECT, "Clicked object"), (SIMILAR_OBJECTS, "Similar objects")):
             descriptor = kinds.get(name)
             if descriptor is not None:
                 self.kind.addItem(_tr(title), name)
@@ -342,7 +346,7 @@ class WidgetEditor(_Editor):
         spatial_form.addRow(self.targets)
         self.predicates = QListWidget(self.spatial)
         for name in PREDICATES:
-            item = QListWidgetItem(QCoreApplication.translate("ComboboxPopulationManager", name), self.predicates)
+            item = QListWidgetItem(predicate_word(name), self.predicates)  # its label of the catalog is its data
             item.setData(Qt.ItemDataRole.UserRole, name)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
             item.setCheckState(Qt.CheckState.Checked if name in settings["geometric_predicates"]
@@ -821,8 +825,8 @@ class WidgetEditor(_Editor):
                 for n in range(self.targets.topLevelItemCount()))
             valid = valid and all(self._valid_optional_expression(picker, MAX_EXPRESSION)
                                   for picker in (self.display, self.buffer_expression))
-        elif kind == CLOUD_CUT:
-            valid = valid and CLOUD_CUT in self._taken(self._layers.get(self.layer.currentData()))
+        elif kind in (CLOUD_CUT, CLICKED_OBJECT, SIMILAR_OBJECTS):
+            valid = valid and kind in self._taken(self._layers.get(self.layer.currentData()))
         elif self._uses_field():
             text, is_expression, field_valid = self.field.currentField()
             layer = self._layers.get(self.layer.currentData())
@@ -860,9 +864,10 @@ class WidgetEditor(_Editor):
 
     def _uses_field(self):
         """Whether the widget reads a field: a number of features needs none, nor the section of a cloud, that draws
-        its elevations."""
+        its elevations, nor the object clicked in an orthophoto, read as it is drawn."""
         kind = self.kind.currentData()
-        return kind != CLOUD_CUT and (kind != "stat" or self.aggregate.currentData() not in ("count", PER))
+        return kind not in (CLOUD_CUT, CLICKED_OBJECT, SIMILAR_OBJECTS) and (kind != "stat" or self.aggregate.currentData() not in (
+            "count", PER))
 
     @staticmethod
     def remote(layer):

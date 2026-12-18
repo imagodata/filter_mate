@@ -5,6 +5,8 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ...core.modules import choosers, kinds, model
+from ...core.modules.clicked_object import SHOWN as OBJECT_SHOWN
+from ...core.modules.similar_objects import SHOWN as ALIKE_SHOWN
 from ...core.modules.model import _copy
 from ..layout.mockup_layout import RAIL_GAP, ROW_GAP, _collapse_button, _ColumnAligner, _ScrollBarMargin, fit_group
 from . import row_controls
@@ -44,9 +46,11 @@ def _same_chart(row, shown):
 
 def _takes(control, row, shown):
     """Whether ``control`` can show ``row`` as it is, another choice alone changed (``take_row``): a line clicked in
-    the results changes the card beside them, Undo a list, and neither is built again."""
+    the results changes the card beside them, Undo a list, an object clicked in an orthophoto its card, and none is
+    built again."""
     def definition(item):
-        return {key: value for key, value in item.items() if key not in model._CHOICE_KEYS + ("collapsed",)}
+        return {key: value for key, value in item.items()
+                if key not in model._CHOICE_KEYS + ("collapsed",) + OBJECT_SHOWN + ALIKE_SHOWN}
     return callable(getattr(control, "take_row", None)) and shown is not None and definition(row) == definition(shown)
 
 

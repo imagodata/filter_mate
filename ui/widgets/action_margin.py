@@ -15,9 +15,10 @@ from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, QSize, Qt, pyqtSi
 from qgis.PyQt.QtWidgets import QAbstractScrollArea, QPushButton, QVBoxLayout, QWidget
 
 ZOOM, FOLLOW, PICK, DROP, OBJECT, ZONE, CUT, LAYER = "zoom", "follow", "pick", "drop", "object", "zone", "cut", "layer"
+ALIKE = "alike"
 # In the order they stand in
-ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop", OBJECT: "outline_object", ZONE: "draw_zone",
-         CUT: "cut_place", LAYER: "layer_add"}
+ICONS = {ZOOM: "zoom_choice", FOLLOW: "follow", PICK: "pick", DROP: "drop", OBJECT: "outline_object",
+         ALIKE: "find_alike", ZONE: "draw_zone", CUT: "cut_place", LAYER: "layer_add"}
 HELD = (FOLLOW, PICK, DROP, OBJECT, ZONE, CUT)  # those that stay pressed
 FEATURES = (ZOOM, FOLLOW, PICK, ZONE, LAYER)  # of a panel that reads layers with features, or none yet
 BUTTON, GAP, ICON = 32, 2, 18

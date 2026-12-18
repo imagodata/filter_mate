@@ -19,6 +19,8 @@ from ...core.agent.widgets import (
     CHART, RANGE, STAT, VALUES, range_counts, range_edges, range_reading_holds, unknown_bins, wide_open,
 )
 from ...core.modules import choosers, kinds, map_zone, raster_filter
+from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.cloud_cut import CLOUD_CUT, WIDTH
 from ...core.modules.widget_types import COMPARE, EXTENT, PER, SELECTION, SHARE, SUMMARY, ZONE_VALUES
 from ..widgets.row_controls import number_text
@@ -69,6 +71,9 @@ class WidgetsDriver(QObject):
         self._data_changes, self._data_subsets = {}, {}
         self._selection_summaries, self._selection_changes = {}, {}
         self._last_selected, self._selecting, self._selection_writes = {}, {}, {}
+        # layer id -> the filter it held when a host selected there; the layers where that selection lived through a
+        # new filter (``_on_selection_changed``): QGIS empties a selection with each new filter, and no one chose then
+        self._under, self._through = {}, set()
         self.claims = None  # layer id -> the host the user is choosing for on the map, None for none (PanelActions)
         self.facets = None  # what the choices of the panels leave (PanelFacets); None: each widget reads its layer
         self._epochs, self._epoch = {}, 0  # layer id -> when it was first seen here: an id may come back, reloaded
@@ -91,6 +96,12 @@ class WidgetsDriver(QObject):
         self._selection_timer.timeout.connect(self.refresh_stats)
         self._rasters = self._pointer = self._cuts = None
         self._cut_lines = {}  # (host id, row id) -> (the line of its section, the id of its cloud, half its width)
+        self._pictures = {}  # what makes the picture of a clicked object (``raster_object.picture_key``) -> the picture
+        self._drawing = {}  # the same, for a picture being drawn -> its job (kept until it is done)
+        self._cancelled = []  # the jobs of another project, kept until they end
+        self._last_pictures = {}  # (layer id, object) -> its last picture, shown while it is drawn again
+        self._pictures_seen = set()  # the keys of the pictures the last turn showed: not let go
+        self._picture_round = 0  # pictures asked for another project are not kept
         self._others_timer = QTimer(self)
         self._others_timer.setSingleShot(True)
         self._others_timer.setInterval(0)
@@ -374,9 +385,13 @@ class WidgetsDriver(QObject):
         ids = self._selected_ids(layer)
         origin = token["host"] if token["ids"] is None or token["ids"] == ids else None
         if origin is not None and ids is not None:
+            before = self._last_selected.get(layer_id)
             self._last_selected[layer_id] = (origin, ids)
+            if before is None or before[1] != ids:  # another choice, made under the filter of now: it waits
+                self._under[layer_id] = self._subset_of(layer)
+                self._through.discard(layer_id)
         else:
-            self._last_selected.pop(layer_id, None)
+            self._forget_selected(layer_id)
         self._clear_picks(layer_id, origin)
         if origin is not None and ids and not self._quiet:
             self.chosen.emit(host_id, layer_id)
@@ -401,8 +416,16 @@ class WidgetsDriver(QObject):
         elif previous is not None:
             if self._same_selection(layer, previous[1]):
                 origin = previous[0]
+                if self._filter_moved(layer_id, layer):  # given back by Filter: the filter was made from it
+                    self._through.add(layer_id)
+                else:
+                    self._through.discard(layer_id)
+            elif self._emptied_now(layer) and self._filter_moved(layer_id, layer):
+                # QGIS empties the selection with each new filter, before it says the filter changed: nobody chose
+                # there, the choices that made it stay (chosen by the user on 18/12/2026: they stay after Filter)
+                origin = previous[0]
             else:
-                self._last_selected.pop(layer_id, None)
+                self._forget_selected(layer_id)
         by_hand = token is None and origin is None
         if by_hand and callable(self.claims):
             origin = self.claims(layer_id)
@@ -413,11 +436,36 @@ class WidgetsDriver(QObject):
         if by_hand:
             self.user_selected.emit(layer_id)
 
+    def _filter_moved(self, layer_id, layer):
+        """``layer`` holds a filter it did not hold when its selection was chosen. Not once it lost its filter, nor back
+        to the one it was chosen under: a bar clicked in a chart goes with its filter, as with Unfilter."""
+        return (layer is not None and layer_id in self._under
+                and self._subset_of(layer) not in (None, "", self._under[layer_id]))
+
+    @staticmethod
+    def _emptied_now(layer):
+        try:
+            return layer is not None and layer.selectedFeatureCount() == 0
+        except (RuntimeError, AttributeError, TypeError):
+            return False
+
+    def _forget_selected(self, layer_id):
+        self._last_selected.pop(layer_id, None)
+        self._under.pop(layer_id, None)
+        self._through.discard(layer_id)
+
+    def went_through(self, layer_id):
+        """The choices of a panel selected ``layer_id``, then it was filtered and Filter gave their selection back: the
+        filter was made from them (FILTERING under the panel), they wait for nothing more there."""
+        return layer_id in self._through and layer_id in self._last_selected
+
     def remove_host(self, host_id, host=None):
         if host is not None and self._hosts.get(host_id) is not host:
             return  # an older panel is being destroyed after its replacement was registered
         self._hosts.pop(host_id, None)
         self._last_selected = {key: value for key, value in self._last_selected.items() if value[0] != host_id}
+        self._under = {key: value for key, value in self._under.items() if key in self._last_selected}
+        self._through &= set(self._last_selected)
         self._disconnect(self._host_slots.pop(host_id, []))
         self._waiting.discard(host_id)
         self._sync_layers()
@@ -462,8 +510,9 @@ class WidgetsDriver(QObject):
                 self._forget_summaries(layer_id)
                 self._summary_changes.pop(layer_id, None)
                 for mapping in (self._selection_changes, self._last_selected, self._selecting, self._selection_writes,
-                                self._data_changes, self._data_subsets, self._style_changes, self._epochs):
+                                self._under, self._data_changes, self._data_subsets, self._style_changes, self._epochs):
                     mapping.pop(layer_id, None)
+                self._through.discard(layer_id)
                 self._colors = {key: value for key, value in self._colors.items() if key[0] != layer_id}
                 self._readings = {key: value for key, value in self._readings.items() if key[0] != layer_id}
                 self._opened = {key: value for key, value in self._opened.items() if value[0][0] != layer_id}
@@ -539,13 +588,14 @@ class WidgetsDriver(QObject):
             self._selection_timer.start(150)
 
     def _project_reset(self, *_args):
+        self._forget_pictures()
         editor = getattr(getattr(self, "_dock", None), "_fm_layout_editor", None)
         if editor is not None:
             editor.before_project_change()
         for layer_id in self._layers:
             self._clear_picks(layer_id)
         for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
-                        self._selecting, self._selection_writes):
+                        self._selecting, self._selection_writes, self._under, self._through):
             mapping.clear()
         self._readings.clear()
         self._opened.clear()
@@ -589,6 +639,14 @@ class WidgetsDriver(QObject):
         layer = self._layers.get(layer_id)
         if layer is not None:
             self._data_subsets[layer_id] = self._subset_of(layer)
+        previous = self._last_selected.get(layer_id)
+        if layer is not None and previous is not None and not self._closed and not self._filter_moved(layer_id, layer):
+            self._through.discard(layer_id)
+            if previous[1] and self._emptied_now(layer):
+                # Unfiltered, or back to the filter it was chosen under, its selection not given back (QGIS says
+                # nothing when it empties an empty selection): a bar goes with its filter, as with Unfilter
+                self._forget_selected(layer_id)
+                self._clear_picks(layer_id, self.claims(layer_id) if callable(self.claims) else None)
         self.layer_changed.emit(layer_id)
         self._stat_timer.start()
 
@@ -606,6 +664,7 @@ class WidgetsDriver(QObject):
         if self._closed:
             return
         started, used, summaries, selections = time.monotonic(), set(), set(), set()
+        sam, self._pictures_seen = None, set()
         if self.facets is not None:
             self.facets.turn()
         for host_id, host in list(self._hosts.items()):
@@ -678,6 +737,13 @@ class WidgetsDriver(QObject):
                     self._show_zone(host_id, host, row)
                 elif row["kind"] == CLOUD_CUT:
                     self._show_cut(host_id, host, row)
+                elif row["kind"] == CLICKED_OBJECT:
+                    if sam is None:  # once a turn: whether the files of the model are there
+                        from ...adapters.modules import raster_object
+                        sam = raster_object.ready()
+                    self._show_object(host, row, sam)
+                elif row["kind"] == SIMILAR_OBJECTS:
+                    self._show_alike(host, row)
                 elif row["kind"] == SUMMARY:
                     shown = self._statistics_shown(row, summaries, selections)
                     if self._hosts.get(host_id) is not host:
@@ -914,6 +980,105 @@ class WidgetsDriver(QObject):
         if self._pointer is None and self._canvas is not None:
             from .zone_pointer import ZonePointer
             self._pointer = ZonePointer(lambda: list(self._hosts.values()), agent_widgets.widget_layer, self._canvas, self)
+
+    PICTURE = 192  # pixels of the side of the picture of a clicked object: its card shows 96, on a screen of 2x too
+
+    def _show_object(self, host, row, sam):
+        """The object clicked in an orthophoto, in the square of the picture around it (drawn in the background, shown
+        at the next turn); whether SAM can outline (``sam``)."""
+        from ...adapters.modules import raster_object
+        show = getattr(host, "show_read", None)
+        if not callable(show):
+            return
+        show(row["id"], "set_engines", sam)
+        layer, wkt = agent_widgets.widget_layer(row), row.get("object_wkt") or ""
+        show(row["id"], "set_picture", self._picture(raster_object, layer, wkt, self.PICTURE))
+
+    TILE = 144  # pixels of the side of the picture of a similar object: its tile shows 72, on a screen of 2x too
+    TILES = 12  # the tiles of a card « Similar objects » (``similar_objects_control.SHOWN_AT_MOST``)
+
+    def _show_alike(self, host, row):
+        """The objects found like the one clicked, each in the square of the picture around it (drawn in the
+        background, shown at the next turn), by their print."""
+        from ...adapters.modules import raster_object
+        from ...core.modules.similar_objects import print_of, shown
+        show = getattr(host, "show_read", None)
+        if not callable(show):
+            return
+        layer = agent_widgets.widget_layer(row)
+        show(row["id"], "set_pictures", {print_of(item["wkt"]): self._picture(raster_object, layer, item["wkt"], self.TILE)
+                                         for _index, item in shown(row)[:self.TILES]})
+
+    def _picture(self, raster_object, layer, wkt, side):
+        """The square of ``layer`` around the object ``wkt``, ``side`` pixels wide; None while it is drawn the first
+        time, or when it cannot be."""
+        if layer is None or not wkt:
+            return None
+        try:
+            key = raster_object.picture_key(layer, wkt, side)
+            self._pictures_seen.add(key)
+            held = self._pictures.pop(key, None)
+            if held is not None:
+                self._pictures[key] = held  # the last shown are the last to go
+            elif key not in self._drawing:
+                self._draw_picture(raster_object, key, layer, wkt, side)
+            # False: it could not be drawn. None: being drawn again (its style changed), the one before stays
+            return held or (self._last_pictures.get((layer.id(), wkt, side)) if held is None else None)
+        except Exception:  # noqa: BLE001 - its layer leaves the project, its provider fails: no picture
+            logger.debug("The picture of an object was not asked", exc_info=True)
+            return None
+
+    PICTURES = 16  # pictures kept beside those in view: a picture is 150 kB
+
+    def _draw_picture(self, raster_object, key, layer, wkt, side):
+        """The picture of ``key`` drawn in the background, kept (False when it cannot be), then shown."""
+        round_, held, shown = self._picture_round, [], (layer.id(), wkt, side)
+
+        def done(image):
+            job = held[0] if held else None  # None: done within ``start``
+            QTimer.singleShot(0, lambda: self._let_go(key, job))  # not within the signal of the job itself
+            if self._closed or round_ != self._picture_round:
+                return
+            while len(self._pictures) >= self.PICTURES:  # the oldest not in view go; those in view all stay
+                old = next((name for name in self._pictures if name not in self._pictures_seen), None)
+                if old is None:
+                    break
+                self._pictures.pop(old)
+            self._pictures[key] = image if image is not None else False
+            if image is not None:
+                self._last_pictures.pop(shown, None)
+                self._last_pictures[shown] = image
+                while len(self._last_pictures) > self.PICTURES:
+                    self._last_pictures.pop(next(iter(self._last_pictures)))
+            self._stat_timer.start(0)
+        job = raster_object.draw_picture(layer, wkt, side, done)
+        if job is not None:
+            held.append(job)
+            self._drawing[key] = job
+
+    def _let_go(self, key, job):
+        """A job of a picture, ended: no longer kept."""
+        if job is None or self._drawing.get(key) is job:
+            self._drawing.pop(key, None)
+        self._cancelled = [other for other in self._cancelled if other is not job]
+
+    def figures_soon(self):
+        """The figures of the panels in view are read again at once (a clicked object: its picture is asked)."""
+        if not self._closed:
+            self._stat_timer.start(0)
+
+    def _forget_pictures(self):
+        """The pictures of the objects of another project go; those being drawn are not awaited."""
+        self._picture_round += 1
+        self._pictures.clear()
+        self._last_pictures.clear()
+        for job in list(self._drawing.values()):
+            self._cancelled.append(job)  # until it ends: a picture of the same key is asked again at once
+            try:
+                job.cancelWithoutBlocking()
+            except RuntimeError:  # done already
+                pass
+        self._drawing.clear()
 
     def cuts(self):
         """The sections of the clouds, made for the first widget that shows one (``cloud_cuts``)."""
@@ -1252,6 +1417,7 @@ class WidgetsDriver(QObject):
         if self._closed:
             return
         self._closed = True
+        self._forget_pictures()
         for host_id in list(self._hosts):
             self.remove_host(host_id)
         self._disconnect(self._project_slots)
@@ -1277,5 +1443,6 @@ class WidgetsDriver(QObject):
         self._summaries.clear()
         self._summary_changes.clear()
         for mapping in (self._selection_summaries, self._selection_changes, self._last_selected,
-                        self._selecting, self._selection_writes, self._data_changes, self._data_subsets):
+                        self._selecting, self._selection_writes, self._under, self._through, self._data_changes,
+                        self._data_subsets):
             mapping.clear()
