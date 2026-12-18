@@ -39,6 +39,14 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("DockChrome", text)
 
 
+def _band_said(criteria: Any, keys: List[str], found: Dict[str, list]) -> Tuple[list, Any]:
+    """What a band says of the panels ``keys``: their criteria, then those of the other panels with the name of their
+    panel, and what they keep (``PanelCriteria.figures``): the band of the dock and those of the panels window."""
+    said = [(key, criterion.row_id, criterion.text, "" if key in keys else criteria.title(key))
+            for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
+    return said, criteria.figures(keys)
+
+
 class DuoView(QObject):
     """The row of tabs and the two lines of one ``DockSections``; idle while the sections are listed another way."""
 
@@ -573,7 +581,7 @@ class DuoView(QObject):
         if not keys:
             self.band.setVisible(False)
             return not hidden
-        said, figures = self._band_said(keys, found)
+        said, figures = _band_said(self.criteria, keys, found)
         # Hidden at rest, chosen by the user on 18/12/2026: no choice and no filter, nothing to say. It is told all
         # the same: what it holds is never that of before. Seen while it holds a relation and a distance, those of
         # FILTERING (a panel above it, ``NativeDuo._panel_band``) or of the spatial filter of the duo turned on
@@ -593,13 +601,6 @@ class DuoView(QObject):
             self.band.set_matching(*(matching(counted) if matching is not None else ("", "")))
         return hidden == shown or shown and moved  # it came, went, or took another height
 
-    def _band_said(self, keys: List[str], found: Dict[str, list]) -> Tuple[list, Any]:
-        """What a band says of the panels ``keys``: their criteria, then those of the other panels with the name of
-        their panel, and what they keep (``PanelCriteria.figures``)."""
-        said = [(key, criterion.row_id, criterion.text, "" if key in keys else self.criteria.title(key))
-                for key in dict.fromkeys((*keys, *found)) for criterion in found.get(key, ())]
-        return said, self.criteria.figures(keys)
-
     def say_bands(self, bands: List[Tuple[List[str], Any]]) -> None:
         """The band of each duo of the panels window, ``(its panels, its band)`` (``PanelsWindow.bands``), said and set
         here as that of the dock, at the same time: a duo that goes from one to the other says the same. Seen at rest
@@ -609,7 +610,7 @@ class DuoView(QObject):
         criteria, found = self.criteria, self._criteria()
         busy, relation = criteria.is_busy(), getattr(criteria, "relation", None)
         for keys, band in bands:
-            said, figures = self._band_said(keys, found)
+            said, figures = _band_said(criteria, keys, found)
             band.set_unfilter(lambda chosen=tuple(keys): criteria.unfilter(list(chosen)),
                               lambda layer_id, chosen=tuple(keys): criteria.unfilter_layer(list(chosen), layer_id))
             if relation is not None and hasattr(band, "set_relation"):  # its spatial filter, as in ``_say_criteria``

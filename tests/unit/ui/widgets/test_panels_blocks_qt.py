@@ -84,7 +84,7 @@ def blocked(words):
     duo_view = importlib.import_module(PKG + ".ui.layout.duo_view").DuoView
     controller = importlib.import_module(PKG + ".ui.controllers.modules_controller").ModulesController
     view = types.SimpleNamespace(criteria=criteria)
-    for name in ("_criteria", "_band_said", "say_bands"):
+    for name in ("_criteria", "say_bands"):
         setattr(view, name, getattr(duo_view, name).__get__(view))
     modules = types.SimpleNamespace(_view=view, _closed=False, _loading=False)
     modules.say_window_bands = controller.say_window_bands.__get__(modules)

@@ -1059,11 +1059,14 @@ def test_a_drag_of_its_handle_across_a_column_of_tiles_takes_the_map_all_the_way
     zones, window = zoned.zones, zoned.window
     fake_map(window)
     window.set_map_shown(True)
+    window.resize(2400, 700)  # the blocks wide enough for two columns of tiles, then one as the map widens
     _flush()
     page, window_map = window.columns_area, window.window_map
+    room = page.contentsRect().width() - page.handleWidth()
+    beside = importlib.import_module(PKG + ".core.modules.panels_window").COLUMN_WIDTH
     columns, missed = {tuple(half.columns for half in zones._halves.values())}, []
-    for width in range(300, page.width() - page.handleWidth() - 340, 40):  # the map wider, a step at a time
-        page.moveSplitter(page.width() - page.handleWidth() - width, 1)
+    for width in range(300, room - beside + 1, 40):  # the map wider, a step at a time, a column left beside it
+        page.moveSplitter(room - width, 1)
         _flush()
         columns.add(tuple(half.columns for half in zones._halves.values()))
         if window_map.width() != width or window.map_width != width:
