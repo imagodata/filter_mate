@@ -9351,6 +9351,11 @@ Turn the MCP server on?</source>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Уиджет на слой с обекти в този дует: близките до запазените обекти се избират там</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Отвори връзката</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21328,6 +21333,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Няма дует за предлагане: слоевете на този проект нямат поле за избор или за филтриране, или дуетите им вече съществуват.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Няма ключ: другите слоеве в радиус от {} м</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} и слоевете наоколо</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>В радиус от {} м</translation>
     </message>
 </context>
 <context>

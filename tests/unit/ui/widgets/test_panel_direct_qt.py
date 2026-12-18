@@ -417,3 +417,51 @@ def test_nothing_changes_while_the_panels_load(duo):
     finally:
         ctrl._loading = False
     assert autos(ctrl) == {"m1": False, "m2": False} and not ctrl._auto
+
+
+@pytest.fixture
+def around(duo, monkeypatch):
+    """m2 reads what m1 keeps (the duo « around », ``apply_plan.follows``), both filtering directly, m2 applied."""
+    layers_hold(monkeypatch)
+    monkeypatch.setattr(support.controller_module, "follows",
+                        lambda rows, others: bool(rows) and rows[0]["id"].startswith("m2.")
+                        and bool(others) and others[0]["id"].startswith("m1."))
+    ctrl = duo.ctrl
+    ctrl.set_direct("m1", True)
+    _APP.processEvents()
+    choose(ctrl, "m2", 5)
+    done(duo.made[-1])
+    return duo
+
+
+def test_a_choice_above_filters_again_the_panel_that_reads_what_it_keeps(around, monkeypatch):
+    """Directly too, the layers around what is chosen above follow each choice there, in one step of Undo with it
+    (the review of 18/12/2026): m2 did not change, its pass reads again what m1 keeps."""
+    ctrl = around.ctrl
+    calls = asked(ctrl, monkeypatch)
+    before = len(around.made)
+    choose(ctrl, "m1", 3)
+    _APP.processEvents()
+    (first,) = around.made[before:]
+    assert first.module["id"] == "m1"
+    done(first)
+    _APP.processEvents()
+    assert [run.module["id"] for run in around.made[before:]] == ["m1", "m2"]
+    assert [(name, auto) for name, _command, auto, _lot in calls] == [("m1", True), ("m2", True)]
+    assert calls[0][3] is not None and calls[0][3] is calls[1][3]  # one lot: one step of Undo for both
+    done(around.made[-1])
+    choose(ctrl, "m2", 6)  # a choice below: its own pass, alone
+    _APP.processEvents()
+    assert [run.module["id"] for run in around.made[before:]] == ["m1", "m2", "m2"]
+
+
+def test_the_panel_that_follows_does_not_run_after_a_pass_that_failed(around, monkeypatch):
+    ctrl = around.ctrl
+    before = len(around.made)
+    choose(ctrl, "m1", 3)
+    _APP.processEvents()
+    (first,) = around.made[before:]
+    first.finish(error="The selection of 'Places' keeps no feature: nothing was filtered.")
+    _APP.processEvents()
+    _APP.processEvents()
+    assert [run.module["id"] for run in around.made[before:]] == ["m1"] and "m2" not in ctrl._auto

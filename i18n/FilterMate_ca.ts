@@ -9351,6 +9351,11 @@ Vols activar el servidor MCP?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Un giny d'una capa d'entitats en aquest duo: les properes als objectes conservats s'hi trien</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Obre l'enllaç</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21328,6 +21333,21 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Cap duo per proposar: les capes d'aquest projecte no tenen cap camp per triar ni per filtrar, o els seus duos ja hi són.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Sense clau: les altres capes a menys de {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} i les capes del voltant</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>A menys de {} m</translation>
     </message>
 </context>
 <context>

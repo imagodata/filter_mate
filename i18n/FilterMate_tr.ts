@@ -9351,6 +9351,11 @@ MCP sunucusu açılsın mı?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Bu ikilideki bir detay katmanının widget'ı: tutulan nesnelere yakın olanlar orada seçilir</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Bağlantıyı aç</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21328,6 +21333,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Önerilecek duo yok: bu projenin katmanlarında seçim veya filtreleme için alan yok ya da duoları zaten mevcut.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Anahtar yok: {} m içindeki diğer katmanlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} ve çevresindeki katmanlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} m içinde</translation>
     </message>
 </context>
 <context>

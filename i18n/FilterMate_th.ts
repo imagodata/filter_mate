@@ -9351,6 +9351,11 @@ Turn the MCP server on?</source>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>วิดเจ็ตของเลเยอร์ฟีเจอร์ในคู่แผงนี้: ฟีเจอร์ที่อยู่ใกล้วัตถุที่เก็บไว้จะถูกเลือกที่นั่น</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>เปิดลิงก์</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21328,6 +21333,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>ไม่มีดูโอที่จะเสนอ: เลเยอร์ของโปรเจกต์นี้ไม่มีฟิลด์ให้เลือกหรือกรอง หรือมีดูโอเหล่านั้นอยู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>ไม่มีคีย์: ชั้นข้อมูลอื่นภายใน {} ม.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} และชั้นข้อมูลรอบ ๆ</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>ภายใน {} ม.</translation>
     </message>
 </context>
 <context>

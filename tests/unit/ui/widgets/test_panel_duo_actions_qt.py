@@ -128,6 +128,33 @@ def test_filter_leaves_a_panel_whose_choices_did_not_change(duo):
     assert duo.ran == [("m2", "filter")]
 
 
+@pytest.fixture
+def around(monkeypatch):
+    """m2 below is a spatial filter that reads what m1 above keeps (the duo « around » of ``ready_duos``)."""
+    def follows(rows, others):
+        return bool(rows) and rows[0]["id"].startswith("m2.") and bool(others) and others[0]["id"].startswith("m1.")
+    plan = importlib.import_module(PKG + ".core.modules.apply_plan")
+    monkeypatch.setattr(importlib.import_module(PKG + ".ui.controllers.panel_duos"), "follows", follows)
+    monkeypatch.setattr(plan, "follows", follows)
+    monkeypatch.setattr(plan, "takes_over", lambda rows: bool(rows) and rows[0]["id"].startswith("m2."))
+
+
+def test_a_spatial_filter_from_what_the_other_panel_keeps_goes_after_it(duo, around):
+    """2026-12-18: the amenities of a type chosen above, the layers within 150 m of them below. A spatial filter that
+    chooses goes first, as it takes its targets over: here it read every amenity, before the choice above."""
+    choose(duo, "m1", 3)
+    choose(duo, "m2", 5)
+    duo.ctrl.act("m2", "filter")
+    assert duo.ran == [("m1", "filter"), ("m2", "filter")]
+
+
+def test_a_spatial_filter_from_what_the_other_panel_keeps_follows_each_of_its_passes(duo, around):
+    """Another type chosen above, nothing new below: the layers around are filtered again, around the new ones."""
+    choose(duo, "m1", 3)
+    duo.ctrl.act("m1", "filter")
+    assert duo.ran == [("m1", "filter"), ("m2", "filter")]
+
+
 def test_the_second_panel_waits_for_the_first_one_to_be_over(duo, monkeypatch):
     choose(duo, "m1", 3)
     choose(duo, "m2", 5)

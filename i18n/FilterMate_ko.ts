@@ -9351,6 +9351,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>이 듀오에 있는 객체 레이어의 위젯: 유지한 객체에 가까운 객체가 그곳에서 선택됩니다</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>링크 열기</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21328,6 +21333,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>제안할 듀오가 없습니다: 이 프로젝트의 레이어에는 선택하거나 필터링할 필드가 없거나, 듀오가 이미 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>키 없음: {} m 이내의 다른 레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} 및 주변 레이어</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} m 이내</translation>
     </message>
 </context>
 <context>

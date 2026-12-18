@@ -9351,6 +9351,11 @@ Zapnout server MCP?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Widget vrstvy prvků v této dvojici: vybírají se v něm prvky blízko ponechaných objektů</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Otevřít odkaz</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21321,6 +21326,21 @@ Pochází z {1}, ověří se podle SHA-256 a uloží se do vašeho profilu QGIS.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Není co nabídnout: vrstvy tohoto projektu nemají pole, podle něhož by se dalo vybírat nebo filtrovat, nebo jejich dvojice už existují.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Žádný klíč: ostatní vrstvy do {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} a vrstvy v okolí</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Do {} m</translation>
     </message>
 </context>
 <context>

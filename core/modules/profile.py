@@ -20,7 +20,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import inspect
+import json
 import math
+import re
 from typing import Any, Callable, Dict, Optional, Sequence, Set, Tuple
 
 from . import kinds, model
@@ -49,6 +51,19 @@ LABEL_UNIQUE = 0.9  # the distinct values of a zone label against the zones: "al
 MAX_NULL_SHARE = 0.8  # a field mostly empty says little in a chart, a range or a list of values
 SIMILAR = 0.75  # two panels that share this share of their rows (layer, field, kind) are the same proposal
 NAME_HINTS = ("name", "nom", "label", "libelle", "lib", "title", "titre")
+# Why a field is worth no widget nor a line of a card (``flaw``): an identifier or a blob of keys and values, empty for
+# more than MAX_NULL_SHARE of the features (NULL, "" or blanks), one value only, web addresses (shown as a link).
+TECHNICAL, EMPTY, CONSTANT, LINK = "technical", "empty", "constant", "url"
+# A field beside an identifier that says what kind of identifier it is (osm_type beside osm_id: node, way, relation):
+# this many values at most, under the first word of the name of an identifier a software writes (``SOFTWARE_IDS``),
+# never of one a database names after its features (building_use beside building_id is a field of the building).
+MOST_ID_KINDS = 3
+SOFTWARE_IDS = ("osm_id", "osm_way_id", "gml_id", "ogc_fid", "@id")  # the overpass exports write @id, @type, @user
+# One value and NULL for this share of the features at least: a yes or no (wheelchair: yes or nothing), no constant
+YES_NO_SHARE = 0.05
+SHARE_OF_KIND = 0.9  # the values read that look like web addresses, or like blobs, for the field to be one
+_LINK = re.compile(r"(?:https?|ftp)://\S+|www\.[^\s.]+\.\S+", re.IGNORECASE)
+_HSTORE = re.compile(r'\s*"[^"]*"\s*=>\s*(?:"|NULL\b)')  # what GDAL writes of the other tags of OSM: "key"=>"value"
 # The words of a proposal, as ``(message, *values)`` for a caller that translates them (``worded``), as
 # ModulesController._words does for the passes of a panel.
 ZONES_TITLE, SHARED_TITLE, EXPLORE_TITLE = "Zones", "By {}", "Explore {}"
@@ -68,9 +83,11 @@ MAX_TARGETS_SHOWN = 3  # the targets of a spatial row named in its line (``row_l
 class FieldProfile:
     """What the profile knows of a field; None is unknown (not read, or the time was up).
 
-    ``distinct`` counts the distinct non-NULL values read; when ``capped`` there are more than that. ``values`` are
-    the distinct values (None for NULL) when there are at most ``MAX_VALUES`` of them. ``technical`` says the field
-    looks like a technical identifier (a key, a uuid), never a value to show or choose.
+    ``distinct`` counts the distinct values read, neither NULL nor blank; when ``capped`` there are more than that.
+    ``values`` are the distinct values (None for NULL) when there are at most ``MAX_VALUES`` of them. ``null_share``:
+    the share of the features without a value (NULL, "" or blanks). ``technical`` says the field looks like a technical
+    identifier (a key, a uuid) or holds blobs of keys and values, never a value to show or choose; ``link`` that its
+    values are web addresses.
     """
 
     name: str
@@ -83,6 +100,7 @@ class FieldProfile:
     minimum: Optional[float] = None
     maximum: Optional[float] = None
     technical: bool = False
+    link: bool = False
 
 
 @dataclass(frozen=True)
@@ -90,7 +108,9 @@ class LayerProfile:
     """A vector layer. ``extent`` is ``(xmin, ymin, xmax, ymax)`` in the CRS of the project, None when unknown.
 
     ``remote``: a web service, never the source of a filter. ``protected``: protected from the agent, never filtered by
-    a proposal. ``key``: the unique key field a spatial filter lists the features by ("" for none).
+    a proposal. ``key``: the unique key field a spatial filter lists the features by ("" for none). ``span``: the width
+    and the height of its extent in metres, whatever its CRS; None when unknown. ``filtered``: it had a filter when it
+    was read, its values are those the filter left.
     """
 
     layer_id: str
@@ -103,6 +123,8 @@ class LayerProfile:
     key: str = ""
     key_numeric: bool = True
     fields: Tuple[FieldProfile, ...] = ()
+    span: Optional[Tuple[float, float]] = None
+    filtered: bool = False
 
 
 @dataclass(frozen=True)
@@ -260,7 +282,93 @@ def _inside(inner, outer):
 
 
 def _readable(field):
-    return not field.technical and (field.null_share is None or field.null_share <= MAX_NULL_SHARE)
+    return not field.technical and not field.link and (field.null_share is None or field.null_share <= MAX_NULL_SHARE)
+
+
+def looks_like_link(value: Any) -> bool:
+    """Whether ``value`` is a web address: « https://www.google.com/maps/search/?api=1&query=… », « www.site.fr »."""
+    return isinstance(value, str) and _LINK.fullmatch(value.strip()) is not None
+
+
+def looks_like_blob(value: Any) -> bool:
+    """Whether ``value`` is a text of keys and values, never read by someone: the other tags GDAL writes of an
+    OpenStreetMap feature (« "check_date"=>"2025-10-16","cuisine"=>"pizza" »), a JSON object or list."""
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    if _HSTORE.match(text):
+        return True
+    if text[:1] not in ("{", "[") or text[-1:] not in ("}", "]"):
+        return False
+    try:
+        return isinstance(json.loads(text), (dict, list))
+    except ValueError:
+        return False
+
+
+def mostly(values: Sequence[Any], test: Callable[[Any], bool]) -> bool:
+    """Whether the texts among ``values`` (the distinct ones read), blanks left out, pass ``test`` for the most part
+    (``SHARE_OF_KIND``): a field of web addresses, or of blobs."""
+    texts = [value for value in values if isinstance(value, str) and value.strip()]
+    return bool(texts) and sum(1 for value in texts if test(value)) >= SHARE_OF_KIND * len(texts)
+
+
+def _first_word(name: str) -> str:
+    lower = name.casefold()
+    if lower.startswith("@"):
+        return "@"
+    words = lower.split("_")
+    return words[0] if len(words) > 1 else ""
+
+
+def _beside_key(field: FieldProfile, layer: LayerProfile) -> bool:
+    """Whether ``field`` says what kind of identifier another one is: ``osm_type`` (node, way, relation) beside
+    ``osm_id``, an identifier a software writes (``SOFTWARE_IDS``) each feature has its own value of. A field of a few
+    values under the first word of its name; not a field of the feature."""
+    word = _first_word(field.name)
+    if (not word or field.kind not in (TEXT, INTEGER) or field.distinct is None or field.capped
+            or field.distinct > MOST_ID_KINDS or field.name.casefold() in SOFTWARE_IDS):
+        return False
+    return any(other is not field and other.technical and other.name.casefold() in SOFTWARE_IDS
+               and _first_word(other.name) == word
+               and (other.capped or other.distinct is not None and other.distinct == layer.feature_count)
+               for other in layer.fields)
+
+
+def _measured(layer: Optional[LayerProfile]) -> bool:
+    """Whether the values read of ``layer`` tell those of the whole layer: read without a filter, of two features at
+    least. A layer filtered, or of one feature, has each of its fields of one value; empty, maybe, there only."""
+    return layer is None or not layer.filtered and (layer.feature_count or 0) >= 2
+
+
+def flaw(field: FieldProfile, layer: Optional[LayerProfile] = None) -> str:
+    """Why ``field`` is worth no widget, no list, no label, no line of a card: ``TECHNICAL`` (an identifier, a blob of
+    keys and values, what kind of identifier another field is), ``EMPTY`` (NULL, "" or blanks for more than
+    ``MAX_NULL_SHARE`` of the features), ``CONSTANT`` (one value), ``LINK`` (web addresses: never a chart nor a label,
+    a link in a card); "" when it is worth one. What was not read (the time was up) is no flaw.
+
+    One rule for any source: an OpenStreetMap extract has each of them (``fid`` and ``osm_id``, ``osm_type`` beside it,
+    ``other_tags``, a photo for 2 % of the features, an address on Google Maps).
+
+    ``EMPTY`` and ``CONSTANT`` are told of a layer read whole only (``_measured``): a filter or a feature alone says
+    nothing of the field. One value with NULL for ``YES_NO_SHARE`` of the features or more is a yes or no.
+
+    Args:
+        layer: Its layer, to read the other fields: without it, a field beside an identifier is not told.
+    """
+    if field.technical or layer is not None and _beside_key(field, layer):
+        return TECHNICAL
+    if _measured(layer):
+        if field.null_share is not None and field.null_share > MAX_NULL_SHARE or field.distinct == 0:
+            return EMPTY
+        if field.distinct == 1 and not field.capped and (field.null_share or 0.0) < YES_NO_SHARE:
+            return CONSTANT
+    return LINK if field.link else ""
+
+
+def flaws(layer: LayerProfile) -> Dict[str, str]:
+    """``{field: its flaw}`` of the fields of ``layer`` that have one (``flaw``)."""
+    return {item.name: found for item in layer.fields for found in (flaw(item, layer),) if found}
 
 
 def _name(field):

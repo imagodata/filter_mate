@@ -9351,6 +9351,11 @@ Otetaanko MCP-palvelin käyttöön?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Kohdetason vimpain tässä duossa: säilytettyjen objektien lähellä olevat kohteet valitaan siellä</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Avaa linkki</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21328,6 +21333,21 @@ Se tulee osoitteesta {1}, tarkistetaan SHA-256-tiivisteellä ja menee QGIS-profi
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Ei ehdotettavia duoja: tämän projektin tasoilla ei ole kenttää, jonka mukaan valita tai suodattaa, tai niiden duot ovat jo olemassa.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Ei avainta: muut tasot {} metrin säteellä</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} ja ympäröivät tasot</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} metrin säteellä</translation>
     </message>
 </context>
 <context>

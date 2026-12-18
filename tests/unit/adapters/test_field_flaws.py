@@ -1,0 +1,182 @@
+# -*- coding: utf-8 -*-
+"""What a field is worth, read from a layer (adapters/modules/project_profile.py, 18/12/2026).
+
+The photos of 7 places of tourism out of 236 were charted « (empty) 25 », the type of OpenStreetMap object and the
+other tags filled the card: the share of features without a value was never read, "" and blanks were values. The
+module is loaded as in test_layout_edit_guards; the layers are small stand-ins.
+"""
+import importlib
+import types
+from unittest.mock import MagicMock
+
+import pytest
+
+from .test_layout_edit_guards import _PKG
+
+pytestmark = pytest.mark.unit
+
+project_profile = importlib.import_module(_PKG + ".adapters.modules.project_profile")
+profile = importlib.import_module(_PKG + ".core.modules.profile")
+
+MAPS = "https://www.google.com/maps/search/?api=1&query={}"
+TAGS = '"cuisine"=>"pizza","opening_hours"=>"Mo-Su 11:00-23:00"'
+
+
+class Fields(list):
+    def lookupField(self, name):  # noqa: N802 - QGIS
+        return next((index for index, field in enumerate(self) if field.name() == name), -1)
+
+    def count(self):  # QGIS
+        return len(self)
+
+
+class Layer:
+    """``rows``: the attributes of each feature, in the order of ``names``; ``subset``: its filter; ``read``: the
+    fields whose values were read."""
+
+    def __init__(self, names, rows, name="Tourisme", count=None):
+        self._fields = Fields(types.SimpleNamespace(name=lambda name=name_: name) for name_ in names)
+        self._rows, self._name, self._count = rows, name, count
+        self.subset, self.read = "", []
+
+    def id(self):
+        return "tourisme_1"
+
+    def isValid(self):  # noqa: N802 - QGIS
+        return True
+
+    def subsetString(self):  # noqa: N802 - QGIS
+        return self.subset
+
+    def featureCount(self):  # noqa: N802 - QGIS
+        return len(self._rows) if self._count is None else self._count
+
+    def fields(self):
+        return self._fields
+
+    def name(self):
+        return self._name
+
+    def uniqueValues(self, index, limit):  # noqa: N802 - QGIS
+        self.read.append(self._fields[index].name())
+        return list(dict.fromkeys(row[index] for row in self._rows))[:limit]
+
+    def getFeatures(self, _request):  # noqa: N802 - QGIS
+        return (types.SimpleNamespace(attributes=lambda row=row: list(row)) for row in self._rows)
+
+
+def test_blanks_are_no_value_and_web_addresses_and_tags_are_told():
+    layer = Layer(["photo", "search", "tags"],
+                  [(f"https://a.org/{n}.jpg" if n < 7 else ("" if n % 2 else "  "), MAPS.format(n), TAGS)
+                   for n in range(236)])
+    photo, search, tags = (dict(name=name, kind=profile.TEXT) for name in ("photo", "search", "tags"))
+    for index, field in enumerate((photo, search, tags)):
+        project_profile._read_values(layer, index, field)
+    assert photo["distinct"] == 7 and photo["link"] and not photo["blob"]  # "" and "  " are not two values
+    assert search["link"] and not search["blob"] and search["distinct"] == 236
+    assert tags["blob"] and not tags["link"] and tags["distinct"] == 1
+
+
+def test_the_share_of_features_without_a_value_is_read_in_one_pass(monkeypatch):
+    monkeypatch.setattr(project_profile, "QgsFeatureRequest", MagicMock())  # the stand-in of QGIS is the class itself
+    layer = Layer(["name", "photo"], [("Fort", "https://a.org/1.jpg" if n < 7 else ("" if n % 2 else None))
+                                      for n in range(236)])
+    facts = dict(fields=[dict(name="name"), dict(name="photo"), dict(name="gone")])
+    project_profile._read_empties(layer, facts, deadline=10.0, clock=lambda: 0.0)
+    assert facts["fields"][0]["null_share"] == 0.0
+    assert facts["fields"][1]["null_share"] == pytest.approx(229 / 236)
+    assert "null_share" not in facts["fields"][2]  # a field the layer does not have: nothing told
+    late = dict(fields=[dict(name="name")])
+    assert not project_profile._read_empties(layer, late, deadline=10.0, clock=lambda: 11.0)
+    assert "null_share" not in late["fields"][0]  # the time is up: nothing, rather than a part
+    # The first features only: a big layer leaves its time to the next layers
+    request = project_profile.QgsFeatureRequest.return_value.setFlags.return_value.setSubsetOfAttributes.return_value
+    request.setLimit.assert_called_with(project_profile.EMPTIES_SAMPLE)
+
+
+def _facts(layer, _project, _protected, late):
+    """What ``project_profile._facts`` tells of a layer of texts, without QGIS."""
+    assert not late
+    return dict(layer_id=layer.id(), name=layer.name(), geometry=profile.POINT, feature_count=layer.featureCount(),
+                extent=None, span=None, filtered=bool(layer.subsetString()), remote=False, protected=False, key="",
+                key_numeric=True, declared=[],
+                fields=[dict(name=item.name(), kind=profile.TEXT, alias="") for item in layer.fields()])
+
+
+@pytest.fixture
+def read_here(monkeypatch):
+    """The fields of the stand-in layers read as those of QGIS, none kept from another test."""
+    monkeypatch.setattr(project_profile, "QgsFeatureRequest", MagicMock())
+    monkeypatch.setattr(project_profile, "QgsVectorLayer", Layer)
+    monkeypatch.setattr(project_profile, "_facts", _facts)
+    monkeypatch.setattr(project_profile, "_READ", {})
+
+
+TOURISM = profile.LayerProfile("tourisme_1", "Tourisme", profile.POINT, 236, fields=(
+    profile.FieldProfile("fid", profile.INTEGER, distinct=236, technical=True),
+    profile.FieldProfile("osm_type", profile.TEXT, distinct=3, technical=True),
+    profile.FieldProfile("name", profile.TEXT, distinct=136, null_share=0.4),
+    profile.FieldProfile("tourism", profile.TEXT, distinct=10, null_share=0.5),
+    profile.FieldProfile("stars", profile.INTEGER, distinct=5, minimum=1, maximum=5, null_share=0.8),
+    profile.FieldProfile("photo", profile.TEXT, distinct=7, link=True, null_share=229 / 236),
+    profile.FieldProfile("google_search", profile.TEXT, distinct=236, link=True, null_share=0.0),
+    profile.FieldProfile("country", profile.TEXT, distinct=1, null_share=0.0),
+    profile.FieldProfile("description", profile.TEXT)))  # not read in time
+
+
+def test_only_a_technical_field_or_addresses_as_names_are_refused_to_the_agent(monkeypatch):
+    layer = Layer([field.name for field in TOURISM.fields], [], name="Tourisme")
+    monkeypatch.setattr(project_profile, "_read_fields", lambda layer, project=None: TOURISM)
+    refusal, note = project_profile.field_refusal, project_profile.field_note
+    assert refusal(layer, "values", "osm_type") == (
+        "'osm_type' of 'Tourisme' is a technical field (an identifier, or keys and values for software): no values "
+        "on it. Fields worth one: name, tourism, stars.")  # read, and of a kind the widget takes
+    assert refusal(layer, "range", "fid").endswith("Fields worth one: stars.")
+    assert refusal(layer, "results", "fid").endswith("Fields worth one: name, tourism.")
+    assert "record" in refusal(layer, "chart", "google_search")  # where it goes
+    assert refusal(layer, "values", "google_search") == "" == note(layer, "values", "google_search")
+    # Empty for most features, or of one value: made as the agent asks, and said
+    assert refusal(layer, "chart", "photo") == ""
+    assert note(layer, "chart", "photo") == ("'photo' of 'Tourisme' is empty for most features (NULL, blank): the "
+                                             "chart is made as asked; tell the user.")
+    assert refusal(layer, "values", "country") == "" and "one value" in note(layer, "values", "country")
+    assert refusal(layer, "chart", "tourism") == "" == note(layer, "chart", "tourism")
+    assert refusal(layer, "stat", "fid") == ""  # a count reads no field
+
+
+def test_a_field_that_cannot_be_told_refuses_nothing(monkeypatch):
+    def failing(_layer, project=None):
+        raise RuntimeError("the layer was deleted")
+    monkeypatch.setattr(project_profile, "_read_fields", failing)
+    layer = Layer(["fid"], [])
+    assert project_profile.field_refusal(layer, "chart", "fid") == "" == project_profile.field_note(
+        layer, "chart", "fid")
+
+
+def test_the_fields_of_a_layer_are_read_once_until_it_changes(read_here):
+    """describe_layer then each create_widget of a turn: one reading of the layer, again once its filter changed."""
+    layer = Layer(["fid", "tourism", "photo"], [(n, "museum", None) for n in range(40)])
+    found = project_profile.layer_flaws(layer, project=MagicMock())
+    assert found == {"fid": profile.TECHNICAL, "tourism": profile.CONSTANT, "photo": profile.EMPTY}
+    assert layer.read == ["fid", "tourism", "photo"]
+    assert project_profile.layer_flaws(layer, project=MagicMock()) == found and len(layer.read) == 3
+    layer.subset = "\"tourism\" = 'museum'"
+    # Filtered, the layer is read again, and one value or none says nothing of a field there
+    assert project_profile.layer_flaws(layer, project=MagicMock()) == {"fid": profile.TECHNICAL}
+    assert len(layer.read) == 6
+
+
+def test_a_layer_read_in_part_is_read_again(read_here):
+    layer = Layer(["fid", "tourism"], [(n, "museum") for n in range(40)])
+    ticks = iter([0.0, 0.0, 10.0])  # the time is up after the first field
+    project_profile.layer_flaws(layer, project=MagicMock(), clock=lambda: next(ticks, 10.0))
+    assert layer.read == ["fid"]
+    project_profile.layer_flaws(layer, project=MagicMock())
+    assert layer.read == ["fid", "fid", "tourism"]
+
+
+def test_a_layer_too_big_to_read_has_its_technical_fields_told_by_their_names(read_here):
+    layer = Layer(["fid", "osm_id", "commune_id", "name"], [], count=project_profile.FLAW_FEATURES + 1)
+    assert project_profile.layer_flaws(layer, project=MagicMock()) == {"fid": profile.TECHNICAL,
+                                                                       "osm_id": profile.TECHNICAL}
+    assert layer.read == []  # commune_id may link the layer to the communes: nothing read says it is an identifier

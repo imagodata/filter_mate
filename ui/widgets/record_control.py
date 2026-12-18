@@ -3,12 +3,14 @@
 (the mockup of 16/12/2026). The host gives it (``set_record``), as the other choices leave the layer."""
 from __future__ import annotations
 
+import html
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
 from qgis.PyQt.QtCore import QSize, Qt
 from qgis.PyQt.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ...core.modules.choosers import FieldWords, choose
+from ...core.modules.profile import looks_like_link
 from .pick_control import said_field, step_button
 from .row_controls import RowControl, _tr, number_text
 
@@ -23,6 +25,12 @@ def label_of(words: Words, field: str) -> str:
 def told(words: Words, field: str, value: Any, name: bool = False) -> str:
     """Args: name: the value names a feature (``pick_control.said``)."""
     return said_field(value, field in words and words[field].date, name)
+
+
+def web_address(text: str) -> bool:
+    """Whether a value as the card tells it is an address to open: « http(s)://… » whole. « www.boutique.fr » alone
+    stays a text, as QGIS shows it."""
+    return looks_like_link(text) and text.strip().casefold().startswith(("http://", "https://"))
 
 
 def linked_words(row: Mapping[str, Any], count: Optional[int], among: Optional[int]) -> str:
@@ -122,7 +130,11 @@ class RecordControl(RowControl):
         self.next.setEnabled(record.after is not None)
         for line, (field, value) in enumerate(record.values):
             self._cell(self._fields, label_of(words, field), line, 0, muted=True)
-            self._cell(self._fields, told(words, field, value), line, 1)
+            text = told(words, field, value)  # as the layer represents it: a value map tells no address
+            if web_address(text):
+                self._link(self._fields, text, line, 1)
+            else:
+                self._cell(self._fields, text, line, 1)
         self.linked.setText(linked_words(self.widget, record.linked_count, record.among))
         self.linked.setVisible(bool(self.linked.text()))
         fields = (self.widget.get("related") or {}).get("fields", ())
@@ -142,6 +154,19 @@ class RecordControl(RowControl):
         grid.addWidget(cell, line, place, Qt.AlignmentFlag.AlignTop)
         cell.show()
         self._cells.append(cell)
+        return cell
+
+    def _link(self, grid: QGridLayout, value: str, line: int, place: int) -> QLabel:
+        """A web address (``web_address``): a few words to click, the address under the mouse. Written whole, the
+        « Google Maps link » of each amenity of La Valette took three lines of the card (2026-12-18)."""
+        address = value.strip()
+        cell = self._cell(grid, "", line, place)
+        cell.setTextFormat(Qt.TextFormat.RichText)
+        cell.setText(f'<a href="{html.escape(address, quote=True)}">{html.escape(_tr("Open the link"))}</a>')
+        cell.setToolTip(address)
+        cell.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse
+                                     | Qt.TextInteractionFlag.LinksAccessibleByKeyboard)
+        cell.setOpenExternalLinks(True)
         return cell
 
     def _go(self, feature: Optional[Tuple[Any, Any]]) -> None:
