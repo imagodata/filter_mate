@@ -812,3 +812,25 @@ def test_the_band_holds_the_relation_of_filtering_on_a_line_of_its_own(band):
     assert not band.say([], ""), "once"
     band.set_joined(False)
     assert not band.is_joined() and band._form.isHidden() and band.maximumHeight() == low
+
+
+def test_the_band_of_a_duo_sets_the_relation_and_the_distance_of_its_spatial_filter(band, monkeypatch):
+    """« intersect par défaut et buffer » (asked on 18/12/2026): the relation and the distance of the spatial filter of
+    the duo on a line of the band, written as in its editor once the arrows are let go."""
+    written = []
+    row = {"id": "m2.w1", "kind": "spatial", "settings": {"geometric_predicates": ["Intersect"], "buffer_value": 15.0}}
+    assert band.say([], "")
+    low = band.maximumHeight()
+    band.set_relation(("module_m2", row), lambda *told: written.append(told))
+    assert band.holds_relation() and not band._own.isHidden() and band.maximumHeight() > low
+    assert band._predicate.currentData() == "Intersect" and band._distance.value() == 15.0
+    assert written == [], "shown, not written"
+    band._distance.setValue(40.0)
+    band._predicate.setCurrentIndex(band._predicate.findData("Touch"))
+    band._relation_timer.timeout.emit()  # the arrows let go
+    assert written == [("module_m2", "m2.w1", "Touch", 40.0)]
+    band.set_joined(True)  # a panel above FILTERING: those of FILTERING instead
+    assert band._own.isHidden() and band.holds_relation()
+    band.set_joined(False)
+    band.set_relation(None)
+    assert not band.holds_relation() and band._form.isHidden() and band.maximumHeight() == low

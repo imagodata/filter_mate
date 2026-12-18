@@ -336,12 +336,46 @@ def main():
     press("undo")
     check("and one Undo gives all back", (places.subsetString(), visits.subsetString()) == ("", ""),
           (places.subsetString(), visits.subsetString()))
+    relation_checks(modules, view, store, project, (districts, places), below, shot)
     relations_checks(dock, project, (districts, places, visits), above, below)
     for module in store.read_modules(project):
         modules.delete(module["id"])
     until(lambda: idle() and not store.read_modules(project), 30)
     settle(600)
     check("no exception", not ERRORS, ERRORS[:2])
+
+
+def relation_checks(modules, view, store, project, layers, below, shot):
+    """The relation and the distance of the spatial filter of the duo on a line of its band, set there as in its
+    editor (asked by the user on 18/12/2026: « intersect par défaut et buffer »)."""
+    from filter_mate.core.modules import model
+    districts, places = layers
+    band = view.band
+    check("no spatial filter in the duo: no relation in its band", not band.holds_relation())
+    modules.save_widget(below, dict(kind="spatial", layer=districts.id(), title="Around", mode="multiple_selection",
+                                    expression='"name"', targets=[places.id()],
+                                    settings=dict(geometric_predicates=["Intersect"], buffer_value=15.0)))
+    settle(1500)
+    check("its spatial filter below: the band holds its relation and its distance, seen at rest",
+          band.holds_relation() and band.isVisible() and band._own.isVisible()
+          and band._predicate.currentData() == "Intersect" and band._distance.value() == 15.0,
+          (band.holds_relation(), band.isVisible(), band._predicate.currentData(), band._distance.value()))
+    shot("06_relation.png")
+    band._distance.setValue(40.0)
+    settle(1200)  # written once the arrows are let go
+
+    def spatial_row():
+        return next((row for module in store.read_modules(project) if module["id"] == below
+                     for row in module["rows"] if row.get("kind") == "spatial"), None)
+    row = spatial_row()
+    check("set in the band, written in the spatial filter of the panel below", row is not None
+          and row["settings"]["buffer_value"] == 40.0 and row["settings"]["geometric_predicates"] == ["Intersect"],
+          row and row["settings"])
+    check("and the band shows what it holds", band._distance.value() == 40.0, band._distance.value())
+    modules.save(model.without_row(modules.modules(), row["id"]))
+    settle(1200)
+    check("the spatial filter gone, the relation goes from the band", not band.holds_relation()
+          and spatial_row() is None, band.holds_relation())
 
 
 def relations_checks(dock, project, layers, above, below):

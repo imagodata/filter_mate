@@ -340,6 +340,42 @@ class PanelCriteria:
         """The name of the panel ``key``, that the tooltip of a criterion chosen in another tab says."""
         return next((module["title"] for module in self._panels.modules() if model.section_key(module["id"]) == key), "")
 
+    # --- the relation of the duo (asked by the user on 18/12/2026) ------------------------------
+
+    def relation(self, keys: Sequence[str]) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """``(panel, its spatial filter)`` the band shows and sets, its relation and its distance: the first one of the
+        lower panel of the duo, else of the upper one (``keys``: those of the band, the upper one first). None
+        without one, or with one whose distance an expression gives (it is set in its editor then)."""
+        shown = {model.section_key(module["id"]): module for module in self._panels.modules()}
+        for key in reversed(list(keys)[:2]):
+            module = shown.get(key)
+            for row in (module or {}).get("rows", ()):
+                if row.get("kind") == SPATIAL and row.get("on", True):
+                    found = row.get("settings") or {}
+                    return None if found.get("buffer_value_expression") else (module["id"], row)
+        return None
+
+    def set_relation(self, module_id: str, row_id: str, predicate: str, distance: float) -> None:
+        """The relation and the distance set in the band: those of the spatial filter of the panel, saved as when they
+        are set in its editor, the other settings as they were (several relations: the one chosen alone)."""
+        panels = self._panels
+        if self.is_busy() or panels._closed:
+            return
+        tab = panels.tab(module_id)
+        if tab is None:
+            return
+        tab.flush()  # what its rows hold first, as « drop »
+        module = next((item for item in panels.modules() if item["id"] == module_id), None)
+        row = next((item for item in (module or {}).get("rows", ()) if item.get("id") == row_id), None)
+        if row is None or row.get("kind") != SPATIAL:
+            return
+        before = dict(row.get("settings") or {})
+        after = dict(before, geometric_predicates=[predicate], buffer_value=float(distance))
+        if after == before:
+            return
+        panels._row_changed(panels._generation, tab, dict(row, settings=after))
+        panels.refresh_status()
+
     # --- taken back -----------------------------------------------------------------------
 
     def unfilter_layer(self, keys: Sequence[str], layer_id: str) -> None:

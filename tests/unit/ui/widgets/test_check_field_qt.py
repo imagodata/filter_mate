@@ -471,3 +471,28 @@ def test_the_relation_goes_to_the_band_of_the_panels_while_a_panel_stands_above_
     assert native_duo.NativeDuo._panel_band(duo) is None, "a row the project shows elsewhere stays there"
     duo._moved, duo.cards = (lambda name: False), False
     assert native_duo.NativeDuo._panel_band(duo) is None
+
+
+def test_the_relation_of_a_duo_is_the_one_of_the_spatial_filter_of_its_lower_panel():
+    from importlib import import_module
+    panel_criteria = import_module(native_duo.__name__.rsplit(".ui.", 1)[0] + ".ui.controllers.panel_criteria")
+    spatial = {"id": "m2.w1", "kind": "spatial", "on": True,
+               "settings": {"geometric_predicates": ["Intersect"], "buffer_value": 15.0}}
+    modules = [{"id": "m1", "rows": [{"id": "m1.w1", "kind": "spatial", "on": True, "settings": {}}]},
+               {"id": "m2", "rows": [{"id": "m2.w0", "kind": "chart"}, spatial]}]
+    written = []
+    tab = types.SimpleNamespace(flush=lambda: None)
+    panels = types.SimpleNamespace(modules=lambda: modules, tab=lambda name: tab, _closed=False, _generation=7,
+                                   _row_changed=lambda *told: written.append(told), refresh_status=lambda: None)
+    criteria = panel_criteria.PanelCriteria(panels)
+    criteria.is_busy = lambda: False
+    key = panel_criteria.model.section_key
+    assert criteria.relation([key("m1"), key("m2")]) == ("m2", spatial), "the lower one first"
+    assert criteria.relation([key("m1")])[0] == "m1"
+    criteria.set_relation("m2", "m2.w1", "Touch", 40)
+    assert written[0][:2] == (7, tab) and written[0][2]["settings"] == {"geometric_predicates": ["Touch"],
+                                                                         "buffer_value": 40.0}
+    criteria.set_relation("m2", "m2.w1", "Intersect", 15.0)  # what it holds: nothing written
+    assert len(written) == 1
+    spatial["settings"]["buffer_value_expression"] = '"width" * 2'
+    assert criteria.relation([key("m2")]) is None, "a distance by an expression is set in its editor"
