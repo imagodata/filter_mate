@@ -341,13 +341,18 @@ def _tabs_class():
             room = self.width() if self._measured else 10 ** 6
             room -= sum(widths.values()) + GAP * len(fixed) + self._end_squares() * (SQUARE + GAP)
             shown, opened = self._window(tabs, room)
-            # The row names a panel of widgets at least: the button of the panels window gives it its place, and goes
-            # to the list (a dock of 306 pixels under QGIS 4 named none beside EXPLORING)
+            # The button of the panels window gives its place, and goes to the list, when the row would name no panel of
+            # widgets without it, or every one of them whole with it (a dock of 306 pixels under QGIS 4 named none
+            # beside EXPLORING, cut « Places »)
             movable = self._movable(tabs)
             self._window_away = False
-            if self._window_shown and movable and not any(key in shown for key in movable):
+
+            def cut(placed: Mapping[str, int]) -> bool:
+                return any(key not in placed or placed[key] < self._wanted(key) for key in movable)
+            if self._window_shown and movable and cut(shown):
                 wider, opened_wider = self._window(tabs, room + SQUARE + GAP)
-                if any(key in wider for key in movable):
+                named = any(key in shown for key in movable)
+                if not cut(wider) and not self._stepped or not named and any(key in wider for key in movable):
                     shown, opened, self._window_away = wider, opened_wider, True
                 else:
                     shown, opened = self._window(tabs, room)  # as it was, its state too

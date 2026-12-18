@@ -112,3 +112,28 @@ def test_a_panel_named_in_the_row_before_it(row):
     at(width + 200)
     assert window_of(bar).isVisible() and bar.chip("module_t0").isVisible(), "room again: back in the row"
     assert not any(item.objectName() == "action_duo_window" for item in bar.more_menu().actions())
+
+
+def test_whole_names_before_it(row):
+    """The row names its panels whole without the button and not with it: the button is in the list (a « Pla… » under
+    QGIS 4); with room for every name, it is in the row."""
+    tabs = (("module_t0", "Places"), ("module_t1", "Quality"))
+    bar = row(560, [name for _key, name in tabs], current="exploring")
+    rows.narrowed(bar, 560)
+
+    def whole():
+        return all(bar.chip(key).isVisible() and bar.chip(key).text() == name for key, name in tabs)
+    gave = []
+    for width in range(560, 120, -4):
+        bar.set_window(None)
+        bar.around.resize(width, bar.height())
+        bar.setGeometry(0, 0, width, bar.height())
+        rows.settled()
+        without = whole()
+        bar.set_window(False, lambda: None)
+        rows.settled()
+        if window_of(bar).isVisible():
+            continue
+        gave.append(width)
+        assert whole() == without or any(bar.chip(key).isVisible() for key, _name in tabs), width
+    assert gave and max(gave) < 560, "in the row with room, in the list once names are cut"
