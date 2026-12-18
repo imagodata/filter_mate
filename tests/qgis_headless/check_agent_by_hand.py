@@ -178,7 +178,8 @@ def main():
     view.row._on_clicked("agent")  # the button of AGENT in the row, as a click on it
     settle(400)
     check("AGENT chosen in the row: the page closes, the welcome is back", not modules.ready.showing()
-          and panel.hand_button.isVisible())
+          and panel.hand_button.isVisible(), (modules.ready.showing(), panel.hand_button.isVisible(),
+                                              view.row.current(), view._open_keys()))
     panel.set_ready(True, "Test")
     settle(200)
     check("with a model the welcome keeps to its requests", not panel.hand_button.isVisible()
