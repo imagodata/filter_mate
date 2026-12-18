@@ -229,6 +229,23 @@ def test_a_block_moves_and_widens_from_its_menu_and_its_keys(blocked):
     assert "widths" not in window.adjustments
 
 
+def test_a_frame_of_the_splitter_takes_nothing_from_the_widths_given(blocked):
+    """A style may give the splitter of the blocks a frame (6 px each side in QGIS 4.4): a block keeps the width the
+    user gave it all the same, and the blocks still fill the window."""
+    window = _fill(blocked)
+    window.splitter.setFrameShape(QtWidgets.QFrame.Shape.Box)
+    window.splitter.setLineWidth(6)
+    block = window.block_of("module_m3")
+    window.widen_block(block, 40)
+    _flush()
+    window.fit_soon()
+    _flush()
+    splitter = window.splitter
+    assert splitter.width() - splitter.contentsRect().width() == 12
+    assert block.width() == window.adjustments["widths"]["module_m3"]
+    assert splitter.width() == window.columns_scroll.viewport().width()
+
+
 def test_a_block_dragged_by_its_title_lands_where_the_line_shows_and_escape_cancels(blocked):
     window = _fill(blocked)
     block, last = window.block_of("module_m1"), window.block_of("module_m5")

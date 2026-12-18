@@ -1062,16 +1062,17 @@ class PanelsWindow(QWidget):
         found = [self._blocks[name] for name in names]
         for block in found:
             block.fit_heights()
-        # As wide as the splitter lays them out (their hint): a style sheet may make them wider than ``handleWidth``,
-        # and the splitter takes the difference from a block
-        handles = sum(self.splitter.handle(index).sizeHint().width() for index in range(1, len(found)))
-        room = self.columns_scroll.viewport().width() - handles
+        # The splitter lays them out in its contents: a frame the style gives it (6 px each side in QGIS 4.4) is not
+        # theirs, else it took that much from the widths given
+        frame = self.splitter.width() - self.splitter.contentsRect().width()
+        handles = self.splitter.handleWidth() * (len(found) - 1)
+        room = self.columns_scroll.viewport().width() - handles - frame
         widths = self.adjustments.get("widths", {})
         least = [max(block.minimumSizeHint().width(), block.minimumWidth()) for block in found]
         if self.zones.active:  # its widgets reflow in zones: never so narrow a tile or a list is lost there
             least = [max(width, BLOCK_LIMITS[0]) for width in least]
         sizes = block_widths([block.want() for block in found], room, [widths.get(name) for name in names], least)
-        self.splitter.setMinimumWidth(sum(sizes) + handles)
+        self.splitter.setMinimumWidth(sum(sizes) + handles + frame)
         if self.splitter.sizes() != sizes:
             self.splitter.setSizes(sizes)
         self._fitted = self.splitter.sizes()
