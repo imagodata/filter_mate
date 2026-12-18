@@ -550,7 +550,7 @@ class Zones(QWidget):
         self.active = True
         self.sync()
         self.window.stack.setCurrentWidget(self)
-        self.window.more_button.show()
+        self.window.more_button.setVisible(self.window.legend.isHidden())  # not over the map of the relations
         self._hosts_shown()
 
     def _leave(self) -> None:
@@ -599,7 +599,8 @@ class Zones(QWidget):
         if not self.active:
             return None
         window = self.window
-        return window.isVisible() and not window.isMinimized()
+        # Not under the map of the relations: nothing of a panel shows there
+        return window.isVisible() and not window.isMinimized() and window.tab() != "relations"
 
     def _hosts_shown(self) -> None:
         """Its figures and charts are in view now: those that waited are read (WidgetsDriver.host_shown)."""

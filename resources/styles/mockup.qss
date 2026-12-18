@@ -1417,6 +1417,38 @@
 #dockWidgetContents QLabel#label_panels_window_note[fm_note="error"] {
     color: {fm_danger};
 }
+/* What holds the two tabs of the window: no frame of its own (a QStackedWidget is a QFrame, padded by default.qss:
+   the dashboard would lose 6 px on each side). */
+#dockWidgetContents QStackedWidget#stackedWidget_panels_window_tabs {
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0px;
+    margin: 0px;
+}
+/* Dashboard | Relations: the two tabs of the window, the one shown underlined (not chips: they choose what the
+   window shows, the chips beside them how the dashboard is laid out). */
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_dashboard,
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_relations {
+    background-color: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0px;
+    padding: 3px 6px;
+    min-height: 0px;
+    min-width: 0px;
+    color: {fm_text_muted};
+    font-weight: 600;
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_dashboard:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_relations:hover {
+    color: {fm_text};
+}
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_dashboard:checked,
+#dockWidgetContents QPushButton#pushButton_panels_window_tab_relations:checked {
+    color: {fm_text};
+    border-bottom: 2px solid {fm_accent};
+}
 /* Columns | Zones: two light buttons, the one chosen marked as a selected chip. */
 #dockWidgetContents QPushButton#pushButton_panels_window_columns,
 #dockWidgetContents QPushButton#pushButton_panels_window_zones {
