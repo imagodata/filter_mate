@@ -8363,6 +8363,16 @@ Vklopiti strežnik MCP?</translation>
         <source>{} · {}</source>
         <translation>{} · {}</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1774"/>
+        <source>Without the agent, FilterMate filters, explores and exports as before, and you build your panels by hand.</source>
+        <translation>Brez agenta FilterMate filtrira, raziskuje in izvaža kot prej, plošče pa sestavite ročno.</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/agent_panel.py" line="1778"/>
+        <source>Build a duo by hand</source>
+        <translation>Sestavi dvojico ročno</translation>
+    </message>
 </context>
 <context>
     <name>AgentWidgets</name>

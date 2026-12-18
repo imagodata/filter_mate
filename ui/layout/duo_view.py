@@ -620,15 +620,18 @@ class DuoView(QObject):
 
     def choose(self, key: str) -> None:
         """A click on a button of the row. On the one of AGENT, EXPORTING or CONFIGURATION while it is open, the
-        panels come back; on the open tab, both its halves are open again."""
+        panels come back; on the open tab, both its halves are open again. Under the page of « + » nothing is shown
+        open (its button is not checked): a click shows what it names, the page closes (18/12/2026: AGENT clicked
+        after « Build a duo by hand » brought the panels)."""
         sections, (top, bottom) = self._sections, self._open_keys()
+        covered = bool(getattr(self.row, "_creating", False))
         if key == AGENT:
-            if top == AGENT:
+            if top == AGENT and not covered:
                 self._back()
             else:
                 sections.open_top(AGENT, by_user=True)
         elif key in rules.ALONE:
-            if bottom == key and top != AGENT:
+            if bottom == key and top != AGENT and not covered:
                 self._back()
             else:
                 sections.open_section(key, by_user=True)
