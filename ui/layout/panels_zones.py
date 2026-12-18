@@ -18,6 +18,9 @@
   whole columns or higher by steps from its edges, the rail wider or narrower from its handle; the same with the
   keys (Alt+arrows move, Alt+Shift+arrows size). A higher tile offers its control the room (RowControl.offer_height):
   a taller chart, more values before the list scrolls. Nothing is built again for it, nothing read again.
+* The map of the window (ui/layout/window_map.py), when the user shows it, between the rail and the tiles: it takes
+  what the window gains, the tiles keep a column; over the tiles when the window is too narrow for the three. Its
+  handle sets its width, kept with the window as that of the rail.
 """
 from __future__ import annotations
 
@@ -38,10 +41,10 @@ except ImportError:  # Qt 5: QAction and QShortcut are in QtWidgets
 from ..controllers.action_tips import unfilter_tip
 from ..widgets.scroll_cues import ScrollCues
 from .mockup_layout import _ScrollBarMargin, scroll_bar_margin
-from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MOST_TILES, RAIL,
-                                           RAIL_LIMITS, TILES, ZONES, ZONES_FROM, arrange, clean_adjustments,
-                                           figure_columns, flow, moved, reordered, span_of, stepped, tile_columns,
-                                           use_zones)
+from ...core.modules.panels_window import (FIGURE_MOST_WIDTH, FIGURES, GAP, HEIGHT_STEP, MAP_LEAST, MAP_TILES,
+                                           MOST_TILES, RAIL, RAIL_LIMITS, TILE_WIDTH, TILES, ZONES, ZONES_FROM,
+                                           arrange, clean_adjustments, clean_map, figure_columns, flow, map_beside,
+                                           map_split, moved, reordered, span_of, stepped, tile_columns, use_zones)
 
 logger = logging.getLogger("FilterMate")
 RAIL_MIN, RAIL_MAX = 260, 300  # the width of the rail, unless what it holds needs more
@@ -372,6 +375,8 @@ class Zones(QWidget):
         self._told: List[Any] = []  # the panels told of the zones (ModuleTab.placer): those of the window, lenders
         self._arranged: Dict[str, list] = {FIGURES: [], RAIL: [], TILES: []}
         self._grid_columns: Tuple[int, int] = (0, 0)  # of the figures, of the tiles, as laid out last
+        # What the map and the tiles were last shared for (``fit_map``): None while the map is not beside them.
+        self._map_fitted: Optional[Tuple[Any, ...]] = None
         self._syncing = self._deciding = False
         self._editor = None  # the layout editor whose sessions it follows
         self._queue: List[str] = []  # banner Filter: the panels still to apply, in their order
@@ -390,11 +395,16 @@ class Zones(QWidget):
         self._figures.setSpacing(GAP)
         self._figures.setAlignment(Qt.AlignmentFlag.AlignLeft)  # all at their widest: from the left
         # The rail and the tiles side by side, each scrolling by itself: going down to the last filter leaves the
-        # charts where they are. The handle between them sets the width of the rail (``RAIL_LIMITS``).
+        # charts where they are. The handle between them sets the width of the rail (``RAIL_LIMITS``). The map of the
+        # window goes between them when the user shows it (``fit_map``), in a splitter of its own with the tiles.
         self.body = QSplitter(Qt.Orientation.Horizontal, self)
         self.body.setObjectName("splitter_panels_window_zones")
         self.body.setChildrenCollapsible(False)
         self.body.setHandleWidth(GAP)
+        self.right = QSplitter(Qt.Orientation.Horizontal, self.body)
+        self.right.setObjectName("splitter_panels_window_zones_map")
+        self.right.setChildrenCollapsible(False)
+        self.right.setHandleWidth(GAP)
         self.rail_area = _zone_area("scrollArea_panels_window_rail", self.body)
         self.rail_area.setMinimumWidth(RAIL_LIMITS[0])
         self.rail_area.setMaximumWidth(RAIL_LIMITS[1])
@@ -404,7 +414,7 @@ class Zones(QWidget):
         self._rail.setContentsMargins(0, 0, 0, 0)
         self._rail.setSpacing(GAP)
         self.rail_area.setWidget(self.rail)
-        self.tiles_area = _zone_area("scrollArea_panels_window_tiles", self.body)
+        self.tiles_area = _zone_area("scrollArea_panels_window_tiles", self.right)
         self.tiles = QWidget()
         self.tiles.setObjectName("widget_panels_window_tiles")
         self._tiles = QGridLayout(self.tiles)
@@ -417,15 +427,17 @@ class Zones(QWidget):
         self.cues = [ScrollCues.attach(area) for area in (self.rail_area, self.tiles_area)]
         # The bar of the rail comes and goes with the height of the window: the rail makes room for it then.
         self.rail_area.verticalScrollBar().installEventFilter(self)
+        self.right.addWidget(self.tiles_area)
         self.body.addWidget(self.rail_area)
-        self.body.addWidget(self.tiles_area)
+        self.body.addWidget(self.right)
         self.body.setStretchFactor(0, 0)
         self.body.setStretchFactor(1, 1)
         self.body.splitterMoved.connect(self._rail_moved)
+        self.right.splitterMoved.connect(self._map_moved)
         column.addWidget(self.figures)
         column.addWidget(self.body, 1)
-        for grid in (self.figures, self.tiles, self.body):
-            grid.installEventFilter(self)  # their width says their columns; that of the body, the rail
+        for grid in (self.figures, self.tiles, self.body, self.right):
+            grid.installEventFilter(self)  # their width says their columns; that of the body, the rail; the map
         self._said = QTimer(self)
         self._said.setSingleShot(True)
         self._said.setInterval(0)
@@ -551,11 +563,13 @@ class Zones(QWidget):
         self.sync()
         self.window.stack.setCurrentWidget(self)
         self.window.more_button.setVisible(self.window.legend.isHidden())  # not over the map of the relations
+        self.window.place_map()
         self._hosts_shown()
 
     def _leave(self) -> None:
         self.release_all()
         self.window.stack.setCurrentWidget(self.window.columns_area)
+        self.window.place_map()
 
     def release_all(self) -> None:
         """Every control back in its row; the zones empty, not shown."""
@@ -644,6 +658,8 @@ class Zones(QWidget):
         if event.type() == QEvent.Type.Resize and self.active:
             if watched is self.body:
                 self._fit_rail()
+            elif watched is self.right:
+                self.fit_map()
             elif watched in (self.figures, self.tiles) and self._columns_now() != self._grid_columns:
                 self._lay_out_grids()
         return False
@@ -830,16 +846,21 @@ class Zones(QWidget):
             if name in self._lent:
                 group.rows.addWidget(self._lent[name].frame)
 
-    def _fit_rail(self) -> None:
-        """The rail as wide as the user set it from its handle; else a fifth of the width, between ``RAIL_MIN`` and
-        ``RAIL_MAX``. Wider only when a filter needs it (and its scroll bar, when it shows)."""
+    def _rail_wanted(self) -> Tuple[int, int]:
+        """(what its filters need, the width of the rail): as the user set it from its handle; else a fifth of the
+        width, between ``RAIL_MIN`` and ``RAIL_MAX``. Wider only when a filter needs it (and its scroll bar, when it
+        shows)."""
         need = max([group.minimumSizeHint().width() for group in self._groups.values()] or [0])
         bar = self.rail_area.verticalScrollBar()
         if need and bar.isVisibleTo(self.rail_area):
             # Its bar and the gap to it, from the bar itself: the viewport is not laid out yet on a first show.
             need += bar.sizeHint().width() + scroll_bar_margin(True)
         width = self.window.adjustments.get("rail") or min(RAIL_MAX, max(RAIL_MIN, round(self.width() * RAIL_SHARE)))
-        width = max(need, width)
+        return need, max(need, width)
+
+    def _fit_rail(self) -> None:
+        """The rail as wide as it is wanted (``_rail_wanted``)."""
+        need, width = self._rail_wanted()
         self.rail_area.setMaximumWidth(max(RAIL_LIMITS[1], need))
         room = self.body.contentsRect().width() - self.body.handleWidth()
         sizes = self.body.sizes()
@@ -852,6 +873,69 @@ class Zones(QWidget):
         window = self.window
         window.adjustments = clean_adjustments(dict(window.adjustments, rail=self.rail_area.width()))
         window.adjusted.emit()
+
+    def fit_map(self) -> None:
+        """The map of the window between the rail and the tiles, while the user shows it: beside the tiles when both
+        fit at their narrowest, over them otherwise (core/modules/panels_window.map_beside), what the window gains
+        going to the map; beside them, as wide as the user left it, else in the room the tiles leave at their width
+        beside a map (``map_split``). Without it, the tiles alone, as before it."""
+        window, right, tiles = self.window, self.right, not self.tiles_area.isHidden()
+        window_map = getattr(window, "window_map", None)
+        here = window_map is not None and window_map.parentWidget() is right
+        shown = here and self.active and window.map_shown
+        if here:
+            window_map.setVisible(shown)
+            if window.map_squeezed:  # it always has room in zones: over the tiles when not beside them
+                window.map_squeezed = False
+                self.refresh_banner()
+        right.setVisible(tiles or shown)
+        if not shown:
+            self.tiles_area.setMinimumWidth(0)
+            self._map_fitted = None
+            return
+        # Said from the width of the zones, which the narrowest of the map and of the tiles never widen
+        rail = self._rail_wanted()[1] + self.body.handleWidth() if not self.rail_area.isHidden() else 0
+        handle = right.handleWidth() if tiles else 0
+        beside = map_beside(self.width() - rail - handle, tiles)
+        orientation = Qt.Orientation.Horizontal if beside else Qt.Orientation.Vertical
+        turned = right.orientation() != orientation
+        if turned:
+            right.setOrientation(orientation)
+        window_map.setMinimumWidth(MAP_LEAST if beside else 0)
+        self.tiles_area.setMinimumWidth(TILE_WIDTH if beside and tiles else 0)
+        policy = window_map.sizePolicy()
+        if (policy.horizontalStretch() if beside else policy.verticalStretch()) != 1:
+            right.setStretchFactor(right.indexOf(window_map), 1)
+            right.setStretchFactor(right.indexOf(self.tiles_area), 0)
+        if not tiles:
+            self._map_fitted = None
+            return
+        # Shared again only when the room or the width wanted changes, or the map comes: never while the user drags
+        # its handle (the tiles it resizes lay their grid out again, and that comes here).
+        room = right.contentsRect().width() - handle if beside else right.contentsRect().height() - handle
+        fitted = (room, window.map_width) if beside else ("over",)
+        if room <= 0 or fitted == self._map_fitted:
+            return
+        self._map_fitted = fitted
+        if beside:
+            width, rest = map_split(room, window.map_width, room - MAP_TILES, TILE_WIDTH)
+            if right.sizes() != [width, rest]:
+                right.setSizes([width, rest])
+        else:  # over the tiles: half the height each, then as the user leaves them
+            right.setSizes([room - room // 2, room // 2])
+
+    def _map_moved(self, _pos: int, _index: int) -> None:
+        """The user moved the handle between the map and the tiles: the width of the map is kept, in columns too, as
+        that of the rail is (not a step of the layout). Over the tiles, what they share of the height is not kept."""
+        window = self.window
+        window_map = window.window_map
+        if (self.right.orientation() == Qt.Orientation.Horizontal and window_map.parentWidget() is self.right
+                and window_map.isVisible()):
+            window.map_width = clean_map({"width": window_map.width()}).get("width")
+            # Shared so already: the tiles laid out again as the drag crosses a column of theirs keep it (``fit_map``)
+            handle = self.right.handleWidth() if not self.tiles_area.isHidden() else 0
+            self._map_fitted = (self.right.contentsRect().width() - handle, window.map_width)
+            window.map_chosen.emit()
 
     def _columns_now(self) -> Tuple[int, int]:
         return figure_columns(self.figures.width()), tile_columns(self.tiles.width())
@@ -880,6 +964,7 @@ class Zones(QWidget):
                 grid.setRowStretch(row, 1 if row == rows else 0)
         self.figures.setVisible(bool(self._arranged[FIGURES]))
         self.tiles_area.setVisible(bool(self._arranged[TILES]))
+        self.fit_map()  # with tiles or without, beside them or over them
 
     def retitle(self) -> None:
         if self.active:
@@ -1097,10 +1182,15 @@ class Zones(QWidget):
         menu.setObjectName("menu_panels_window_more")
         reset = menu.addAction(_tr("Reset the layout of the window"))
         reset.setObjectName("action_panels_window_reset_layout")
-        reset.setEnabled(bool(self.window.adjustments))
-        reset.triggered.connect(lambda: self.window.set_adjustments({}, by_user=True))
+        reset.setEnabled(bool(self.window.adjustments) or self.window.map_width is not None)
+        reset.triggered.connect(self._reset_layout)
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(button.mapToGlobal(QPoint(0, button.height())))
+
+    def _reset_layout(self) -> None:
+        """The arrangement of the zones automatic again, and the width of the map with it."""
+        self.window.set_adjustments({}, by_user=True)
+        self.window.set_map_width(None, by_user=True)
 
     # --- menus ---------------------------------------------------------------------------------
 
@@ -1346,6 +1436,8 @@ class Zones(QWidget):
                     notes.append(("info", "", _tr("Columns: the window is too narrow for zones")))
                 elif self._plan() is None:
                     notes.append(("info", "", _tr("Columns: a panel shows a widget of FilterMate itself")))
+            if window.members and window.map_shown and window.map_squeezed:
+                notes.append(("info", "", _tr("Map hidden: the window is too narrow")))
             for key, state in states:
                 text, error = getattr(window.page(key), "status", lambda: ("", False))()
                 said = "" if error else _said_apart(text)

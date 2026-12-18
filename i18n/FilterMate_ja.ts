@@ -21872,6 +21872,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The values of its two layers no longer tell it.</source>
         <translation>2つのレイヤの値は、もうこのリンクを示していません。</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>地図</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>このウィンドウに地図を表示</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>地図を隠す</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>QGIS と同じ表示</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>QGIS の地図に表示されている内容をここに表示</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>地図を隠しました：ウィンドウが狭すぎます</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>ドラッグして地図の幅を調整します。ダブルクリック：自動の幅に戻します</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>ここには地図がありません：QGIS が作成できませんでした</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

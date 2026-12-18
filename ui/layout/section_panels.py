@@ -1224,9 +1224,9 @@ class SectionPanels:
     def window_state(self) -> Optional[Dict[str, Any]]:
         """What the layout of the project keeps of the panels window (core/modules/panel_layout.py checks it): the
         panels it holds in their order, the width of each, where it stands, maximized or full screen, columns or
-        zones, what the user set in zones (of the widgets the project still has). Where it stood and the widths stay
-        known while it is closed: it opens there again. None while it was never used (a project that never had it
-        gets no entry for it)."""
+        zones, what the user set in zones (of the widgets the project still has), its map shown or not and its width.
+        Where it stood and the widths stay known while it is closed: it opens there again. None while it was never
+        used (a project that never had it gets no entry for it)."""
         window = self._panels_window
         members = list(window.members) if window is not None else []
         if not members and not self._window_memory and not self._window_widths:
@@ -1235,9 +1235,12 @@ class SectionPanels:
             self._keep_window_place()
         from ...core.modules.panels_window import column_sizes
         state = {name: value for name, value in self._window_memory.items()
-                 if name in ("geometry", "maximized", "full_screen", "layout", "zones")}
+                 if name in ("geometry", "maximized", "full_screen", "layout", "zones", "map")}
         if window is not None:
             state["layout"] = window.chosen_layout
+            state.pop("map", None)
+            if window.map_state():
+                state["map"] = window.map_state()
         if "zones" in state:
             state["zones"] = self._known_adjustments(state["zones"])
             if not state["zones"]:
@@ -1253,7 +1256,7 @@ class SectionPanels:
         Opened where it stood, maximized or full screen as it was (``core/modules/panels_window.placed``: on the
         screen of QGIS when its screen is gone); shown once already in this project (open, or closed by the user and
         brought back by Undo), it stays where the user had it. In columns or in zones as it says (zones when it says
-        nothing). Those that came."""
+        nothing), its map shown as it says (hidden when it says nothing). Those that came."""
         if self._closing:
             return []
         state = state if isinstance(state, dict) else {}
@@ -1274,9 +1277,13 @@ class SectionPanels:
             self._window_memory.pop("zones", None)
             if state.get("zones"):
                 self._window_memory["zones"] = state["zones"]
+            self._window_memory.pop("map", None)
+            if state.get("map"):
+                self._window_memory["map"] = state["map"]
             if window is not None:
                 window.set_layout(state.get("layout"))
                 window.set_adjustments(state.get("zones"))
+                window.set_map_state(state.get("map"))
         sizes = state.get("sizes") or []
         if len(sizes) == len(named):
             self._window_widths.update({key: size for key, size in zip(named, sizes)
@@ -1306,6 +1313,7 @@ class SectionPanels:
             window.placed = False
             window.set_layout(None)  # zones, unless the layout of the project that comes says columns
             window.set_adjustments(None)  # and their automatic arrangement
+            window.set_map_state(None)  # its map hidden, unless that layout shows it
 
     def _holders(self) -> List[Any]:
         """The panels of QGIS, and the panels window when there is one: where a section apart may be."""
@@ -1332,6 +1340,7 @@ class SectionPanels:
         window.menu_builder = self.build_menu
         window.layout_chosen.connect(self._note_window_layout)
         window.adjusted.connect(self._note_window_adjusted)
+        window.map_chosen.connect(self._note_window_map)
         window.splitter.splitterMoved.connect(lambda *_args: self._note_widths())
         # Not watched for its activation: the panel Filter acts for is named by the banner of the window, never
         # guessed from the panel that had the focus when it was activated.
@@ -1342,6 +1351,7 @@ class SectionPanels:
         if "layout" in self._window_memory:
             window.set_layout(self._window_memory["layout"])
         window.set_adjustments(self._window_memory.get("zones"))
+        window.set_map_state(self._window_memory.get("map"))
         self._style_window()
         return window
 
@@ -1449,6 +1459,7 @@ class SectionPanels:
             return
         self._keep_window_place()
         window.hide()
+        window.window_map.release()  # its canvas is made again when it shows
         window.show_tab("dashboard")  # it opens on its panels the next time, those of another project maybe
 
     def _on_window_closed(self) -> None:
@@ -1497,6 +1508,17 @@ class SectionPanels:
         else:
             self._window_memory.pop("zones", None)
 
+    def _note_window_map(self) -> None:
+        """The map of the window shown or hidden, or given a width: kept as the choice of columns or zones is, written
+        with the project."""
+        window = self._panels_window
+        if window is None:
+            return
+        if window.map_state():
+            self._window_memory["map"] = window.map_state()
+        else:
+            self._window_memory.pop("map", None)
+
     def _known_adjustments(self, adjustments: Any) -> Dict[str, Any]:
         """``adjustments`` of the widgets the project still has: a widget removed takes what was set for it along."""
         from ...core.modules.panels_window import clean_adjustments, pruned
@@ -1529,6 +1551,7 @@ class SectionPanels:
             return
         try:
             window.zones.release_all()  # any control still lent goes back to its row (none once they are home)
+            window.window_map.release()  # its canvas, and what it follows of the project, before the window goes
             window.hide()
             window.setParent(None)
             window.deleteLater()

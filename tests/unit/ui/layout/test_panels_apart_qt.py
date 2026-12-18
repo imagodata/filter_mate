@@ -38,11 +38,21 @@ def loaded():
         package.__path__ = [str(ROOT.joinpath(*suffix.strip(".").split(".")))] if suffix else [str(ROOT)]
         sys.modules[package.__name__] = package
     app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    before = set(app.topLevelWidgets())
     found = types.SimpleNamespace(app=app, **{
         name: importlib.import_module(f"{PACKAGE}.ui.layout.{module}") for name, module in (
             ("chrome", "dock_chrome"), ("view", "duo_view"), ("layout", "mockup_layout"), ("room", "stack_room"),
             ("sections", "section_registry"))})
     yield found
+    # The docks of this module, and their timers (the room of the stacks waits a few seconds), go before the package:
+    # a timer of theirs firing in the next module would import from a package gone, and PyQt5 aborts
+    for widget in [widget for widget in app.topLevelWidgets() if widget not in before]:
+        for timer in widget.findChildren(QtCore.QTimer):
+            timer.stop()
+        widget.close()
+        widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    app.processEvents()
     for name in [name for name in sys.modules if name.startswith(PACKAGE)]:
         del sys.modules[name]
     for name, module in saved.items():

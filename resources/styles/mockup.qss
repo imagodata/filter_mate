@@ -1512,9 +1512,10 @@
     color: {fm_text};
     border-bottom: 2px solid {fm_accent};
 }
-/* Columns | Zones: two light buttons, the one chosen marked as a selected chip. */
+/* Columns | Zones: two light buttons, the one chosen marked as a selected chip; Map, shown or not, the same. */
 #dockWidgetContents QPushButton#pushButton_panels_window_columns,
-#dockWidgetContents QPushButton#pushButton_panels_window_zones {
+#dockWidgetContents QPushButton#pushButton_panels_window_zones,
+#dockWidgetContents QPushButton#pushButton_panels_window_map {
     background-color: transparent;
     border: 1px solid {fm_field_border};
     border-radius: 4px;
@@ -1524,12 +1525,14 @@
     font-weight: 500;
 }
 #dockWidgetContents QPushButton#pushButton_panels_window_columns:hover,
-#dockWidgetContents QPushButton#pushButton_panels_window_zones:hover {
+#dockWidgetContents QPushButton#pushButton_panels_window_zones:hover,
+#dockWidgetContents QPushButton#pushButton_panels_window_map:hover {
     background-color: {fm_hover};
     color: {fm_text};
 }
 #dockWidgetContents QPushButton#pushButton_panels_window_columns:checked,
-#dockWidgetContents QPushButton#pushButton_panels_window_zones:checked {
+#dockWidgetContents QPushButton#pushButton_panels_window_zones:checked,
+#dockWidgetContents QPushButton#pushButton_panels_window_map:checked {
     background-color: {fm_active};
     border: 1px solid {fm_active_border};
     color: {fm_text};
@@ -1538,17 +1541,23 @@
 }
 /* As wide as the gap: not the margins of the handles of the dock (default.qss), 60 px across. */
 #dockWidgetContents QSplitter#splitter_panels_window::handle,
-#dockWidgetContents QSplitter#splitter_panels_window_zones::handle {
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle,
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle,
+#dockWidgetContents QSplitter#splitter_panels_window_columns::handle {
     background-color: transparent;
     width: 6px;
     margin: 0px;
 }
 #dockWidgetContents QSplitter#splitter_panels_window::handle:hover,
-#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:hover {
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:hover,
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:hover,
+#dockWidgetContents QSplitter#splitter_panels_window_columns::handle:hover {
     background-color: {fm_active};
 }
 #dockWidgetContents QSplitter#splitter_panels_window::handle:pressed,
-#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:pressed {
+#dockWidgetContents QSplitter#splitter_panels_window_zones::handle:pressed,
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map::handle:pressed,
+#dockWidgetContents QSplitter#splitter_panels_window_columns::handle:pressed {
     background-color: {fm_active_border};
 }
 
@@ -1566,10 +1575,26 @@
 }
 #dockWidgetContents QFrame#frame_panels_window_figure,
 #dockWidgetContents QFrame#frame_panels_window_group,
-#dockWidgetContents QFrame#frame_panels_window_tile {
+#dockWidgetContents QFrame#frame_panels_window_tile,
+#dockWidgetContents QFrame#frame_panels_window_map {
     background-color: {fm_group};
     border: 1px solid {fm_group_border};
     border-radius: 6px;
+}
+/* The splitters the map of the window adds (beside the tiles, beside the columns) hold their parts flush, as they
+   were before the map: not the padding every QFrame of the dock has. */
+#dockWidgetContents QSplitter#splitter_panels_window_zones_map,
+#dockWidgetContents QSplitter#splitter_panels_window_columns {
+    padding: 0px;
+    margin: 0px;
+}
+/* The canvas of the map of the window, flush in its frame: not the padding every QFrame of the dock has. */
+#dockWidgetContents QFrame#mapCanvas_panels_window {
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
+    padding: 0px;
+    margin: 0px;
 }
 #dockWidgetContents QWidget#widget_panels_window_filter {
     background: transparent;
@@ -1602,14 +1627,16 @@
     color: {fm_text_muted};
 }
 #dockWidgetContents QToolButton#toolButton_panels_window_menu,
-#dockWidgetContents QToolButton#toolButton_panels_window_more {
+#dockWidgetContents QToolButton#toolButton_panels_window_more,
+#dockWidgetContents QToolButton#toolButton_panels_window_same_view {
     background: transparent;
     border: none;
     color: {fm_text_muted};
     padding: 0px 4px;
 }
 #dockWidgetContents QToolButton#toolButton_panels_window_menu:hover,
-#dockWidgetContents QToolButton#toolButton_panels_window_more:hover {
+#dockWidgetContents QToolButton#toolButton_panels_window_more:hover,
+#dockWidgetContents QToolButton#toolButton_panels_window_same_view:hover {
     background-color: {fm_hover};
     border-radius: 4px;
     color: {fm_text};
