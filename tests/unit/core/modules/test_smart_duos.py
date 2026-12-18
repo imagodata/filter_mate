@@ -90,9 +90,9 @@ def test_most_of_the_texts_read_tell_the_kind_of_a_field():
 
 def test_the_richest_layer_first_never_the_one_of_one_feature():
     found = offers()
-    assert [(offer.kind, offer.named()) for offer in found] == [
-        (ready.AROUND, "Aménités and the layers around"), (ready.AROUND, "Tourisme et monuments and the layers around"),
-        (ready.AROUND, "Routes and the layers around")]
+    # The places of tourism and the roads are filtered around the amenities: made with them, an offer around them
+    # would filter the amenities, and each would replace what the other chose (the review of 18/12/2026)
+    assert [(offer.kind, offer.named()) for offer in found] == [(ready.AROUND, "Aménités and the layers around")]
     assert not any(widget["layer"] == "pp" for offer in found for duo in offer.duos for widget in duo.above)
     assert all(len(offer.duos) == 1 for offer in found)
 
@@ -113,15 +113,17 @@ def test_below_the_other_layers_within_a_distance_of_what_is_chosen():
     assert (around["kind"], around["layer"], around["mode"], around["filter_source"]) == (
         "spatial", "a", "custom_selection", False)
     assert around["expression"] == '"fid" IS NOT NULL'  # every feature the choice above leaves
-    # The others, the richest first; the parkings point too: a layer without a duo is still filtered by the distance
-    assert around["targets"] == ["t", "r", "c", "pp"]
-    # One amenity each 67 m: twice that, 134 m, said 150 m, as Simon chose in FILTERING
-    assert around["settings"] == dict(geometric_predicates=["Intersect"], buffer_value=150.0)
+    # The three most useful others, those counted below: the parkings point is left as it is
+    assert around["targets"] == ["t", "r", "c"]
+    # One amenity each 67 m: twice that, 134 m, said 150 m, as Simon chose in FILTERING. AND: the filter another panel
+    # or FILTERING set on a layer around stays (the review of 18/12/2026)
+    assert around["settings"] == dict(geometric_predicates=["Intersect"], buffer_value=150.0,
+                                      other_layers_combine_operator="AND")
     assert ready.said(around["title"]) == "Within 150 m" and offers()[0].reason() == (
         "No key: the other layers within 150 m")
     assert [(widget["kind"], widget["layer"], widget["card"]) for widget in duo.below[1:]] == [
         ("stat", "t", ready.FIGURES), ("stat", "r", ready.FIGURES), ("stat", "c", ready.FIGURES)]
-    assert ready.explained(duo)[1] == ("the 4 other layers within 150 m of what is chosen above; how many features of "
+    assert ready.explained(duo)[1] == ("the 3 other layers within 150 m of what is chosen above; how many features of "
                                        "Tourisme et monuments, Routes, ATM are left")
 
 
@@ -172,9 +174,36 @@ def test_a_layer_with_nothing_to_choose_gets_no_duo():
 
 
 def test_the_layer_asked_about_is_offered_even_when_richer_ones_fill_the_offers():
-    """propose_panels for the roads, two offers at most: the amenities, the richest, then the roads."""
+    """propose_panels for the roads: the roads, with the best layers around them, the amenities among them."""
     found = ready.offers(LA_VALETTE, hints=NAMED, keys=KEYS, current="r", limit=2)
-    assert [offer.named() for offer in found] == ["Aménités and the layers around", "Routes and the layers around"]
+    assert [(offer.named(), offer.duos[0].below[0]["targets"]) for offer in found] == [
+        ("Routes and the layers around", ["a", "t", "c"])]
+
+
+def test_no_offer_around_filters_the_layer_another_one_chooses_in():
+    """Two sources and their layers around: the second is none of the layers around the first, and the first none
+    of the layers around the second; each filters three layers at most, those it counts."""
+    trees = L("h", "Arbres", p.POINT, 400, BOX, key="fid", span=(800.0, 800.0), fields=(
+        F("fid", p.INTEGER, technical=True, distinct=400), F("essence", p.TEXT, "Essence", distinct=8,
+                                                            values=tuple("abcdefgh"), null_share=0.0)))
+    wifi = L("w", "Bornes", p.POINT, 50, BOX, key="fid", span=(800.0, 800.0), fields=(
+        F("fid", p.INTEGER, technical=True, distinct=50), F("debit", p.TEXT, "Débit", distinct=3,
+                                                           values=("1", "2", "3"), null_share=0.0)))
+    city = p.ProjectProfile(LA_VALETTE.layers + (trees, wifi))
+    found = ready.offers(city, hints=NAMED, keys=KEYS | {"h": "fid", "w": "fid"}, current="a")
+    around = {offer.duos[0].below[0]["layer"]: offer.duos[0].below[0]["targets"] for offer in found}
+    assert len(found) == 2 and around["a"] == ["t", "r", "h"], around
+    second, = set(around) - {"a"}
+    assert second not in around["a"] and "a" not in around[second] and len(around[second]) == 3
+
+
+def test_a_layer_of_too_many_features_is_no_source_and_still_filtered():
+    """The spatial filter below reads every feature the layer above shows at each Filter, on the main thread."""
+    from dataclasses import replace
+    big = replace(AMENITY, feature_count=ready.MOST_AROUND + 1)
+    found = ready.offers(p.ProjectProfile((big, TOURISM, ROADS)), hints=NAMED, keys=KEYS, current="a")
+    assert [offer.named() for offer in found] == ["Tourisme et monuments and the layers around"]
+    assert found[0].duos[0].below[0]["targets"] == ["a", "r"]
 
 
 def test_a_layer_without_key_nor_name_filters_the_others_around_too():
@@ -188,18 +217,16 @@ def test_a_layer_without_key_nor_name_filters_the_others_around_too():
             F("height", p.REAL, distinct=30, minimum=2.5, maximum=31.5, null_share=0.0)))
     towns = L("m", "communes", p.POLYGON, 50, span=(20000.0, 20000.0), fields=(
         F("name", p.TEXT, distinct=50, null_share=0.0), F("pop", p.INTEGER, distinct=48, minimum=10, maximum=9000)))
-    found = ready.offers(p.ProjectProfile((towns, zoned("pa", "parcels"), zoned("b", "buildings"))), current="b")
-    assert [offer.named() for offer in found] == ["communes and the layers around", "buildings and the layers around",
-                                                  "parcels and the layers around"]
-    rows = [offer.duos[0].below[0] for offer in found]
-    assert [row["expression"] for row in rows] == ['"name" IS NOT NULL OR "name" IS NULL',
-                                                   '"zone" IS NOT NULL OR "zone" IS NULL',
-                                                   '"zone" IS NOT NULL OR "zone" IS NULL']
+    every = p.ProjectProfile((towns, zoned("pa", "parcels"), zoned("b", "buildings")))
+    rows = [offer.duos[0].below[0] for current in ("b", "m") for offer in ready.offers(every, current=current)]
+    assert [(row["layer"], row["targets"]) for row in rows] == [("b", ["m", "pa"]), ("m", ["b", "pa"])]
+    assert [row["expression"] for row in rows] == ['"zone" IS NOT NULL OR "zone" IS NULL',
+                                                   '"name" IS NOT NULL OR "name" IS NULL']
     assert all(chooses(row) for row in rows)
 
 
 def test_no_more_than_three_offers_and_none_already_there():
-    assert len(offers(limit=2)) == 2
+    assert len(offers(limit=1)) == 1 and offers(limit=0) == []
     first = offers()[0].duos[0]
     made = [dict(rows=[dict(kind=widget["kind"], layer_id=widget["layer"], field=widget.get("field", ""))
                        for widget in half]) for half in (first.above, first.below)]

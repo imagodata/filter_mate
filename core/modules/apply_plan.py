@@ -145,10 +145,12 @@ def _filtered(rows) -> set:
 
 
 def follows(rows, others) -> bool:
-    """Whether a spatial filter of ``rows`` reads its features from a layer the widgets of ``others`` filter, and none
-    of its targets: its pass goes after theirs, from what they keep, and again after each of them (the duo « around »
-    of 2026-12-18: a choice above, the layers around it below). One that shares its targets with them takes them over
-    instead, first (``spatial.takes_over``).
+    """Whether a spatial filter of ``rows`` reads its features from a layer the widgets of ``others`` filter, without
+    filtering that layer itself (``filter_source`` false) nor any layer they filter: its pass goes after theirs, from
+    what they keep, and again after each of them (the duo « around » of 2026-12-18: a choice above, the layers around
+    it below). One that filters its source (the default of the editor and of create_widget) would write over their
+    conditions there, and one that shares its targets with them takes them over: either goes first
+    (``spatial.takes_over``).
 
     Args:
         rows: The rows of a panel.
@@ -156,6 +158,7 @@ def follows(rows, others) -> bool:
     """
     filtered = _filtered(others)
     return any(row.get("kind") == SPATIAL and row.get("on", True) and chooses(row) and row.get("layer_id") in filtered
+               and not row.get("filter_source", True)
                and not filtered & {target.get("layer_id") for target in row.get("targets") or ()
                                    if isinstance(target, dict)}
                for row in rows or ())

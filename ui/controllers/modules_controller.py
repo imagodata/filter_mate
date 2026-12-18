@@ -87,6 +87,9 @@ class ModulesController(QObject):
         self._held_picks = {}  # panel id -> the charts clicked while an operation ran: they keep the choice they show
         self._slow = {}  # panel id -> (target names, settings) of a choice not applied by itself: Filter applies it
         self._tries = {}  # panel id -> its automatic passes refused in a row (``AUTO_TRIES``)
+        # The panels whose pass follows that of the other panel of their duo, asked with it (``_followers``): run even
+        # when their own choice did not change
+        self._following = set()
         self._focus = None  # the field typed in when an automatic pass started: it has the focus back after it
         self._drawing = False  # the tabs draw saved descriptions (``_sync``): what their rows say meanwhile is no choice
         self._auto_timer = QTimer(self)
@@ -565,6 +568,7 @@ class ModulesController(QObject):
         self._action_timer.stop()
         self._auto_timer.stop()  # nothing asked of the old project is applied to the next one
         self._auto.clear()
+        self._following.clear()
         self._deferred.clear()
         self._held.clear()
         self._held_picks.clear()
@@ -1178,10 +1182,32 @@ class ModulesController(QObject):
             hosts = {model.section_key(module_id)} | {self._widget_host(module_id, row["id"]) for row in module["rows"]}
             if any(self._panel_editing(host) for host in hosts):
                 continue
-            if (module.get("applied_settings") == settings(self._picked(module, self._tabs[module_id]))
+            following = module_id in self._following
+            self._following.discard(module_id)
+            picked = settings(self._picked(module, self._tabs[module_id]))
+            if (not following and module.get("applied_settings") == picked
                     and runner.state_of(module, self._project) == "applied"):
                 continue  # changed and changed back meanwhile (a choice its charts show too): a pass would write it
+            followers = self._followers(module_id)
+            if followers:
+                # The spatial filter of the other panel reads what this one keeps: its pass again, right after, in
+                # the same step of Undo (``apply_plan.follows``, as Filter of the bar runs them, ``DuoActions``)
+                lot = {} if lot is None else lot
+                for name in followers:
+                    self._auto.pop(name, None)
+                    self._auto[name] = lot
+                    self._following.add(name)
             self.run(module_id, "filter", auto=True, lot=lot)
+
+    def _followers(self, module_id):
+        """The panel of the duo of ``module_id`` that applies by itself and whose spatial filter reads what it keeps
+        (``apply_plan.follows``): its pass follows each of ``module_id``."""
+        modules = {module["id"]: module for module in self.modules()}
+        if module_id not in modules:
+            return []
+        return [name for name in self._duos.of(module_id, list(modules.values()))
+                if name != module_id and name in modules and modules[name].get("auto") and self._tabs.get(name)
+                and follows(modules[name]["rows"], modules[module_id]["rows"])]
 
     def can_move_row(self, source, target, row_id):
         if (self._closed or self._loading or self._feedback is not None or not store.writable()
@@ -1873,6 +1899,11 @@ class ModulesController(QObject):
                 pass
         if canceled:
             self._auto.clear()
+            self._following.clear()
+        elif failed:
+            for name in self._following:  # the pass it followed did nothing: neither does its own
+                self._auto.pop(name, None)
+            self._following.clear()
         for module_id in list(self._held_picks):  # charts clicked meanwhile that its own result did not take
             del self._held_picks[module_id]
             if not canceled and module_id in self._tabs:

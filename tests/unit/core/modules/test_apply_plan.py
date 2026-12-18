@@ -201,3 +201,17 @@ def test_a_spatial_filter_from_what_the_other_panel_keeps_follows_its_pass():
     assert pass_order(["m1", "m2"], {"m1": shared, "m2": below}) == ["m2", "m1"]
     # Neither reads what the other keeps: the spatial filter that chooses first, the others in their order
     assert pass_order(["m1", "m3", "m2"], {"m1": [chart], "m2": [_spatial(chosen=[7])], "m3": []}) == ["m2", "m1", "m3"]
+
+
+def test_a_spatial_filter_that_filters_its_source_too_still_goes_first():
+    """filter_source true, the default of the editor and of create_widget: run last, its step would write over the
+    condition of the chart on the amenities (with « — »), and the panel above would say « Changes to apply »."""
+    from core.modules.apply_plan import follows, pass_order
+    chart = kinds.get("chart").make(dict(id="m1.w1", kind="chart", layer_id="amenities", field="amenity"))
+    below = [_around(filter_source=True)]
+    assert not follows(below, [chart])
+    assert pass_order(["m1", "m2"], {"m1": [chart], "m2": below}) == ["m2", "m1"]
+    chosen = make_spatial(dict(id="m2.w1", kind="spatial", layer_id="amenities", layer_name="Amenities", title="S",
+                               field=""), mode="multiple_selection", key="fid", targets=[dict(layer_id="roads")])
+    chosen = dict(chosen, chosen=[7])  # filter_source left as make_spatial makes it: true
+    assert not follows([chosen], [chart]) and pass_order(["m1", "m2"], {"m1": [chart], "m2": [chosen]}) == ["m2", "m1"]

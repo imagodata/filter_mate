@@ -45,7 +45,13 @@ NEAR_METRES = 50  # the distance an offer by distance starts with, changed in it
 # The distances an offer around a layer filters at, in metres: about twice the distance between its features
 # (``near_metres``), rounded up to one of these, as a person says it.
 STEPS = (50, 100, 150, 200, 300, 500, 1000, 2000, 5000, 10000)
-COUNTED = 3  # the layers filtered by the distance whose features left are counted under it: a short duo
+# The layers around a layer, filtered by the distance and counted under it: the most useful ones, a short duo whose
+# lower panel says what it filters (the review of 18/12/2026: filtering every other layer of the project replaced
+# the filters of the other panels and of FILTERING there, and one layer being edited stopped it)
+COUNTED = 3
+# The features of a layer at most for the layers around it: the spatial filter below reads every feature it shows
+# at each Filter above, on the main thread (as many as a list to choose from reads, ``MOST_PICKED``)
+MOST_AROUND = MOST_PICKED
 FEW = 6  # the values that stand in a list of boxes: the second field of a duo, « open » or the state
 CARD_FIELDS = 4  # of the card of a feature
 # Numbers no one compares: coordinates, and what a GIS writes of the shape by itself.
@@ -388,22 +394,31 @@ def _chart(layer: _Layer) -> List[Widget]:
             for item in layer.numbers[:1]]
 
 
-def _around(layer: _Layer, others: Sequence[_Layer], key: str) -> Optional[Duo]:
-    """What is chosen in ``layer`` above, the ``others`` around it below, as FILTERING does with what EXPLORING chooses.
+def _above(layer: _Layer, key: str) -> List[Widget]:
+    """What is chosen in a layer the duo « around » turns around: its best category to click and its names, a click on
+    one shows its card; no list « All (272) ‹ › » beside the names, it would say them twice."""
+    return _kept(*_chart(layer), _one(layer, "results", key, None, LIST), _one(layer, "record", key, None, CARD))
 
-    Above, its best category to click and its names, a click on one shows its card; no list « All (272) ‹ › » beside
-    the names, it would say them twice. Below, a spatial filter from every feature it shows once the choice above is
-    applied (``_every``), Intersect within ``near_metres``, the layer itself left as it is; then how many features the
-    first others keep.
+
+def _around(layer: _Layer, others: Sequence[_Layer], key: str) -> Optional[Duo]:
+    """What is chosen in ``layer`` above (``_above``), the ``others`` around it below, as FILTERING does with what
+    EXPLORING chooses: a spatial filter from every feature it shows once the choice above is applied (``_every``),
+    Intersect within ``near_metres``, the layer itself left as it is; then how many features each of the others keeps.
+
+    The filter of each of the others is kept, AND the distance: what another panel or FILTERING set there stays, and
+    each pass starts again from it (``pass_state.starting_point`` takes back what the last one wrote). When the choice
+    above keeps nothing, the pass below is refused and its panel says so (``panel_pass.KEEPS_NOTHING``): the layers
+    around keep what they held, as after any refused pass, and Undo or Unfilter take them back.
     """
-    above = _kept(*_chart(layer), _one(layer, "results", key, None, LIST), _one(layer, "record", key, None, CARD))
+    above = _above(layer, key)
     if not above or not others:
         return None
     metres = _metres(layer)
     around = dict(kind="spatial", layer=layer.id, title=(WITHIN, metres), mode="custom_selection",
-                  expression=_every(layer, key), targets=[other.id for other in others],
-                  filter_source=False, settings=dict(geometric_predicates=["Intersect"], buffer_value=float(metres)))
-    return Duo((layer.name,), above, _kept(around, *(_count(other) for other in others[:COUNTED])))
+                  expression=_every(layer, key), targets=[other.id for other in others], filter_source=False,
+                  settings=dict(geometric_predicates=["Intersect"], buffer_value=float(metres),
+                                other_layers_combine_operator="AND"))
+    return Duo((layer.name,), above, _kept(around, *(_count(other) for other in others)))
 
 
 def _every(layer: _Layer, key: str) -> str:
@@ -416,13 +431,16 @@ def _every(layer: _Layer, key: str) -> str:
     return f"{field} IS NOT NULL OR {field} IS NULL"
 
 
-def _offered(layers: Sequence[_Layer], current: str, room: int) -> List[_Layer]:
-    """The layers ``room`` offers are made of, the most useful first (``_Layer.useful``); the one the user works on, or
-    asks about, among them even when richer ones would fill them, last."""
-    ordered = sorted(layers, key=lambda item: item.useful(current))
-    kept = ordered[:max(room, 0)]
-    mine = next((item for item in ordered[len(kept):] if item.id == current), None)
-    return kept[:-1] + [mine] if kept and mine is not None else kept
+def _in_turn(layers: Sequence[_Layer], current: str, room: Callable[[], int]) -> Iterable[_Layer]:
+    """The layers to make offers of, one after the other while there is ``room()`` for one more: the most useful first
+    (``_Layer.useful``); the one the user works on, or asks about, takes the last place left when richer ones would
+    fill them."""
+    pending = sorted(layers, key=lambda item: item.useful(current))
+    mine = next((item for item in pending if item.id == current), None)
+    while pending and room() > 0:
+        layer = mine if mine in pending and room() == 1 else pending[0]
+        pending.remove(layer)
+        yield layer
 
 
 # --- the links nobody wrote ---------------------------------------------------------------------------------------
@@ -634,18 +652,29 @@ def offers(project: profile.ProjectProfile, links: Sequence[Link] = (), hints: O
             add(NEAR, [duo], (NAME_NEAR, layer.name, first.name), (WHY_NEAR,), [layer.id])
     # A layer no offer speaks of, with something to choose: the other layers around what is chosen in it. One that has
     # nothing to choose (a feature, or no field worth a widget) is never offered, and is still filtered by the distance.
+    # A layer of more than MOST_AROUND features is no source: the spatial filter below would read it at each Filter.
     spatial = sorted((layer for layer in read.layers.values() if layer.spatial and layer.count),
                      key=lambda layer: (-layer.weight, -layer.count, layer.name.casefold(), layer.id))
-    around = {}
-    for layer in spatial:
-        if layer.id not in told | used and layer.choosable:
-            others = [other for other in spatial if other is not layer][:profile.MAX_TARGETS]
-            around[layer.id] = _around(layer, others, read.keys.get(layer.id, ""))
-    for layer in _offered([item for item in spatial if around.get(item.id)], current, limit - len(found)):
-        add(AROUND, [around[layer.id]], (NAME_AROUND, layer.name), (WHY_AROUND, _metres(layer)), [layer.id])
+    candidates = sorted((layer for layer in spatial if layer.id not in told | used and layer.choosable
+                         and layer.count <= MOST_AROUND and _above(layer, read.keys.get(layer.id, ""))),
+                        key=lambda item: (item.id != current, item.useful(current)))
+    # Each source filters the most useful of the others, and no source of these offers is filtered by another of
+    # them: made together, each would filter the layer the other chooses in (the review of 18/12/2026). The layer the
+    # user works on, or asks about, is chosen first: its offer is made, with the best layers around it.
+    sources: Dict[str, Tuple[_Layer, List[_Layer]]] = {}
+    for layer in candidates:
+        if len(found) + len(sources) >= limit:
+            break
+        others = [other for other in spatial if other is not layer and other.id not in sources][:COUNTED]
+        if others and not any(layer in around for _source, around in sources.values()):
+            sources[layer.id] = (layer, others)
+    for layer, others in sorted(sources.values(), key=lambda pair: pair[0].useful(current)):
+        duo = _around(layer, others, read.keys.get(layer.id, ""))
+        if duo is not None:
+            add(AROUND, [duo], (NAME_AROUND, layer.name), (WHY_AROUND, _metres(layer)), [layer.id])
     if not found:
-        for layer in _offered([item for item in read.layers.values() if item.id not in used and item.choosable],
-                              current, limit):
+        alone = [item for item in read.layers.values() if item.id not in used and item.choosable]
+        for layer in _in_turn(alone, current, lambda: limit - len(found)):
             add(ALONE, _alone(read, layer), (NAME_ONE, layer.name), (WHY_ALONE,), [layer.id])
     order = {KEYS: 0, NEAR: 1, AROUND: 1, GUESSED: 2, ALONE: 3}
     best = lead[0] if lead else None  # the family the one by distance turns around, guessed or not
