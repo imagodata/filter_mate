@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from .test_layout_edit_guards import dock, modules_tools  # noqa: F401 - dock is a fixture
+from .test_layout_edit_guards import store
 
 pytestmark = pytest.mark.unit
 
@@ -42,3 +43,15 @@ def test_a_project_that_cannot_be_read_takes_nothing_from_the_tool(dock, monkeyp
     monkeypatch.setattr(modules_tools.twins_store, "read_apart", MagicMock(side_effect=RuntimeError("gone")))
     made = run(dock, "create_module", title="Zones")
     assert made["module"]["id"] == "m2" and "twins" not in made
+
+
+def test_nothing_is_said_when_no_note_would_show_it(dock, apart, monkeypatch):  # noqa: F811
+    """A layout edited hides the notes, a project of a newer format has none: the tool is refused before."""
+    dock._fm_layout_editor.editing = True
+    with pytest.raises(modules_tools.ToolFailure):
+        run(dock, "create_module", title="Zones")
+    dock._fm_layout_editor.editing = False
+    monkeypatch.setattr(store, "writable", lambda project=None: False)
+    with pytest.raises(modules_tools.ToolFailure):
+        run(dock, "create_module", title="Zones")
+    assert [tab["id"] for tab in dock.saved["modules"]] == ["m1"]

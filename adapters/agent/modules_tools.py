@@ -407,6 +407,7 @@ class ModuleTools:
         # A panel made or renamed where one of its title stands: the user is offered to merge them (core/modules/twins)
         if name in ("create_module", "split_module") or new_panel or (
                 name == "set_module" and ("title" in arguments or "place" in arguments)):
+            # A layout edited and a project of a newer format, which show no note, refused the tool (``_modules``)
             try:  # a word more for the model: the panels are saved, it never fails the tool
                 said = twins.agent_notes(modules, [module_id, *(created or ())], twins_store.read_apart())
             except Exception:  # noqa: BLE001
