@@ -9251,6 +9251,71 @@ Turn the MCP server on?</source>
         <source>Click an object on the map with “Outline an object”, in the margin.</source>
         <translation>คลิกวัตถุบนแผนที่ด้วย “ระบุเส้นขอบวัตถุ” ที่ขอบข้าง</translation>
     </message>
+    <message>
+        <location filename="../adapters/modules/raster_rows.py" line="157"/>
+        <source>Similar objects</source>
+        <translation>วัตถุที่คล้ายกัน</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="88"/>
+        <source>Likeness</source>
+        <translation>ความคล้าย</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="96"/>
+        <source>Least likeness</source>
+        <translation>ความคล้ายขั้นต่ำ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="170"/>
+        <source>≥ {0} %</source>
+        <translation>≥ {0}%</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="169"/>
+        <source>The colour does not score the likeness: all it found is shown</source>
+        <translation>สีไม่ได้วัดความคล้าย: แสดงทุกอย่างที่พบ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Kept</source>
+        <translation>เก็บไว้</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="179"/>
+        <source>Rejected</source>
+        <translation>ปฏิเสธ</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="181"/>
+        <source>{0} % alike</source>
+        <translation>คล้ายกัน {0}%</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="187"/>
+        <source>Kept: {0}, rejected: {1}</source>
+        <translation>เก็บไว้: {0}, ปฏิเสธ: {1}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="189"/>
+        <source>Not shown: {0}</source>
+        <translation>ไม่ได้แสดง: {0}</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="192"/>
+        <source>Click an object with “Outline an object”, in the margin: the objects like it are looked for in the map.</source>
+        <translation>คลิกวัตถุด้วย “ระบุเส้นขอบวัตถุ” ที่ขอบข้าง: ระบบจะค้นหาวัตถุที่คล้ายกันในแผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="195"/>
+        <source>No object like it in the map.</source>
+        <translation>ไม่มีวัตถุที่คล้ายกันในแผนที่</translation>
+    </message>
+    <message>
+        <location filename="../ui/widgets/similar_objects_control.py" line="197"/>
+        <source>None is this alike: lower the likeness.</source>
+        <translation>ไม่มีวัตถุใดคล้ายขนาดนี้: ลดความคล้ายลง</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -11188,6 +11253,21 @@ Turn the MCP server on?</source>
         <location filename="../ui/widgets/duo_tabs.py" line="188"/>
         <source>Open the panels in their window: the dashboard and the relations</source>
         <translation>เปิดแผงในหน้าต่างของแผง: Dashboard และความสัมพันธ์</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="404"/>
+        <source>Look for similar objects in the map: {layer}</source>
+        <translation>ค้นหาวัตถุที่คล้ายกันในแผนที่: {layer}</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="405"/>
+        <source>Look for similar objects: outline an object first, with the button above</source>
+        <translation>ค้นหาวัตถุที่คล้ายกัน: ระบุเส้นขอบวัตถุก่อนด้วยปุ่มด้านบน</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/panel_actions.py" line="1102"/>
+        <source>Looking for similar objects in the map…</source>
+        <translation>กำลังค้นหาวัตถุที่คล้ายกันในแผนที่…</translation>
     </message>
 </context>
 <context>
@@ -16615,6 +16695,11 @@ Make sure the PostgreSQL table has a PRIMARY KEY defined.</source>
         <location filename="../ui/widgets/spatial_row.py" line="87"/>
         <source>Cross</source>
         <translation>ตัดผ่าน</translation>
+    </message>
+    <message>
+        <location filename="../ui/dialogs/module_editor.py" line="244"/>
+        <source>Similar objects</source>
+        <translation>วัตถุที่คล้ายกัน</translation>
     </message>
 </context>
 <context>

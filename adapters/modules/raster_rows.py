@@ -18,6 +18,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QVariant, pyqtSignal
 from ...core.modules import raster_filter
 from ...core.modules.errors import WidgetError
 from ...core.modules.clicked_object import CLICKED_OBJECT
+from ...core.modules.similar_objects import SIMILAR_OBJECTS
 from ...core.modules.widget_types import MAX_VALUES, PICTURE_KINDS, PIXELS, RANGE, VALUES, ZONE_VALUES
 from ..qgis.point_cloud_capability import is_raster_layer as is_raster
 
@@ -152,6 +153,8 @@ def title(layer: Any, kind: str) -> str:
     """The name of a widget that is given none."""
     if kind == CLICKED_OBJECT:
         return _tr("Clicked object")
+    if kind == SIMILAR_OBJECTS:
+        return _tr("Similar objects")
     return _tr("Classes") if kind == VALUES else _tr("Values of the zone") if kind == ZONE_VALUES else _tr("Values")
 
 
