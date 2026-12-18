@@ -14,8 +14,7 @@ from qgis.PyQt.QtCore import QCoreApplication, QObject, QTimer
 
 from ...core.domain.history_timeline import UNFILTER_KEY
 from ...core.modules import duos, model
-from ...core.modules.apply_plan import settings
-from ...core.modules.spatial import chooses
+from ...core.modules.apply_plan import follows, pass_order, settings
 
 WAIT_MS, MOST_WAITS = 100, 50  # for the task of the first pass to leave the list of QGIS, before the second one
 MOST_GROUPS = 50  # the steps made together that are kept: as many as the history of a panel (CrossOperationHistory)
@@ -402,9 +401,11 @@ class DuoActions(QObject):
         wanted = wanted or [name for name in names if states[name] == "changed"]
         wanted = wanted or [module_id if panels.can_filter(held[module_id])
                             else next(name for name in names if name != module_id)]
+        # A spatial filter that reads what the other panel keeps goes after its pass, even with nothing new of its own
+        wanted += [name for name in names if name not in wanted and panels.can_filter(held[name])
+                   and any(follows(held[name]["rows"], held[other]["rows"]) for other in wanted)]
         # A spatial filter takes its targets over: first, the conditions of the other panel are added to it.
-        wanted.sort(key=lambda name: not any(row.get("kind") == "spatial" and row.get("on", True) and chooses(row)
-                                             for row in held[name]["rows"]))
+        wanted = pass_order(wanted, {name: held[name]["rows"] for name in wanted})
         self._series = dict(left=wanted, ran=[], made={}, mark=None, noted=False, waits=0,
                             standing=[name for name in names if states[name] == "applied"])
         self._advance()

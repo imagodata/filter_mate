@@ -9351,6 +9351,11 @@ Aktifkan server MCP?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Widget dari layer fitur dalam duo ini: fitur di dekat objek yang dipertahankan dipilih di sana</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Buka tautan</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ Model berasal dari {1}, diperiksa dengan SHA-256, dan disimpan di profil QGIS An
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Tidak ada duo yang bisa ditawarkan: layer proyek ini tidak punya kolom untuk memilih maupun memfilter, atau duonya sudah ada.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Tanpa kunci: layer lain dalam radius {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} dan layer di sekitarnya</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Dalam radius {} m</translation>
     </message>
 </context>
 <context>

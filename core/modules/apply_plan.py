@@ -5,7 +5,7 @@ from typing import Optional, Sequence, Tuple, Union
 
 from . import kinds
 from .cross import fingerprint
-from .spatial import chooses
+from .spatial import SPATIAL, chooses, takes_over
 
 
 @dataclass(frozen=True)
@@ -125,3 +125,50 @@ def last_spatial(module, order: Optional[Sequence[str]] = None) -> Optional[dict
     """
     found = [step.row for step in steps(module, json.dumps, json.dumps, order=order) if isinstance(step, SpatialStep)]
     return found[-1] if found else None
+
+
+def _filtered(rows) -> set:
+    """The layers the widgets of ``rows`` can filter: that of each condition, the targets of a spatial filter and its
+    source when it filters it too."""
+    found = set()
+    for row in rows or ():
+        if not row.get("on", True) or not kinds.filters(row.get("kind")):
+            continue
+        if kinds.get(row.get("kind")).role in (kinds.SPATIAL, kinds.CROSS):
+            found.update(target.get("layer_id") for target in row.get("targets") or () if isinstance(target, dict))
+            if row.get("filter_source", True):
+                found.add(row.get("layer_id"))
+        else:
+            found.add(row.get("layer_id"))
+    found.discard(None)
+    return found
+
+
+def follows(rows, others) -> bool:
+    """Whether a spatial filter of ``rows`` reads its features from a layer the widgets of ``others`` filter, without
+    filtering that layer itself (``filter_source`` false) nor any layer they filter: its pass goes after theirs, from
+    what they keep, and again after each of them (the duo « around » of 2026-12-18: a choice above, the layers around
+    it below). One that filters its source (the default of the editor and of create_widget) would write over their
+    conditions there, and one that shares its targets with them takes them over: either goes first
+    (``spatial.takes_over``).
+
+    Args:
+        rows: The rows of a panel.
+        others: The rows of the panel it works with.
+    """
+    filtered = _filtered(others)
+    return any(row.get("kind") == SPATIAL and row.get("on", True) and chooses(row) and row.get("layer_id") in filtered
+               and not row.get("filter_source", True)
+               and not filtered & {target.get("layer_id") for target in row.get("targets") or ()
+                                   if isinstance(target, dict)}
+               for row in rows or ())
+
+
+def pass_order(names: Sequence[str], rows) -> list:
+    """The order of the passes of the panels ``names`` of one gesture (``rows``: their rows by name). A spatial filter
+    that takes its targets over goes first, the conditions of the others are then added to it; one that reads what
+    another of them keeps goes after it (``follows``). The others keep their order.
+    """
+    def key(name):
+        return (any(follows(rows[name], rows[other]) for other in names if other != name), not takes_over(rows[name]))
+    return sorted(names, key=key)

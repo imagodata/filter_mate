@@ -296,7 +296,8 @@ def test_the_options_of_a_widget_reach_the_row(dock, monkeypatch):  # noqa: F811
     assert validate(given, chat_tool("create_widget").input_schema) == []
     with pytest.raises(ToolFailure, match="stop"):
         run(dock, "create_widget", **given)
-    assert asked == [dict(options, kind="results", layer="places", field="name")]
+    # worth: a field worth no widget is refused to the agent (the user chooses the fields of their own widgets)
+    assert asked == [dict(options, kind="results", layer="places", field="name", worth=True)]
 
 
 def test_the_clicked_object_of_a_photo_takes_what_outlines_it():

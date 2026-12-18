@@ -9351,6 +9351,11 @@ Turn the MCP server on?</source>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>此对面板中的要素图层小部件：靠近已保留对象的要素在其中被选中</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>打开链接</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>没有可推荐的组合：此项目的图层没有可用于选择或过滤的字段，或它们的组合已存在。</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>无键：{} 米内的其他图层</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} 及周边图层</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} 米内</translation>
     </message>
 </context>
 <context>

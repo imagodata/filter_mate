@@ -9351,6 +9351,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Egy elemréteg vezérlője ebben a duóban: a megtartott objektumokhoz közeli elemek ott lesznek kiválasztva</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Hivatkozás megnyitása</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ Innen jön: {1}, SHA-256 alapján ellenőrzi, és a QGIS-profiljába kerül. Ut�
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Nincs javasolható duó: a projekt rétegein nincs olyan mező, amely alapján választani vagy szűrni lehetne, vagy a duóik már megvannak.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Nincs kulcs: a többi réteg {} m-en belül</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} és a környező rétegek</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} m-en belül</translation>
     </message>
 </context>
 <context>

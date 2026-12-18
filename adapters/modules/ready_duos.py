@@ -292,7 +292,8 @@ def still_added(link: Link, made: Sequence[str], project: Any = None) -> bool:
 def _filled(candidates: List[Dict[str, Any]], name: str, widgets: Sequence[Dict[str, Any]],
             words: Callable[[str], str], project: Any) -> Tuple[List[Dict[str, Any]], int]:
     """``candidates`` with the ``widgets`` in the panel ``name``, and how many of them: a widget its layer cannot have
-    is left out, and those a panel has no more room for."""
+    is left out, and those a panel has no more room for. None without its spatial filter: the counts of the layers
+    around a choice would count them whole."""
     made = 0
     for widget in widgets:
         rows = next(module["rows"] for module in candidates if module["id"] == name)
@@ -307,6 +308,8 @@ def _filled(candidates: List[Dict[str, Any]], name: str, widgets: Sequence[Dict[
             row = create_row(candidates, name, project=project, **args)
         except WidgetError as error:
             logger.info("Ready duo: a widget left out (%s)", error)
+            if widget.get("kind") == "spatial":
+                return candidates, 0
             continue
         candidates, made = model.with_row(candidates, name, row), made + 1
     return candidates, made

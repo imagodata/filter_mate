@@ -9351,6 +9351,11 @@ Turn the MCP server on?</source>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Ένα γραφικό στοιχείο ενός επιπέδου οντοτήτων σε αυτό το ντουέτο: εκεί επιλέγονται οι οντότητες κοντά στα διατηρημένα αντικείμενα</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Άνοιγμα συνδέσμου</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Κανένα ντουέτο προς πρόταση: τα επίπεδα αυτού του έργου δεν έχουν πεδίο για επιλογή ή φιλτράρισμα, ή τα ντουέτα τους υπάρχουν ήδη.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Χωρίς κλειδί: τα άλλα επίπεδα σε απόσταση έως {} m</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} και τα γύρω επίπεδα</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>Έως {} m</translation>
     </message>
 </context>
 <context>

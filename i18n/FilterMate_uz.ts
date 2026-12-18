@@ -9351,6 +9351,11 @@ MCP serveri yoqilsinmi?</translation>
         <source>A widget of a layer of features in this duo: those near the objects kept are chosen there</source>
         <translation>Ushbu juftlikdagi obyektlar qatlami vidjeti: saqlangan obyektlarga yaqinlari shu yerda tanlanadi</translation>
     </message>
+    <message>
+        <location filename="../ui/widgets/record_control.py" line="160"/>
+        <source>Open the link</source>
+        <translation>Havolani ochish</translation>
+    </message>
 </context>
 <context>
     <name>AppInitializer</name>
@@ -21323,6 +21328,21 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
     <message>
         <source>No duo to offer: the layers of this project have no field to choose by nor to filter with, or their duos are already there.</source>
         <translation>Taklif qiladigan juftlik yoʻq: bu loyiha qatlamlarida tanlash yoki filtrlash uchun maydon yoʻq yoki ularning juftliklari allaqachon mavjud.</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="40"/>
+        <source>No key: the other layers within {} m</source>
+        <translation>Kalit yoʻq: {} m ichidagi boshqa qatlamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="43"/>
+        <source>{} and the layers around</source>
+        <translation>{} va atrofdagi qatlamlar</translation>
+    </message>
+    <message>
+        <location filename="../ui/controllers/ready_duos.py" line="46"/>
+        <source>Within {} m</source>
+        <translation>{} m ichida</translation>
     </message>
 </context>
 <context>
