@@ -10475,6 +10475,11 @@ Bekapcsolja az MCP-kiszolgálót?</translation>
         <translation>{count} {layer}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} („{panel}” által)</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>Szűrő eltávolítása</translation>

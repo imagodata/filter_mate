@@ -537,6 +537,47 @@ def test_a_panel_that_applies_by_itself_waits_for_nothing(duo, told, places):
     assert not told.figures(KEYS).waiting
 
 
+def test_a_layer_another_panel_filtered_is_said_with_its_name(duo, told, places):
+    """The band of the duo m1 + m2 counts a layer that a panel of another tab filtered: it names it, while the layer
+    holds what that panel wrote; the duo's own filter is never named."""
+    from core.modules.cross import fingerprint
+    places.filter('"type" = 1', 57)
+    carried = {"print": fingerprint('"type" = 1'), "conditions": ['"type" = 1'], "base": ""}
+    stale = {"print": fingerprint('"type" = 2'), "conditions": ['"type" = 2'], "base": ""}
+
+    def stamped(walk, own=None):
+        modules = [module for module in duo.ctrl.modules() if module["title"] != "Walk"]
+        modules = model.with_module(modules, model.copy_module(modules, "m1", "Walk"))
+        duo.ctrl.save([dict(module, applied={"L": walk}) if module["title"] == "Walk"
+                       else dict(module, applied={"L": own}) if own and module["id"] == "m1" else module
+                       for module in modules])
+
+    stamped(carried)
+    assert _said(told, KEYS) == "57 of 300 places kept by « Walk »" and told.filtered(KEYS) == ["L"]
+    stamped(stale)  # filtered since by something else: Walk is not who filtered it
+    assert _said(told, KEYS) == "57 of 300 places kept"
+    stamped(carried, own=carried)  # filtered by the duo too: its own, not named
+    assert _said(told, KEYS) == "57 of 300 places kept"
+
+
+def test_every_other_panel_that_filtered_the_layer_is_named_never_the_mate(duo, told, places):
+    """Two panels of other tabs hold the layer: both are named. The mate of the duo is never named, even when the
+    band is read for one half only."""
+    from core.modules.cross import fingerprint
+    places.filter('"type" = 1 AND "size" > 2', 40)
+    walk = {"print": fingerprint("x"), "conditions": ['"type" = 1'], "base": ""}
+    bike = {"print": fingerprint("y"), "conditions": ['"size" > 2'], "base": ""}
+    modules = duo.ctrl.modules()
+    for title in ("Walk", "Bike"):
+        modules = model.with_module(modules, model.copy_module(modules, "m1", title))
+    duo.ctrl.save([dict(module, applied={"L": walk if module["title"] == "Walk" else bike})
+                   if module["title"] in ("Walk", "Bike") else module for module in modules])
+    assert _said(told, KEYS) == "40 of 300 places kept by « Walk, Bike »"
+    duo.ctrl.save([dict(module, applied={"L": walk}) if module["id"] == "m2" else module
+                   for module in duo.ctrl.modules() if module["title"] != "Bike"])
+    assert _said(told, ["module_m1"]) == "40 of 300 places kept", "m2 is the mate of m1: the duo filtered it"
+
+
 def test_the_figures_name_the_layer_the_duo_is_about_and_those_linked_under_it(duo, told, monkeypatch):
     layers = {"L": Layer("places", 36, key="L"), "V": Layer("visits", 90, key="V"), "D": Layer("districts", 4, key="D")}
     layers["L"].chosen, layers["V"].chosen, layers["D"].chosen = 12, 30, 1

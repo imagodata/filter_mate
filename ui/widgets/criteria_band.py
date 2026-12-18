@@ -39,6 +39,7 @@ def _words(text: str) -> str:
         "{count} {layer} kept": _tr("{count} {layer} kept"),
         "{count} of {total} {layer}": _tr("{count} of {total} {layer}"),
         "{count} {layer}": _tr("{count} {layer}"),
+        "{said} by « {panel} »": _tr("{said} by « {panel} »"),
     }.get(text, text)
 
 

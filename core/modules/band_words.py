@@ -6,6 +6,7 @@ the choices, then removes the filter (ui/widgets/criteria_band.py).
 """
 from __future__ import annotations
 
+import re
 from typing import Callable, NamedTuple, Tuple
 
 CHOSEN, KEPT = "chosen", "kept"
@@ -17,12 +18,14 @@ class Counted(NamedTuple):
     Attributes:
         count: What it selects or shows, as the user reads it: « 1 200 », or the area a raster keeps, « 12.0 % ».
         total: What it has without the choice or without its filter; "" when it is not known.
+        by: The panel that filtered it, when it is not one of those the band is about; "" otherwise.
     """
 
     layer_id: str
     name: str
     count: str
     total: str = ""
+    by: str = ""
 
 
 class Said(NamedTuple):
@@ -71,14 +74,28 @@ WORDS = {
 }
 
 
+BY = "{said} by « {panel} »"
+PLACES = re.compile(r"\{(\w+)\}")
+
+
+def _said(translate: Callable[[str], str], words: str, **told_by: str) -> str:
+    """``words`` translated and filled; in English when the translation lost or mangled one of its fields."""
+    translated = translate(words)
+    if all("{" + name + "}" in translated for name in PLACES.findall(words)):
+        try:
+            return translated.format(**told_by)
+        except (AttributeError, IndexError, KeyError, ValueError):  # a brace lost: said in English, not an error
+            pass
+    return words.format(**told_by)
+
+
 def sentence(said: Said, translate: Callable[[str], str] = str) -> str:
     """The sentence of ``said``, "" when it says nothing."""
     parts = []
     for index, layer in enumerate(said.layers):
         words = WORDS[(said.state if index == 0 else "", bool(layer.total))]
-        told_by = dict(count=layer.count, total=layer.total, layer=layer.name)
-        try:
-            parts.append(translate(words).format(**told_by))
-        except (KeyError, IndexError, ValueError):  # a translation with a brace lost: said in English, not an error
-            parts.append(words.format(**told_by))
+        part = _said(translate, words, count=layer.count, total=layer.total, layer=layer.name)
+        if layer.by:  # filtered by another panel: it is named (chosen by the user on 18/12/2026)
+            part = _said(translate, BY, said=part, panel=layer.by)
+        parts.append(part)
     return " · ".join(parts)

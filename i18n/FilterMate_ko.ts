@@ -10475,6 +10475,11 @@ MCP 서버를 켜시겠습니까?</translation>
         <translation>{layer}: {count}</translation>
     </message>
     <message>
+        <location filename="../ui/widgets/criteria_band.py" line="42"/>
+        <source>{said} by « {panel} »</source>
+        <translation>{said} (‘{panel}’ 패널)</translation>
+    </message>
+    <message>
         <location filename="../ui/widgets/criteria_band.py" line="109"/>
         <source>Unfilter</source>
         <translation>필터 해제</translation>
