@@ -21892,6 +21892,46 @@ Den kommer fra {1}, kontrolleres mod sin SHA-256 og lægges i din QGIS-profil. D
         <source>The values of its two layers no longer tell it.</source>
         <translation>Værdierne i de to lag viser ikke længere denne relation.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Kort</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Vis kortet i dette vindue</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Skjul kortet</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>Samme visning som QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Vis her, hvad kortet i QGIS viser</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Kort skjult: vinduet er for smalt</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Træk for at indstille kortets bredde. Dobbeltklik: dets automatiske bredde igen</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Intet kort her: QGIS kunne ikke oprette det</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

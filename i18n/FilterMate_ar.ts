@@ -21892,6 +21892,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The values of its two layers no longer tell it.</source>
         <translation>لم تعد قيم الطبقتين تدل على هذا الرابط.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>الخريطة</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>إظهار الخريطة في هذه النافذة</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>إخفاء الخريطة</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>نفس عرض QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>إظهار هنا ما تعرضه خريطة QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>الخريطة مخفية: النافذة ضيقة جدًا</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>اسحب لضبط عرض الخريطة. نقر مزدوج: يعيد عرضها التلقائي</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>لا توجد خريطة هنا: تعذّر على QGIS إنشاؤها</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

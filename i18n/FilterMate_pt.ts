@@ -21892,6 +21892,46 @@ Vem de {1}, é verificado pela sua soma SHA-256 e vai para o seu perfil do QGIS.
         <source>The values of its two layers no longer tell it.</source>
         <translation>Os valores das duas camadas já não indicam esta ligação.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Mostrar o mapa nesta janela</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Ocultar o mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>Mesma vista do QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Mostrar aqui o que o mapa do QGIS mostra</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Mapa oculto: a janela é demasiado estreita</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Arraste para ajustar a largura do mapa. Duplo clique: de novo a sua largura automática</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Sem mapa aqui: o QGIS não conseguiu criá-lo</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

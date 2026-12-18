@@ -21892,6 +21892,46 @@ Vé de {1}, es comprova amb el seu SHA-256 i va al vostre perfil del QGIS. Despr
         <source>The values of its two layers no longer tell it.</source>
         <translation>Els valors de les dues capes ja no indiquen aquest enllaç.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Mostra el mapa en aquesta finestra</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Amaga el mapa</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>La mateixa vista que QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Mostra aquí el que mostra el mapa de QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Mapa amagat: la finestra és massa estreta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Arrossegueu per ajustar l'amplada del mapa. Doble clic: torna a la seva amplada automàtica</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Aquí no hi ha mapa: QGIS no l'ha pogut crear</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

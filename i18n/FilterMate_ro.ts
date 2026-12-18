@@ -21892,6 +21892,46 @@ Provine de la {1}, este verificat cu SHA-256 și ajunge în profilul dvs. QGIS. 
         <source>The values of its two layers no longer tell it.</source>
         <translation>Valorile celor două straturi nu mai indică această legătură.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Hartă</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Afișează harta în această fereastră</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Ascunde harta</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>Aceeași vedere ca în QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>Afișează aici ce arată harta din QGIS</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Hartă ascunsă: fereastra este prea îngustă</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Trageți pentru a regla lățimea hărții. Dublu clic: din nou lățimea ei automată</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Nicio hartă aici: QGIS nu a putut-o crea</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

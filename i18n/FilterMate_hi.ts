@@ -21892,6 +21892,46 @@ It comes from {1}, is checked against its SHA-256 and goes to your QGIS profile.
         <source>The values of its two layers no longer tell it.</source>
         <translation>दोनों परतों के मान अब यह लिंक नहीं दर्शाते।</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>मानचित्र</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>इस विंडो में मानचित्र दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>मानचित्र छिपाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>QGIS जैसा ही दृश्य</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>QGIS का मानचित्र जो दिखाता है, उसे यहाँ दिखाएँ</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>मानचित्र छिपा है: विंडो बहुत संकरी है</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>मानचित्र की चौड़ाई तय करने के लिए खींचें। डबल-क्लिक: फिर से उसकी स्वचालित चौड़ाई</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>यहाँ कोई मानचित्र नहीं: QGIS इसे नहीं बना सका</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>

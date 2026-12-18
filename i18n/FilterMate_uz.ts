@@ -21892,6 +21892,46 @@ U {1} dan keladi, SHA-256 bilan tekshiriladi va QGIS profilingizga tushadi. So'n
         <source>The values of its two layers no longer tell it.</source>
         <translation>Ikki qatlamdagi qiymatlar endi bu bog‘lanishni ko‘rsatmaydi.</translation>
     </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Map</source>
+        <translation>Xarita</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Show the map in this window</source>
+        <translation>Xaritani shu oynada ko‘rsatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="1"/>
+        <source>Hide the map</source>
+        <translation>Xaritani yashirish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Same view as QGIS</source>
+        <translation>QGIS bilan bir xil ko‘rinish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/window_map.py" line="1"/>
+        <source>Show here what the map of QGIS shows</source>
+        <translation>QGIS xaritasi ko‘rsatayotganini shu yerda ko‘rsatish</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_zones.py" line="1"/>
+        <source>Map hidden: the window is too narrow</source>
+        <translation>Xarita yashirilgan: oyna juda tor</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="591"/>
+        <source>Drag to size the map. Double-click: its automatic width again</source>
+        <translation>Xarita kengligini sozlash uchun torting. Ikki marta bosish: yana avtomatik kengligi</translation>
+    </message>
+    <message>
+        <location filename="../ui/layout/panels_window.py" line="601"/>
+        <source>No map here: QGIS could not make it</source>
+        <translation>Bu yerda xarita yo‘q: QGIS uni yarata olmadi</translation>
+    </message>
 </context>
 <context>
     <name>SegmentationController</name>
